@@ -1,5 +1,5 @@
 /**
- * The ways to repay, in one block (UX-101.2; Rahul, 28-12-2026: "ONE clean, scannable Repayment options block"):
+ * The ways to repay, in one block (UX-104.2; Rahul, 28-12-2026: "ONE clean, scannable Repayment options block"):
  *  - `WayList`: every way two lines, a tap puts it in use; the loan, what is paid a month, and what it gives and costs
  *    against one EMI, each figure once. The one in use says its phases.
  *  - `WayPicture`: that way over its years against the most the income allows, behind the block's one line.
@@ -129,7 +129,7 @@ function Pay({ r, one }: { r: WayRow; one?: WayRow }) {
   return <span class="num"><span class="sr-only">EMI </span>{pays.map((p, k) => <>{k > 0 && <><span aria-hidden="true"> → </span><span class="sr-only"> then </span></>}{rs(p)}</>)}/mo{steps && pays.length === 2 ? ` from m${w.tiers[1].from}` : ''}{own ? ` · ${tenure(w.instalments)}` : ''}</span>;
 }
 
-/** Every way to repay, two lines each (UX-101.2): the loan it gives, what is paid a month, and what it gives and costs against
+/** Every way to repay, two lines each (UX-104.2): the loan it gives, what is paid a month, and what it gives and costs against
  * one EMI. A tap puts it in use; the one in use says its phases. A figure stands on one line only. */
 export function WayList({ rows, onPick, plan }: { rows: WayRow[]; onPick: (r: WayRow) => void; plan: PlanStep[] }) {
   const one = rows.find((r) => r.id === 'emi');

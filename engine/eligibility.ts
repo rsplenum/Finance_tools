@@ -2389,7 +2389,7 @@ export function wayRows(e: Eligibility): WayRow[] {
     else add(id, id, id, e.ways[id]);
   }
   const one = e.ways.emi, main = e.main ? e.ways[e.main] : undefined;
-  // The one way recommended (UX-101.2): a stepped one that adds the data's share or more to the one-EMI loan; both do, the
+  // The one way recommended (UX-104.2): a stepped one that adds the data's share or more to the one-EMI loan; both do, the
   // step at a running loan's end only when it adds that share again to the tiers by exit age.
   const adds = (r?: { way: Way }) => !!one && !!r && r.way.largest - one.largest >= (one.largest * TIERS.mainFromPct) / 100;
   const ends = rows.find((r) => r.id === 'ends'), byAge = rows.filter((r) => r.id === 'tiered').at(-1);

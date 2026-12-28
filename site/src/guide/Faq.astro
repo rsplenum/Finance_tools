@@ -1,0 +1,20 @@
+---
+/**
+ * The questions borrowers type into a search, each with its answer in full on the page (Gate 2, Rahul, 28-12-2026). The
+ * same list is the page's FAQPage data (`ruleData` in seo.ts), so what a search engine reads is what a visitor reads.
+ */
+import type { Faq } from '../seo';
+interface Props { faqs: Faq[] }
+const { faqs } = Astro.props;
+---
+<section aria-labelledby="questions" class="mt-14 max-w-3xl">
+  <h2 id="questions" class="text-title font-semibold text-ink">Common questions</h2>
+  <dl class="mt-4 divide-y divide-line border-y border-line">
+    {faqs.map((f) => (
+      <div class="py-4">
+        <dt class="font-medium text-ink">{f.q}</dt>
+        <dd class="mt-1.5 text-ink-muted">{f.a.split(/(=-?[A-Z]+[\d(]\S*[\w)])/).map((t, i) => (i % 2 ? <span class="inline-block max-w-full wrap-anywhere">{t}</span> : t))}</dd>
+      </div>
+    ))}
+  </dl>
+</section>

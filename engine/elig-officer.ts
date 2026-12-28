@@ -27,7 +27,7 @@ export const tenure = (m: number) => { const y = Math.floor(m / 12), r = Math.ro
 /** What today's EMI would outlast, by whose income repays the loan. */
 export const outlasts = (i: EligInput) => (i.loan === 'lrd' ? 'the end of the lease' : i.loan === 'pension' ? 'the age limit' : 'retirement');
 
-/** The rise that the loan cannot take, said as the two ways to meet it, neither of which works (UX-101.1). */
+/** The rise that the loan cannot take, said as the two ways to meet it, neither of which works (UX-104.1). */
 function rateRiseSays(i: EligInput, r: EligRead, s: StressRow): string {
   const at = `At ${p1(s.ratePct)} (+${s.points}%)`, first = r.stepped ? 'first ' : '';
   // Tiers can fail in a later tier while the first instalment is inside the norm: the reading is then the loan that still fits.
@@ -250,7 +250,7 @@ export function eligOfficerQueries(i: EligInput, e: Eligibility): EligQuery[] {
       says: `Closing ${rs(c.emi)} a month in existing EMIs adds ${rs(c.unlocks)} of loan eligibility${c.property ? ', up to what the property allows' : ''}. ${c.balance !== undefined ? `Closing them takes ${rs(c.balance)}.` : 'Enter the loan balances to see what closing them needs.'}`,
       question: 'Can these loans be closed before the application?' });
   }
-  // Only the first rise, and only when it leaves the loan unserviceable (UX-101.1): at the longest tenure the age allows, any
+  // Only the first rise, and only when it leaves the loan unserviceable (UX-104.1): at the longest tenure the age allows, any
   // loan outlasts it if the EMI is held, so that alone is no query; At a glance carries it.
   const s1 = r.stress[1];
   if (s1?.breaks && r.stress[0].fits && r.loan <= r.eligible) add({ id: 'rateRise', field: 'rate', tone: 'ask', is: s1.foir, norm: r.norm, by: s1.emi - r.emi, unit: 'percent',

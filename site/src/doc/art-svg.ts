@@ -37,7 +37,7 @@ export function drawnOf(f: Art): Drawn {
   const y0 = f.leaf ? PAGE_H : f.top, x0 = f.leaf ? 0 : f.x, box = f.leaf ? { w: PAGE_W, h: PAGE_H } : { w: f.w, h: Math.max(1, f.top - f.foot) };
   const items: Drawn['items'] = [], clips: Drawn['clips'] = [], words = new Map(f.marks.map((m) => [m.at, m]));
   // A colour cover is a finished picture: its colours stand in either theme. Read by the theme, a trade's ivory near the
-  // paper's warning tint turned dark brown under dark brown words (UX-101.3).
+  // paper's warning tint turned dark brown under dark brown words (UX-104.3).
   const own = f.block.kind === 'cover' && f.block.art?.style === 'colour', paint1 = (c: number[]) => paintOf(c, own);
   let st: State = { fill: 'ink', stroke: 'ink', w: 1 };
   const held: State[] = [], X = (x: string) => say(+x - x0), Y = (y: string) => say(y0 - +y);

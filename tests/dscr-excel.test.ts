@@ -44,7 +44,7 @@ describe('/dscr/excel/: Ravi Auto Spares, the DSCR page’s own case', () => {
   it('passes the format showcase contract, with the profit, the cash available and the debt service', () => {
     const c = dscrExcel();
     expect(formatProblems(c.showcase)).toEqual([]);
-    expect(c.showcase.preview.map((t) => t.tab)).toEqual(['Profit', 'Cash available', 'Debt service and DSCR']);
+    expect(c.showcase.preview.map((t) => t.tab)).toEqual(['Profit', 'Cash available', 'Debt & DSCR']);
     expect(c.years).toEqual(['2026-27', '2027-28', '2028-29', '2029-30', '2030-31', '2031-32']);
     expect([c.showcase.download.href, c.showcase.generator.href]).toEqual([XLSX_HREF, DSCR_HREF]);
     expect(DSCR_HREF).toBe('/dscr/?example=guide-excel');
@@ -97,7 +97,7 @@ describe('/dscr/excel/: Ravi Auto Spares, the DSCR page’s own case', () => {
       else expect(got, `${sheet.cols[j]}${r.n} ${x.formula}`).toBe(printed);
       checked++;
     });
-    expect(checked).toBe(11 + 4 * 6 + 6 + 2); // the totals of rows 2 to 12, four rows worked year by year, the DSCRs, the average and the lowest
+    expect(checked).toBe(11 + 4 * 6 + 6 + 2 + 7); // the totals of rows 2 to 12, four rows worked year by year, the DSCRs, the average, the lowest and the check row
   });
 
   it('every figure of the three tables agrees with the second route', () => {

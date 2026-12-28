@@ -1,7 +1,9 @@
 /**
  * What machines read about the site (SEO6): the structured data in each page's head and the text of /llms.txt. Every
  * price comes from engine/data/price.json through engine/price.ts (worked twice there), never typed here (rule 12); every
- * tool's name and line from site.ts; nothing is claimed that a page does not say. No FAQPage anywhere (D-BIZ-65).
+ * tool's name and line from site.ts; nothing is claimed that a page does not say. A FAQPage only where the page
+ * shows the same questions and answers, word for word (Rahul, 28-12-2026, which sets D-BIZ-65 aside): `Faq.astro` prints them and
+ * `ruleData` marks them up from the same list.
  *
  * - Home: the Organization (the name Arthaganit alone, no person or firm named: D-BIZ-55) and the WebSite.
  * - A tool page: its WebApplication with `offers`, and a BreadcrumbList (Home, then the tool).
@@ -92,6 +94,31 @@ export function answerData(site: string, path: string, name: string, description
         { '@type': 'ListItem', position: 2, name: tool.name, item: `${base(site)}${tool.href}` },
         { '@type': 'ListItem', position: 3, name, item: url },
       ] },
+    ],
+  };
+}
+
+/** A question a reader asks and its answer in plain text, printed by Faq.astro and marked up by `ruleData` from one list. */
+export interface Faq { q: string; a: string }
+
+/**
+ * A rule page with a live calculator (Gate 2, Rahul, 28-12-2026): the page, its breadcrumb, its calculator and its questions
+ * in one graph. Every string is on the page as it stands here: `name` is the h1, `answer` the answer box, `calc` the
+ * calculator's heading, and `faqs` the list Faq.astro prints; `npm run seo-guard` holds the built page to it.
+ */
+export function ruleData(site: string, x: { path: string; name: string; answer: string; hub: Link; calc?: string; faqs: Faq[]; checked?: string }) {
+  const url = `${base(site)}${x.path}`, publisher = { '@type': 'Organization', '@id': orgId(site), name: SITE_NAME, url: `${base(site)}/` };
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      { '@type': 'WebPage', '@id': url, name: x.name, description: x.answer, url, inLanguage: 'en-IN', ...(x.checked ? { dateModified: x.checked } : {}), reviewedBy: reviewer(site), isPartOf: { '@id': siteId(site) }, publisher },
+      { '@type': 'BreadcrumbList', itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: `${base(site)}/` },
+        { '@type': 'ListItem', position: 2, name: x.hub.name, item: `${base(site)}${x.hub.href}` },
+        { '@type': 'ListItem', position: 3, name: x.name, item: url },
+      ] },
+      ...(x.calc ? [{ '@type': 'WebApplication', name: x.calc, url: `${url}#bench`, applicationCategory: 'FinanceApplication', operatingSystem: 'Any', inLanguage: 'en-IN', isAccessibleForFree: true, publisher, offers: { '@type': 'Offer', price: '0', priceCurrency: 'INR' } }] : []),
+      { '@type': 'FAQPage', '@id': `${url}#questions`, url, inLanguage: 'en-IN', mainEntity: x.faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) },
     ],
   };
 }

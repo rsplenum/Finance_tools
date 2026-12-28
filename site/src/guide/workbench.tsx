@@ -6,6 +6,8 @@
  * (BreakEvenBench.tsx, CgtmseBench.tsx), so a fix to one is a fix to all.
  */
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { parseAmount } from '../../../engine/parse';
+import { inr } from '../../../engine/util';
 import { rangeFill } from '../range';
 export { rangeFill };
 import type { ComponentChildren } from 'preact';
@@ -18,11 +20,11 @@ export function Bench({ children }: { children: ComponentChildren }) {
   return <div class="grid items-start gap-8 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:gap-12">{children}</div>;
 }
 
-/** The controls' panel: `data-calc` for scripts/thin.mjs, the case it opened on, and the way back to it. */
-export function Controls({ who, changed, reset, children }: { who: string; changed: boolean; reset: () => void; children: ComponentChildren }) {
+/** The controls' panel: `data-calc` for scripts/thin.mjs, the case it opened on, and the way back to it. `told`: the page's own line already says any figure can change. */
+export function Controls({ who, changed, told, reset, children }: { who: string; changed: boolean; told?: boolean; reset: () => void; children: ComponentChildren }) {
   return (
     <div data-calc class="rounded-xl border border-line bg-surface px-5 pt-2 pb-4">
-      <p class="pt-3 text-sm text-ink-muted">{changed ? `Your figures, in place of ${who}’s.` : `The example: ${who}. Change any figure.`}</p>
+      <p class="pt-3 text-sm text-ink-muted">{changed ? `Your figures, in place of ${who}’s.` : `The example: ${who}.${told ? '' : ' Change any figure.'}`}</p>
       {children}
       {changed && <button type="button" data-reset class={`${LINK_BUTTON} mt-3`} onClick={reset}>Reset to example</button>}
     </div>
@@ -56,15 +58,22 @@ export function Slider({ id, label, shown, spoken, value, min, max, step = 1, lo
   );
 }
 
+/** An amount as its box shows it at rest, in full with Indian commas (24,00,000), however it was typed or carried in (24 L):
+ * two boxes side by side never read in two ways (Rahul, 28-12-2026, UX-102.5). What cannot be read stays as typed. */
+export function inFull(t: string): string {
+  const n = t.trim() ? parseAmount(t) : undefined;
+  return n === undefined || !Number.isFinite(n) ? t : inr(n, Number.isInteger(n) ? 0 : 2);
+}
 /** A typed figure: rupees by default, or a unit after it (%, years). Read by the island; a bad one is marked here. */
 /** `blank`: a blank box stands for a stated rule, said in its hint, so it may open empty. */
 export function Typed({ id, label, value, set, unit = '₹', bad, hint, blank }: { id: string; label: string; value: string; set: (t: string) => void; unit?: string; bad?: boolean; hint?: string; blank?: boolean }) {
+  const [typing, setTyping] = useState(false);
   return (
     <Row id={id} label={label} hint={hint}>
       <span class={`mt-2 flex items-center rounded-control border bg-field focus-within:border-ink ${bad ? 'border-bad' : 'border-edge'}`}>
         {unit === '₹' && <span class="pl-3 text-ink-muted" aria-hidden="true">₹</span>}
-        <input id={id} data-calc-in={id} inputMode={keypad(unit, 'decimal')} class="w-full min-w-0 bg-transparent px-2 py-2.5 text-ink tabular-nums outline-none" value={value} data-blank-rule={blank || undefined}
-          aria-invalid={bad || undefined} onInput={(e) => set(e.currentTarget.value)} />
+        <input id={id} data-calc-in={id} inputMode={keypad(unit, 'decimal')} class="w-full min-w-0 bg-transparent px-2 py-2.5 text-ink tabular-nums outline-none" value={unit === '₹' && !typing ? inFull(value) : value} data-blank-rule={blank || undefined}
+          aria-invalid={bad || undefined} onInput={(e) => { setTyping(true); set(e.currentTarget.value); }} onBlur={() => setTyping(false)} />
         {unit !== '₹' && <span class="whitespace-nowrap pr-3 text-ink-muted" aria-hidden="true">{unit}</span>}
       </span>
     </Row>

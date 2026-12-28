@@ -1,0 +1,10 @@
+---
+/** How a rule page ends (Gate 2): its questions, then the way into the full builder. */
+import Faq from './Faq.astro';
+import OwnCard from './OwnCard.astro';
+import type { RulePage } from './rule-pages';
+interface Props { page: RulePage }
+const { page } = Astro.props;
+---
+<Faq faqs={page.faqs} />
+<OwnCard {...page.next} />

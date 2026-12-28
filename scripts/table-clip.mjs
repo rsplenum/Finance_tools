@@ -1,0 +1,69 @@
+/**
+ * `npm run clip` (Rahul, 28-12-2026, UX-102): no table on a guide cuts a figure, whatever draws it. Each guide in site/dist is
+ * opened at 390 and 1440 px, light and dark, and every table measured; the smoke check runs the same rules on each guide it
+ * opens, so CI stops on them. A failing case and a passing one of each rule: tests/table-clip.test.ts.
+ */
+import { pathToFileURL } from 'node:url';
+
+/** The limits Rahul set: the pinned label's share of its box, the figures' room beside it, and the slack in a width. */
+export const PIN_MAX = 0.46, WINDOW_MIN = 150, SLACK = 2;
+/** The guides: every page under a tool's address, the samples and the two that stand alone. The tools' own first pages and
+ * the account pages hold forms and papers, which the smoke check reads its own way. */
+export const GUIDE = (path) => /^\/(?:dscr|cma|project-report|eligibility|projections|estimate|repayment-schedule|samples)\/[^/]+\//.test(path) || /^\/(?:break-even|home-loan)\//.test(path);
+
+/** What a table's measures break: `over` past its box, `scrolls`, `cols` in its widest row, `box` its box's width, `pin` how far the pinned label reaches into it, `broken` a word that runs over two lines in a squeezed column. */
+export function clipFaults({ over, scrolls, cols, box, pin, broken = '' }) {
+  const out = [];
+  if (over > SLACK && (!scrolls || cols <= 4)) out.push(`${cols} columns run ${Math.round(over)} px past the box`);
+  if (over > SLACK && pin > box * PIN_MAX) out.push(`the pinned label takes ${Math.round((pin / box) * 100)}% of the box`);
+  if (over > SLACK && pin > 0 && box - pin < WINDOW_MIN) out.push(`${Math.round(box - pin)} px of figures beside the pinned label`);
+  if (broken) out.push(`"${broken}" is broken over two lines`);
+  return out;
+}
+
+/** Every table a reader sees on the page, measured in the browser (run through `page.evaluate`). */
+function measures() {
+  // The first word of five letters or more that a column too narrow to hold it breaks in two (a hyphen is a fair place to turn).
+  const brokenIn = (t) => {
+    const walk = document.createTreeWalker(t, NodeFilter.SHOW_TEXT), range = document.createRange();
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) for (const m of n.data.matchAll(/[A-Za-z]{5,}/g)) {
+      range.setStart(n, m.index);
+      range.setEnd(n, m.index + m[0].length);
+      if (new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top))).size > 1) return m[0];
+    }
+    return '';
+  };
+  return [...document.querySelectorAll('main table')].filter((t) => t.checkVisibility() && t.getBoundingClientRect().width > 2).map((t) => {
+    let box = t.parentElement;
+    while (box.parentElement && box.tagName !== 'MAIN' && !/auto|scroll/.test(getComputedStyle(box).overflowX)) box = box.parentElement;
+    const scrolls = /auto|scroll/.test(getComputedStyle(box).overflowX), wrap = scrolls ? box : t.parentElement, left = wrap.getBoundingClientRect().left + wrap.clientLeft;
+    const pinned = [...t.querySelectorAll('th, td')].filter((c) => { const s = getComputedStyle(c); return s.position === 'sticky' && s.left !== 'auto'; }).map((c) => c.getBoundingClientRect().right - left);
+    return { name: (t.caption?.textContent || wrap.getAttribute('aria-label') || t.textContent || '').trim().slice(0, 50), over: t.scrollWidth - wrap.clientWidth, scrolls, box: wrap.clientWidth, pin: Math.max(0, ...pinned), broken: brokenIn(t),
+      cols: Math.max(...[...t.rows].map((r) => [...r.cells].reduce((n, c) => n + c.colSpan, 0))) };
+  });
+}
+export const tableClips = async (page) => (await page.evaluate(measures)).flatMap((m) => clipFaults(m).map((f) => `"${m.name}": ${f}`));
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const { readdirSync } = await import('node:fs'), { launch } = await import('./browser.mjs'), { DIST, serveDist } = await import('./serve-dist.mjs');
+  const paths = readdirSync(DIST, { recursive: true }).map(String).filter((f) => f.endsWith('index.html')).map((f) => `/${f.slice(0, -10)}`).filter(GUIDE).sort();
+  if (!paths.length) throw new Error('clip: no guide in site/dist; run npm run build first');
+  const { server, BASE: base } = await serveDist(), browser = await launch(), found = [];
+  let tables = 0;
+  await Promise.all([[390, 'light'], [390, 'dark'], [1440, 'light'], [1440, 'dark']].map(async ([width, colorScheme]) => {
+    const ctx = await browser.newContext({ viewport: { width, height: 844 }, colorScheme, reducedMotion: 'reduce' }), page = await ctx.newPage();
+    for (const p of paths) {
+      await page.goto(base + p, { waitUntil: 'load' });
+      await page.evaluate(async () => { await document.fonts.ready; await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); });
+      const read = (await page.evaluate(measures)).length;
+      tables += read; // after the wait: four windows add to one count
+      found.push(...(await tableClips(page)).map((x) => `${p} ${width} px ${colorScheme}: ${x}`));
+    }
+    await ctx.close();
+  }));
+  await browser.close();
+  server.close();
+  console.log(`clip: ${paths.length} guides at 390 and 1440 px, light and dark, ${tables} tables measured: ${found.length} faults`);
+  for (const x of found.sort()) console.log(`  - ${x}`);
+  process.exitCode = found.length ? 1 : 0;
+}

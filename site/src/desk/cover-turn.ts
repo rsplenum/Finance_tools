@@ -1,5 +1,5 @@
 /**
- * A picked cover takes the page (UX-101.3, over UX-96.1's grains): the whole cover dissolves into the next one, every part of
+ * A picked cover takes the page (UX-104.3, over UX-96.1's grains): the whole cover dissolves into the next one, every part of
  * it at once, and the new one settles the last hundredth of its size. A copy of the old cover lies over the page inside the
  * page's own box, so it covers all of it at any width and stays on it when the page scrolls or a phone's address bar moves.
  * Only its opacity and scale move, which the browser draws without the page's script, so remaking the report never holds a

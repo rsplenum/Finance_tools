@@ -11,7 +11,8 @@
     },
     {
       "id": "promoters.share", "v": 3, "rule": "ch.people",
-      "parts": { "text": "[one?The proprietor contributes|The partners together contribute] {promoter}, {promoter.pct} of the cost of project. A term loan is sought for the balance (Chapter 6)." }
+      "parts": { "text": "[one?The proprietor contributes|The partners together contribute] {promoter}, {promoter.pct} of the cost of project. A term loan is sought for the balance (Chapter 6).",
+        "web": "The proprietor’s contribution is {promoter}, {promoter.pct} of the cost of project. A term loan is sought for the balance (Chapter 6)." }
     },
     {
       "id": "table.enterprise", "v": 3, "rule": "ch.people",

@@ -10,7 +10,7 @@
  *   6. A loan repaid in tiers says "First EMI", never one EMI; no page repeats the old shell (a year-by-year table, slider limits).
  *   7. The bar names the largest sum that stops the case and Review opens that very card; At a glance holds every chart of the report's page.
  *   8. While the purchase misses a benchmark: no way to the report, no repayment options, no cover details. After Aggressive is
- *      used: no query on a rate rise the income can take, one block of repayment options, and the cover turns whole (UX-101).
+ *      used: no query on a rate rise the income can take, one block of repayment options, and the cover turns whole (UX-104).
  *   9. The four pages of the notepad open on every example with no error and nothing past the screen's edge.
  * Usage: `npm run build && node scripts/elig-walk.mjs` (under a minute). `SHOTS=<folder>` keeps the pictures.
  */
@@ -65,7 +65,7 @@ async function walk([w, h, dark]) {
   ok(/short/.test((await words(p, '[data-testid="elig-diagnosis"]'))[0] ?? ''), 'no sentence says what holds the loan down'); await clean(p, 'gap');
   await pills(p, 'as entered', 6); await shot(p, 'gap-cockpit', phone ? 1700 : 1500, '[data-testid="elig-cockpit"]');
 
-  // Short of funds, nothing to repay or hand over yet; every lever an arrangement moves is on its line (UX-101.4).
+  // Short of funds, nothing to repay or hand over yet; every lever an arrangement moves is on its line (UX-104.4).
   const HELD = ['[data-testid="elig-peek"]', '[data-testid="elig-ways"]', '.cock-repay', '[data-testid="elig-needed"]'], shows = async (q) => { const out = []; for (const x of HELD) if (await q.locator(x).filter({ visible: true }).count()) out.push(x); if (await q.getByText('Details for the report’s cover').filter({ visible: true }).count()) out.push('cover details'); return out; };
   ok(!(await shows(p)).length, 'short of funds, the page still offers', await shows(p));
   if (phone) { const s = await p.evaluate(() => { const b = document.querySelector('[data-testid="elig-bar-answer"]'), r = b.getBoundingClientRect(), l = b.closest('ol, ul, nav').getBoundingClientRect(); return { right: r.right, edge: Math.min(l.right, innerWidth) }; }); ok(s.right <= s.edge - 8, 'the Answer step is cut at the edge', s); }

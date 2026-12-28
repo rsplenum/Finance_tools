@@ -79,7 +79,7 @@ export const rateText = (s: EligRead['stress'][number]) => `${rateOf(s.ratePct)}
 
 /** The most the property lets the loan be of its value, by whichever of the margin and RBI's ceiling sets it. */
 const ltvNorm = (cap: NonNullable<Eligibility['cap']>) => share(cap.sets === 'rbi' && cap.rbi ? cap.rbi.pct : 100 - cap.marginPct);
-/** What the first rise in the rate does to a loan already at the longest tenure (UX-101.1): said here, calmly, and a query only when
+/** What the first rise in the rate does to a loan already at the longest tenure (UX-104.1): said here, calmly, and a query only when
  * the raised EMI is over the norm. Nothing for tiers, or where today's EMI still repays it in time. */
 export function rateLine(i: EligInput, r: EligRead): Block[] {
   const s = r.stress[1];

@@ -133,7 +133,7 @@ Walked on the live site, arthaganit.com, on 14-12-2026, against what AdSense ask
 | Consent in Europe, the UK and Switzerland (A4) | Google's own message, switched on in your AdSense account; it shows only on guide pages, where Google's code runs | Your switch |
 | About, Contact, Privacy, Terms; clear navigation (A9) | In the top bar and footer of all 27 addresses in the sitemap; a site map page; the guides linked from `/dscr/` and the site map | Met |
 | No empty page, nothing "under construction" (A2) | None on any of the 27: no "coming soon", no placeholder text. The shortest is `/clients/` (37 words), a tool that fills as you add clients; it carries no ads | Met |
-| Search engines may read it (A7) | robots.txt lets every crawler in and names `sitemap.xml` (27 addresses); no noindex on arthaganit.com (pages.dev and previews keep it) | Met |
+| Search engines may read it (A7) | robots.txt lets every crawler in and names `sitemap.xml`; no noindex on arthaganit.com (pages.dev and previews keep it) (27 addresses, 14-12-2026; each search and AI crawler named since 28-12-2026) | Met |
 | Google's code allowed to run (ADS2) | The build used to stop once an ID was set. Now guide pages get their own security policy; Google's whole chain loaded with the test ID, no error (D-TECH-146). Google's own way, with a nonce, is ADS3, before ads show | Met for the review |
 
 **Your steps, in this order:**

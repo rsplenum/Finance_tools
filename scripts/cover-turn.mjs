@@ -1,5 +1,5 @@
 /**
- * The cover's turn, held to on any desk (UX-101.3): for each style picked, the turn is stopped halfway and the old cover's copy
+ * The cover's turn, held to on any desk (UX-104.3): for each style picked, the turn is stopped halfway and the old cover's copy
  * must lie over the whole of the new one, half gone; then it must clear and leave the page as it was. On the Colour cover the
  * title and the line over it must read on the ground they stand on, in either theme.
  * Used by `elig-walk.mjs` and `report-walk.mjs`, on a page with motion allowed and the Report tab open at its cover.

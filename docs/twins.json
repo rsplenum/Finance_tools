@@ -462,12 +462,12 @@
         {
           "file": "site/src/pages/dscr/excel/index.astro",
           "kind": "copy",
-          "where": "DSCR calculation in Excel (B1-4): the same bars a year, and the profit, cash available and debt service as static tables a column a year (CoverBars.astro)"
+          "where": "DSCR calculator in Excel (B1-4): the same bars a year, and the profit, cash available and debt service as static tables a column a year (CoverBars.astro)"
         },
         {
           "file": "site/src/guide/dscr-excel.ts",
           "kind": "shared",
-          "where": "DSCR calculation in Excel (B1-4): the bars and the three tables read from the DSCR statement’s own lines, year by year"
+          "where": "DSCR calculator in Excel (B1-4): the bars and the three tables read from the DSCR statement’s own lines, year by year"
         },
         {
           "file": "site/src/guide/BsBench.tsx",
@@ -489,10 +489,6 @@
         {
           "file": "site/src/guide/report-guides.ts",
           "why": "the scheme guides (SEO2b+) name a case’s lowest year and its average in words and an equation; no year cards or chart"
-        },
-        {
-          "file": "site/src/seo/catalog.ts",
-          "why": "a page’s one-line description in the catalog names its year by year in words; no cards or chart"
         },
         {
           "file": "site/src/pages/samples/index.astro",
@@ -687,6 +683,10 @@
         {
           "file": "site/src/eligibility/steps.ts",
           "why": "names the step “Repayment options” (ELIG18); it draws no schedule"
+        },
+        {
+          "file": "site/src/guide/SchemePage.astro",
+          "why": "only the name of the closing card into the schedule tool"
         }
       ]
     },
@@ -1526,6 +1526,16 @@
           "file": "site/src/guide/BsBench.tsx",
           "kind": "shared",
           "where": "the projected balance sheet workbench: stock days, debtor days and capital brought in, closed (MoreOptions)"
+        },
+        {
+          "file": "site/src/guide/IscrBench.tsx",
+          "kind": "shared",
+          "where": "/dscr/iscr/’s workbench: the tax rate, closed (MoreOptions)"
+        },
+        {
+          "file": "site/src/guide/LapBench.tsx",
+          "kind": "shared",
+          "where": "/eligibility/loan-against-property/’s workbench: the lender’s LTV and FOIR, closed (MoreOptions)"
         }
       ],
       "skip": [
@@ -2365,7 +2375,7 @@
         {
           "file": "site/src/pages/dscr/excel/index.astro",
           "kind": "copy",
-          "where": "DSCR calculation in Excel (B1-4): the h2 over the years’ cash, the formulas, the sheet and the average, on the format page’s sizes"
+          "where": "DSCR calculator in Excel (B1-4): the h2 over the years’ cash, the formulas, the sheet and the average, on the format page’s sizes"
         },
         {
           "file": "site/src/guide/PaperPages.astro",
@@ -2438,6 +2448,21 @@
           "file": "site/src/eligibility/Boxes.tsx",
           "kind": "copy",
           "where": "the eligibility’s step boxes: each income, running loan and lump sum an h3 in its step"
+        },
+        {
+          "file": "site/src/guide/Faq.astro",
+          "kind": "shared",
+          "where": "the bank queries on the five Gate 2 pages: one h2, each question a dt, never a heading"
+        },
+        {
+          "file": "site/src/guide/OwnCard.astro",
+          "kind": "shared",
+          "where": "Guides: the closing card into the full tool"
+        },
+        {
+          "file": "site/src/guide/RuleTables.astro",
+          "kind": "shared",
+          "where": "the Gate 2 rule pages: an h2 over each table and over the formulas"
         }
       ],
       "skip": [
@@ -2964,6 +2989,21 @@
           "file": "site/src/eligibility/Answer.tsx",
           "kind": "copy",
           "where": "the eligibility: what the answer leaves out, one line under it"
+        },
+        {
+          "file": "site/src/guide/IscrBench.tsx",
+          "kind": "copy",
+          "where": "the ISCR workbench: the figures still needed before either ratio shows"
+        },
+        {
+          "file": "site/src/guide/LapBench.tsx",
+          "kind": "copy",
+          "where": "the loan against property workbench: the figures still needed before the EMI and the limits show"
+        },
+        {
+          "file": "site/src/guide/NetBench.tsx",
+          "kind": "copy",
+          "where": "the gross and net workbench: the figures still needed before the ratios show"
         }
       ]
     },
@@ -4219,6 +4259,11 @@
           "kind": "shared",
           "where": "the home loan answer pages (SEO15): the tax on a salary, nil under the rebate, worked by both routes",
           "at": "taxOn, taxSteps"
+        },
+        {
+          "file": "engine/cover.ts",
+          "kind": "shared",
+          "where": "ISCR and DSCR of one year (/dscr/iscr/): tax at the stated flat rate through taxOn"
         }
       ]
     },
@@ -5402,6 +5447,26 @@
           "file": "site/src/guide/bs-projected.ts",
           "kind": "shared",
           "where": "/projections/balance-sheet-for-bank-loan/’s bench: five growth rates, each row the same engine call its tap makes"
+        },
+        {
+          "file": "site/src/guide/IscrBench.tsx",
+          "kind": "shared",
+          "where": "/dscr/iscr/: both ratios beside the year’s cash, interest and principal, five principal repayments to tap"
+        },
+        {
+          "file": "site/src/guide/LapBench.tsx",
+          "kind": "shared",
+          "where": "/eligibility/loan-against-property/: the EMI, the interest, and the property’s limit beside the income’s, five tenures to tap"
+        },
+        {
+          "file": "site/src/guide/NetBench.tsx",
+          "kind": "shared",
+          "where": "/dscr/gross-and-net/: each deduction switched on or off between the gross and the net ratio, a row a deduction to tap"
+        },
+        {
+          "file": "site/src/guide/rule-pages.ts",
+          "kind": "shared",
+          "where": "the four Gate 2 rule pages’ tables, each row the same engine call its tap makes"
         }
       ]
     },
@@ -5442,6 +5507,94 @@
           "file": "site/src/report/paper.ts",
           "kind": "shared",
           "where": "project report, the annexures of the issued report"
+        }
+      ]
+    },
+    {
+      "id": "whole-cols",
+      "name": "A wide guide table, whole columns at rest",
+      "what": "A table wider than its box shows only the columns that fit, whole, with the label pinned and a \"Swipe for more\" line; the rest come a column at a time.",
+      "raised": [
+        "UX-73",
+        "UX-101",
+        "UX-102",
+        "UX-103"
+      ],
+      "merge": "One script (`guide/whole-cols.ts`), one line (`guide/Swipe.astro`) and one block of CSS, the industry pages and the specimen included. A table that fits on a phone pins nothing; `npm run clip` measures every guide.",
+      "signatures": [
+        "data-whole-cols",
+        "whole-cols"
+      ],
+      "places": [
+        {
+          "file": "site/src/guide/whole-cols.ts",
+          "kind": "part",
+          "where": "the part: how many columns fit, and how a cell wraps"
+        },
+        {
+          "file": "site/src/guide/pin-head.ts",
+          "kind": "part",
+          "where": "the part that keeps a long table’s heads in view (the specimen’s, so far)"
+        },
+        {
+          "file": "site/src/guide/Swipe.astro",
+          "kind": "part",
+          "where": "the \"Swipe for more\" line"
+        },
+        {
+          "file": "site/src/global.css",
+          "kind": "part",
+          "where": "the part’s look: `[data-whole-cols]`, `.swipe-line`, `.whole-label`"
+        },
+        {
+          "file": "site/src/pages/dscr/[guide].astro",
+          "kind": "shared",
+          "where": "DSCR guides: the statement and the tables"
+        },
+        {
+          "file": "site/src/guide/RuleWorkbench.astro",
+          "kind": "shared",
+          "where": "Rule guides: the clickable table"
+        },
+        {
+          "file": "site/src/guide/RuleTables.astro",
+          "kind": "shared",
+          "where": "Rule guides: the tables under the workbench"
+        },
+        {
+          "file": "site/src/guide/SchemePage.astro",
+          "kind": "shared",
+          "where": "Scheme and report guides"
+        },
+        {
+          "file": "site/src/guide/FormatShowcase.astro",
+          "kind": "shared",
+          "where": "Format pages: the sheets under tabs"
+        },
+        {
+          "file": "site/src/pages/dscr/excel/index.astro",
+          "kind": "shared",
+          "where": "The DSCR sheet, cell by cell"
+        },
+        {
+          "file": "site/src/pages/home-loan/index.astro",
+          "kind": "shared",
+          "where": "Home loan: the two tables"
+        },
+        {
+          "file": "site/src/guide/IndustryWorkbench.astro",
+          "kind": "shared",
+          "where": "Industry pages: the table by size"
+        },
+        {
+          "file": "site/src/pages/project-report/specimen.astro",
+          "kind": "shared",
+          "where": "Specimen: runs the script"
+        },
+        {
+          "file": "site/src/report/SpecimenCopy.tsx",
+          "kind": "shared",
+          "where": "Specimen: the statements"
         }
       ]
     }

@@ -1,0 +1,87 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /cdn-cgi/
+
+# Google
+User-agent: Googlebot
+Allow: /
+Disallow: /api/
+Disallow: /cdn-cgi/
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /api/
+Disallow: /cdn-cgi/
+
+# Bing
+User-agent: Bingbot
+Allow: /
+Disallow: /api/
+Disallow: /cdn-cgi/
+
+# OpenAI
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /api/
+Disallow: /cdn-cgi/
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /api/
+Disallow: /cdn-cgi/
+
+User-agent: GPTBot
+Allow: /
+Disallow: /api/
+Disallow: /cdn-cgi/
+
+# Perplexity
+User-agent: PerplexityBot
+Allow: /
+Disallow: /api/
+Disallow: /cdn-cgi/
+
+User-agent: Perplexity-User
+Allow: /
+Disallow: /api/
+Disallow: /cdn-cgi/
+
+# Anthropic
+User-agent: Claude-SearchBot
+Allow: /
+Disallow: /api/
+Disallow: /cdn-cgi/
+
+User-agent: Claude-User
+Allow: /
+Disallow: /api/
+Disallow: /cdn-cgi/
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /api/
+Disallow: /cdn-cgi/
+
+# Apple, Meta and DuckDuckGo
+User-agent: Applebot
+Allow: /
+Disallow: /api/
+Disallow: /cdn-cgi/
+
+User-agent: Applebot-Extended
+Allow: /
+Disallow: /api/
+Disallow: /cdn-cgi/
+
+User-agent: Meta-WebIndexer
+Allow: /
+Disallow: /api/
+Disallow: /cdn-cgi/
+
+User-agent: DuckAssistBot
+Allow: /
+Disallow: /api/
+Disallow: /cdn-cgi/
+
+Sitemap: https://arthaganit.com/sitemap.xml

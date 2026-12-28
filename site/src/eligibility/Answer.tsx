@@ -182,7 +182,7 @@ export function Answer({ input, e, many, all, whole, open, first: firstOpen, ope
 
     {!whole && e.split && <MonthWalk e={e} loan={input.loan} onTakeHome={asks('takeHome') ? () => openQ('takeHome') : undefined} />}
 
-    {/* Every way to repay in one block (UX-101.2): two lines a way, the phases inside the one in use, the rest behind one line. */}
+    {/* Every way to repay in one block (UX-104.2): two lines a way, the phases inside the one in use, the rest behind one line. */}
     <section class="cock-repay" aria-labelledby="elig-ways-h">
       <h3 id="elig-ways-h" tabIndex={-1} class={H3}>{pick ? 'Repayment options for the maximum loan' : 'Repayment options'}</h3>
       <WayList rows={rows} onPick={pickWay} plan={repayPlan(main, e, many, 'page')} />

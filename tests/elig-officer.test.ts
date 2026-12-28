@@ -113,7 +113,7 @@ describe('the floating rate', () => {
     expect(ask(i).some((q) => q.id === 'rateRise')).toBe(false);
   });
 
-  // Rahul, 28-12-2026 (UX-101.1): a query only when the raised EMI, with the tenure held to retirement, is past the norm.
+  // Rahul, 28-12-2026 (UX-104.1): a query only when the raised EMI, with the tenure held to retirement, is past the norm.
   // The month's payment by a route of its own: halve until 186 months of it clear the loan.
   const pays = (p: number, pct: number, n: number) => { let lo = 0, hi = p; for (let k = 0; k < 100; k++) { const m = (lo + hi) / 2; let b = p; for (let j = 0; j < n; j++) b = b * (1 + pct / 1200) - m; if (b > 0) lo = m; else hi = m; } return hi; };
   const wide = { asset: { value: 200 * L, marginPct: 25 } };
@@ -330,7 +330,7 @@ describe('age is asked about only for what it takes off the loan itself', () => 
   it('the property is above both: the whole difference counts', () => { near(says(100)!.by, down(worth(54000, 8.5, 360)) - down(worth(54000, 8.5, 186))); });
 });
 
-// Rahul, 28-12-2026 (UX-101.2): his three rows on the home short of funds, as entered; one way recommended, and only one.
+// Rahul, 28-12-2026 (UX-104.2): his three rows on the home short of funds, as entered; one way recommended, and only one.
 describe('repayment options', () => {
   const gap: EligInput = { ...home(90000), anyRunning: true, today: '2026-12-28', applicants: [{ dob: '1982-05-10', retireAge: 60, incomes: [{ kind: 'salary', amount: 90000 }], itr: { tax: 0, other: 0 } }],
     loans: [{ type: 'Vehicle', emi: 18000, ends: '2030-06', who: 1, pays: 'all', balance: 6 * L } as never], own: 12 * L, charges: 420000 };

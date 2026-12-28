@@ -20,6 +20,7 @@ import { ccLimitGuide } from './cc-limit';
 import { wcCycleGuide } from './wc-cycle';
 import { bsProjectedGuide } from './bs-projected';
 import { marginSum } from './Eq';
+import { WORKED, WORKED_EMI } from './source-words';
 
 export interface Fact { label: string; value: string }
 /** A row of a table. `href`: its first cell links to a page of its own (the dairy on the PMEGP list). `tag`: what a filter
@@ -177,7 +178,7 @@ const productFacts = (s: ReportState): Fact[] => [
   { label: 'Variable costs', value: `${s.variablePct}% of sales` },
   { label: 'Fixed costs a month', value: rs(parseAmount(s.fixedMonth ?? '') ?? 0) },
 ];
-const reportSource = (who: string) => `${who}’s loan is disbursed in ${monthName(GUIDE_MONTH)}. Every figure comes from the project report, and each is checked again by hand in the site’s tests.`;
+const reportSource = (who: string) => `${who}’s loan is disbursed in ${monthName(GUIDE_MONTH)}. ${WORKED}`;
 
 function pmegpGuide(): Guide {
   const s = CASES.pmegp, { exact, printed } = caseReport(s), sc = exact.scheme!;
@@ -372,7 +373,7 @@ function msmeGuide(): Guide {
     carry: 'msme',
     bench: schemeBench('msme', { head: 'A smaller or larger loan', on: '30,00,000', caption: 'Shree Box Works with each term loan',
       text: `The same plant with the bank lending more or less of its cost. The partners bring in what the bank does not lend. A larger loan raises the instalment, and its interest before sales adds a little to the cost. Tap a row to try it above.`,
-      cols: ['Term loan', 'Partners’ margin money', 'Monthly instalment', 'Lowest DSCR'],
+      cols: ['Term loan', 'Margin money', 'Monthly instalment', 'Lowest DSCR'],
       rows: ['20,00,000', '25,00,000', '30,00,000', '35,00,000', '40,00,000'].map((loan) => ({
         key: loan, set: { loan },
         cells: (e, p) => [rs(p.finance.termLoan), `${rs(p.finance.promoter)} (${pct(p.finance.promoterPct)})`, rs(p.firstInstalment), ratio(e.lowest?.dscr)],
@@ -529,7 +530,7 @@ function emiGuide(): Guide {
       })) } },
     ],
     calc: { kind: 'emi', amount: c.amount, ratePct: c.ratePct, years: c.years, start: c.start },
-    source: `Kaveri Engineering’s loan is disbursed in ${monthName(c.start)}. The repayment schedule calculates it month by month, and the EMI is checked against the formula; each figure is checked again by hand in the site’s tests.`,
+    source: `Kaveri Engineering’s loan is disbursed in ${monthName(c.start)}. ${WORKED_EMI}`,
     own: { text: 'Your own loan in place of Kaveri Engineering’s: a moratorium, a step-up, a rate change or a prepayment, month by month, with a schedule for the bank.', href: '/repayment-schedule/', cta: 'Open the repayment schedule' },
   };
 }
@@ -603,7 +604,7 @@ function breakEvenGuide(): Guide {
         snap: { key: String(v), set: { sales, variablePct: v, cash: cashFixed, nonCash: paper.total, price } },
       })),
     } },
-    source: `${reportSource('Patil Namkeen')} Break-even uses the project report’s own formula, fixed costs ÷ contribution margin ratio, and is checked again from the units and the price.`,
+    source: `${reportSource('Patil Namkeen')} Break-even sales are fixed costs ÷ contribution margin ratio, as in the project report.`,
     own: { text: 'Your own unit in place of Patil Namkeen: the project report calculates the break-even each year alongside the profit, the cash flow and the DSCR.', href: '/project-report/', cta: 'Open the project report' },
   };
 }
@@ -652,7 +653,7 @@ function bizEmiGuide(): Guide {
       })) } },
     ],
     calc: { kind: 'emi', amount: c.amount, ratePct: c.ratePct, years: c.years, start: c.start },
-    source: `Noor Fabrics’ loan is disbursed in ${monthName(c.start)}; the rates are a range to compare quotes against, not any lender’s. Each EMI comes from the repayment schedule, calculated month by month and checked against the EMI formula, and again by hand in the site’s tests.`,
+    source: `Noor Fabrics’ loan is disbursed in ${monthName(c.start)}; the rates are a range to compare quotes against, not any lender’s. ${WORKED_EMI}`,
     own: { text: 'Your own loan in place of Noor Fabrics’: a moratorium, a step-up, a rate change or a part payment, month by month, with a schedule for the lender.', href: '/repayment-schedule/', cta: 'Open the repayment schedule' },
   };
 }

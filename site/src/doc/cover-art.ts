@@ -168,7 +168,7 @@ const put = (k: Kit, m: Motif, x: number, y: number, size: number, rot = 0) => {
 type Compose = (p: Pen, pal: Palette, m: Motif[], c: CoverWords) => Word[];
 
 /** On a ground of the trade's deepest colour: words in its palest tint, an ivory on the browns. Every colour cover is this one
- * (UX-101.3): dark artwork, light words, the same on the screen in either theme and on the paper. */
+ * (UX-104.3): dark artwork, light words, the same on the screen in either theme and on the paper. */
 const onDeep = (pal: Palette): Inks => ({ ground: pal.deep, kicker: pal.pale, rule: pal.accent, title: pal.pale, sub: pal.pale, line: pal.pale, key: pal.soft, value: pal.pale });
 /** On paper: ink, the paper's grey, and the navy of the plain cover. */
 const onWhite = (rule: Ink, kicker: WordInk = 'ink'): Inks => ({ ground: 'paper', kicker, rule, title: 'ink', sub: 'muted', line: 'ink', key: 'muted', value: 'ink' });
@@ -397,7 +397,7 @@ export function coverPlan(trade: Trade, style: CoverStyle, c: CoverWords): Plan 
 export const coverArt = (trade: Trade, style: CoverStyle, c: CoverWords): Item[] => coverPlan(trade, style, c).items;
 
 /** The running mark on a colour cover ("Worked example: sample"): the cover's own ground and its light words, for the screen
- * and the PDF alike, never a white label on the artwork (UX-101.3). None on the line and plain covers: the paper is their ground. */
+ * and the PDF alike, never a white label on the artwork (UX-104.3). None on the line and plain covers: the paper is their ground. */
 export const markOn = (art: { trade: Trade; style: CoverStyle } | undefined): { ground: string; words: string } | undefined => {
   if (art?.style !== 'colour') return undefined;
   const { deep, pale } = (KITS[art.trade] ?? KITS.general).pal;

@@ -178,6 +178,9 @@ describe('question headings (SLOP3, O19)', () => {
     expect(scriptQuestions('const x = <h3>What would it take?</h3>;')).toEqual(['What would it take?']);
     expect(scriptQuestions('const REPAY_TITLE = "1. Can the business repay the loan?";')).toHaveLength(1);
     expect(scriptQuestions(`const d = JSON.parse('{"q":["What is the project?"]}');`)).toHaveLength(1);
+    // A guide's common questions, a pair of `q` and `a` and nothing else, are the searcher's own words; any other q is a heading.
+    expect(scriptQuestions('const f = [{ q: "What is the formula for DSCR in Excel?", a: "One division." }];')).toEqual([]);
+    expect(scriptQuestions('const f = [{ q: "Can it repay?", a: "Yes.", title: "Where does it go?" }];')).toEqual(['Can it repay?', 'Where does it go?']);
     expect(scriptQuestions('const s = { head: ok ? "Year by year" : "Why not?" };')).toEqual(['Why not?']);
     expect(bundleViolations([{ file: 'a.js', js: 'const a = { heading: "Why this place?" };' }]).join()).toMatch(/is a question/);
   });
@@ -205,6 +208,12 @@ describe('house idioms (SLOP3, O20) and the Worker (O21)', () => {
     expect(run('/cma/', '<p>Closing cash is short by 4 lakh. Debtor days at least 15.</p>')).toEqual([]);
     expect(bundleViolations([{ file: 'a.js', js: 'const a = "Keep in step now";' }]).join()).toMatch(/house idiom/);
     expect(bundleViolations([{ file: 'a.js', js: 'const a = "with costs, stock, debtors and creditors in step.";' }])).toHaveLength(1);
+  });
+  it('finds Gate 2’s house idioms, and passes the plain words in their place', () => {
+    const said = (t: string) => run('/x/', `<p>${t}</p>`).join();
+    for (const s of ['The household sum over ten years.', 'What would bring a short case up to them.', 'More than the trade itself locks up.', 'Its suppliers carry the rest of that.', 'Any case where the books are read closely.', 'The firm looks comfortable at two.', 'Tap a row to stop the calculator there.',
+      'Change any figure, or tap an item off.', 'Cash over what the loans take that year.', 'Above what the income repays by a lakh.', 'Cash left after the loan is shown.', 'The household lives on it every month.', 'Less the owner’s margin on the stock.']) expect(said(s), s).toMatch(/house idiom/);
+    for (const s of ['Income limit after household expenses.', 'Where one is missed, it shows a change that would meet it.', 'More than the working capital gap.', 'Suppliers’ credit pays for the rest.', 'Cash left after instalments is shown.', 'Less the margin money on the stock.']) expect(said(s), s).not.toMatch(/house idiom/);
   });
   it('finds the rest of the house idioms (SLOP4), on a page and in a script', () => {
     for (const s of ['Repayment period after the holiday', 'Costs that move with sales, as % of sales', 'fixed costs ÷ contribution share', 'Work the break-even', 'Work the PMFME grant', 'Work the loan and the DSCR', 'CMA questions, each worked on a case', 'Leaving it out errs low.', 'On the careful side: costs rise', 'Every benchmark met, but funds to find in 2028-29.',

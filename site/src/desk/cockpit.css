@@ -188,7 +188,7 @@
 .cock-pay { font-size: 0.9375rem; font-weight: 650; white-space: nowrap; }
 .cock-int { font-size: 0.78125rem; color: var(--ink-muted); white-space: nowrap; }
 .cock-int > .num { color: var(--ink); }
-/* A way's quiet lines run the width of its card (UX-101.2): its phases when in use, a sum paid at once, a balance that rises. */
+/* A way's quiet lines run the width of its card (UX-104.2): its phases when in use, a sum paid at once, a balance that rises. */
 .cock-way > .way-note { grid-column: 1 / -1; justify-self: start; text-align: left; font-size: 0.78125rem; line-height: 1.45; color: var(--ink-muted); text-wrap: pretty; }
 .cock-way > .way-note.text-bad { color: var(--bad); }
 .way-best { padding: 0.0625rem 0.5rem; border-radius: 999px; background: var(--good-tint); color: var(--good); font-size: 0.71875rem; font-weight: 600; white-space: nowrap; }

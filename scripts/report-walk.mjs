@@ -100,7 +100,7 @@ async function walk([w, h, dark]) {
   await tidy(q, 'the Report tab');
 
   // 6 and 7. The cover: A4 when drawn, and A4 or longer when typeset, where a narrow pane's words need the room (UX-100); a picked cover
-  // dissolves into the next over its whole page (UX-101).
+  // dissolves into the next over its whole page (UX-104).
   await tap(0); const sheet = () => q.locator('.pad-cover-sheet').evaluate((el) => { const r = el.getBoundingClientRect(), f = el.querySelector('.sh-leaf, .sh-cover')?.getBoundingClientRect() ?? r; return { ratio: +(r.width / r.height).toFixed(4), fill: +(f.width / r.width).toFixed(3) }; });
   const a4 = async (when) => { const s = await sheet(); ok(/after/.test(when) ? Math.abs(s.ratio - 0.7071) < 0.004 : s.ratio < 0.7111, `the cover is not A4 ${when}`, s); }; await a4('on opening'); await shot(q, '7-cover');
   await coverTurn(q, ok, (name) => shot(q, `7-${name}`)); await a4('after its turns');

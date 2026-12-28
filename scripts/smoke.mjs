@@ -18,6 +18,8 @@ import { checkBuiltAds } from './ads-check.mjs';
 import { launch } from './browser.mjs';
 import { readReport } from './overlap.mjs';
 import { DIST, serveDist } from './serve-dist.mjs';
+import { LEAKS } from './seo-guard.mjs';
+import { GUIDE, tableClips } from './table-clip.mjs';
 
 /** Every built page: each index.html under site/dist, as its path, and the page not found (404.html), as it is served. */
 export function pagesIn(dir = DIST) {
@@ -68,6 +70,28 @@ async function audit(page, where, { axe = true } = {}) {
     });
   });
   for (const x of wide) out.push(`runs past the screen: ${x}`);
+  // A box that scrolls hides what is cut inside it (Rahul, 28-12-2026, UX-101.2): at rest a guide's table ends on a column's
+  // edge with two columns whole beside its label (one at 320 px), and from 390 px a strip of tabs shows every name whole.
+  const cut = await page.evaluate(async () => {
+    await document.fonts.ready;
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const out = [], name = (el) => (el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 40);
+    for (const box of document.querySelectorAll('[data-whole-cols]')) {
+      if (!box.checkVisibility() || box.scrollLeft) continue;
+      const edge = box.getBoundingClientRect().left + box.clientLeft + box.clientWidth, cells = [...(box.querySelector('thead tr')?.cells ?? [])];
+      const pinned = Math.max(1, cells.filter((c) => getComputedStyle(c).position === 'sticky').length), rs = cells.slice(pinned).map((c) => c.getBoundingClientRect());
+      if (rs.some((r) => r.left < edge - 1.5 && r.right > edge + 1.5)) out.push(`a column is cut at the edge of "${name(box)}"`);
+      else if (rs.filter((r) => r.right <= edge + 1.5).length < Math.min(cells.length - pinned, innerWidth < 390 ? 1 : 2)) out.push(`fewer than two columns show whole in "${name(box)}"`);
+    }
+    for (const list of document.querySelectorAll('[data-tabs][role="tablist"]')) if (list.checkVisibility() && innerWidth >= 390 && list.scrollWidth > list.clientWidth + 1) out.push(`a tab's name is cut in "${name(list)}"`);
+    return out;
+  });
+  out.push(...cut);
+  // Rahul's limits are set at 390 px (UX-102); at 320 px a table may scroll sideways, a whole column at a time (above).
+  if (GUIDE(where.split(' ')[0]) && page.viewportSize().width >= 390) out.push(...await tableClips(page));
+  // The words the page draws in the browser hold no note to ourselves either (seo-guard.mjs reads the built HTML).
+  const drawn = await page.evaluate(() => document.body.innerText);
+  if (!where.startsWith('/cases/')) for (const re of LEAKS) { const m = drawn.match(re); if (m) out.push(`prints a note to ourselves: "${m[0]}"`); }
   if (axe) {
     await page.evaluate(AXE);
     const hits = await page.evaluate(async () => {
@@ -116,7 +140,7 @@ async function loadExample(page) {
 /** The project report's notepad (PR-23): on a phone its bar opens it; each of its four pages is audited, the Report page last, where the download is. */
 async function openPad(page, where) {
   const bar = page.getByTestId('officer-bar'), out = [];
-  // A case that misses a benchmark holds its report back (UX-101.4): a plan is used first, as its owner would, and the report must then open.
+  // A case that misses a benchmark holds its report back (UX-104.4): a plan is used first, as its owner would, and the report must then open.
   const shut = page.locator('[data-testid="pad-tab-report"][aria-disabled="true"]');
   if (await shut.count()) {
     await page.locator('[data-testid*="-stance-"]:visible:not([disabled])').first().click(); await page.waitForTimeout(500);
@@ -160,6 +184,21 @@ for (const path of pages) {
     await page.setViewportSize({ width: 320, height: 700 });
     found.push(...await audit(page, `${path} 320 px`, { axe: false }));
     await page.setViewportSize({ width: 390, height: 844 });
+    // Motion reduced still runs a 0.01 ms transition on a size change, and a script that measures inside it reads the old
+    // size: the Excel page's preview was cut only then (UX-101). So a page of measured tables is resized that way too,
+    // with its text wider, as another system draws it: two tables that only just fitted here failed on GitHub's.
+    if (await page.locator('[data-whole-cols]').count()) {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      // GitHub's machine draws text about 4% wider than the cloud container, so a run anywhere else adds that much more.
+      await page.evaluate((em) => { const s = new CSSStyleSheet(); s.replaceSync(`main table * { letter-spacing: ${em}em !important; }`); document.adoptedStyleSheets = [s]; }, process.env.CI ? 0.02 : 0.06);
+      for (const width of [320, 390]) {
+        await page.setViewportSize({ width, height: 844 });
+        await page.waitForTimeout(100);
+        found.push(...await audit(page, `${path} ${width} px, motion reduced, wider text`, { axe: false }));
+      }
+      await page.evaluate(() => { document.adoptedStyleSheets = []; });
+      await page.emulateMedia({ reducedMotion: null });
+    }
     if (await loadExample(page)) {
       examples.push(path);
       found.push(...await audit(page, `${path} 390 px, example in`));

@@ -151,7 +151,7 @@ function Trial({ c, stance, held, used }: { c: CockpitAdapter; stance?: string; 
     tall.current = h;
     if (el && h !== undefined && was !== undefined && h !== was && document.activeElement?.closest('.fader-desk') && el.closest('.cockpit')?.contains(document.activeElement)) window.scrollBy(0, h - was);
   }, [moved]);
-  // Every lever it moves, never "1 more" (UX-101.4): what is hidden is what the borrower has to bring.
+  // Every lever it moves, never "1 more" (UX-104.4): what is hidden is what the borrower has to bring.
   const told = changes.map(shortMove);
   const use = () => { c.onUse(); requestAnimationFrame(() => box.current?.focus({ preventScroll: true })); };
   return <div class="cock-trial" data-testid={`${pre}-trial`} data-on={moved || undefined} data-ok={(moved && ok) || undefined} ref={box} tabIndex={-1}>
@@ -346,7 +346,7 @@ function StepBox({ id, value, bad: wrong, commit }: { id: string; value: string;
 }
 
 /** The shortfall of each miss in its worst year, in rupees, while the case does not stand; only on a desk with no diagnosis
- * sentence, which says the same (UX-101.4). */
+ * sentence, which says the same (UX-104.4). */
 function Needed({ pre, checks }: { pre: string; checks: CheckRow[] }) {
   const rows = checks.filter((c) => c.verdict === 'misses' && c.short);
   if (!rows.length) return null;

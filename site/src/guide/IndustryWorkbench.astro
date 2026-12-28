@@ -10,6 +10,7 @@
  * `useSnap` (workbench.tsx), scrolling to `#calculator`.
  */
 import Reviewer from '../Reviewer.astro';
+import Swipe from './Swipe.astro';
 import type { IndustryPage } from '../../../engine/data/industries/types';
 
 export interface ScaleColumn { label: string; align?: 'left' | 'right'; strong?: boolean }
@@ -67,14 +68,14 @@ const cellsOf = (key: string) => (scale.cells[key] ?? []).filter((_, i) => !same
   <section aria-labelledby="h-sizes" class="mt-16">
     <h2 id="h-sizes" class="text-title text-ink">{scale.head}</h2>
     <p class="mt-2 max-w-2xl text-ink-muted">{scale.text}</p>
-    {/* On a phone the table is wider than the screen (UX-69.4): said once above it, and a shade on the edge that still has columns. */}
-    <p data-swipe-cue class="mt-4 text-sm text-ink-muted md:hidden">Swipe the table sideways for every column.</p>
-    <div class="pin-snap scroll-x-cue mt-2 flex max-w-4xl overflow-x-auto rounded-xl border border-line md:mt-5" data-testid={scale.testid}>
-      <table class="pin-table w-full min-w-[40rem] shrink-0 text-sm tabular-nums">
+    {/* On a phone the table is wider than the screen (UX-69.4): the shared table's line, edge shade and whole columns (UX-102). */}
+    <Swipe more="more columns" cols={rest.length + 1} />
+    <div data-whole-cols tabindex="0" role="region" aria-label={scale.head} class="mt-5 max-w-4xl overflow-x-auto rounded-xl border border-line" data-testid={scale.testid}>
+      <table class="pin-table w-full sm:min-w-[40rem] text-sm tabular-nums">
         <thead>
           <tr class="text-left text-ink-muted">
             <th scope="col" class="px-4 py-3 font-medium">{page.sizeHead}</th>
-            {rest.map((c) => <th scope="col" class={`px-4 py-3 font-medium ${c.align === 'left' ? '' : 'text-right'}`}>{c.label}</th>)}
+            {rest.map((c) => <th scope="col" data-words={c.align === 'left' ? '' : undefined} class={`px-4 py-3 font-medium ${c.align === 'left' ? '' : 'text-right'}`}>{c.label}</th>)}
           </tr>
         </thead>
         <tbody>
@@ -88,15 +89,13 @@ const cellsOf = (key: string) => (scale.cells[key] ?? []).filter((_, i) => !same
                   </button>
                 </th>
                 {cellsOf(p.key).map((cell, i) => (
-                  <td class={`px-4 py-2 text-ink ${rest[i]?.align === 'left' ? 'min-w-[12rem]' : 'text-right'} ${rest[i]?.strong ? 'font-semibold' : ''}`}>{cell}</td>
+                  <td class={`px-4 py-2 text-ink ${rest[i]?.align === 'left' ? 'sm:min-w-[12rem]' : 'text-right'} ${rest[i]?.strong ? 'font-semibold' : ''}`}>{cell}</td>
                 ))}
               </tr>
             );
           })}
         </tbody>
       </table>
-      {/* The blank tail that lets the far end of a swipe stop on a column’s edge (pin-tail.ts). */}
-      <span data-pin-tail aria-hidden="true" class="block w-0 shrink-0"></span>
     </div>
     {once.map((o) => <p data-scale-same class="mt-3 max-w-3xl text-sm text-ink"><span class="text-ink-muted">{o.label} at every size:</span> {o.value}</p>)}
     {scale.note && <p data-scale-note class="mt-3 max-w-3xl text-sm text-ink-muted" set:html={scale.note} />}
@@ -117,7 +116,3 @@ const cellsOf = (key: string) => (scale.cells[key] ?? []).filter((_, i) => !same
   </section>
 </article>
 
-<script>
-  import { pinTails } from './pin-tail';
-  pinTails();
-</script>

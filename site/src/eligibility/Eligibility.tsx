@@ -225,7 +225,7 @@ export function EligibilityTool({ given }: { given?: Given } = {}) {
   const glance = useMemo(() => (made && e ? eligGlance(input, e) : undefined), [made]);
   const tryGlance = useMemo(() => (trial ? eligGlance(trial.i, trial.e) : undefined), [trial]);
 
-  // While the loan or the purchase fails a benchmark, the page keeps to why and what mends it, as the three desks (UX-96.1, UX-101.4).
+  // While the loan or the purchase fails a benchmark, the page keeps to why and what mends it, as the three desks (UX-96.1, UX-104.4).
   const { gated } = viability({ stands: !!read && eligStands(read), figures: whole, bought: false });
 
   const kpis = [

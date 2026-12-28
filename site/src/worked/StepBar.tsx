@@ -99,7 +99,7 @@ export function StepBar({ steps, at, onGo, label = LABEL, tid }: {
   useLayoutEffect(measure, [at, steps.map((x) => x.full ?? x.name).join('|')]);
   // A row that scrolls sideways (a phone): the step on screen kept whole in view, 16 px clear of the row's edge, never moving
   // the page itself. Again whenever its pill or the row changes width: the page's own face arrives after the first draw and
-  // widens every pill, which left the last one cut (UX-101.5).
+  // widens every pill, which left the last one cut (UX-104.5).
   useEffect(() => {
     const ol = list.current, b = ol?.querySelectorAll<HTMLElement>(':scope > li > button')[at];
     if (!ol || !b) return;

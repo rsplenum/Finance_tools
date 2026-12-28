@@ -1,13 +1,14 @@
 /**
  * The site map for search engines (MAP1): at the end of each build, `sitemap.xml` lists every indexed page of the page
- * register (site/src/seo/catalog.ts, CAT1) that the build wrote, and `robots.txt` points to it. The build fails a page it
- * wrote that the register does not hold, and a live page of the register it did not write, so no page is orphaned or
- * forgotten. The register comes from `/seo-catalog.json` (site/src/pages/seo-catalog.json.ts), moved here out of the
- * build into `site/.catalog-built.json` (gitignored) for scripts/seo-guard.mjs, so it is never deployed. Both files name
- * the address in `site` (astro.config.mjs), the pages.dev address until LAUNCH moves the site to its own domain.
- * Crawling stays allowed: the `noindex` header (site/public/_headers) keeps the pages out of search results until LAUNCH,
- * and a crawler blocked by robots.txt would never read that header; robots.txt stays open to every crawler, AI crawlers
- * included, save Cloudflare's own /cdn-cgi/ paths (its email-protection link 404s for a crawler, SEO5), and /llms.txt (SEO6, site/src/pages/llms.txt.ts) says the site plainly for them. The 404 page is left out.
+ * register (site/src/seo/catalog.ts, CAT1) that the build wrote. It fails a build whose `robots.txt` does not point to it,
+ * a page the build wrote that the register does not hold, and a live page of the register the build did not write, so no
+ * page is orphaned or forgotten. The register comes from `/seo-catalog.json` (site/src/pages/seo-catalog.json.ts), moved
+ * here out of the build into `site/.catalog-built.json` (gitignored) for scripts/seo-guard.mjs, so it is never deployed.
+ * The map names the address in `site` (astro.config.mjs). robots.txt is a plain file, site/public/robots.txt (Rahul,
+ * 28-12-2026): every crawler may read the site, and the search and AI crawlers are each named with an Allow of their own. A
+ * named group replaces the `*` group for its crawler, so each repeats the two paths left out: /api/ (the Worker's calls) and
+ * Cloudflare's own /cdn-cgi/ (its email-protection link 404s for a crawler, SEO5). Only the standard's lines go in it: no
+ * `Content-signal`, which Search Console flags. The 404 page is left out of the map.
  */
 import { readFile, rm, writeFile } from 'node:fs/promises';
 
@@ -54,7 +55,8 @@ export default function sitemap() {
         const unlisted = entries.filter((e) => !e.index).map((e) => e.path);
         const urls = sitemapPaths(pages.map((p) => p.pathname), unlisted).map((p) => `  <url><loc>${site}${p}</loc></url>`);
         await writeFile(new URL('sitemap.xml', dir), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`);
-        await writeFile(new URL('robots.txt', dir), `User-agent: *\nAllow: /\nDisallow: /cdn-cgi/\n\nSitemap: ${site}/sitemap.xml\n`);
+        const robots = await readFile(new URL('robots.txt', dir), 'utf8').catch(() => '');
+        if (!robots.split('\n').includes(`Sitemap: ${site}/sitemap.xml`)) throw new Error(`sitemap: site/public/robots.txt must hold the line "Sitemap: ${site}/sitemap.xml"`);
       },
     },
   };

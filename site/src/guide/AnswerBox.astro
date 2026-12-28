@@ -1,0 +1,8 @@
+---
+/** The page's answer in 40 to 60 words, set apart under the title (Gate 2): the paragraph an answer engine quotes. */
+interface Props { text: string }
+const { text } = Astro.props;
+---
+<div class="mt-5 rounded-card border border-line bg-marigold/10 p-4 sm:p-5">
+  <p data-answer class="text-pretty text-ink sm:text-lg sm:leading-relaxed">{text}</p>
+</div>

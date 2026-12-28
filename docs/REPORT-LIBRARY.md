@@ -228,6 +228,7 @@ Rule `ch.people`.
 | Part | Words |
 |---|---|
 | `text` | [one?The proprietor contributes\|The partners together contribute] {promoter}, {promoter.pct} of the cost of project. A term loan is sought for the balance (Chapter 6). |
+| `web` | The proprietor’s contribution is {promoter}, {promoter.pct} of the cost of project. A term loan is sought for the balance (Chapter 6). |
 
 #### `table.enterprise` version 3
 
