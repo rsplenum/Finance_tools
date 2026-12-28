@@ -114,6 +114,7 @@ import { describe, expect, it } from 'vitest';
 import { figureIn, inScale, scaleOf } from '../site/src/money';
 import { TAKE_HOME, TIERS, askedPlans, eligibility, otherPeriod, wayRows, type EligInput } from '../engine/eligibility';
 import { checkEligibility, checkedEligibility } from '../engine/eligibility-check';
+import { eligRead } from '../engine/elig-officer';
 import { lakhCrore, principalFromEmi } from '../engine/util';
 
 // ELIG2's new facts, set so the ELIG1 figures stand: a salary's deductions nil and no variable pay or bonus; a profit's
@@ -637,13 +638,16 @@ describe('ELIG1 paper', async () => {
       ...[...Object.values(e.ways), ...Object.values(e.byCount ?? {})].flatMap((w) => [w!.largest, w!.worth, w!.first, w!.last, w!.room, w!.interest, w!.atPossession, w!.paidCap, ...(w!.retire ? [w!.retire.balance, w!.retire.prepaid, w!.retire.before, w!.retire.after, w!.retire.fromBenefits, w!.retire.lump] : []), ...w!.tiers.flatMap((t) => [t.room, t.value, t.first, t.last]),
         // EL-15: the plan reads each month's payment off the way's own schedule, and each lump sum with the EMI around it.
         ...w!.schedule.rows.map((r) => r.paid), ...(w!.bullets ?? []).flatMap((b) => [b.amount, b.before, b.after])])];
+    // DESK-ELIG: the credit officer's readings of the same case, every one the engine's.
+    const r = eligRead(i, e);
+    if (r) n.push(...r.ceilings.map((c) => c.amount), r.eligible, r.loan, r.emi, r.interest, ...r.stress.flatMap((s) => [s.emi, s.largest]), ...r.closures.flatMap((c) => [c.emi, c.balance, c.eligible, c.unlocks]), r.closeAll?.emi, r.closeAll?.eligible, r.closeAll?.unlocks, r.funding?.price, r.funding?.cost, r.funding?.gap, r.funding?.spare);
     return n.filter((x): x is number => typeof x === 'number');
   };
   const onlyEngine = (i: EligInput) => {
     const e = checkedEligibility(i), t = docText(eligibilityDoc(i, e, '2026-11-27')!), all = engineAmounts(i, e);
     const rupees = new Set(all.map((x) => Math.round(x).toLocaleString('en-IN')));
     // In lakh or crore as `lakhCrore` writes it, or to two places with the zeros kept, as the cards write it (POL3).
-    const words = new Set([...all.map((x) => lakhCrore(x)), ...all.map((x) => inScale(Math.abs(x), scaleOf(Math.abs(x)))), lakhCrore(TAKE_HOME.upToYear, { about: false })]);
+    const words = new Set([...all.map((x) => lakhCrore(x)), ...all.map((x) => inScale(Math.abs(x), scaleOf(Math.abs(x)))), ...all.map((x) => `₹${(x / 1e5).toFixed(1)} lakh`), lakhCrore(TAKE_HOME.upToYear, { about: false })]);
     for (const m of t.matchAll(/₹(\d+(?:,\d+)*)(?!\d|,\d|\.\d| lakh| crore)/g)) expect(rupees.has(m[1]), `₹${m[1]}`).toBe(true);
     for (const m of t.matchAll(/(?:about )?₹[\d.]+ (?:lakh|crore)/g)) expect([...words].some((w) => w.includes(m[0].replace(/^about /, ''))), m[0]).toBe(true);
     return t;

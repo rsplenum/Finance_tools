@@ -19,16 +19,14 @@ import { eligDocuments } from '../../../engine/elig-documents';
 import { eligRead, type EligRead } from '../../../engine/elig-officer';
 import { ELIG_DATA, WAYS, WAY_RULES, askedPlans, loanRule, questions, wayRows, purposeRule, type EligInput, type Eligibility, type Way } from '../../../engine/eligibility';
 import { D, applicantsOf, shown, stepName } from './ask';
-import { CHARGES, GAP, OWN, SPARE, amount, eligGlance, fundedBy, loanWord, priceName, rateOf, rateText, ratioName, share } from './glance';
+import { CHARGES, GAP, OWN, SPARE, amount, eligGlance, emiName, fundedBy, loanWord, priceName, rateOf, rateText, ratioName, share } from './glance';
 import { PLAN_NAME, planLine, growsShort, growsWords, vsEmiWords, bulletNotes, repayPlan, missingWord, NO_INCOME_LINE, nothingLine, PER, WAY_HOW, booksYear, interestWords, WAY_NAME, lineWhy, noRoomLine, noTenureLine, pct, span, whose, working, endsLine, tierWhere, costColumns, emiWords, mapLine, rowName } from './words';
 
 /** The fact each way asks, from the data. */
 const ASKS = Object.fromEntries(WAY_RULES.map((w) => [w.id, w.asks ?? undefined])) as Partial<Record<string, keyof EligInput>>;
-/** The fact each way needs, named where it was not given (COPY3, P1-13). */
-const FACT: Record<string, string> = { step: 'Annual step-up', down: 'Annual step-down', balloon: 'Balloon portion', bullet: 'Bullet repayment amount' };
-/** The ways the loan allows that need a fact not given, or add nothing here: named on the paper, under the ways worked. */
+/** The ways the loan allows that add nothing here, named under the ways worked; one that needs a fact not given is not named (DESK-ELIG). */
 function missingWays(i: EligInput, e: Eligibility) {
-  return WAYS.filter((id) => !e.ways[id] && id !== 'retire' && id !== 'ends' && (!i.loan || (loanRule(i.loan).ways as string[]).includes(id)));
+  return WAYS.filter((id) => !e.ways[id] && !(ASKS[id] && i[ASKS[id]!] === undefined) && id !== 'retire' && id !== 'ends' && (!i.loan || (loanRule(i.loan).ways as string[]).includes(id)));
 }
 /** An income's name and, when given, where it comes from (EL-19, ELIG15): the sheet's "Source", never read by the maths. */
 const sourced = (i: EligInput, l: Eligibility['lines'][number]) => { const s = l.line !== undefined ? i.applicants[l.who - 1]?.incomes[l.line]?.source?.trim() : undefined; return s ? `${l.label}: ${s}` : l.label; };
@@ -83,14 +81,18 @@ function limits(i: EligInput, e: Eligibility, main: Way, r?: EligRead): Block[] 
 }
 
 /** What we asked, in the page's words and order (`questions`, `ask.ts`): a row an answer, the step named on its first. */
+/** An answer in the applicant's words, as an issued paper states it (Voice 2); a stream's ticks change no count (ELIG23), so the note on them is left out. */
+const STATED: [RegExp, string][] = [[/^Just me$/, 'The applicant alone'], [/^(Two|Three|Four) of us$/, '$1 applicants jointly'], [/^You$/, 'Applicant'], [/ · \d+ not counted$/, ''], [/^Loan in mind$/, 'Loan sought'], [/^Renting it out$/, 'Proposed letting'],
+  [/^Down payment$/, 'Margin'], [/^My own needs$/, 'Personal needs of the applicant'], [/\ba plot you own$/, 'a plot owned'], [/\byour home$/, 'the home'], [/^Running loans$/, 'Existing loans'], [/^EMIs paid now$/, 'Existing EMIs (monthly)'], [/^All of it$/, 'In full']];
+const stated = (s: string) => STATED.reduce((t, [re, to]) => t.replace(re, to), s);
 function asked(i: EligInput, today: string): string[][] {
   const look = structuredClone(i), many = applicantsOf(i);
   return questions(i).flatMap((st) => st.questions.filter((q) => q.answered).map((q, k) => {
     const d = D(q, look, today);
     // A figure for a named year ("…, FY 2025-26") is that year's: its "a year" said again on each would be noise (REP1).
     const said = shown(d, d.get());
-    return [k ? '' : stepName(st, many), q.id === 'own' ? OWN : d.short, /\bFY \d{4}-\d{2}$/.test(d.short) ? said.replace(/ a year$/, '') : said];
-  }));
+    return [k ? '' : stated(stepName(st, many)), q.id === 'own' ? OWN : stated(d.short), stated(/\bFY \d{4}-\d{2}$/.test(d.short) ? said.replace(/ a year$/, '') : said)];
+  })).filter((c) => c[2]);
 }
 
 /** The income of the first month to the surplus the EMI is worked on, a line a step (the FOIR's own working). */
@@ -137,10 +139,10 @@ function closureBlocks(i: EligInput, r: EligRead): Block[] {
 function stressBlocks(i: EligInput, r: EligRead): Block[] {
   const limit = i.loan === 'lrd' ? 'lease' : 'age limit';
   return [
-    { kind: 'text', text: `Readings on the ${loanWord(r).toLowerCase()} of ${rs(r.loan)}, over ${span(r.months)}.` },
-    { kind: 'table', table: { columns: [{ label: 'Interest rate' }, { label: 'EMI' }, { label: `${ratioName(i)} (norm ${share(r.norm)})` }, { label: 'Maximum eligible loan' }, { label: 'Tenure with the EMI held', wrap: 30 }], rows: r.stress.map((s) => ({ cells: [
+    { kind: 'text', text: `Readings on the ${loanWord(r).toLowerCase()} of ${rs(r.loan)}, over ${span(r.instalments)}${r.stepped ? ', every instalment raised in one proportion' : ''}.` },
+    { kind: 'table', table: { columns: [{ label: 'Interest rate' }, { label: r.stepped ? 'First EMI' : 'EMI' }, { label: `${ratioName(i)} (norm ${share(r.norm)})` }, { label: 'Maximum eligible loan' }, ...(r.stepped ? [] : [{ label: r.months > r.instalments ? 'Tenure with the EMI held, moratorium included' : 'Tenure with the EMI held', wrap: 30 }])], rows: r.stress.map((s) => ({ cells: [
       { text: rateText(s) }, money(s.emi), { text: share(s.foir), ...(Number.isFinite(s.foir) ? { figure: { value: s.foir, kind: 'ratio' as const, decimals: 1 } } : {}) }, money(s.largest),
-      { text: s.months === undefined ? 'EMI does not cover the interest' : `${span(s.months)}${s.points && s.pastAge ? `, beyond the ${limit}` : ''}` },
+      ...(r.stepped ? [] : [{ text: s.months === undefined ? 'EMI does not cover the interest' : `${span(s.months)}${s.points && s.pastAge ? `, beyond the ${limit}` : ''}` }]),
     ] })) } },
   ];
 }
@@ -164,7 +166,7 @@ function fundingBlocks(i: EligInput, r: EligRead): Block[] {
 function papersBlocks(i: EligInput, e: Eligibility, name: string): Block[] {
   return [
     { kind: 'table', table: { columns: [{ label: 'Document', wrap: 40 }, { label: 'Purpose', wrap: 40 }],
-      rows: eligDocuments(i, e).groups.flatMap((g): Row[] => [{ kind: 'head', cells: [{ text: g.title }] }, ...g.rows.map((r) => ({ cells: [{ text: r.what }, { text: r.why }] }))]) } },
+      rows: eligDocuments(i, e).groups.flatMap((g): Row[] => [{ kind: 'head', cells: [{ text: g.id === 'identity' && !i.own ? 'Identity' : g.title }] }, ...g.rows.map((r) => ({ cells: [{ text: r.what }, { text: r.why }] }))]) } },
     { kind: 'signature', lines: ['The particulars above are furnished by the applicant; the computation is based on them.', `For ${name || 'the applicant'}`, '', 'Signature', 'Date:', 'Place:'] },
   ];
 }
@@ -217,7 +219,7 @@ function eligibilityDocWhole(i: EligInput, e: Eligibility, today: string, on: El
         columns: [{ label: 'Option', wrap: 30 }, { label: 'Maximum eligible loan' }, { label: 'EMI', wrap: 44 }, { label: 'Instalments' }, { label: 'Total interest' }, { label: 'Total repayment' }, ...cost.heads],
         rows: [...rows.map((r) => ({ cells: [{ text: `${rowName(r)}${r.main ? ` (selected${e.chosen ? ' by the applicant' : ''})` : ''}${r.way.grows && !r.main ? `. ${growsShort(r.way.grows)}` : ''}` }, money(r.way.largest),
           { text: emiWords(r.way) }, { text: String(r.way.instalments), figure: { value: r.way.instalments, kind: 'count', decimals: 0 } }, money(r.way.interest), money(r.repaid), ...cost.cells(r)] as Cell[] })),
-          ...missingWays(i, e).map((id) => ({ cells: [{ text: WAY_NAME[id] }, { text: ASKS[id] && i[ASKS[id]!] === undefined ? `${FACT[id] ?? 'Figure'}: not furnished` : id === 'step' || id === 'down' ? 'No surplus at that change' : 'No additional eligibility' }, { text: WAY_HOW[id] }, ...Array.from({ length: 5 }, () => ({ text: '' }))] as Cell[] }))],
+          ...missingWays(i, e).map((id) => ({ cells: [{ text: WAY_NAME[id] }, { text: id === 'step' || id === 'down' ? 'No surplus at that change' : 'No additional eligibility' }, { text: WAY_HOW[id] }, ...Array.from({ length: 5 }, () => ({ text: '' }))] as Cell[] }))],
       } },
       ...(rows.length > 2 ? [{ kind: 'text' as const, text: mapLine(rows) }] : [])] : []),
     ...(e.wanted ? [{ kind: 'text' as const, text: e.wanted.fits
@@ -225,6 +227,7 @@ function eligibilityDocWhole(i: EligInput, e: Eligibility, today: string, on: El
       : `The loan sought, ${rs(e.wanted.amount)}, requires an EMI of ${rs(e.wanted.emi)} over ${span(e.wanted.months - e.hold)}. Minimum income required: ${rs(e.wanted.incomeNeeded)} a month ${e.wanted.more > 0 ? `− ${rs(e.wanted.income)} counted in the month with the lowest surplus = ${rs(e.wanted.more)} more` : `≤ ${rs(e.wanted.income)} counted in the month with the lowest surplus`}.${e.wanted.overCap && e.cap ? ` It also exceeds the ${rs(e.cap.amount)} permitted on the property.` : ""}` }] : []),
     ...askedPlansBlocks(i, e),
   ] };
+  const owes = e.stretches.some((x) => x.running > 0);
   const income: Part = { name: 'Income', flow: true, blocks: [
     { kind: 'heading', text: 'Income counted for eligibility' },
     // ELIG10: who each applicant is, as they said it (both optional), and the rule the ticks keep.
@@ -235,11 +238,11 @@ function eligibilityDocWhole(i: EligInput, e: Eligibility, today: string, on: El
     // ELIG23 point 4: a tick only adds this line; an income counts the same without it.
     ...e.lines.filter((l) => l.vouched?.length).map((l) => ({ kind: 'text' as const, small: true, text: `${many > 1 ? `Applicant ${l.who}` : 'The applicant'} states that ${sourced(i, l)} is ${l.vouched!.join(' and ')}.` })),
     ...(e.stretches.length ? [{ kind: 'heading' as const, text: 'Surplus available for the EMI, month-wise' }, { kind: 'table' as const, table: {
-      columns: [{ label: 'Months' }, { label: 'Net income' }, { label: 'Retained' }, { label: 'Existing EMIs' }, { label: 'Surplus' }, ...(many > 1 ? [{ label: 'Applicants counted', wrap: 24 }] : [])],
-      rows: e.stretches.map((x) => ({ cells: [{ text: `${Math.max(x.from, e.hold + 1)} to ${x.to}` }, money(x.income), money(x.keep), money(x.running), money(x.room), ...(many > 1 ? [{ text: whose(x.who, many) }] : [])] })),
+      columns: [{ label: 'Months' }, { label: 'Net income' }, { label: 'Retained' }, ...(owes ? [{ label: 'Existing EMIs' }] : []), { label: 'Surplus' }, ...(many > 1 ? [{ label: 'Applicants counted', wrap: 24 }] : [])],
+      rows: e.stretches.map((x) => ({ cells: [{ text: `${Math.max(x.from, e.hold + 1)} to ${x.to}` }, money(x.income), money(x.keep), ...(owes ? [money(x.running)] : []), money(x.room), ...(many > 1 ? [{ text: whose(x.who, many) }] : [])] })),
     } }] : []),
     { kind: 'heading', text: 'Basis of computation' },
-    { kind: 'list', items: working(i, e, name) },
+    { kind: 'list', items: working(i, e, name).map((t) => t.replace(/ − ₹0 running EMIs/g, '')) },
     ...(i.ratePct !== undefined ? [{ kind: 'text' as const, small: true, text: `Interest at ${i.ratePct}% a year on the reducing balance, computed monthly and rounded to the rupee; each EMI rounded up to the rupee, the last adjusted to close the loan.` }] : []),
     { kind: 'text', small: true, text: `Norms as on ${dmy(ELIG_DATA.date)}.` },
   ] };
@@ -248,7 +251,7 @@ function eligibilityDocWhole(i: EligInput, e: Eligibility, today: string, on: El
     { kind: 'heading', text: 'Particulars stated by the applicant' },
     { kind: 'table', table: { columns: [{ label: 'Section', wrap: 20 }, { label: 'Particular', wrap: 34 }, { label: 'As stated', wrap: 34 }], rows: answered.map((c) => ({ cells: c.map((text) => ({ text })) })) } },
   ] } : undefined;
-  if (r && glance) return officerDoc(i, e, r, glance, { head, answers, income }, loan, today, on);
+  if (r && glance) return officerDoc(i, e, r, glance, { head, answers, income, ...(main && main.id !== 'emi' ? { emi: { label: r.loan === r.eligible ? 'First EMI (monthly)' : 'First EMI, maximum eligible loan', value: rs(main.first) } } : {}) }, loan, today, on);
   return {
     title: `${loan} eligibility`, header: `${loan} eligibility`, ...(e.provisional ? { mark: 'Provisional' } : {}),
     footer: preparedLine(today),
@@ -257,12 +260,12 @@ function eligibilityDocWhole(i: EligInput, e: Eligibility, today: string, on: El
 }
 
 /** The paper with its front and its numbered chapters (DESK-ELIG, the DSCR statement's order): only what the case holds is a chapter. */
-function officerDoc(i: EligInput, e: Eligibility, r: EligRead, glance: Part, own: { head: Part; answers?: Part; income: Part }, loan: string, today: string, on: EligCover): Doc {
+function officerDoc(i: EligInput, e: Eligibility, r: EligRead, glance: Part, own: { head: Part; answers?: Part; income: Part; emi?: { label: string; value: string } }, loan: string, today: string, on: EligCover): Doc {
   const ok = (x?: string) => (x ?? '').trim().replace(/\s+/g, ' '), name = ok(on.name) || i.applicants.map((a) => ok(a.name)).filter(Boolean).join(' and '), by = ok(on.by), title = `${loan} eligibility`;
   const cover: Block[] = [
     { kind: 'cover', kicker: 'Loan eligibility statement', title: name || title, sub: `${name ? `${loan}, assessed` : 'Assessed'} on ${i.loan === 'lrd' ? 'the net rent' : i.loan === 'pension' ? 'the pension' : 'income'}${e.cap ? ' and the value of the property' : ''}`, lines: on.bank && ok(on.bank) ? [`Lender: ${ok(on.bank)}`] : [], facts: [],
-      figures: [...(r.loan !== r.eligible ? [{ label: loanWord(r), value: rs(r.loan) }] : []), { label: 'Maximum eligible loan', value: rs(r.eligible) }, { label: r.loan !== r.eligible ? `EMI on ${loanWord(r).toLowerCase()}` : 'EMI (monthly)', value: rs(r.emi) }],
-      meta: [['Terms', `${span(r.months)} at ${rateOf(r.ratePct)} a year`], ...(i.loan === 'home' && i.purpose ? [['Purpose', purposeRule(i.purpose).label] as [string, string]] : []),
+      figures: [...(r.loan !== r.eligible ? [{ label: loanWord(r), value: rs(r.loan) }] : []), { label: 'Maximum eligible loan', value: rs(r.eligible) }, own.emi ?? { label: r.loan !== r.eligible ? `EMI on ${loanWord(r).toLowerCase()}` : emiName(r), value: rs(r.emi) }],
+      meta: [['Terms', `${span(r.instalments)} at ${rateOf(r.ratePct)} a year`], ...(i.loan === 'home' && i.purpose ? [['Purpose', purposeRule(i.purpose).label] as [string, string]] : []),
         ...(ok(on.address) ? [['Address', ok(on.address)] as [string, string]] : []), ...(by ? [['Prepared by', by] as [string, string]] : []), ['Prepared on', dmy(today)]],
       contents: 'Contents', notes: [] },
     { kind: 'contents', title: 'Contents', again: true },
@@ -289,4 +292,9 @@ function officerDoc(i: EligInput, e: Eligibility, r: EligRead, glance: Part, own
 }
 
 /** The paper as it goes out: no assumptions, the method its equations (D-DOC-36). */
-export const eligibilityDoc = issued(briefed(eligibilityDocWhole));
+/** The basis of computation left with one equation, once the method is cut: the line alone under its table, for a heading over a single line only closes a page. */
+const oneLine = (d: Doc | undefined): Doc | undefined => d && (d.compact ? { ...d, parts: d.parts.map((p) => ({ ...p, blocks: p.blocks.flatMap((b, k): Block[] => {
+  const next = p.blocks[k + 1], was = p.blocks[k - 1], alone = (x?: Block, h?: Block) => x?.kind === 'list' && x.items.length === 1 && h?.kind === 'heading';
+  return alone(next, b) ? [] : alone(b, was) && b.kind === 'list' ? [{ kind: 'text', text: b.items[0] }] : [b];
+}) })) } : d);
+export const eligibilityDoc = issued((...a: Parameters<typeof eligibilityDocWhole>) => oneLine(briefed(eligibilityDocWhole)(...a)));

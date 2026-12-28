@@ -1504,12 +1504,14 @@ export function lay(doc: Doc) {
     const tail = doc.compact ? closing(doc, first) : undefined;
     // Balanced tail pages (D-DOC-41): the page a declaration closes on never stands under half full while the page
     // before it is full. That page's foot is lifted and the lines under it run over: first so the two pages stand even,
-    // then by only what brings the last to half. Kept where both stand at least half full and no page is added.
+    // then by only what brings the last to half. Kept where both stand at least half full and no page is added. Too few
+    // lines for two halves: a stub is still brought to a quarter, the page before it kept half full.
     if (tail && tail.page > 1 && tail.from < tail.page && tail.fills[tail.page] < 0.5) {
       const { page, inks, room } = tail, slack = inks[page - 1] - BOTTOM;
-      for (const by of [slack + (inks[page] - inks[page - 1]) / 2, slack + (0.5 - tail.fills[page]) * room + LH]) {
+      const tries: [number, number][] = [[slack + (inks[page] - inks[page - 1]) / 2, 0.5], [slack + (0.5 - tail.fills[page]) * room + LH, 0.5], ...(tail.fills[page] < 0.25 ? [[slack + (0.25 - tail.fills[page]) * room + LH, 0.25] as [number, number]] : [])];
+      for (const [by, least] of tries) {
         const again = layOut(doc, { page: page - 1, by }, snug), now = closing(doc, again);
-        if (now && again.L.pages.length === first.L.pages.length && now.page === page && now.fills[page] >= 0.5 && now.fills[page - 1] >= 0.5) return again;
+        if (now && again.L.pages.length === first.L.pages.length && now.page === page && now.fills[page] >= least && now.fills[page - 1] >= 0.5) return again;
       }
     }
     return first;
@@ -1618,7 +1620,9 @@ function layOut(doc: Doc, lift?: { page: number; by: number }, snug?: Map<number
           here.runsOn = L.runsOn;
           here.y = here.low = here.foot + (L.y - L.foot);
           if (open) block(here, open, next, entries);
-          units(here, opening, entries, !!open && open.kind === 'title', own[1 + opening.length]);
+          // The place to sign takes the table before it along, so where it follows at once it is part of what is laid.
+          const signs = own[1 + opening.length]?.kind === 'signature';
+          units(here, signs ? own.slice(1, 2 + opening.length) : opening, entries, !!open && open.kind === 'title', own[1 + opening.length + (signs ? 1 : 0)]);
           if (here.pages.length > 1) L.newPage();
         }
       }

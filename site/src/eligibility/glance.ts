@@ -27,6 +27,8 @@ const CEILING: Record<Ceiling['id'], (i: EligInput) => string> = {
   income: (i) => (i.loan === 'lrd' ? 'Net rent' : i.loan === 'pension' ? 'Pension (FOIR)' : 'Income (FOIR)'),
   property: () => 'Property (LTV)', age: () => 'Age at maturity', own: () => 'Borrower’s contribution',
 };
+/** The instalment, named: the first of several where the repayment rises or falls in steps. */
+export const emiName = (r: EligRead) => (r.stepped ? 'First EMI (monthly)' : 'EMI (monthly)');
 export const ceilingName = (i: EligInput, c: Ceiling) => CEILING[c.id](i);
 
 /** Every ceiling on one scale, the lowest that sets the loan marked, and the loan sought as a rule across them. */
@@ -83,7 +85,7 @@ export function eligGlance(i: EligInput, e: Eligibility): Part | undefined {
   const word = loanWord(r), on = r.loan === r.eligible ? '' : `on the ${word.toLowerCase()}, `, name = ratioName(i), cap = e.cap;
   const loan: Row[] = [
     { cells: [{ text: word }, amount(r.loan)] },
-    { cells: [{ text: 'EMI (monthly)' }, amount(r.emi)] },
+    { cells: [{ text: emiName(r) }, amount(r.emi)] },
     { cells: [{ text: 'Total interest' }, amount(r.interest)] },
   ];
   const stress: Row[] = r.stress.map((s) => ({ cells: [{ text: rateText(s) }, amount(s.emi), { text: share(s.foir) }] }));
@@ -91,7 +93,7 @@ export function eligGlance(i: EligInput, e: Eligibility): Part | undefined {
     { kind: 'title', text: GLANCE_TITLE, small: true },
     { kind: 'figures', items: [
       { label: 'Maximum eligible loan', value: rs(r.eligible), note: `set by the ${r.binds === 'property' ? 'property' : r.binds === 'age' ? 'age at maturity' : i.loan === 'lrd' ? 'net rent' : i.loan === 'pension' ? 'pension' : 'income'}` },
-      { label: 'EMI (monthly)', value: rs(r.emi), note: `${on}${span(r.months)} at ${rateOf(r.ratePct)}` },
+      { label: emiName(r), value: rs(r.emi), note: `${on}${span(r.instalments)} at ${rateOf(r.ratePct)}` },
       { label: name, value: share(r.foir), level: `Norm ${share(r.norm)}`, ...(on ? { note: on.slice(0, -2) } : {}) },
       ...(r.ltv !== undefined && cap ? [{ label: 'Loan to value (LTV)', value: share(r.ltv), level: `Ceiling ${ltvNorm(cap)}`, ...(on ? { note: on.slice(0, -2) } : {}) }] : []),
     ] },
@@ -100,7 +102,7 @@ export function eligGlance(i: EligInput, e: Eligibility): Part | undefined {
       { kind: 'heading', text: 'Loan and repayment' },
       { kind: 'table', table: { columns: [{ label: 'Particulars' }, { label: 'Rupees' }], rows: loan } },
       { kind: 'heading', text: 'Rise in the interest rate' },
-      { kind: 'table', table: { columns: [{ label: 'Interest rate' }, { label: 'EMI (₹)' }, { label: name }], rows: stress } },
+      { kind: 'table', table: { columns: [{ label: 'Interest rate' }, { label: r.stepped ? 'First EMI (₹)' : 'EMI (₹)' }, { label: name }], rows: stress } },
     ] },
     ...(r.closeAll && r.closeAll.unlocks > 0 ? [{ kind: 'facts' as const, lines: [[['Eligible loan with the existing loans closed', `${rs(r.closeAll.eligible)}, an increase of ${rs(r.closeAll.unlocks)}`] as [string, string]]] }] : []),
     ...incomeChart(i, e),

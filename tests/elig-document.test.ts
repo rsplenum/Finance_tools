@@ -1,0 +1,154 @@
+/**
+ * The loan eligibility's paper as a credit officer reads it (DESK-ELIG, site/src/eligibility/document.ts), read back from
+ * the PDF (pdf.js), the Word copy (mammoth) and the Excel copy (read-excel-file) by `scripts/read-doc.mjs`, on the
+ * fictional cases of tests/elig-cases.ts. The figures of the home purchase are worked by hand below.
+ */
+import { describe, expect, it } from 'vitest';
+import { askedPlans, wayRows, type EligInput } from '../engine/eligibility';
+import { checkedEligibility } from '../engine/eligibility-check';
+import { eligDocuments } from '../engine/elig-documents';
+import { eligRead } from '../engine/elig-officer';
+import { docText, once, type Doc } from '../site/src/doc/doc';
+import { docxOf } from '../site/src/doc/docx';
+import { pdfOf } from '../site/src/doc/pdf';
+import { xlsxOf } from '../site/src/doc/xlsx';
+import { eligibilityDoc } from '../site/src/eligibility/document';
+import { GLANCE_TITLE, eligGlance } from '../site/src/eligibility/glance';
+import { glancePart } from '../site/src/desk/pages';
+import { docxLines, formulaParts, pdfPages, proofs, workbook, zipPart } from '../scripts/read-doc.mjs';
+import { ELIG_CASES, HOME_GAP, HOME_SPARE, LAP_SELF, LRD, PERSONAL, TIERS } from './elig-cases';
+
+const TODAY = '2026-12-14', DAY = new Date(`${TODAY}T10:00:00`);
+type Case = { i: EligInput; e: ReturnType<typeof checkedEligibility>; doc: Doc; text: string };
+const made = new Map<EligInput, Case>();
+const build = (i: EligInput): Case => {
+  if (!made.has(i)) { const e = checkedEligibility(i), doc = eligibilityDoc(i, e, TODAY)!; made.set(i, { i, e, doc, text: docText(doc) }); }
+  return made.get(i)!;
+};
+const flat = (s: string) => s.replace(/\s+/g, ' ');
+const inr = (n: number) => Math.round(n).toLocaleString('en-IN');
+
+/** Every number and every sentence of the input and of the engine's results, however deep. */
+function reach(x: unknown, n: Set<number>, s: string[], seen = new Set<unknown>()): void {
+  if (typeof x === 'number') n.add(Math.abs(x));
+  else if (typeof x === 'string') s.push(x);
+  else if (x && typeof x === 'object' && !seen.has(x)) { seen.add(x); for (const v of Object.values(x)) reach(v, n, s, seen); }
+}
+/** The figures of a text that no input and no engine result holds: amounts, shares and anything with a decimal. */
+function strangers({ i, e }: Case, text: string): string[] {
+  const n = new Set<number>(), s: string[] = [];
+  reach([i, e, eligRead(i, e), eligDocuments(i, e), wayRows(e), askedPlans(e, i.matters)], n, s);
+  if (e.cap) n.add(100 - e.cap.marginPct); // the margin's other side, as a ceiling
+  const forms = new Set<string>(), add = (v: number) => forms.add(v.toLocaleString('en-IN'));
+  for (const v of n) { add(Math.round(v)); for (const by of [1, 1000, 100000, 10000000]) for (const p of [0, 1, 2]) { const x = v / by; forms.add(x.toFixed(p)); add(Number(x.toFixed(p))); } }
+  const said = s.join('\n');
+  return [...new Set([...text.replace(/\d{2}-\d{2}-\d{4}/g, '').matchAll(/₹?(\d[\d,]*(?:\.\d+)?)(%?)/g)].filter((m) => m[0].startsWith('₹') || m[2] || /[,.]\d/.test(m[1])).map((m) => m[1].replace(/,$/, '')))]
+    .filter((f) => !forms.has(f) && !said.includes(f));
+}
+
+describe.each(Object.entries(ELIG_CASES))('the eligibility paper, %s', (_name, input) => {
+  const c = build(input);
+  it('holds no figure the engine did not work out or the applicant did not state, in any file', async () => {
+    const pdf = (await pdfPages(pdfOf(c.doc, DAY))).slice(1).join('\n'), word = (await docxLines(docxOf(c.doc, DAY))).lines.join('\n');
+    expect([...c.text.matchAll(/₹[\d,]+/g)].length).toBeGreaterThan(15);
+    for (const t of [c.text, pdf, word]) expect(strangers(c, t)).toEqual([]);
+  });
+  it('a figure of nobody’s is caught', () => { expect(strangers(c, 'EMI ₹12,34,567 at 77.7%')).toEqual(['12,34,567', '77.7']); });
+  it('opens on the cover, then Eligibility at a glance on one page, then the chapters in order', async () => {
+    const pages = await pdfPages(pdfOf(c.doc, DAY)), r = eligRead(c.i, c.e)!;
+    expect(pages[0]).toContain('LOAN ELIGIBILITY STATEMENT');
+    expect(pages[1].split('\n')[1]).toBe(GLANCE_TITLE);
+    expect(pages[2]).toContain('01 Eligibility computation');
+    expect(pages.filter((p) => p.split('\n')[1] === GLANCE_TITLE)).toHaveLength(1);
+    expect(pages[1]).toContain(`₹${inr(r.eligible)}`);
+    expect(pages[1]).toContain('Rise in the interest rate');
+    for (const s of r.stress) expect(pages[1]).toContain(inr(s.emi));
+    const heads = c.doc.parts.flatMap((p) => p.section ?? []);
+    expect(heads.at(-1)).toMatch(/^\d\. Documents to submit for loan appraisal$/);
+    const word = (await docxLines(docxOf(c.doc, DAY))).lines, at = heads.map((h) => word.lastIndexOf(h));
+    expect(at.every((x) => x >= 0), JSON.stringify(heads.filter((_, k) => at[k] < 0))).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+    expect(pages.at(-1)).toContain('Signature');
+  });
+  it('the screen draws the same glance the PDF prints', () => {
+    expect(glancePart(c.doc)?.name).toBe(GLANCE_TITLE);
+    expect(docText({ ...c.doc, parts: [eligGlance(c.i, c.e)!] })).toContain(GLANCE_TITLE);
+    // The pane beside the questions takes blocks of it, never a line of its own.
+    const whole = docText({ ...c.doc, parts: [eligGlance(c.i, c.e)!] }).split('\n');
+    expect(docText({ ...c.doc, parts: [glancePart(c.doc)!] }).split('\n').filter((x) => !whole.includes(x))).toEqual([]);
+  });
+  it('the maximum eligible loan is the lowest of its limits, proved in the workbook where two or more hold it', async () => {
+    const r = eligRead(c.i, c.e)!, caps = [r.income, r.aged, ...(r.property !== undefined ? [r.property] : [])];
+    expect(r.eligible).toBe(Math.min(...caps));
+    const bytes = xlsxOf(c.doc, DAY), all = await proofs(bytes);
+    expect(await formulaParts(bytes)).toEqual([]); // every formula there is a proof of an allowed form, and holds
+    expect(all.filter((p) => /MIN\(/.test(p.formula)).length, JSON.stringify(all.map((p) => p.formula))).toBeGreaterThanOrEqual(r.ceilings.filter((x) => x.id !== 'own').length > 1 ? 1 : 0);
+  });
+  it('prints the documents the engine names for this applicant', () => {
+    for (const g of eligDocuments(c.i, c.e).groups) for (const x of g.rows) expect(flat(c.text)).toContain(flat(x.what));
+  });
+});
+
+describe('the home purchase short of money, by hand', () => {
+  const c = build(HOME_GAP), r = eligRead(c.i, c.e)!;
+  // Price 60,00,000 + charges 4,20,000 = 64,20,000. Own 12,00,000. Required: 52,20,000. Income: 90,000 less 60% to live on
+  // and to the EMI running (18,000) = 90,000 × 60% − 18,000 = 36,000 a month for the EMI. Property: 60,00,000 × 80%.
+  const v = (n: number, pct: number) => { const x = pct / 1200; return (36000 * (1 - (1 + x) ** -n)) / x; };
+  it('the ceilings, the gap and the closure, worked a second way', () => {
+    expect(r.property).toBe(4800000);
+    expect(r.eligible).toBe(Math.floor(v(r.instalments, 8.5) / 1000) * 1000);
+    expect([r.funding!.cost, r.funding!.gap]).toEqual([6420000, 6420000 - r.eligible - 1200000]);
+    // Closed, the car's 18,000 goes to the EMI: 54,000 a month carries more than the property allows.
+    expect(v(r.instalments, 8.5) * 1.5).toBeGreaterThan(4800000);
+    expect(r.closeAll!.eligible).toBe(4800000);
+  });
+  it('prints them, in the PDF, the Word copy and the workbook', async () => {
+    const pdf = flat((await pdfPages(pdfOf(c.doc, DAY))).join('\n')), word = (await docxLines(docxOf(c.doc, DAY))).lines.join('\n');
+    for (const t of ['Shortfall to be arranged', 'Total means of finance', 'Eligible loan after closure', 'Tenure with the EMI held']) for (const [k, x] of [['pdf', pdf], ['word', word]]) expect(x.includes(t), `${k}: ${t}`).toBe(true);
+    for (const n of [r.funding!.cost, r.funding!.gap, 4800000, r.closeAll!.unlocks]) for (const x of [pdf, word]) expect(x).toContain(inr(n));
+    // The charts keep their names in the Word copy, for a reader who cannot see them.
+    const drawn = (await zipPart(docxOf(c.doc, DAY), 'word/document.xml'))!;
+    for (const t of ['Loan ceilings compared', 'Funding of the purchase']) { expect(pdf).toContain(t); expect(drawn).toContain(`descr="${t}`); }
+    const cells = (await workbook(xlsxOf(c.doc, DAY))).flatMap((s: { data: unknown[][] }) => s.data.flat());
+    for (const n of [r.funding!.cost, r.funding!.gap, r.closeAll!.unlocks]) expect(cells).toContain(n);
+  });
+  it('the cost, the means of finance and the lowest limit are proved in the workbook', async () => {
+    const all = await proofs(xlsxOf(c.doc, DAY)), funding = all.filter((p) => p.sheet === 'Funding');
+    expect(funding.length, JSON.stringify(funding.map((p) => p.formula))).toBeGreaterThanOrEqual(3); // each total, and one against the other
+    expect(all.some((p) => p.formula.includes('MIN('))).toBe(true);
+  });
+});
+
+describe('a fact not given is not named', () => {
+  const words = (i: EligInput) => build(i).text;
+  it('no loan runs: no closure chapter, and no existing EMI in any working', () => {
+    for (const i of [HOME_SPARE, PERSONAL, LRD]) expect(words(i)).not.toMatch(/Existing loans closed|existing loans closed|Less: existing EMIs|₹0 (?:existing|running) EMIs/);
+    for (const i of [HOME_GAP, LAP_SELF]) expect(words(i)).toContain('Existing loans closed before sanction');
+  });
+  it('no money stated: no funding, no contribution, no shortfall', () => {
+    for (const i of [LAP_SELF, PERSONAL, LRD, TIERS]) expect(words(i)).not.toMatch(/Means of finance|Shortfall|Borrower’s contribution|Funding of the purchase|own funds/);
+  });
+  it('no property: no loan-to-value', () => { expect(words(PERSONAL)).not.toMatch(/LTV|Loan-to-value|Loan to value|property/i); });
+  it('an option that needs a figure not given', () => { for (const i of Object.values(ELIG_CASES)) expect(words(i)).not.toContain('not furnished'); });
+});
+
+describe('an instalment that changes, and a paper with no reading', () => {
+  it('tiers: the first EMI is named so, its reading within the norm, and no tenure with one EMI held', () => {
+    const c = build(TIERS), r = eligRead(c.i, c.e)!;
+    expect(r.stepped).toBe(true);
+    expect(c.text).toContain('First EMI (monthly)');
+    expect(c.text).not.toContain('Tenure with the EMI held');
+    expect(Math.round(r.foir * 10)).toBeLessThanOrEqual(Math.round(r.norm * 10));
+  });
+  it('while a fact is awaited the paper is as it was: provisional, with no glance', () => {
+    const i = { ...HOME_GAP, applicants: [{ ...HOME_GAP.applicants[0], incomes: [] }] } as EligInput, e = checkedEligibility(i), doc = eligibilityDoc(i, e, TODAY);
+    expect(eligRead(i, e)).toBeUndefined();
+    expect(eligGlance(i, e)).toBeUndefined();
+    if (doc) { expect(doc.mark).toBe('Provisional'); expect(docText(doc)).not.toContain(GLANCE_TITLE); }
+  });
+  it('the borrower, the lender and who prepared it stand on the cover when typed', () => {
+    const c = build(PERSONAL), t = docText({ ...c.doc, parts: [once(eligibilityDoc(c.i, c.e, TODAY, { name: 'Meera Joshi', bank: 'Example Bank', by: 'R. Iyer' })!).parts[0]] });
+    for (const x of ['Meera Joshi', 'Lender: Example Bank', 'R. Iyer']) expect(t).toContain(x);
+    expect(docText({ ...c.doc, parts: [c.doc.parts[0]] })).not.toContain('Lender');
+  });
+});
