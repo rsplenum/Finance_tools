@@ -9,11 +9,12 @@
  * A picture that is drawn keeps every figure of its table on the drawing (each row's note carries what the bars do not),
  * so the working is never cut.
  */
-import { lakhFigure, type Block as TreeBlock, type Composed, type Row as TreeRow, type Span } from '../../../engine/report-compose';
+import { type Block as TreeBlock, type Composed, type Row as TreeRow, type Span } from '../../../engine/report-compose';
 import { SET_IDS, ratioWords } from '../../../engine/ratio-set';
 import { inShort, PROOFS_NOTE, type Block, type Cell, type Chart, type Column, type Doc, type Drawing, type Part, type Row, type RowKind, type Table } from '../doc/doc';
 import { CRORE, LAKH } from '../../../engine/util';
 import { monthName, monthsOf, priceOf, type Month, type Price } from './places';
+import { LAKH_HEAD, ROUNDING_NOTE, lakhTwin } from '../doc/lakh';
 import { CHAPTER_TITLES, COLUMN_HEADS, headingOf } from '../doc/headings';
 
 /** A table the page shows, with the engine's exact figures (model.ts `ViewTable`), matched to Annex A's by its rows. */
@@ -328,27 +329,7 @@ function workedOut(t: Table): Table {
   return { ...t, rows };
 }
 
-/** The annexures' unit on paper, and the one line that says so (Rahul, 22-12-2026, D-DOC-41). */
-const LAKH_HEAD = '₹ lakh';
-export const ROUNDING_NOTE = 'Annual statements are in ₹ lakh, rounded to two decimals; exact rupee totals are in the Excel workbook.';
-const RUPEES = /^[−-]?[\d,]+$/;
-/**
- * A statement in ₹ lakh to two places, for the paper: each amount is the engine's exact figure behind its cell, or the
- * rupees printed where the cell holds none, written shorter by the composer's own form (`lakhFigure`) and never worked
- * anew; a ratio or a per cent stays as printed. The Excel copy keeps the statement in rupees.
- */
-function inLakhs(t: Table): Table {
-  const cell = (c: Cell, i: number): Cell => {
-    if (!i) return c;
-    if (c.figure?.kind === 'amount') return { text: lakhFigure(c.figure.value) };
-    if (!c.figure && RUPEES.test(c.text)) return { text: lakhFigure(Number(c.text.replace(/,/g, '').replace('−', '-'))) };
-    return { text: c.text };
-  };
-  return { ...t, columns: t.columns.map((col, i) => (i ? col : { ...col, label: LAKH_HEAD })), rows: t.rows.map((r) => ({ ...r, cells: r.cells.map(cell) })) };
-}
-/** A statement in rupees as its two copies: the rupees for the Excel copy, the lakh for the paper. */
-const lakhTwin = (b: Block): Block[] => (b.kind === 'table' && b.table.columns[0]?.label === 'Rupees' && !b.again && !b.paper
-  ? [{ ...b, again: true as const }, { ...b, paper: true as const, table: inLakhs(b.table) }] : [b]);
+export { ROUNDING_NOTE };
 
 /** Each ratio's working as the engine's data words it for the report (engine/data/ratio-set.json, ratios.json), by its name. */
 const HOWS = new Map(SET_IDS.map((id) => { const w = ratioWords(id, 'report'); return [w.label, w.how.replace(/, at each year's end$/, '')] as [string, string]; }));

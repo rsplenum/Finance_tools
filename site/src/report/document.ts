@@ -51,6 +51,7 @@ import { OWN_TEXT_MOST, OWN_TITLE_MOST } from '../../../engine/report-own';
 import MANUFACTURING from '../../../engine/data/report/rules/manufacturing.json';
 import SERVICE from '../../../engine/data/report/rules/service.json';
 import { issuedDoc } from '../doc/headings';
+import { yearsInLakh } from '../doc/lakh';
 import { issued, preparedLine, voiced, signsOf } from '../doc/voice';
 
 /** What the document still needs of the page's own fields, then of the report's words (words.ts). */
@@ -278,7 +279,7 @@ function assumedBlocks(s: ReportState, p: ReportPreview): Block[] {
 const equations = (worth: boolean): Block[] => [{ kind: 'pairs', pairs: [...EQUATIONS, ...(worth ? WORTH.equations as [string, string][] : [])] },
   { kind: 'text', small: true, text: `Every figure is worked out twice, by two separate methods, and shown only when the two agree.${worth ? ` ${WORTH.basis}.` : ''}` }];
 
-/** The parts by name (a sheet in the Excel copy; a place on the page's live paper, Paper.tsx), and each section's title. */
+/** The parts by name (a sheet in the Excel copy; a place on the page's live paper, Sheets.tsx), and each section's title. */
 export const PARTS = { cover: 'Cover', glance: '1 At a glance', business: '2 Business', cost: '3 Cost and finance', basis: '4 Basis', statements: '5 Statements', ratios: '6 DSCR and ratios', repayment: '7 Repayment' } as const;
 const TITLES = ['Project at a glance', 'Promoter and enterprise', 'Cost of project and means of finance', 'Basis of financial projections', 'Projected financial statements',
   'Debt service coverage and financial ratios', 'Term loan repayment schedule'];
@@ -621,7 +622,7 @@ export function glanceParts(s: ReportState, p: ReportPreview, download = false):
   };
 }
 
-/** The page's own paper, beside the questions (Paper.tsx), laid out by the page's tables (DOC1); the download is `reportDoc`. */
+/** The page's own paper, beside the questions (Sheets.tsx), laid out by the page's tables (DOC1); the download is `reportDoc`. */
 function pageDocWhole(s: ReportState, p: ReportPreview, today: string): Doc | undefined {
   const v = p.view;
   if (!v || p.blocked) return undefined;
@@ -864,8 +865,8 @@ function reportDocWhole(s: ReportState, p: ReportPreview, today: string, preview
 }
 
 /** The paper as it goes out: no assumptions, the method its equations (D-DOC-36). */
-export const reportDoc = issued(briefed(reportDocWhole));
+export const reportDoc = issued(briefed((...a: Parameters<typeof reportDocWhole>) => { const d = reportDocWhole(...a); return d && yearsInLakh(d); }));
 
 /** The paper on the screen: as brief, in the website's words, its figures signed as the PDF's are (PR-37). */
 const brief = briefed(pageDocWhole);
-export const pageDoc = (...a: Parameters<typeof brief>): Doc | undefined => { const d = brief(...a); return d && signsOf(d); };
+export const pageDoc = (...a: Parameters<typeof brief>): Doc | undefined => { const d = brief(...a); return d && signsOf(yearsInLakh(d)); };

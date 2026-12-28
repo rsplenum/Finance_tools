@@ -80,7 +80,7 @@ describe.each(Object.keys(CASES).filter((n) => n.startsWith('the DSCR')))('the m
     // The PDF: the head of both sets on one line, and the page's contents on page 1.
     const texts = pages.map((p) => p.map((l) => l.text));
     expect(texts.flat()).toContain('Month No. Interest Principal Balance Month No. Interest Principal Balance');
-    expect(texts[0].some((t) => t.startsWith('01 Debt service coverage computation 2'))).toBe(true);
+    expect(texts[0].some((t) => t.startsWith('01 Debt service coverage computation 3'))).toBe(true);
     // Every row once in the Word copy, in the schedule's order, in sections of two columns of no more than a hundred rows.
     const inWord = word.filter((l) => /^(?:[A-Z][a-z]{2} \d{4}|FY \d{4}-\d{2}) \| \d* \| [\d,]+ \| [\d,]+ \| [\d,]+$/.test(l));
     expect(inWord.map((l) => l.split(' | ')[0])).toEqual(table.rows.map(said));

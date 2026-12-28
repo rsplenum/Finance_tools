@@ -1,0 +1,33 @@
+{
+  "title": "Credit officer’s queries and arrangements on a DSCR",
+  "date": "2026-12-27",
+  "sure": "illustrative",
+  "reviewBy": "2027-06-27",
+  "source": "Rahul's brief for the DSCR's credit officer (row DESK-DSCR, 27-12-2026)",
+  "status": "Our own tests, not a lender's norm: each lender sets its own, and both benchmarks can be changed on the page. The benchmarks' starting values stay in defaults.json, the longest term in ratios.json and the rate steps in dscr.json",
+  "queries": {
+    "nearNilPct": 2, "holidayMonths": 6, "addedPct": 5, "ratePoints": 1, "profitPct": 5,
+    "date": "2026-12-27", "sure": "illustrative", "source": "`holidayMonths`, `ratePoints` and `profitPct`: Rahul's brief (a moratorium over 6 months; +100 bps; a 5% fall in EBITDA). `nearNilPct` and `addedPct` are placeholders until read in a lender's published policy",
+    "why": "A year is asked about as living on depreciation when its profit after tax is nil, negative or within `nearNilPct`% of its profit before interest, depreciation and tax, and the DSCR meets the benchmark only with the depreciation added back. A moratorium is asked about past `holidayMonths` months, or when the interest it adds is `addedPct`% of the loan or more. A passing case is asked about when the rate `ratePoints` higher, or the profit `profitPct`% lower, takes a year below the benchmark."
+  },
+  "caps": {
+    "loanLeastPct": 40, "loanMostPct": 150, "stepOfLoan": 1000, "stepLeast": 1000,
+    "date": "2026-12-27", "sure": "illustrative", "source": "Rahul's brief: an arrangement never rests on an unrealistic profit or a tenure beyond bank norms. The figures are placeholders until read in a lender's published policy",
+    "why": "An arrangement never cuts the loan below `loanLeastPct`% of what is asked (the project would then be another one), nor raises it above `loanMostPct`%. The loan moves in round steps: the power of ten under it divided by `stepOfLoan`, never under ₹`stepLeast`."
+  },
+  "stances": [
+    { "id": "conservative", "label": "Conservative", "says": "Meets both benchmarks, and still meets them with the interest rate 1 point higher, the profit 10% lower or the cash for debt service 10% lower.",
+      "tenureMost": 84, "moratoriumMost": 6, "profitPct": 0, "drawingsPct": 0, "styles": [], "holds": [{ "ratePoints": 1 }, { "profitPct": 10 }, { "cashPct": 10 }], "loan": "keep",
+      "sure": "illustrative", "date": "2026-12-27", "source": "The holds are Rahul's brief; the tenure of 84 months, the moratorium of 6 and nothing off the drawings are Rahul's ruling of 27-12-2026 (UX-99). The profit and the drawings stay as entered: safety never rests on either" },
+    { "id": "balanced", "label": "Balanced", "says": "Lengthens the tenure first, then lowers the drawings, then reduces the loan. Still meets both benchmarks with the rate half a point higher or the profit 5% lower.",
+      "tenureMost": 120, "moratoriumMost": 12, "profitPct": 0, "drawingsPct": 15, "styles": ["emi"], "holds": [{ "ratePoints": 0.5 }, { "profitPct": 5 }], "loan": "keep",
+      "sure": "illustrative", "date": "2026-12-27", "source": "Half the Conservative test; the tenure of 120 months, the moratorium of 12 and up to 15% off the drawings are Rahul's ruling of 27-12-2026 (UX-99)" },
+    { "id": "aggressive", "label": "Aggressive", "says": "The largest loan that just meets both benchmarks, with little or no margin of safety.",
+      "tenureMost": 120, "moratoriumMost": 18, "profitPct": 10, "drawingsPct": 20, "styles": ["emi", "stepped"], "holds": [], "loan": "most",
+      "sure": "illustrative", "date": "2026-12-27", "source": "Nothing kept in hand: the margin of safety is worked and shown. The tenure of 120 months, the moratorium of 18 at most, up to 20% off the drawings and up to 10% on the profit are Rahul's ruling of 27-12-2026 (UX-99): the drawings are cut before a higher profit is assumed, and the profit is raised only when the loan asked fails without it" }
+  ],
+  "diagnosis": { "sharePct": 25, "sure": "illustrative", "date": "2026-12-27", "source": "Rahul's own example (UX-99): drawings that take 25% of the cash are named as a cause. The same share for the loans already running", "why": "Decides which second cause is named beside the main one; it decides no verdict" },
+  "stress": { "profit": [10, 20], "date": "2026-12-27", "sure": "illustrative", "source": "Rahul's brief: EBITDA 10% and 20% lower, beside the rate 1 and 2 points higher (dscr.json `lender.rate`)" },
+  "rooms": { "profit": { "thin": 1, "low": 5 }, "rate": { "thin": 0.25, "low": 1 }, "outgo": { "thin": 1, "low": 5 },
+    "sure": "illustrative", "date": "2026-12-27", "source": "`low`: a room of this much or less, the fall and the rise a passing case is asked about. `thin`: a fifth of it or so. `outgo` is a share of the first year's profit before interest, depreciation and tax", "why": "Colours the margin of safety; it decides no verdict" }
+}

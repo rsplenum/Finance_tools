@@ -9,7 +9,8 @@ import { useStanceWork } from '../desk/useStances';
 
 export interface StanceFor { x: ReportInput; levels?: Levels; promotersMost?: number; locked: Move['id'][] }
 /** A stance found: `works`, every benchmark met as planned and under its shock; `meets`, met as planned at least. */
-export interface StanceSeat { id: StanceId; works: boolean; meets: boolean; asIs: boolean; room?: Fragility; on: OnLevers }
+export interface StanceSeat { id: StanceId; works: boolean; meets: boolean; asIs: boolean; room?: Fragility; on: OnLevers;
+  /** Its own figures, for its card: the term loan, the promoters' contribution where it moves, the whole tenure, the lowest year's DSCR. */ at: { loan?: number; promoters?: number; months?: number; lowest?: number } }
 
 /** Each stance found in turn; true when the first full year must be mended before any plan of the loan's. */
 export function stancesOn(ask: StanceFor, found: (seat: StanceSeat) => void): true | undefined {
@@ -19,7 +20,8 @@ export function stancesOn(ask: StanceFor, found: (seat: StanceSeat) => void): tr
     if (!('stances' in q)) return undefined;
     if (q.waits) return true;
     const st = q.stances[0];
-    if (st) found({ id, works: st.works, meets: !st.still.length, asIs: !st.moves.length, ...(st.room ? { room: st.room } : {}), on: stanceLevers(x, st, levels) });
+    if (st) found({ id, works: st.works, meets: !st.still.length, asIs: !st.moves.length, ...(st.room ? { room: st.room } : {}), on: stanceLevers(x, st, levels),
+      at: { loan: st.input.loan.amount, ...(st.promoters.more ? { promoters: st.promoters.plan } : {}), months: st.input.loan.tenureMonths, lowest: st.report.lowest?.dscr } });
   }
   return undefined;
 }

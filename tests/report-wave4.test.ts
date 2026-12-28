@@ -69,25 +69,24 @@ describe('the notepad’s pages (PR-23)', () => {
   });
   it('the report has a bookmark for every page of the contents, in the paper’s order', () => {
     for (const { id, s } of CASES) {
-      const doc = docOf(s), pages = reportPages(doc, true);
+      const doc = docOf(s), pages = reportPages(doc, true).marks;
       expect(pages.slice(0, 3).map((p) => p.mark), id).toEqual(['Cover', 'Contents', 'Glance']);
       const nos = pages.map((p) => p.mark).filter((m) => /^\d+$/.test(m)).map(Number), annex = pages.map((p) => p.mark).filter((m) => /^[A-Z]$/.test(m));
       expect(nos, id).toEqual(nos.map((_, i) => i + 1)); expect(nos.length, id).toBeGreaterThanOrEqual(9);
       expect(annex, id).toEqual(annex.map((_, i) => String.fromCharCode(65 + i)));
       expect(new Set(pages.map((p) => p.mark)).size, id).toBe(pages.length);
-      expect(pages.every((p) => p.open && p.part.blocks.length > 0), id).toBe(true);
-      // The cover and the contents are one part of the paper and two pages of the pad.
+      expect(pages.every((p) => p.open && p.page > 0), id).toBe(true);
+      // The cover and the contents are one part of the paper and two ways into it.
       expect(pages.length, id).toBe(once(doc).parts.length + 1);
     }
   });
   it('behind payment a locked page holds nothing to copy, and names what is in it without a figure', () => {
     for (const { id, s } of CASES) {
-      const pages = reportPages(docOf(s), false), locked = pages.filter((p) => !p.open);
-      expect(pages.filter((p) => p.open).map((p) => p.mark), id).toEqual(['Cover', 'Contents', 'Glance']);
-      // Every chapter with a table or a heading says what it holds; one of plain words alone has its page number.
-      const whole = new Map(reportPages(docOf(s), true).map((p) => [p.id, p.part.blocks]));
-      for (const p of locked) if (whole.get(p.id)!.some((b) => b.kind === 'table' || b.kind === 'pairs')) expect(p.holds.length, `${id} ${p.name}`).toBeGreaterThan(0);
-      for (const p of locked) { expect(p.part.blocks, `${id} ${p.name}`).toEqual([]); expect(p.holds.join(' '), `${id} ${p.name}`).not.toMatch(/₹|\d{2,}/); }
+      const { report, marks } = reportPages(docOf(s), false), locked = report.sheets.filter((p) => p.locked);
+      expect(marks.filter((p) => p.open).map((p) => p.mark), id).toEqual(['Cover', 'Contents', 'Glance']);
+      expect(locked.length, id).toBe(report.total - 2);
+      // A locked page names the chapters and the tables on it, never a figure; its own blocks are not in the page model at all.
+      for (const p of locked) { expect(p.frags, `${id} page ${p.n}`).toEqual([]); expect(p.chapters.length + p.holds.length, `${id} page ${p.n}`).toBeGreaterThan(0); expect(p.holds.join(' '), `${id} page ${p.n}`).not.toMatch(/₹|\d{2,}/); }
     }
   });
   it('says the pages the download has', async () => {
@@ -95,7 +94,7 @@ describe('the notepad’s pages (PR-23)', () => {
     expect((await pdfLines(pdfOf(pad.doc, DAY))).length).toBe(pad.pages.total);
     // Each page of the pad is found in the count by its own heading, so its contents and a locked page say where it stands.
     const at = new Map(pad.pages.sections);
-    for (const p of reportPages(pad.doc, false).filter((x) => x.kind === 'part')) expect(at.get(p.title), p.title).toBeGreaterThan(1);
+    for (const p of reportPages(pad.doc, false).marks.filter((x) => x.mark !== 'Cover' && x.mark !== 'Contents')) expect(at.get(p.title), p.title).toBe(p.page);
   });
 });
 
@@ -207,7 +206,7 @@ describe('chapters of their own (PR-30)', () => {
     expect(ownPrinted(Array.from({ length: 9 }, (_, i) => ({ id: `${i}`, title: 't', text: 'x' }))).length).toBe(OWN_MOST);
   });
   it('are numbered in turn before the closing chapter, listed in the contents, and in all three files', async () => {
-    const s = { ...byId('salon'), own }, base = reportPages(docOf(byId('salon')), true), pages = reportPages(docOf(s), true), at = (l: typeof pages, n: string) => l.findIndex((p) => p.name === n);
+    const s = { ...byId('salon'), own }, base = reportPages(docOf(byId('salon')), true).marks, pages = reportPages(docOf(s), true).marks, at = (l: typeof pages, n: string) => l.findIndex((p) => p.name === n);
     const last = base.filter((p) => /^\d+$/.test(p.mark)).at(-1)!, i = at(pages, 'Our export orders');
     expect(i).toBeGreaterThan(2); expect(at(pages, 'Our machines')).toBe(i + 1); expect(at(pages, last.name)).toBe(i + 2);
     expect([pages[i].mark, pages[i + 1].mark, pages[i + 2].mark]).toEqual([last.mark, `${Number(last.mark) + 1}`, `${Number(last.mark) + 2}`]);

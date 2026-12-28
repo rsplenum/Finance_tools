@@ -7,7 +7,7 @@
 import type { ComponentChildren } from 'preact';
 import type { CoverStyle, Trade } from '../doc/cover-art';
 import type { Doc, Part } from '../doc/doc';
-import type { PaperPages } from '../doc/layout';
+import type { Report } from '../doc/sheets';
 import type { SheetFinPair, SheetKpi } from '../worked/LiveSheet';
 import type { ReviewLine } from '../worked/Review';
 
@@ -60,19 +60,22 @@ export interface Assumption { id: string; what: string; brief?: string; shown: s
 /** A line of the document's own page of assumptions, with the box that changes it. */
 export interface AssumedLine { what: string; value: string; basis: string; box?: string }
 
-/** A page of the document, as the notepad turns to it. */
-export interface PadPage {
+/** A way into the document from the notepad's bar: the cover, the contents, the glance, each chapter and each annexure. */
+export interface PadMark {
+  /** The part's name; the contents, 'contents'. */
   id: string;
   /** Its bookmark: a word for the front pages, the chapter's number or the annexure's letter after them. */
   mark: string;
+  /** The word on the chapter bar, where the heading is too long for a chip. */
+  chip?: string;
   /** Its heading whole, as the contents and the page count name it. */
   title: string;
   name: string;
-  kind: 'cover' | 'contents' | 'part';
-  part: Part;
-  /** Shown whole; behind payment a page says what it holds, and none of it is on the page to copy. */
+  /** The front of the report: free to read, and always in reach. */
+  front: boolean;
+  /** The page of the download it starts on, and whether that page is open here. */
+  page: number;
   open: boolean;
-  holds: string[];
 }
 
 export type CoverPicked = { style: CoverStyle; trade: Trade };
@@ -100,9 +103,9 @@ export interface OfficerAdapter {
   known: { kpis: SheetKpi[]; sides?: SheetFinPair };
   /** The Assumptions page. */
   assumed?: { lines: AssumedLine[]; rows: Assumption[]; editLine: (box: string) => Edit | undefined; editRow: (a: Assumption) => Edit | undefined };
-  /** The document, once the figures are ready: its pages, its page count, and the row with the download. `glance` is its
+  /** The document, once the figures are ready: the PDF's own pages (doc/sheets.ts), the ways into them, and the row with the download. `glance` is its
    * one-page summary when it is not laid out as the project report's (`glancePart`). */
-  paper?: { doc: Doc; pages: PadPage[]; counted?: PaperPages; files?: ComponentChildren; glance?: Part };
+  paper?: { doc: Doc; report: Report; marks: PadMark[]; files?: ComponentChildren; glance?: Part };
   /** The drawings the document's cover can wear; left out, the cover is its typeset page. */
   cover?: { picked?: CoverPicked; guess: Trade; onPick: (c: CoverPicked | undefined) => void };
 }

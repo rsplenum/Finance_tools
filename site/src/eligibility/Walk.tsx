@@ -21,7 +21,8 @@ import { keypad } from '../fields';
 import { coverOnly, hasCover, type CoverState, type View } from './Report';
 import { COVER_STYLES, type CoverStyle } from '../doc/cover-art';
 import type { Doc } from '../doc/doc';
-import { Paper, sheetOfPart } from '../Paper';
+import { SheetPage, Sheets } from '../doc/Sheets';
+import { reportOf } from '../doc/sheets';
 import type { SheetFindings } from '../worked/LiveSheet';
 
 /** The report's parts the page hands the walk (ELIG23 point 20): the paper with its cover, the cover's state, the downloads. */
@@ -478,7 +479,7 @@ function CoverPick({ r }: { r: WalkReport }) {
       <div role="group" aria-labelledby="elig-cover-pick-h" class="thumbs">{COVER_STYLES.map((s) => {
         const on = r.c.style === s.id, d = r.thumb(s.id);
         return <button key={s.id} type="button" data-testid={`elig-cover-style-${s.id}`} aria-pressed={on} aria-label={`${s.label} cover`} onClick={() => { r.put((x) => ({ ...x, style: on ? undefined : s.id })); if (!on) r.onView('cover'); }}>
-          <span class="cover-thumb" aria-hidden="true">{d && <Paper doc={d} label="" bare cut only={1} />}</span></button>;
+          <span class="cover-thumb" aria-hidden="true">{d && <Sheets doc={d} label="" cut small only={1} />}</span></button>;
       })}</div>
     </div>
   </>;
@@ -559,8 +560,8 @@ export function Walk({ p, stops, cur, untouched, onGo, back, figure, top, title,
   const place = (v: View) => { const on = v === 'cover' ? !!cover && order.indexOf(v) >= openAt : order.indexOf(v) >= openAt; return { visibility: on ? 'visible' as const : 'hidden' as const, transform: on ? 'translate3d(0, 0, 0)' : 'translate3d(-102%, 0, 0)' }; };
   const shown = (v: View, name: string) => (order[openAt] === v ? { role: 'region' as const, 'aria-label': name, tabIndex: 0 } : { inert: true, 'aria-hidden': true as const });
   const up = atEnd && !tuning;
-  const docAt = report ? sheetOfPart(report.doc) : undefined;
-  const toc = report ? report.doc.parts.map((x) => ({ name: x.name === 'Cover' ? 'Cover' : x.name === 'Eligibility' ? 'At a glance' : x.name === 'Asked' ? 'Your details' : x.name, page: (docAt!.get(x.name) ?? 0) + 1,
+  const docAt = report ? reportOf(report.doc).starts : undefined;
+  const toc = report ? report.doc.parts.map((x) => ({ name: x.name === 'Cover' ? 'Cover' : x.name === 'Eligibility' ? 'At a glance' : x.name === 'Asked' ? 'Your details' : x.name, page: docAt!.get(x.name)!,
     go: ({ Cover: 'cover', Eligibility: 'glance', Asked: 'info', Income: 'info' } as Record<string, View>)[x.name] })) : [];
   const label: Record<View, string> = { cover: 'Cover', toc: 'Contents', glance: 'At a glance', info: 'Your details' };
   const strip = !atEnd;
@@ -643,7 +644,7 @@ export function Walk({ p, stops, cur, untouched, onGo, back, figure, top, title,
                 borderTop: i ? '1px solid var(--pline)' : '1.5px solid var(--ink)', background: 'none', textAlign: 'left', fontSize: '16px', lineHeight: 1.5, cursor: r.go ? 'pointer' : 'default' }}>
                 <span class="mut">{i + 1}</span><span style={{ fontWeight: r.go ? 600 : 400 }}>{r.name}</span><span class="mut" style={{ fontSize: '14px' }}>{r.page}</span></button>)}
             </div>
-            {cover && <div data-testid="elig-page-cover" class="mf-sheet turn" style={{ zIndex: 7, overflow: 'hidden', ...place('cover') }} {...shown('cover', 'The cover')}><Paper doc={cover} label="The cover" bare cut only={1} /></div>}
+            {cover && <div data-testid="elig-page-cover" class="mf-sheet turn" style={{ zIndex: 7, overflow: 'hidden', ...place('cover') }} {...shown('cover', 'The cover')}><SheetPage r={reportOf(cover, true)} n={1} small /></div>}
           </>}
         </div>
         {atEnd && report && <div class="in" data-testid="elig-report" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px', maxWidth: '100%' }}>

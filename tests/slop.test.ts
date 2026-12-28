@@ -22,6 +22,9 @@ describe('the slop check', () => {
     expect(run('/x/', '<p>Plain.</p>', '<title>Unlock your loan</title>')[0]).toMatch(/"Unlock" in its title or description/);
     // A word that only holds a stock word inside it is not one.
     expect(run('/x/', '<p>The tool is unlocked once you pay.</p>')).toEqual([]);
+    // A lever the reader locked is unlocked: the act itself (DESK-DSCR).
+    expect(run('/x/', '<p>Unlock a lever to search</p>')).toEqual([]);
+    expect(run('/x/', '<p>Unlock a better loan</p>')[0]).toMatch(/"Unlock" in its text/);
   });
   it("finds the whole-site review's words: a paper for a document, a fictional case (UXR2, UX-51 C)", () => {
     expect(run('/x/', '<p>Download the paper.</p>')[0]).toMatch(/"paper" in its text/);
@@ -209,6 +212,7 @@ describe('house idioms (SLOP3, O20) and the Worker (O21)', () => {
       'The two ways of working this out do not agree', 'The second route in each tool', 'Interest each year by both routes', 'laid out the way lenders expect', 'Our own rule, its reason stated', '2. If things go worse', 'The ratios a lender reads', 'above the line, so lenders use it', 'Both are illustrative until checked against RBI’s own text', 'Om Plastics is an example case', 'A sample steel furniture manufacturer', 'a test statement of X, a made-up company', 'less a part the owner must bring', 'filled in for a made-up furniture maker', 'for three made-up businesses', 'stays within that line', 'worked both ways', 'You and the business are one purse.', 'before interest, wear and tax',
       'counted in the month with the least to spare', 'It is the loan’s heaviest year.', 'A thin short-term cushion', 'Earns too little for this loan', 'Hold what you cannot change',
       'Room for the EMI, month by month', 'Make an account with a passkey', 'the answer draws itself here', 'Each cost peels off the sales', 'No lever moves: nothing helps.',
+      'At the 1.50 floor: any slip misses a benchmark.', 'the instalments fall too fast', 'Loan instalments of ₹4 L stand against no cash in 2027-28',
       'the cover falls to 1.45', 'What you take out to live on', '≤ ₹1,00,000, the most you can', 'Your clients and your firm’s look', 'Nil, as you said', 'Each tier’s EMI within its room.', 'so Premium and above stand over it', 'a rupee prepaid early stops more interest', 'the share kept and the exit at retirement', 'One loan three ways', 'The house in all', 'the average hides a thin year', 'the books, not a benchmark, set the pencil', 'what the project costs, how it is paid for', 'The report uses them as entered them.', 'the DSCR is conservative by the tax', 'what it owes against what it owns', 'What the owners would do in a downturn', 'Every line is kept, save those bare lines', 'What the answer takes', 'Home it buys', 'Your search, as facts.', 'Room for EMIs', 'so the loan is on the low side']) {
       expect(bundleViolations([{ file: 'a.js', js: `const a = ${JSON.stringify(s)};` }]).join(), s).toMatch(/house idiom/);
     }
@@ -254,6 +258,11 @@ describe('house idioms (SLOP3, O20) and the Worker (O21)', () => {
     for (const s of ['then the method behind the figures.', 'The working capital each year calls for.', 'The collateral offered beside the project’s own assets.', 'Coverage readings'])
       expect(bundleViolations([{ file: 'a.js', js: `const a = ${JSON.stringify(s)};` }]).join(), s).toMatch(/house idiom/);
     expect(bundleViolations([{ file: 'a.js', js: `const a = ${JSON.stringify(['and the basis of computation.', 'Working-capital requirement for each year.', 'Collateral offered in addition to the project assets.', 'Other coverage measures'])};` }])).toEqual([]);
+  });
+  it('finds the DSCR desk’s idioms and passes the plain words in their place', () => {
+    for (const s of ['The interest is neither missed nor taken twice.', 'The profit falls by that share, tax worked again on it', 'All borrowings read lower', 'Choose the years that size the loan.'])
+      expect(bundleViolations([{ file: 'a.js', js: `const a = ${JSON.stringify(s)};` }]).join(), s).toMatch(/house idiom/);
+    expect(bundleViolations([{ file: 'a.js', js: `const a = ${JSON.stringify(['It is counted once, with the principal, in the debt service.', 'The profit falls by 10%, with tax recomputed', 'DSCR is lower on all borrowings', 'Choose the years used to work out the loan.'])};` }])).toEqual([]);
   });
   it('finds Batch 4’s idioms (VOICE1-SITE) and passes the plain words in their place', () => {
     for (const s of ['Owner’s margin of the limit', 'check that the rate and the years are above nil', 'until that first payment’s days end', 'not refunded, save in the cases above',

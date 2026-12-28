@@ -9,11 +9,9 @@
 import { lakhCrore } from '../../../engine/util';
 import type { PlanCell } from '../worked/answer/parts';
 import type { YearRow } from '../worked/YearChart';
-import { ratioText, type Preview } from './model';
+import type { Preview } from './model';
 import { barsOf, money, pastBarsOf, type OptionCard, type Reading } from './worked';
-import { MEND as M, N, STORY, W } from './words';
-import type { DscrMend } from './rounds';
-import type { CauseView, MendHeadView } from '../worked/Mend';
+import { N, STORY, W } from './words';
 import { rupees } from '../money';
 
 /** A question and its answer: the heading of a block. `word` is the answer's one large word ("Yes."). */
@@ -159,32 +157,4 @@ export function storyOf(p: Preview, r: Reading, options: OptionCard[], bench: st
     ...(why ? { why } : {}), ...(fix ? { fix } : {}), ...(room ? { room } : {}),
     paper: { q: S.paper.q, a: open ? S.paper.open : r.state === 'wait' ? S.paper.wait : r.state === 'carries' ? S.paper.carries : S.paper.short },
   };
-}
-
-/** The check's head in words (MEND1b): the count from the tests the answer's table shows, the chart's bars, and the cause
- * of the weakest year with what reaches the benchmark: the profit the lowest year needs when the engine finds it (said
- * here once, in place of a line of its own), else the cash short. `years` (the answer's year by year, `yearsOf`): the
- * books' years as if the loan had run join the chart before the years ahead, each kind said once above its run, so the
- * chart is the answer's one year by year (MEND1c); their ratios are the engine's text. */
-export function mendViewOf(m: DscrMend, tests: TestRow[], b: NonNullable<Preview['reach']>['breaks'], years: YearRow[] = []): MendHeadView {
-  const read = tests.filter((t) => t.ok !== undefined), missed = read.filter((t) => t.ok === false).length, c = m.cause;
-  const level = m.level.toFixed(2);
-  const C = M.cause, rise = c && b?.fy === c.fy && b.pbdit?.way === 'rise' ? b.pbdit : undefined;
-  const cause: CauseView | undefined = c && {
-    head: C.head(c.fy),
-    rows: [{ label: C.cash, value: rupees(c.available) }, { label: C.service, value: rupees(c.service) },
-      ...(c.kind === 'running' ? [{ label: C.running, value: rupees(c.running) }] : []),
-      ...(c.kind === 'heavy' ? [{ label: C.average, value: rupees(c.serviceAverage) }] : []),
-      ...(c.kind === 'falls' && c.before ? [{ label: C.before(c.before.fy), value: rupees(c.before.available) }] : []),
-      { label: C.times, value: ratioText(c.dscr, m.level), bad: true }, { label: C.level, value: `${level} or more` }],
-    short: rise ? { label: M.profit, value: rupees(b?.n.pbdit) } : { label: M.cash, value: rupees(c.short) },
-    ...(rise?.pct ? { note: M.profitPct(rise.pct) } : {}),
-    why: c.kind === 'thin' ? C.why.thin(c.available < c.service) : C.why[c.kind],
-  };
-  const past = years.filter((y) => y.key.startsWith('past-') && y.ratio !== undefined && Number.isFinite(Number(y.ratio)));
-  const ahead = m.bars.map((x) => years.find((y) => !y.key.startsWith('past-') && y.label === x.fy));
-  const cols = past.length && ahead.every(Boolean)
-    ? [...past.map((y) => ({ key: y.key, spoken: y.spoken, group: y.group, past: true })), ...ahead.map((y) => ({ key: y!.key, spoken: y!.spoken, group: y!.group }))] : undefined;
-  const bars = cols ? [...past.map((y) => ({ fy: y.label, dscr: Number(y.ratio), short: 0, months: 12 })), ...m.bars] : m.bars;
-  return { count: M.count(missed, read.length), bars, level: m.level, text: (n) => ratioText(n, m.level), ...(cols ? { cols } : {}), ...(cause ? { cause } : {}) };
 }

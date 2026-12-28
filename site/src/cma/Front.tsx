@@ -41,7 +41,7 @@ import { OfficerAsks } from '../desk/OfficerAsks';
 import { HintsTick, hintsOn, inLakhs } from '../desk/inputs';
 import { glancePart, reportPages } from '../desk/pages';
 import { usePaid, viability } from '../desk/gate';
-import { Cockpit, type CmaTrial } from './Cockpit';
+import { Cockpit, LIMITS, type CmaTrial } from './Cockpit';
 import { cmaDoc } from './document';
 import { CmaFiles, assumedRows, briefOf, basisEdit, basisRows, caseNotes, usePadDoc } from './desk';
 import { WHY } from './hints';
@@ -49,7 +49,7 @@ import { cmaAsks, cmaNotes } from './officer-notes';
 import { FULL, gapWords, gapsOf, type Gap } from './gaps';
 import { fitted, rulesFor, type CmaWay } from './choices';
 import { first, isPencil, MOST, pencilCount, salesText, withAhead, type Pencil } from './ahead';
-import { levelsOf, undoCmaPlan, type CmaChange } from './levers';
+import { levelsOf, type CmaChange } from './levers';
 import { BOOK_IDS, cellInto, doneOf, isBook, keptWay, leftOf, moreOf, openAt, salesInto, stopsOf, waitsOn, type BookStop, type Left, type Stop } from './heads';
 import { ExampleLink, ExampleScope, caseIn, type ExampleCase, type ExampleLibrary } from '../LoadExample';
 import { CMA_HOME } from './home-case';
@@ -198,11 +198,10 @@ function CmaOne({ example: exId, back, then, carry, onCarried, onLoad, onReset, 
     keep: () => setRemoved(undefined) });
   const { root, step: head, flip, go: goHead } = desk;
 
-  // The plan from the answer (MV4): one change, undone in one step, each box it wrote saying what it was.
+  // The plan from the answer (MV4): one change, each box it wrote saying what it was.
   const yearOf = (id: string) => columnsOf(s.startYear).find((c) => id.startsWith(`fld-cma-${c.id}-`))?.id;
   const showYear = (y?: YearId) => { if (y && !BOOKS.includes(y)) setYearA(y); };
   const put = (at: CmaState, changes: CmaChange[]) => { setS(at); setUsed(changes); showYear(changes.map((c) => yearOf(c.field)).find(Boolean)); };
-  const undoPlan = () => { setS((x) => undoCmaPlan(x, used)); setUsed([]); };
   const was: Was = (field) => { const c = used.find((u) => u.field === field); return c ? `Changed by the plan; it was ${c.was || 'empty'}.` : undefined; };
 
   const into = (el: Element) => { const at = el.closest<HTMLElement>('[data-step]'); if (!at?.hidden) return; if (head === LAST) pop.open(at.dataset.step!, el.id || undefined); else flip(at.dataset.step as Stop); };
@@ -389,11 +388,11 @@ function CmaOne({ example: exId, back, then, carry, onCarried, onLoad, onReset, 
   const cmaAhead = pencilShown && (shown.ahead ?? true), [today_, setToday] = useState('');
   useEffect(() => setToday(isoDate(new Date())), []);
   const made = usePadDoc(fit, pAll, { today: today_, on: figures, example, wait: head === LAST ? 120 : 600, ahead: cmaAhead, way });
-  const padPages = useMemo(() => (made ? reportPages(made.doc, paid || example) : []), [made, paid, example]);
+  const padPages = useMemo(() => (made ? reportPages(made.doc, paid || example) : undefined), [made, paid, example]);
   const totals: Record<string, { label: string; value: string }> = {
     ...(v && last && books ? { limit: { label: `Assessed limit, ${lastFy}`, value: last.text } } : one && !one.aboveLine ? { ahead: { label: F.review.bank, value: rs(one.limit) } } : {}) };
   const parts = caseNotes({ s, fit, pencil, way, stops, lefts, asks: live, whole: books, salesNow, salesBad, set: setS, setWay: pickWay, setSales, toBox, open: (id) => (head === LAST ? pop.open(id) : goHead(id)), totals });
-  const basis = basisRows(fit, figures), ruleRows: Assumption[] = [...assumedRows(way, fit.quasi, toBox), ...(way === 'none' ? [] : rules.map((r) => ({ id: `rule-${r.id}`, what: r.what, why: r.why, ...briefOf(`rule-${r.id}`, r.shown, r.why) })))];
+  const basis = basisRows(fit, figures), ruleRows: Assumption[] = [...assumedRows(way, fit.quasi, toBox), ...(way === 'none' ? [] : rules.map((r) => ({ id: `rule-${r.id}`, what: r.what, why: r.why, ...briefOf(`rule-${r.id}`, r.shown, r.why) }))), ...(cmaLv ? [{ id: 'limits', why: LIMITS.brief, ...LIMITS }] : [])];
   const typed = (x: string) => (x.trim() ? `₹${tidyAmount(x)}` : undefined);
   const kpis: SheetKpi[] = [
     { id: 'cc-limit', label: 'Assessed limit', value: last?.text ?? (one && !one.aboveLine ? rs(one.limit) : undefined) },
@@ -407,7 +406,7 @@ function CmaOne({ example: exId, back, then, carry, onCarried, onLoad, onReset, 
     ...(cmaLv ? { verdict: `${wordHead(workWords((trial?.lv ?? cmaLv).missCount, (trial?.lv ?? cmaLv).waiting))}${liveLimit ? ` · MPBF ${inLakhs(liveLimit.n)}` : ''}` } : {}),
     ...(trial ? { preview: { glance: tryGlance } } : {}),
     known: { kpis }, assumed: { lines: [], rows: [...basis, ...ruleRows], editLine: () => undefined, editRow: (a) => basisEdit(fit, a, put) },
-    ...(made ? { paper: { doc: made.doc, pages: padPages, counted: made.pages, files: <CmaFiles s={fit} p={pAll} ahead={cmaAhead} way={way} total={made.pages.total} /> } } : {}),
+    ...(made && padPages ? { paper: { doc: made.doc, ...padPages, files: <CmaFiles s={fit} p={pAll} ahead={cmaAhead} way={way} total={made.pages.total} /> } } : {}),
   });
   const toBooks = (w: Way) => { setWay(w); const to = w === 'read' ? 'statement' : 'b-in'; if (head === LAST) pop.open(to); else goHead(to); };
   const answerPage = <section key={LAST} data-step={LAST} hidden={head !== LAST} data-answered={head === LAST && cmaLv ? '' : undefined} aria-labelledby={`step-${LAST}-h`} class="ans-page">
@@ -422,7 +421,7 @@ function CmaOne({ example: exId, back, then, carry, onCarried, onLoad, onReset, 
         <button type="button" data-testid="cma-to-type" class={QUIET} onClick={() => toBooks('type')}>{F.toType}</button>
       </div>
     </div> : <>
-      {cmaLv ? <Cockpit s={fit} lv={cmaLv} update={update} put={put} used={used} undo={undoPlan} keep={() => setUsed([])} gated={gated} mend={misses > 0} onTrial={setTrial} asks={{ n: live.length, onReview: () => desk.review() }} />
+      {cmaLv ? <Cockpit s={fit} lv={cmaLv} update={update} put={put} used={used} gated={gated} mend={misses > 0} onTrial={setTrial} asks={{ n: live.length, onReview: () => desk.review() }} />
         : <div class="mt-10"><Result s={fit} p={pAll} left={all} go={toBox} stopped={stopped} said={v && last && books ? (noToday ? ['limit'] : ['limit', 'today']) : []} /></div>}
       {pAll.view && !gated && <div class="mt-10 max-w-3xl"><Lead v={pAll.view} /></div>}
     </>}

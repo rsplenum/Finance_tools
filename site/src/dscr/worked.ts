@@ -14,7 +14,7 @@ import { balanceAt, levelInstalment, monthAfter, months, monthsFrom, runningLoan
 import { parseMonth } from '../../../engine/parse';
 import type { Bar as MendBar } from '../../../engine/mend';
 import {
-  amountOf, BORROWER_CHOICES, changeLoan, estimateFy, frontDoor, growthOf, latestChoices, monthShort, numberOf, pastYearsOf, pctText, preview, runningOf, tenureText, tidyAmount, withBorrower,
+  amountOf, BORROWER_CHOICES, changeLoan, estimateFy, frontDoor, growthAt, growthOf, setOf, latestChoices, monthShort, numberOf, pastYearsOf, pctText, preview, runningOf, tenureText, tidyAmount, withBorrower,
   withFrontNeeds, withYears, yearsOf, yearsText,
   type Preview, type RunningTermsText, type State, type StatementView,
 } from './model';
@@ -216,7 +216,7 @@ export function writeFact(s: State, id: FactId, t: string): State {
 }
 
 /** Facts whose value differs between two states: what a change made in For professionals or by an option touched. */
-export const changedFacts = (a: State, b: State) => FACTS.filter((id) => factKey(a, id) !== factKey(b, id));
+export const changedFacts = (a: State, b: State) => FACTS.filter((id) => factKey(a, id) !== factKey(b, id) || (id === 'ahead' && JSON.stringify(setOf(a)) !== JSON.stringify(setOf(b))));
 export const withMine = (mine: FactId[], add: FactId[]) => FACTS.filter((id) => mine.includes(id) || add.includes(id));
 
 /** An amount for skimming: whole lakh or crore when it is one (₹6 lakh, ₹12.5 lakh), else every rupee. */
@@ -225,6 +225,9 @@ export function money(n: number): string {
   if (Math.abs(r) >= 1e5 && r % 1000 === 0) { try { return lakhCrore(r, { about: false }); } catch { /* every rupee */ } }
   return `₹${inr(r)}`;
 }
+
+/** An amount among the facts read back: every rupee, so that a column of them holds one form (Rahul, 27-12-2026, UX-99.5a). */
+export const rupees = (n: number) => `₹${inr(Math.round(n))}`;
 
 export type Kind = 'ink' | 'open' | 'assumed';
 export interface FactView {
@@ -250,17 +253,17 @@ export function factsOf(c: Case): FactView[] {
   const wc = n(factText(s, 'interest')), dep = n(factText(s, 'depreciation')), loans = s.modes.otherLoans === 'terms' ? (s.runningTerms ?? []).length : 0;
   const first = yearsOf(s).firstInstalment, how = N.facts.how[(s.loan.repayment ?? 'emi') as keyof typeof N.facts.how] ?? N.facts.how.emi;
   const hol = numberOf(s.loan.moratoriumMonths) ?? 0;
-  const g = growthOf(s).pct;
+  const g = growthAt(s);
   const shown: Partial<Record<FactId, { text: string; before?: string; after?: string }>> = {
     borrower: { text: who ? N.who[who.id as keyof typeof N.who] : N.who.none },
-    profit: own ? { text: N.facts.ownYears, before: ' with ' } : { text: n(factText(s, 'profit')) === undefined ? '—' : money(n(factText(s, 'profit'))!), before: ' making ', after: N.facts.before },
+    profit: own ? { text: N.facts.ownYears, before: ' with ' } : { text: n(factText(s, 'profit')) === undefined ? '—' : rupees(n(factText(s, 'profit'))!), before: ' making ', after: N.facts.before },
     fy: { text: s.latestFy ? `FY ${s.latestFy}` : '—', before: ' in ' },
     growth: { text: g === undefined ? '—%' : pctText(g), before: ', growing ', after: ' a year' },
-    interest: wc ? { text: money(wc), before: '; ', after: N.facts.wc } : { text: N.facts.noWc, before: '; ' },
-    depreciation: dep ? { text: money(dep), before: ' and ', after: N.facts.depreciation } : { text: N.facts.noDep, before: ' and ' },
-    emis: s.modes.otherLoans === 'emi' ? { text: `${money(n(s.running[0]?.emi ?? '') ?? 0)} a month`, before: '; ', after: `${N.facts.onOther}.` }
+    interest: wc ? { text: rupees(wc), before: '; ', after: N.facts.wc } : { text: N.facts.noWc, before: '; ' },
+    depreciation: dep ? { text: rupees(dep), before: ' and ', after: N.facts.depreciation } : { text: N.facts.noDep, before: ' and ' },
+    emis: s.modes.otherLoans === 'emi' ? { text: `${rupees(n(s.running[0]?.emi ?? '') ?? 0)} a month`, before: '; ', after: `${N.facts.onOther}.` }
       : { text: loans ? N.facts.loans(loans) : N.facts.noLoans, before: '; ', after: '.' },
-    amount: { text: n(s.loan.amount) === undefined ? '—' : money(n(s.loan.amount)!), before: ' It borrows ' },
+    amount: { text: n(s.loan.amount) === undefined ? '—' : rupees(n(s.loan.amount)!), before: ' It borrows ' },
     rate: { text: `${s.loan.ratePct || '—'}%`, before: ' at ' },
     years: { text: months === undefined ? '—' : termWords(months), before: ' over ' },
     repayment: { text: first ? N.facts.from(how, hol, monthShort(first)) : how, before: ', ', after: '.' },

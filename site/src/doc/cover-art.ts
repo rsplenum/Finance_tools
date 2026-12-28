@@ -12,7 +12,7 @@
  * is led by one of the trade's marks, and in the band each fact is tied to the band by a line.
  *
  * Pure geometry, as glance.ts: the marks in PDF points on A4, y down from the page's top, the same for the PDF
- * (layout.ts) and the page's paper (Paper.tsx, on a canvas), so the page shows the paper itself.
+ * (layout.ts) and the page's report (Sheets.tsx, in SVG), so the page shows the paper itself.
  */
 import { Kit, PAGE, Pen, random, type Box, type Cmd, type Ink, type Item, type Motif, type Palette, type Shape } from './cover-pen';
 import { KITS } from './cover-motifs';

@@ -178,7 +178,8 @@ function sheetRows(blocks: Block[], notes: string[] = [], links: [string, string
       // At a glance's charts, the marks the page and the PDF draw (UX-96.3), over the rows kept for them.
       const group = glanceShapes(b.glance, CHART_W), name = glanceName(b.glance);
       blank();
-      rows.push({ cells: [], newPage: true, shapes: { group, name, label: b.glance.spoken ?? name } });
+      // The page opens on a blank row: a reader that measures the wrapped rows above a little taller or shorter moves the drawing with them, never over the break.
+      rows.push({ cells: [], newPage: true }, { cells: [], shapes: { group, name, label: b.glance.spoken ?? name } });
       for (let k = Math.ceil(group.h / 12700 / 15) + 2; k > 0; k--) blank();
     } else if (b.kind === 'table') {
       // With its checks (D-DOC-40): rows under it, or a column beside a schedule; `row0`, the sheet's row of its first row.
@@ -213,7 +214,9 @@ function widths(rows: XRow[]): number[] {
   const cols = Math.max(...table.map((r) => r.cells.length));
   // A column of words (its header on the left) is wider, and wraps.
   const words = (j: number) => table.some((r) => r.cells[j]?.style === S.headLeft);
-  return [first, ...Array.from({ length: cols - 1 }, (_, j) => Math.min(words(j + 1) ? 40 : 21, Math.max(11, ...table.map((r) => len(r.cells[j + 1]) + 3))))];
+  // A key figure in words ("about ₹6.66 lakh") stands in the second column in large type, a note beside it: the column holds it whole.
+  const figure = Math.min(26, Math.max(0, ...rows.filter((r) => r.cells[1]?.style === S.figValue).map((r) => len(r.cells[1]) * 1.35 + 1)));
+  return [first, ...Array.from({ length: cols - 1 }, (_, j) => Math.max(j ? 0 : figure, Math.min(words(j + 1) ? 40 : 21, Math.max(11, ...table.map((r) => len(r.cells[j + 1]) + 3)))))];
 }
 
 /** Room for a fact's words beside a table of one narrow column of figures: a column more, which only the merged words use,

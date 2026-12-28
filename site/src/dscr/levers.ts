@@ -1,11 +1,11 @@
 /**
  * Make it viable on the DSCR front door (MV5, D-UX-57), in words for the page: the borrower's DSCR against the target as
  * bars, with the lenders' tests of D1 against 1.00 (never the verdict); each lever alone (the board); the levers together
- * in the owner's order (the plan, as sliders); and "Use this plan", which writes the loan and the term, never the profit
- * (this year's actual figure), with an undo. Every figure comes from engine/dscr-plan.ts; none of this goes into the
+ * in the owner's order (the plan, as sliders); and "Use this plan", which writes the loan and the term, with an undo. The
+ * desk's own cockpit (`Cockpit.tsx`, D-POL-96) also writes the profit, its growth and the drawings the borrower moved. Every figure comes from engine/dscr-plan.ts; none of this goes into the
  * downloads.
  */
-import type { Statement, Target } from '../../../engine/dscr';
+import { testedAverage, type Statement, type Target } from '../../../engine/dscr';
 import {
   DSCR_AS_TYPED, cashShort, dscrViable, makeDscrPlan, runDscr,
   type DscrCase, type DscrLeverId, type DscrLevers, type DscrViability,
@@ -13,7 +13,7 @@ import {
 import { LENDER } from '../../../engine/lender';
 import { isNear, LEVELS } from '../../../engine/ratios';
 import { inr } from '../../../engine/util';
-import { lakhFig, listed, upPct, upRupees, type BoardMove, type CheckRow, type ViableLine, type ViableView } from '../board-model';
+import { asideOf, lakhFig, listed, upPct, upRupees, type BoardMove, type CheckRow, type ViableLine, type ViableView } from '../board-model';
 import { amountOf, dscrCaseOf, numberOf, withInstalments, type LenderView, type State } from './model';
 import { rupees as rs } from '../money';
 
@@ -31,17 +31,20 @@ const termText = (m: number) => [Math.floor(m / 12) && `${Math.floor(m / 12)} ye
 const months = (c: DscrCase, more: number) => c.loan.moratoriumMonths + (c.loan.instalments + more) * per(c);
 
 /** The two levels of the target as bars, each with the cash it is short of in its worst year (or over the loan). */
-function targetRows(st: Statement, t: Target, c: DscrCase): CheckRow[] {
+export function targetRows(st: Statement, t: Target, c: DscrCase): CheckRow[] {
   const k = cashShort(st, t, c.def), out: CheckRow[] = [];
-  const row = (id: string, label: string, level: number, x: number | undefined, where: string, short?: string): CheckRow => ({
+  const row = (id: string, label: string, level: number, x: number | undefined, where: string, short?: string, part?: { fy: string; all: number }): CheckRow => ({
     id, label, level: `${level.toFixed(2)} or more`, worst: x === undefined ? '—' : `${ratio(x, level)} ${where}`,
     verdict: x === undefined ? 'wait' : x >= level ? 'meets' : 'misses', bar: bar(x, level), at: 'least', ...(short ? { short } : {}),
     ...(x !== undefined && isNear(x, level, 'least') ? { near: true } : {}),
     // The ratio alone, for the score under the desk (REV43e).
     ...(x === undefined ? {} : { value: ratio(x, level) }),
+    ...(part ? { part: part.fy, aside: asideOf(part.fy, ratio(part.all, level)) } : {}),
   });
-  if (t.average !== undefined) out.push(row('average', AVERAGE, t.average, st.average, 'over the loan',
-    k.average ? `Short by ₹${upRupees(k.average)} of cash to pay the loan, in total over the loan.` : undefined));
+  // The average a lender tests (D-POL-25): without a last part year when that is the lower, every year's beside it.
+  const tested = testedAverage(st), part = tested !== undefined && st.without && st.average !== undefined && tested < st.average ? { fy: st.without.fy, all: st.average } : undefined;
+  if (t.average !== undefined) out.push(row('average', AVERAGE, t.average, tested, part ? `over the loan without ${part.fy}, the last part year; ${ratio(part.all, t.average)} over all years` : 'over the loan',
+    k.average ? `Short by ₹${upRupees(k.average)} of cash to pay the loan, in total over the loan.` : undefined, part));
   if (t.minimum !== undefined) out.push(row('lowest', LOWEST, t.minimum, st.minimum?.dscr, `in ${st.minimum?.fy ?? ''}`,
     k.lowest ? `Short by ₹${upRupees(k.lowest.amount)} of cash to pay the loan in ${k.lowest.fy}.` : undefined));
   return out;

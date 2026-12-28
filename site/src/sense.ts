@@ -6,7 +6,9 @@ import { senseOf, type Sense, type SenseKind } from '../../engine/sense';
  * which says a figure past ₹10 lakh crore. The words come from the engine (`engine/sense.ts`); a box only shows them.
  */
 const KINDS: [RegExp, SenseKind][] = [
-  [/^(fld-fd-rate|fld-tl-rate|fld-rate|fld-wcRate|fld-proj-tlRate|fld-proj-wcRate|in-fld-dscr-partners-rate)$|^cell-rate-|^loan-\d+-rate$/, 'rate'],
+  // The project report's own rates (`fld-tl-rate`, `fld-wcRate`) are asked by its bands, with a Yes that keeps them.
+  [/^(fld-fd-rate|fld-proj-tlRate|fld-proj-wcRate)$|^loan-\d+-rate$/, 'loanRate'],
+  [/^(fld-tl-rate|fld-rate|fld-wcRate|in-fld-dscr-partners-rate)$|^cell-rate-/, 'rate'],
   [/^(fld-fd-growth|fld-proj-growth)$|^cell-(stepPct|downPct)-/, 'growth'],
   [/^fld-variablePct$|^cell-margin-/, 'share'],
   [/^fld-salesGrowth$/, 'growth'],

@@ -16,6 +16,7 @@ import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { checkBuiltAds } from './ads-check.mjs';
 import { launch } from './browser.mjs';
+import { readReport } from './overlap.mjs';
 import { DIST, serveDist } from './serve-dist.mjs';
 
 /** Every built page: each index.html under site/dist, as its path, and the page not found (404.html), as it is served. */
@@ -42,7 +43,7 @@ if (!pages.length) {
 }
 /** The first bytes of each file a tool makes: a PDF, and the Excel and Word copies (zip files). */
 const KINDS = { pdf: '%PDF-', xlsx: 'PK', docx: 'PK' };
-const found = [], examples = [], files = [];
+const found = [], examples = [], files = [], tablesRead = [];
 const AXE = await readFile(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
 
 /**
@@ -122,6 +123,12 @@ async function openPad(page, where) {
     await t.click();
     await page.waitForTimeout(350);
     out.push(...await audit(page, `${where}, the notepad's ${tab} page`));
+    // Every table of the Report, a chapter at a time: no two cells' words touch, none leaves its cell, no chip is cut (UX-99.3d).
+    if (tab === 'report') {
+      const read = await readReport(page); tablesRead.push(`${where} ${read.tables}`);
+      out.push(...read.out.map((x) => `${where}, the Report: ${x}`));
+      if (!read.tables) out.push(`${where}, the Report: no table was read`);
+    }
   }
   return out;
 }
@@ -154,7 +161,7 @@ for (const path of pages) {
       await page.setViewportSize({ width: 390, height: 844 });
       // A worked case is a whole case: its paper can be taken at once, as a PDF, an Excel and a Word copy.
       found.push(...await openPad(page, `${path} 390 px`));
-      const format = page.locator('[data-testid="rep-format"], [data-testid="cma-format"]').first();
+      const format = page.locator('[data-testid="rep-format"], [data-testid="cma-format"], [data-testid="dscr-format"]').first();
       for (const [kind, head] of Object.entries(KINDS)) {
         if (await format.isVisible().catch(() => false)) await format.selectOption(kind);
         const button = page.locator(`[data-testid$="download-${kind}"]`).first();
@@ -185,7 +192,7 @@ for (const path of pages) {
 }
 await browser.close();
 server.close();
-console.log(`smoke: ${pages.length} pages opened, a worked example loaded on ${examples.join(' ') || 'none'}, ${files.length} files taken: ${found.length} faults (${Math.round((Date.now() - T0) / 1000)} s)`);
+console.log(`smoke: ${pages.length} pages opened, a worked example loaded on ${examples.join(' ') || 'none'}, ${files.length} files taken, ${tablesRead.join('; ') || 'no'} report tables read: ${found.length} faults (${Math.round((Date.now() - T0) / 1000)} s)`);
 for (const x of found) console.log(`  - ${x}`);
 if (process.env.GITHUB_ACTIONS) for (const x of found) console.log(`::error title=smoke::${x.replace(/%/g, '%25').replace(/\n/g, '%0A')}`);
 process.exitCode = found.length ? 1 : 0;

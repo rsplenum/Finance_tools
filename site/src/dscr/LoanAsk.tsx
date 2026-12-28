@@ -19,6 +19,7 @@ import {
   type AheadAnswer, type AheadField, type BooksAnswer, type BooksField, type CardField, type LoanCard, type Repayment, type RepaymentAnswer, type SizingAnswer,
   type SizingField, type SizingKey, type YearsAnswer,
 } from './worked';
+import { inLakhs } from '../desk/inputs';
 import { N } from './words';
 
 const L = N.loans, R = N.repay;
@@ -109,7 +110,7 @@ function Timeline({ start, first, last, now, names }: { start: string; first: st
   </div>;
 }
 
-const read$ = (t: string) => { const n = amountOf(t); return n !== undefined && n > 0 ? money(n) : undefined; };
+const read$ = (t: string) => { const n = amountOf(t); return n !== undefined && n > 0 ? inLakhs(n) : undefined; };
 
 /** Whole months, with a step down and up: the holiday, on a card or for the new loan. */
 function Stepper({ id, label, value, bad, less, more, unit, onChange }: { id: string; label: string; value: string; bad?: string; less: string; more: string; unit: string; onChange: (v: string) => void }) {
@@ -320,7 +321,7 @@ export function BooksAsk({ s, label, onDone, tid = 'ask-next', bare = false, key
   const whole: BooksAnswer = keys ? { years: a.years.map((y, i) => { const o = { ...(now.years[i] ?? y) }; for (const k of keys) o[k] = y[k]; return o; }) } : a;
   const problems = booksProblems(whole).filter((p) => shown.includes(p.at.split('-')[0] as SizingKey)), bad = (f: BooksField) => (tried ? problems.find((p) => p.at === f)?.text : undefined);
   const line = (i: number, k: SizingKey, v: string) => setA({ years: a.years.map((y, j) => (j === i ? { ...y, [k]: v } : y)) });
-  const signed = (t: string) => { const n = amountOf(t); return n !== undefined && n !== 0 ? `${n < 0 ? '−' : ''}${money(Math.abs(n))}` : undefined; };
+  const signed = (t: string) => { const n = amountOf(t); return n !== undefined && n !== 0 ? `${n < 0 ? '−' : ''}${inLakhs(Math.abs(n))}` : undefined; };
   const done = () => {
     // A step keeps what is typed and names the empty boxes; a figure not read stops it (walk-and-space, repeat 2).
     if (keys) { setTried(true); if (!problems.some((p) => p.text !== N.size.need.line)) onDone(whole); return; }

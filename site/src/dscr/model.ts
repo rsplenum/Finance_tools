@@ -19,6 +19,7 @@ import { LENDER, allBorrowings, answerBreaks, iscr, type Iscr, auditedOfBooks, a
 import { PERIOD_MONTHS, ScheduleRefused, addedInterest, fyOf, instalmentsIn, monthAfter, stepOf, termMonths, type Frequency, type HolidayInterest, type LoanPurpose, type LoanTerms, type YearDebt, type RunningTerms } from '../../../engine/loan';
 import { castIscr, castSchedule, castStatement, type DscrFigures } from '../../../engine/cast-dscr';
 import type { DscrCase } from '../../../engine/dscr-plan';
+import { stackView, type StackView } from './stack';
 import { dscrMisfits, type DscrMisfit } from '../../../engine/dscr-links';
 import { profitMoved } from '../../../engine/scenario';
 import { LEVER_REFUSED, TENURE_RANGE, groupRatio, leverFix, leverOf, leverText, leversSet, loanText, minus, plainNumber, scenarioName, type LeverBad, type LeverKey, signedPct, type ScenarioChange, type ScenarioText, type ScenarioView, type ScenariosView } from '../worked/scenarios';
@@ -68,6 +69,7 @@ export interface LoanText {
   draws?: DrawText[];
 }
 import type { DrawText } from '../LoanDraws';
+import type { DscrVersion } from './seat';
 export type { DrawText };
 /** A loan already running, as typed: its EMI a month, and the month of its last EMI when it ends (empty: it runs on). */
 export interface RunningText { emi: string; last: string }
@@ -163,7 +165,24 @@ export interface State {
   /** The base year from the books (REV7): profit before interest, depreciation and tax, depreciation and working-capital
    * interest were worked by the engine from the latest audited year's lines (`baseFromBooks`), not typed. */
   books?: boolean;
+  /** The first projected year's profit and the growth after it, set on the cockpit's sliders (DESK-DSCR) over a figure that
+   * starts at the audited year: the books are never rewritten. It holds only over the answers it was set on (`over`). */
+  set?: SetText;
+  /** The arrangements pinned on the cockpit (site/src/dscr/seat.ts), kept with the case. */
+  versions?: DscrVersion[];
 }
+
+export interface SetText { profit: string; growth: string; over: string }
+/** What a set profit stands on: the audited figure, its growth or estimate, and the year they are for. */
+export const setOver = (s: State) => JSON.stringify([s.cells.pbdit?.[0], s.modes.pbdit ?? 'grow', s.rates.pbdit, s.ahead?.by, s.ahead?.estimate, s.latestFy]);
+/** The set first year and growth, read; undefined once any answer under them has changed. */
+export function setOf(s: State): { profit: number; pct: number } | undefined {
+  const profit = amountOf(s.set?.profit), pct = numberOf(s.set?.growth ?? '');
+  return s.set && s.set.over === setOver(s) && profit !== undefined && pct !== undefined ? { profit, pct } : undefined;
+}
+
+/** The growth the years ahead run at: the one set on the sliders over the books, else as typed or as the estimate implies. */
+export const growthAt = (s: State): number | undefined => setOf(s)?.pct ?? growthOf(s).pct;
 
 export interface AheadText { by: 'estimate' | 'growth'; estimate: string }
 /** The year after the latest audited one: the year the estimate is for. */
@@ -444,14 +463,16 @@ export interface RowValues { values: (number | undefined)[]; needs: string[]; bl
 export const taxByOf = (s: Pick<State, 'borrower' | 'companyRegime'>) => taxByWho(s.borrower, s.companyRegime);
 /** A firm's partners' pay and interest (T13, LAW1b), the same each year, when the tax is worked out for a firm: else none. */
 export const partnersOfState = (s: State, taxBy?: string) => (taxBy === 'firm' ? partnersIn(s.partners) : undefined);
-/** DRAW2 (D-POL-54): a proprietor's drawings a year on the plan, the same each year (`drawingsFlat`); undefined when none
- * is typed or the borrower is not a proprietor, NaN when what is typed is not understood (asked again, never taken as nil). */
+/** Who takes money out of the business beside its costs: a proprietor, or a firm's partners (DESK-DSCR); a company pays no drawings. */
+export const drawsOut = (s: Pick<State, 'borrower'>) => s.borrower === 'proprietor' || s.borrower === 'firm';
+/** DRAW2 (D-POL-54): the owners' drawings a year on the plan, the same each year (`drawingsFlat`); undefined when none
+ * is typed or the borrower takes none (`drawsOut`), NaN when what is typed is not understood (asked again, never taken as nil). */
 export function drawingsOfState(s: State): number | undefined {
-  if (s.source !== 'plan' || s.borrower !== 'proprietor' || !s.drawings?.trim()) return undefined;
+  if (s.source !== 'plan' || !drawsOut(s) || !s.drawings?.trim()) return undefined;
   const m = amountOf(s.drawings);
   return m === undefined || m < 0 ? NaN : drawingsOfYear(m);
 }
-/** A proprietor's drawings typed but not understood: asked again (rule 14). */
+/** Drawings typed but not understood: asked again (rule 14). */
 export const drawingsNeeds = (s: State): string[] => (Number.isNaN(drawingsOfState(s)) ? [W.drawings.need] : []);
 /** The drawings as the engine takes them: a line only when some are taken. */
 const drawingsIn = (s: State) => { const d = drawingsOfState(s); return d !== undefined && d > 0 ? { drawings: d } : {}; };
@@ -474,13 +495,20 @@ export function rowValues(s: State, r: RowDef, years: string[]): RowValues {
   // One figure typed is the latest audited year's (point 7): the series runs from it, and the years before the first projected one are dropped.
   const gap = auditedGap(s, years[0]), from = gap ? `${s.latestFy} (latest audited)` : years[0] ?? '';
   const run = (rule: Parameters<typeof series>[0]) => { const out = series(rule, n + gap, r.label, from); return Array.isArray(out) ? out.slice(gap) : out; };
+  // Set on the cockpit: the first projected year as set, the later ones at the growth set; the books stand as they are.
+  const set = setOf(s);
+  if (set && r.key === 'pbdit') {
+    const out = series({ kind: 'grow', first: set.profit, pct: set.pct }, n, r.label, years[0] ?? '');
+    return Array.isArray(out) ? { values: out, needs: [] } : 'blocked' in out ? { values: missing, needs: [], blocked: out.blocked } : { values: missing, needs: out.needs };
+  }
   if (mode === 'years') return { values: years.map((_, i) => read(text[i])), needs: [] }; // the engine names each missing year
   if (mode === 'sales') {
     // The profit's own rule: its growth is the sales growth (margin as this year), so its missing rate is asked once, on its row.
     const grows = (s.modes.pbdit ?? 'grow') === 'grow', g = growthOf(s), pct = g.pct;
     if (grows && g.blocked) return { values: missing, needs: [], blocked: g.blocked };
     if (grows && pct === undefined) return { values: missing, needs: read(text[0]) === undefined ? [`${r.label} in ${from}`] : g.needs ?? [`${PROJECTION_LABELS.pbdit}: growth a year (%)`] };
-    const out = run({ kind: grows ? 'grow' : 'same', first: read(text[0]), pct });
+    const base = run({ kind: grows ? 'grow' : 'same', first: read(text[0]), pct });
+    const out = set && Array.isArray(base) && base.length ? series({ kind: 'grow', first: base[0], pct: set.pct }, n, r.label, years[0] ?? '') : base;
     return 'needs' in out ? { values: missing, needs: out.needs } : 'blocked' in out ? { values: missing, needs: [], blocked: out.blocked } : { values: out, needs: [] };
   }
   const out = mode === 'emi' ? emisByYear(s.running.map(runningLoan), years, titleOf(r))
@@ -760,7 +788,7 @@ export function assumedIn(s: State, y: Years = yearsOf(s)): AssumedLine[] {
   // Only a page that started from the assumptions has any; answers given from a blank start are the user's own. A running
   // loan's card left on EMI is the one exception: the card asks no more, so the assumption is listed however the page began.
   // The rate an estimate implies (REV7) is a stated assumption however the page began: shown with the rate.
-  const g = s.ahead?.by === 'estimate' ? growthOf(s).pct : undefined, ahead = ASSUMPTION.aheadEstimate;
+  const g = s.ahead?.by === 'estimate' && !setOf(s) ? growthOf(s).pct : undefined, ahead = ASSUMPTION.aheadEstimate;
   const implied: AssumedLine[] = g === undefined ? [] : [{ id: ahead.id, what: ahead.what, shown: `${ahead.shown}: ${pctText(g)} a year`, brief: `${ahead.brief}: ${pctText(g)} a year`, why: ahead.why, reason: ahead.reason, where: WHERE.aheadEstimate }];
   if (!s.assume) {
     const a = DEFAULTS.assumptions.find((x) => x.id === 'runningEmi');
@@ -868,6 +896,8 @@ export interface Preview {
   cashLine?: { text: string; checked: boolean; short?: boolean };
   /** DSCR8 B1, C1: how far the answer stands from the benchmark, the same on page 1 of the paper and in both modes. */
   reach?: ReachView;
+  /** The debt read whole (DESK-DSCR): the proposed loan alone beside every term loan, the average over full operating years, the profit's falls. */
+  stack?: StackView;
   /** DSCR row B: the past years from the books, a statement of their own before the projected one; never in the verdict. */
   past?: PastView;
   /** The largest loan on the last audited years (PAPER1d, point 8), while it is asked for: never in the verdict. */
@@ -942,7 +972,7 @@ export interface LenderLine {
    * judged on (D-POL-25; O21's review of 3765fd9), and the year left out. */
   without?: { fy: string; average: string };
   /** The engine's figures behind the words, for the Excel copy. */
-  n: { average: number; lowest: number };
+  n: { average: number; lowest: number; without?: number };
 }
 /**
  * How far from the benchmark (DSCR8 B1, C1; D-12 points 3, 4, 5, 35): the loan drawn against the principal repaid when
@@ -1378,10 +1408,10 @@ export function preview(state: State, opt: { profitPct?: number; light?: boolean
     if (r.losses) p.assumed.push(assumedLine('losses'));
     if (s.losses?.count === 'no' && r.profit.some((x) => x.pbt < 0)) p.lossesNo = true;
     if (!before && !ruledOut(s).has('lossesBefore') && r.profit.some((x) => x.tax > 0)) p.assumed.push(assumedLine('lossesBefore'));
-    // DRAW2 (D-POL-54): a proprietor's drawings, none taken out until typed; any typed held flat.
+    // DRAW2 (D-POL-54): the owners' drawings, none taken out until typed; any typed held flat.
     // A nought typed is the owner's own answer, not an assumption.
     const drawn = drawingsOfState(s);
-    if (s.borrower === 'proprietor' && (drawn === undefined || drawn > 0)) p.assumed.push(assumedLine(drawn === undefined ? 'drawings' : 'drawingsFlat'));
+    if (drawsOut(s) && (drawn === undefined || drawn > 0)) p.assumed.push(assumedLine(drawn === undefined ? 'drawings' : 'drawingsFlat'));
     // T6, T13 (LAW1b): the profit the tax sees, while the tax is worked out for the borrower and some year pays it; for a
     // firm, said with its partners' add-back once they are given, and changed in their boxes.
     if (taxBy && r.profit.some((x) => x.tax > 0)) {
@@ -1392,6 +1422,7 @@ export function preview(state: State, opt: { profitPct?: number; light?: boolean
     if (b.length) p.beforeStart = `Left out: ${andList(b.map((x) => x.fy))}, before your figures start. ${b.length > 1 ? 'Their' : 'Its'} interest `
       + `(${andList(b.map((x) => rs(x.interest)))}) is taken as paid from the project cost (capitalised), not from profits.`;
     p.lender = lenderView(s, proj, loan, def, y, r, target, cast);
+    p.stack = stackView({ proj, shown: y.years.length, loan: loan as LoanTerms, def, target, ...(y.start ? { start: y.start } : {}) }, r, cast.printed);
     const cash = p.lender.cash;
     p.cashLine = cash && 'rows' in cash ? { text: cash.text, checked: true, short: cash.rows.some((x) => x.short) } : { text: W.cashLine.open, checked: false };
     const reach = reachOf(r.statement, 'months' in am ? am : undefined, proj, loan, def, target, y.start);
@@ -1548,7 +1579,9 @@ export function dscrCaseOf(s: State): DscrCase | undefined {
   const before = lossesBeforeIn(s), other = nonBusinessOf(s.losses);
   const proj = found?.map((x, i) => ({ ...x, ...(i === 0 && before ? { lossesBefore: before } : {}), ...(other !== undefined ? { nonBusiness: other } : {}) }));
   if (proj && lossesBeforeNeeds(proj).length) return undefined;
-  return proj && { proj, shown: y.years.length, loan, def, target, ...(y.start ? { start: y.start } : {}) };
+  // Working-capital interest that follows the sales moves with a growth tried on the sliders, as it will once written.
+  const paced = s.modes.interestOther === 'sales' && (s.modes.pbdit ?? 'grow') !== 'years';
+  return proj && { proj, shown: y.years.length, loan, def, target, ...(paced ? { interestGrows: true } : {}), ...(y.start ? { start: y.start } : {}) };
 }
 
 // ---- DSCR as lenders test it (D1, D-UX-47) ----
@@ -1563,7 +1596,7 @@ export function salesByYear(s: State, years: string[]): (number | undefined)[] {
   if (mode === 'years') return years.map((_, i) => amountOf(t[i]));
   const first = amountOf(t[0]);
   if (first === undefined || (mode !== 'grow' && mode !== 'same')) return years.map(() => undefined);
-  const out = series({ kind: mode, first, pct: growthOf(s).pct }, years.length, 'Sales', years[0] ?? '');
+  const out = series({ kind: mode, first, pct: growthAt(s) }, years.length, 'Sales', years[0] ?? '');
   return Array.isArray(out) ? out : years.map(() => undefined);
 }
 
@@ -1574,8 +1607,9 @@ export function lenderLine(label: string, x: Summary, target?: Target): LenderLi
   const floor = LENDER.floor.value;
   return {
     label, average: minus(ratioText(x.average, target?.average ?? floor)), lowest: minus(ratioText(x.minimum.dscr, target?.minimum ?? floor)), lowestYear: x.minimum.fy,
-    below: x.minimum.dscr < floor, low: x.minimum.dscr, n: { average: x.average, lowest: x.minimum.dscr }, ...(target ? { meets: !shortfall({ ...x, notes: [] }, target), lowMeets: !shortfall({ ...x, notes: [] }, { minimum: target.minimum }) } : {}),
-    ...(target && x.without && x.without.average < x.average ? { without: { fy: x.without.fy, average: minus(ratioText(x.without.average, target.average ?? floor)) } } : {}),
+    below: x.minimum.dscr < floor, low: x.minimum.dscr, n: { average: x.average, lowest: x.minimum.dscr, ...(x.without ? { without: x.without.average } : {}) }, ...(target ? { meets: !shortfall({ ...x, notes: [] }, target), lowMeets: !shortfall({ ...x, notes: [] }, { minimum: target.minimum }) } : {}),
+    // The average a benchmark is read against (D-POL-25), on every line, so a stress never prints above the unstressed figure.
+    ...(x.without && x.without.average < x.average ? { without: { fy: x.without.fy, average: minus(ratioText(x.without.average, target?.average ?? floor)) } } : {}),
   };
 }
 

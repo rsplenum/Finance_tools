@@ -27,19 +27,15 @@ import { BORROWERS, TAX_STATUS, borrowerOf } from '../../../engine/tax';
 import { CompanyRegime } from '../CompanyRegime';
 import { LoanDraws } from '../LoanDraws';
 import TAX_FILE from '../../../engine/data/tax.json';
-import { autofill, BUTTON, CellInput, Choice, docLink, focusBox, Folded, HINT, Section, SelectField, SourceNote, STATE, TextField, Tick, InAppNote, yearsIn } from '../fields';
-import { Downloads } from '../Downloads';
-import { Stack, previewStackDoc } from '../worked/Stack';
+import { autofill, BUTTON, CellInput, Choice, focusBox, HINT, Section, SourceNote, TextField, yearsIn } from '../fields';
 import { boxSaid } from '../ids';
 import { isoDate } from '../download';
 import { Cases } from '../worked/Cases';
 import { minus } from '../worked/scenarios';
-import { allNeeds, docNeeds, docStatus, fileName, statementDoc } from './document';
-import type { CaseView } from './case-view';
 import {
   ASSUMED, BORROWER_CHOICES, dscrMarks, GROUP_TITLES, NO_LENDER, NO_PAST, NO_SIZING, latestChoices, type SizingText, definitionOf, PAST_KEYS, pastCell, pastYearsOf, type PastKey, type PastText, OPTION_KEYS, NO_RUNNING_TERMS, amountOf, choicesOf, emisAsk, modeOf, monthText, numberOf,
   preview, rowValues, rowsOf, sureLine, tidyAmount, withFrontNeeds, FRONT, frontAt, withPlanStart, yearsOf,
-  changeLoan, runOf, tenureText, wcByOf, growthOf,
+  changeLoan, runOf, tenureText, wcByOf, growthAt,
   type DocFacts, type PastView, type ProFormaView, type LenderLine, type LenderText, type LenderView, type Line, type LoanText, type DrawText, type Preview, type RowDef, type RowMode, type RunningText, type RunningTermsText, type State, type StatementView, type Years, EXAMPLE_TARGETS, auditedOfWalk} from './model';
 import { checksFor, clearCheck, lenderTyped, ruledOut, type CheckId } from './choices';
 import { Schedule } from './Schedule';
@@ -400,7 +396,7 @@ function RowFields({ s, r, mode, years, update, titled, skip }: { s: State; r: R
   </div>;
   const worked = mode === 'grow' || mode === 'fall' || mode === 'sales' ? rowValues(s, r, years).values : [];
   // Grows with sales (DSCR row C, point 5): at the profit line's sales growth, or the same every year while it is the same.
-  const salesPct = (s.modes.pbdit ?? 'grow') === 'grow' ? growthOf(s).pct : 0;
+  const salesPct = (s.modes.pbdit ?? 'grow') === 'grow' ? growthAt(s) : 0;
   const salesWords = salesPct === undefined ? 'at the sales growth on the profit line, still to type'
     : salesPct === 0 ? 'the same every year, as sales are taken as flat' : `at the sales growth, ${+salesPct.toFixed(2)}% a year`;
   const lastValue = worked[worked.length - 1];
@@ -536,7 +532,7 @@ export function LenderLines({ v, openMore, edit, level, head = 'h3' }: { v: Lend
   const [here, setHere] = useState(false), [cleared, setCleared] = useState(false);
   // FLOW1, point 2: once anything is typed in the checks, a way back is always on the block: change them, or clear them all.
   const typed = lenderTyped(edit?.s.lender);
-  const parts = new Set(lines.map((x) => x.l.without?.fy)), partOnAll = parts.size === 1 ? [...parts][0] : undefined;
+  const parts = new Set(lines.map((x) => x.l.without?.fy)), partOnAll = level && parts.size === 1 ? [...parts][0] : undefined;
   return <div data-testid="dscr-lender" class={head === 'h2' ? 'text-ink' : 'mt-8 text-ink'}>
     <H class={head === 'h2' ? 'text-title text-ink' : 'font-semibold text-ink'}>{W.worse}</H>
     {head === 'h2' && lines.length > 0 && <p class="mt-2 max-w-xl text-lg text-ink-muted">{W.worseLine}</p>}
@@ -689,8 +685,6 @@ const IN_ROWS: Record<string, string[]> = {
 };
 /** Every assumption is changed where it is listed (DSCR7, point 2, as a class: tests/dscr-in-place.test.ts holds it). */
 export const IN_PLACE = new Set([...Object.keys(IN_ROWS), 'method', 'target', 'start', 'loanStart', 'promoters', 'pastSplit', 'losses', 'lossesBefore', 'drawings', 'drawingsFlat']);
-/** Whether an assumption is changed where it is listed. */
-export const changedInPlace = (id: string) => IN_PLACE.has(id);
 
 /**
  * An assumption changed where it is listed (Rahul, 21-11-2026: "the change should happen right where the Change button
@@ -835,68 +829,28 @@ function LenderHere({ s, update, id }: { s: State; update: Update; id: string })
   </div>;
 }
 
-/** The statement to download: first what only the document needs, asked once; then the PDF, the Excel copy and the Word copy. */
-/** The statement's missing facts, each a link to its box (UXR7, as on the CMA and the report). */
-const DOC_LINK = docLink([['The borrower', 'fld-borrower'], ['The lender', 'fld-lender'], ['Prepared by', 'fld-preparedBy'],
-  ["The business's work", 'fld-activity'], ['The address', 'fld-address'], ['The loan', 'fld-purpose']]);
-/** `asked`: the questions not yet answered, listed as needed, so every file is Provisional (rule 14); `bare`, inside the page's own fold. */
-export function DownloadSection({ s, p: page, update, asked = [], bare, cased }: { s: State; p: Preview; update: Update; asked?: string[]; bare?: boolean; cased?: CaseView }) {
-  const p = asked.length ? { ...page, needs: [...page.needs, ...asked] } : page;
+/** The names the statement carries, on the answer's page (DESK-DSCR): the files, what is still needed and the pages themselves stand in the notepad's Report. */
+export function DocFactsForm({ s, update }: { s: State; update: Update }) {
   const f = s.doc, set = (patch: Partial<DocFacts>) => update((x) => ({ ...x, doc: { ...x.doc, ...patch } }));
-  const own = docNeeds(f), provisional = allNeeds(s, p).length > 0, ready = !!p.statement && !p.blocked;
   const field = (id: keyof DocFacts, label: string, hint?: string) =>
     <TextField id={`fld-${id}`} autoComplete={autofill(id)} label={label} hint={hint} value={f[id] ?? ''} onCommit={(t) => set({ [id]: t })}
       said={boxSaid(f[id])} invalid={!!boxSaid(f[id])} />;
-  // Before the statement shows figures the section is one line (UX8, review finding 9).
-  const wait = <span data-testid="doc-wait">{p.blocked ? 'No document while the two independent calculations do not agree.' : SHARED.wait}</span>;
-  if (!ready) return bare ? <div id="download"><p class={HINT}>{wait}</p></div> : <Folded id="download" title="Download the statement">{wait}</Folded>;
-  // A plain element either way, never a component made here, so a field keeps its focus across a render.
-  const body = <>
-    <p class={`mt-2 ${HINT}`}>{SHARED.files}</p>
-    {ready
-      ? <div class="mt-6">
-        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {field('borrower', W.borrowerName, W.borrowerLike)}
-          {field('lender', W.lender, SHARED.lender)}
-          {field('preparedBy', W.preparedBy, SHARED.preparedBy)}
-        </div>
-        <details id="doc-more" class="mt-4">
-          <summary class="flex min-h-11 cursor-pointer items-center rounded-card border border-line bg-field px-4 py-3 font-medium text-link">{W.docMore}</summary>
-          <div class="grid gap-4 pt-2 pb-4 sm:grid-cols-2">
-            {field('activity', 'What the business does', 'For example: makes auto parts for car makers.')}
-            {field('address', 'Address', 'The business’s address.')}
-            {/* MODE2c: the loan's step already said what it buys; the paper's line names it, never asks again. */}
-            {field('purpose', 'Purpose of the loan', s.loan.purpose === 'new-asset' ? 'You said it buys an asset first used after the moratorium: name it, like a new CNC machine.' : 'Like a new CNC machine.')}
-          </div>
-        </details>
-        <div class="mt-6">
-        <p data-testid="doc-status" class={`${STATE} ${provisional ? 'text-warn' : 'text-ink'}`}>
-          {!provisional && <Tick />}{docStatus(s, p)}
-        </p>
-        {provisional && <p class={HINT}>The document says so on every page and lists what is still needed{own.length ? ':' : '.'}</p>}
-        {own.length > 0 && <ul data-testid="doc-needs" class="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink-muted">{own.map(DOC_LINK)}</ul>}
-        <Stack
-          doc={previewStackDoc(statementDoc(s, p, isoDate(new Date()), cased), {
-            kicker: 'DSCR statement',
-            title: f.borrower?.trim() || 'DSCR Statement',
-            sub: f.purpose?.trim() || undefined,
-            facts: [
-              ['Borrower', f.borrower ?? ''],
-              ['Lender', f.lender ?? ''],
-              ['Prepared by', f.preparedBy ?? ''],
-            ],
-          })}
-          pages={[]}
-          tid="dscr-stack"
-        >
-          <Downloads pre="" cards doc={(today) => statementDoc(s, p, today, cased)} name={(kind) => fileName(s, p, kind)} />
-          <InAppNote id="in-app" />
-        </Stack>
-        </div>
+  return <Section id="dscr-doc" title={W.docNames}>
+    <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {field('borrower', W.borrowerName, W.borrowerLike)}
+      {field('lender', W.lender, SHARED.lender)}
+      {field('preparedBy', W.preparedBy, SHARED.preparedBy)}
+    </div>
+    <details id="doc-more" class="mt-4">
+      <summary class="flex min-h-11 cursor-pointer items-center rounded-card border border-line bg-field px-4 py-3 font-medium text-link">{W.docMore}</summary>
+      <div class="grid gap-4 pt-2 pb-4 sm:grid-cols-2">
+        {field('activity', 'What the business does', 'For example: makes auto parts for car makers.')}
+        {field('address', 'Address', 'The business’s address.')}
+        {/* MODE2c: the loan's step already said what it buys; the paper's line names it, never asks again. */}
+        {field('purpose', 'Purpose of the loan', s.loan.purpose === 'new-asset' ? 'You said it buys an asset first used after the moratorium: name it, like a new CNC machine.' : 'Like a new CNC machine.')}
       </div>
-      : null}
-  </>;
-  return bare ? <div id="download">{body}</div> : <Section id="download" title="Download the statement">{body}</Section>;
+    </details>
+  </Section>;
 }
 
 const lineClass = (kind?: string) => kind === 'total' || kind === 'ratio'

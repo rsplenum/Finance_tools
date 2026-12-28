@@ -48,7 +48,7 @@ export const CMA_FORMS: Record<string, string> = {
 };
 
 /** The DSCR statement's parts as issued (§3C). */
-export const DSCR_TITLES = { repay: 'Debt service coverage computation', basis: 'Basis of computation and assumptions', schedule: 'Term loan repayment schedule' } as const;
+export const DSCR_TITLES = { repay: 'Debt service coverage computation', basis: 'Basis of computation and assumptions', schedule: 'Term loan repayment schedule', papers: 'Documents to submit for DSCR and repayment appraisal' } as const;
 
 /** A sub-heading of the report's library as the paper prints it. */
 export const HEADINGS: Record<string, string> = {

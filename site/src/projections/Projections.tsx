@@ -25,7 +25,7 @@ import {
 import { Downloads } from '../Downloads';
 import { ExampleLink, ExampleScope, caseIn, exampleFile, markExample, useExample, type ExampleCase, type ExampleLibrary } from '../LoadExample';
 import { isoDate } from '../download';
-import { Stack, previewStackDoc } from '../worked/Stack';
+import { Stack } from '../worked/Stack';
 import { boxSaid } from '../ids';
 import { AmountBars } from '../worked/Example';
 import { RatioYears } from '../worked/RatioYears';
@@ -634,16 +634,7 @@ function Download({ s, p, update }: { s: ProjState; p: ProjPreview; update: Upda
         const to = `fld-proj-${DOC_BOXES.find(([w]) => n.startsWith(w))?.[1] ?? 'name'}`;
         return <li key={n}><a href={`#${to}`} onClick={goTo(to)} class="inline-flex min-h-6 items-center text-link">{n}</a></li>; })}</ul>}
       <Stack
-        doc={previewStackDoc(projDoc(s, p, isoDate(new Date())), {
-          kicker: 'Financial projections',
-          title: f.name?.trim() || 'Projected Financial Statements',
-          facts: [
-            ['Business', f.name ?? ''],
-            ['Lender', f.lender ?? ''],
-            ['Prepared by', f.preparedBy ?? ''],
-          ],
-        })}
-        pages={[]}
+        doc={projDoc(s, p, isoDate(new Date()))}
         tid="proj-stack"
       >
         <Downloads pre="proj" cards doc={(today) => projDoc(s, p, today)} name={(kind) => fileName(s, p, kind)} />

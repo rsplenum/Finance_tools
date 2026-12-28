@@ -8,18 +8,22 @@
 import { ASCENT, coverPlan, paintArt } from '../doc/cover-art';
 import { PAGE } from '../doc/cover-pen';
 import { wordsOnArt, type Cover } from '../doc/doc';
-import { sheetInks } from '../Paper';
 import { still } from '../still';
 import type { CoverPicked } from './contract';
 
 const LASTS = 340, SPREAD = 210, GRAIN = 2.5;
 /** How long the last grain is in the air, in milliseconds. */
 export const FLIGHT = SPREAD + LASTS;
+/** The paper's own inks as the sheet wears them, light or dark. */
+const sheetInks = (sheet: Element) => {
+  const css = getComputedStyle(sheet), ink = css.color, paper = css.backgroundColor, marigold = css.getPropertyValue('--marigold').trim() || '#d99e33', muted = css.getPropertyValue('--ink-muted').trim() || ink;
+  return (t: string) => (t === 'paper' ? paper : t === 'marigold' ? marigold : t === 'muted' ? muted : t.startsWith('#') ? t : ink);
+};
 interface Flight { from: HTMLElement; sheet: HTMLElement; art: CoverPicked; cover: Cover; land: () => void }
 
 /** The whole cover, words and all, at the page's own size in the screen's pixels. */
 function finished({ sheet, art, cover }: Flight, w: number, h: number): Uint32Array {
-  const c = document.createElement('canvas'), g = c.getContext('2d')!, inks = sheetInks(sheet), k = w / PAGE.w, plan = coverPlan(art.trade, art.style, wordsOnArt(cover)), face = getComputedStyle(sheet).fontFamily;
+  const c = document.createElement('canvas'), g = c.getContext('2d')!, inks = sheetInks(sheet), k = w / PAGE.w, plan = coverPlan(art.trade, art.style, wordsOnArt(cover)), face = getComputedStyle(sheet.querySelector('.sh-in') ?? sheet).fontFamily;
   c.width = w; c.height = h;
   g.fillStyle = inks('paper'); g.fillRect(0, 0, w, h);
   paintArt(g, plan.items, k, 0, 0, inks);
@@ -33,7 +37,8 @@ function finished({ sheet, art, cover }: Flight, w: number, h: number): Uint32Ar
 
 /** Flies the cover from its small picture to the page. Returns what calls it off, clearing the canvas. */
 export function flyCover(f: Flight): () => void {
-  const A = f.from.getBoundingClientRect(), B = f.sheet.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1), pw = Math.round(B.width * d), ph = Math.round(B.height * d);
+  // The page a drawing covers is A4, however long the typeset cover it takes the place of runs on a phone.
+  const A = f.from.getBoundingClientRect(), at = f.sheet.getBoundingClientRect(), B = new DOMRect(at.left, at.top, at.width, at.width * 841.89 / 595.28), d = Math.min(2, devicePixelRatio || 1), pw = Math.round(B.width * d), ph = Math.round(B.height * d);
   if (still() || !A.width || !pw || !ph) { f.land(); return () => {}; }
   // One canvas over the small picture and the page, and nothing past them.
   const left = Math.min(A.left, B.left), top = Math.min(A.top, B.top), wide = Math.max(A.right, B.right) - left, high = Math.max(A.bottom, B.bottom) - top;
@@ -52,8 +57,9 @@ export function flyCover(f: Flight): () => void {
     for (let r = 0; r < h; r++) { const from = Math.min(ph - 1, sy + Math.floor(r * step)) * pw, row = (y + r) * W + x; for (let c = 0; c < w; c++) { const u = sx + Math.floor(c * step); if (u < pw && (!inPage || x + c < bx + pw)) to[row + c] = art[from + u]; } }
   };
   let raf = 0, over = false;
-  const off = () => { over = true; cancelAnimationFrame(raf); removeEventListener('resize', end); removeEventListener('scroll', end, true); requestAnimationFrame(() => air.remove()); };
-  // Landed, or the page under it moved: the page wears the cover, and then the canvas goes.
+  const off = () => { over = true; cancelAnimationFrame(raf); removeEventListener('resize', end); removeEventListener('scroll', end, true); air.remove(); };
+  // Landed, or the page under it moved: the page wears the cover, and the canvas goes in the same frame, never after the
+  // report's own remaking, which would hold it on the screen.
   const end = () => { if (over) return; over = true; f.land(); };
   const t0 = performance.now(), frame = (now: number) => {
     if (over) return;

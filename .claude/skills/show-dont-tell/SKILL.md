@@ -34,7 +34,7 @@ Start from the map, `docs/TWINS.md`: each repeated part's row names every place 
 |---|---|---|
 | The answer | One large figure, a bar of it against what was asked, who in a few words | `Answer` in `site/src/dscr/Case.tsx` |
 | Pass or fail against a benchmark | Tiles: value, benchmark, Meets / Falls short | `benchmarkTests` in `site/src/dscr/document.ts` |
-| A level over years | Bars on a scale that reads 1.47 vs 1.25 and 23 alike; draw in view; mark only failing years | `levelScale` in `worked/Levels.tsx`, `worked/YearChart.tsx` |
+| A level over years | Bars on a scale that reads 1.47 vs 1.25 and 23 alike; draw in view; mark only failing years | `levelShare` in `worked/level-scale.ts`, `worked/YearChart.tsx` |
 | Cash against what is due | One chart with the level, page and papers alike | `worked/YearChart.tsx`, `doc/chart.ts` `cover` |
 | How a year adds up | A card a year, swiped, a bridge bar per line | `YearCard` in `dscr/Calculator.tsx` |
 | What is missing | A count and chips that open their box | `Needs` in `dscr/Worked.tsx` |

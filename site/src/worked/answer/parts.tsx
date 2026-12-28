@@ -13,7 +13,6 @@ import { keepYears, LINK_BUTTON, yearsIn } from '../../fields';
 import { DscrBars, barsSaid } from '../Mend';
 import type { Bar } from '../../../../engine/mend';
 import { land } from '../../land';
-import { levelShare } from '../level-scale';
 import { Fig as Figure, chars } from './Headline';
 
 type State = 'carries' | 'short' | 'cannot' | 'wait';
@@ -113,30 +112,6 @@ export function Facts(p: { title: string; rows: { id: string; label: string; val
       <dd data-testid={p.tid?.(r.id) ?? r.id} class="ans-fig">{keepYears(r.value)}</dd>
     </div>)}</dl>
   </div>;
-}
-
-/** The lender's tests as rows: what is tested, what lenders look for, yours, and No in words where a test fails, never colour
- * alone. A met test says its Yes to a screen reader only: "Yes" on every row said what the verdict above says once
- * (UX-32 §4, POL4), so only a miss is marked. */
-export function Tests(p: {
-  caption: string; head: { what: string; bench: string; yours: string; passes: string }; yes: string; no: string;
-  rows: { id: string; label: string; bench?: string; yours: string; ok?: boolean }[]; tid?: (id: string) => string | undefined;
-  /** The table's own test id, when a page shows a second one (the DSCR's interest cover). */
-  testid?: string;
-}) {
-  if (!p.rows.length) return null;
-  // No benchmark set: the ratios alone, with no column to hold them against and no verdict.
-  const judged = p.rows.some((r) => r.ok !== undefined);
-  return <table data-testid={p.testid ?? 'tests'} class="ans-tests">
-    <caption>{p.caption}</caption>
-    <thead><tr><th scope="col">{p.head.what}</th>{judged && <th scope="col">{p.head.bench}</th>}<th scope="col">{p.head.yours}</th>{judged && <th scope="col"><span class="sr-only">{p.head.passes}</span></th>}</tr></thead>
-    <tbody>{p.rows.map((r) => <tr key={r.id} data-testid={`test-${r.id}`} data-ok={r.ok === undefined ? undefined : r.ok ? 'yes' : 'no'}>
-      <th scope="row">{keepYears(r.label)}</th>
-      {judged && <td class="ans-fig">{r.bench}</td>}
-      <td data-testid={p.tid?.(r.id)} class={`ans-fig ${r.ok === false ? 'text-bad' : ''}`}>{r.yours}</td>
-      {judged && <td class={`ans-yn ${r.ok === false ? 'text-bad' : ''}`}>{r.ok ? <span class="sr-only">{p.yes}</span> : p.no}</td>}
-    </tr>)}</tbody>
-  </table>;
 }
 
 /** A fix in use, said where the answer is: what is in use now, what was asked, and the one way back. */
@@ -295,88 +270,6 @@ export function CaseLine(p: {
     <p data-testid="rows" role="group" aria-label={p.label} class="ans-case-s">{p.facts.map((r, i) => <span key={r.id} data-testid={`row-${r.id}`} data-as={r.as}>
       {i === 0 ? (r.before ?? '').replace(/^[\s,;.]+/, '') : r.before}<Fig r={r} p={p} />{r.after}</span>)}</p>
     {p.children}
-  </div>;
-}
-
-/**
- * One year weighed (Demo B): the cash for the loan and what the loan takes as two bars on one scale, the lender's
- * benchmark a mark across both (benchmark × what it takes), the room past the mark a solid marigold band, or the gap short of it hatched red (the hatch means short only, POL6).
- * The scale is every year's, so a year tapped below changes the picture and never the scale.
- */
-export function Weigh(p: { row: YearRow; top: number; level?: number; title: string; cash: { label: string; value: string }; due: { label: string; value: string };
-  gap?: { label: string; value: string; short: boolean }; mark?: string }) {
-  const f = (n: number) => `${(Math.min(1, Math.max(0, n) / p.top) * 100).toFixed(2)}%`, r = p.row;
-  const need = p.level !== undefined && Number.isFinite(p.level) && r.due > 0 ? p.level * r.due : undefined;
-  return <figure data-testid="weigh" class="ans-weigh" data-bad={r.below || undefined}>
-    <figcaption class="ans-weigh-t">{keepYears(p.title)}</figcaption>
-    <div class="ans-weigh-box" aria-hidden="true">
-      <div class="ans-lane"><span>{p.cash.label}</span><i class="ans-bar ans-bar-cash" style={{ width: f(r.cash) }}>
-        {need !== undefined && r.cash > need && <i class="ans-bar-room" style={{ left: `${(need / r.cash * 100).toFixed(2)}%` }} />}</i>
-        {need !== undefined && r.cash < need && <i class="ans-bar-gap" style={{ left: f(r.cash), width: `calc(${f(need)} - ${f(r.cash)})` }} />}</div>
-      <div class="ans-lane"><span>{p.due.label}</span><i class="ans-bar ans-bar-due" style={{ width: f(r.due) }} /></div>
-      {need !== undefined && <i class="ans-weigh-mark" style={{ left: f(need) }} />}
-    </div>
-    <dl data-testid="years-key" class="ans-weigh-key">
-      <div><dt><span aria-hidden="true" class="ans-sw ans-sw-cash" />{p.cash.label}</dt><dd class="ans-fig">{p.cash.value}</dd></div>
-      <div><dt><span aria-hidden="true" class="ans-sw ans-sw-due" />{p.due.label}</dt><dd class="ans-fig">{p.due.value}</dd></div>
-      {p.gap ? <div><dt><span aria-hidden="true" class={`ans-sw ans-sw-${p.gap.short ? 'gap' : 'room'}`} />{p.gap.label}</dt><dd class={`ans-fig ${p.gap.short ? 'text-bad' : ''}`}>{p.gap.value}</dd></div>
-        : p.mark ? <div><dt><span aria-hidden="true" class="ans-sw ans-sw-mark" />{p.mark}</dt><dd /></div> : null}
-    </dl>
-  </figure>;
-}
-
-/**
- * Every year as a thin bar (YRS1, Rahul 14-12-2026): its height the engine's ratio on the shared scale (levelShare: the
- * benchmark a dashed line at a fixed height, a shortfall straight from 0, room above it eased so 1.47 and 23 both read),
- * a bar below the line in red, pro forma years lighter, the year under each bar. Figures only where they answer
- * something: the lowest year's and the year tapped, which is weighed above. No boxes, no group labels: a pro forma year
- * says what it is to a screen reader and in its title. One stop on the keyboard; the arrows, Home and End move the year.
- * Nothing worked out here but each bar's place on the scale.
- */
-export function YearBars(p: { rows: YearRow[]; low?: string; at: string; level?: number; levelText?: string; label: string; onPick: (key: string) => void }) {
-  const box = useRef<HTMLOListElement>(null);
-  const lv = p.level !== undefined && Number.isFinite(p.level) && p.level > 0 ? p.level : undefined;
-  const n = (r: YearRow) => (r.ratio ? Number(r.ratio.replace(/[^\d.-]/g, '')) : NaN);
-  const ns = p.rows.map(n).filter(Number.isFinite);
-  const top = Math.max(1e-9, ...ns);
-  const sc = lv !== undefined ? levelShare(lv, ns) : undefined;
-  const share = (x: number) => (sc ? sc.share(x) : Math.max(0, x) / top);
-  const go = (i: number) => {
-    const r = p.rows[Math.max(0, Math.min(p.rows.length - 1, i))];
-    p.onPick(r.key);
-    requestAnimationFrame(() => box.current?.querySelector<HTMLButtonElement>(`[data-key="${r.key}"]`)?.focus());
-  };
-  const onKey = (e: KeyboardEvent, i: number) => {
-    const to = ({ ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: p.rows.length - 1 } as Record<string, number>)[e.key];
-    if (to !== undefined) { e.preventDefault(); go(to); }
-  };
-  // Where the years run past the column (many years on a phone), the edge with more fades, and the year in hand is kept in view.
-  const more = () => { const ol = box.current; if (!ol) return; const l = ol.scrollLeft > 2, r = ol.scrollLeft + ol.clientWidth < ol.scrollWidth - 2;
-    ol.dataset.more = l && r ? 'both' : l ? 'left' : r ? 'right' : ''; };
-  useEffect(() => {
-    const ol = box.current, b = ol?.querySelector<HTMLElement>(`[data-key="${p.at}"]`);
-    if (ol && b && ol.scrollWidth > ol.clientWidth) ol.scrollLeft = b.offsetLeft - (ol.clientWidth - b.offsetWidth) / 2;
-    more();
-  }, [p.at, p.rows.length]);
-  return <div class="ans-ybars" data-level={sc ? '' : undefined} style={sc ? { '--lv': sc.line.toFixed(4) } : undefined}>
-    {sc && <span aria-hidden="true" class="ans-ybars-lv figure">{p.levelText?.trim() || String(lv)}</span>}
-    <ol ref={box} data-testid="years-chart" aria-label={p.label} onScroll={more} style={{ '--n': p.rows.length }}>
-      {p.rows.map((r, i) => {
-        const x = n(r), on = r.key === p.at, low = r.label === p.low && !r.key.startsWith('past-');
-        return <li key={r.key} data-testid={`yearbar-${r.key}`} data-low={low || undefined} data-bad={r.below || undefined}
-          data-part={r.part || undefined} data-past={r.key.startsWith('past-') || undefined}>
-          <button type="button" data-key={r.key} aria-pressed={on} tabIndex={on ? 0 : -1} title={r.spoken}
-            onClick={() => p.onPick(r.key)} onKeyDown={(e) => onKey(e, i)}>
-            <span class="sr-only">{r.spoken}</span>
-            <span aria-hidden="true" class="ans-ybars-n figure">{(on || low) && r.ratio ? r.ratio : ''}</span>
-            <span aria-hidden="true" class="ans-ybars-track">
-              {Number.isFinite(x) && <i style={{ height: `${(Math.min(1, share(x)) * 100).toFixed(2)}%` }} data-cut={sc?.broken(x) || undefined} />}
-            </span>
-            <span aria-hidden="true" class="ans-ybars-fy">{brief(r.label)}</span>
-          </button>
-        </li>;
-      })}
-    </ol>
   </div>;
 }
 

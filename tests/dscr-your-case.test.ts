@@ -72,7 +72,7 @@ describe('the audited years and the loans running come as typed', () => {
     expect(emis?.whose).toBe('yours');
     expect(emis?.grid?.by).toBe('loan');
     // Kiran Precision Works: the machine loan of 2024, ₹10 lakh at 10% over 48 months (dscr-examples.test.ts).
-    expect(emis?.grid?.rows[0].cells.join(' | ')).toBe('₹10 lakh | 10% | April 2024 | 4 years');
+    expect(emis?.grid?.rows[0].cells.join(' | ')).toBe('₹10,00,000 | 10% | April 2024 | 4 years');
   });
 });
 
@@ -80,9 +80,9 @@ describe('the paper opens with the case in the same tables', () => {
   const e = DSCR_EXAMPLES.find((x) => x.case.id === 'machine')!, c = e.make(MONTH), p = previewOf(c.s), v = caseOf(c, p);
   const doc = statementDoc({ ...c.s, doc: { ...c.s.doc, borrower: 'Kiran Precision Works', lender: 'Any bank' } }, p, '2026-11-15', v)!;
   // A row a fact given or still needed; an assumed fact stays on the page, with its reason (Rahul, 14-12-2026, D-DOC-36).
-  it('Your case is the part after the cover, a table a head, a row a fact given or still needed', () => {
-    expect(doc.parts[1].name).toBe('Borrower and loan particulars');
-    const tables = doc.parts[1].blocks.filter((b) => b.kind === 'table' && b.table.key === 0.28); // a head's table; a grid under a row has none
+  it('Your case is the part after the cover and the glance, a table a head, a row a fact given or still needed', () => {
+    expect(doc.parts[2].name).toBe('Borrower and loan particulars');
+    const tables = doc.parts[2].blocks.filter((b) => b.kind === 'table' && b.table.key === 0.28); // a head's table; a grid under a row has none
     expect(tables.length).toBe(v.sections.filter((x) => x.rows.some((r) => r.whose !== 'assumed')).length);
     // A loan not sized on the audited years says nothing of them on the paper (UX-77.4b): that row is the page's alone.
     const unsized = v.sections.flatMap((x) => x.rows).filter((r) => r.key === 'sizing' && r.whose !== 'assumed' && r.value === 'Not sized on the audited years').length;
@@ -98,7 +98,7 @@ describe('the paper opens with the case in the same tables', () => {
     const made = new Date('2026-11-15T10:00:00Z');
     const text = (await pdfPages(pdfOf(doc, made))).join('\n');
     expect(text).toContain('Borrower and loan particulars');
-    expect(text).toContain('₹10 lakh');
+    expect(text).toContain('₹10,00,000');
     const book = await workbook(xlsxOf(doc, made));
     expect(JSON.stringify(book)).toContain('Borrower and loan particulars');
     expect(docxOf(doc, made).length).toBeGreaterThan(0);

@@ -2,7 +2,7 @@
  * The picture (docs/WORKED-PAGE.md §4 part 3): two amounts a year, as bars by length on one scale, each also a figure at
  * its end, the tightest year marked. No reference line crosses a figure (`docs/lessons/design.md`). Drawn from rows the
  * tool's view builder hands in; nothing worked out here but each bar's share of the longest.
- * Every size is Tailwind's spacing or type, never a fixed rem, so on a sheet (Paper.tsx) it scales with the sheet (global.css).
+ * Every size is Tailwind's spacing or type, never a fixed rem, so on a sheet (doc/Sheets.tsx) it scales with the sheet (global.css).
  */
 /** `group`: the kind of year (audited, estimate), named once above its first row (REP1, say it once). */
 export interface BarRow { key: string; label: string; a: number; b: number; aText: string; bText: string; tight?: boolean; note?: string; spoken: string; group?: string }

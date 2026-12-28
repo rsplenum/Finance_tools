@@ -750,7 +750,9 @@ describe('O21\'s walk of 3765fd9 (30-11-2026)', () => {
     // The headline says it misses the average; so does the ladder's first line, in red, and in the words a screen reader hears.
     expect(preview(nov).verdict?.meets).toBe(false);
     const li = liOf(ladder(nov), 'lender-own');
-    expect(li).toContain(`average ${h.without.toFixed(4)} without ${h.last}, lowest in ${h.low.fy}; misses: the average`);
+    expect(li).toContain(`average ${h.without.toFixed(4)}, lowest in ${h.low.fy}; misses: the average`);
+    // Every line leaves out the same part year, so the key says it once.
+    expect(ladder(nov)).toContain(`each average leaves out ${h.last}, a part year`);
     expect(li).toContain('text-bad');
     expect(li).not.toContain('sr-only">Meets');
   });

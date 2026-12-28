@@ -5,9 +5,9 @@
  * downloads.
  */
 import { amortization } from '../../../engine/dscr';
-import { dscrOptions, linkedAt, type DscrOption, type LinkTerms, type OptionId } from '../../../engine/dscr-linked';
+import { dscrOptions, type DscrOption, type LinkTerms, type OptionId } from '../../../engine/dscr-linked';
 import type { DscrCase } from '../../../engine/dscr-plan';
-import { byStrain, dscrBarsOf, dscrCauseOf, dscrPartYears, type Bar, type DscrCause } from '../../../engine/mend';
+import { byStrain, dscrBarsOf, dscrPartYears, type Bar } from '../../../engine/mend';
 import { inr } from '../../../engine/util';
 import { dscrCaseOf, withInstalments, type State } from './model';
 import { rupees as rs } from '../money';
@@ -75,17 +75,4 @@ function leastOf(u: Setup, o: DscrOption, l: NonNullable<DscrOption['least']>): 
 /** The loan's three answers written back, as the borrower would type them. */
 export function writeTerms(s: State, t: LinkTerms): State {
   return { ...s, loan: { ...withInstalments(s.loan, String(t.instalments)), amount: inr(t.amount, Number.isInteger(t.amount) ? 0 : 2), ratePct: String(Number(t.ratePct.toFixed(2))) } };
-}
-
-/** The check's head on the DSCR (MEND1b, as the project report's MEND1): the loan as asked, its DSCR by year as bars against
- * the lowest year's benchmark, and the cause of its weakest year, from the engine (engine/mend.ts); the words in words.ts
- * `MEND`. `missed` and `read` are the lender's tests as the answer's table shows them, so the two readings agree. */
-export interface DscrMend { bars: Bar[]; level: number; cause?: DscrCause }
-export function dscrMendOf(s: State): DscrMend | undefined {
-  const u = setupOf(s), level = u?.c.target.minimum ?? u?.c.target.average;
-  if (!u || level === undefined) return undefined;
-  const plan = linkedAt(u.c, u.typed);
-  if (!('statement' in plan)) return undefined;
-  const parts = dscrPartYears(u.c.loan), cause = dscrCauseOf(plan, level, parts);
-  return { bars: dscrBarsOf(plan.statement, level, parts), level, ...(cause ? { cause } : {}) };
 }

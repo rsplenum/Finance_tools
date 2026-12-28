@@ -57,6 +57,8 @@ const STOCK_RE = new RegExp(`(?<![\\p{L}-])(${STOCK.map((s) => s.replace(/[.*+?^
 const PAPER_STUFF = /\b(?:kraft|waste|buying|for|printing and)\s+paper\b|\bpaper\s+(?:dealers?|stores?|prices?|costs?|mills?|reels?|board|plates?|cups?|bags?)\b/i;
 /** A seamless joint is the builder's word for one that does not show (a solid-surface counter), never the salesman's. */
 const TRADE = /^seamless\s+joints?\b/i;
+/** A lever or a slider with its lock ticked is unlocked: the act itself, in Rahul's own words (DESK-DSCR). Anything else unlocked is the salesman's. */
+const LOCKED = /^unlock\s+(?:a|one|the)\s+(?:lever|slider)s?\b/i;
 /**
  * The two voices (Rahul, 23-12-2026, D-UX-455), which set aside part of UXR2: on the website "bank papers" is what a
  * borrower calls the file a bank asks for, and passes ("paperwork" is its own word and never matched); an issued paper
@@ -70,7 +72,7 @@ const LEVERAGE = /\b(?:to|can|could|will|would|should|may|we|you|they|and|helps?
 /** The first stock phrase in a text, or none. A row's name ("PAPER1d") is not words: a letter or digit after a phrase means it is part of a longer name. */
 export const stockHit = (s) => {
   for (const m of s.matchAll(STOCK_RE)) {
-    if (TRADE.test(s.slice(m.index))) continue;
+    if (TRADE.test(s.slice(m.index)) || LOCKED.test(s.slice(m.index))) continue;
     if (/^papers?$/i.test(m[1]) && PAPER_STUFF.test(s.slice(Math.max(0, m.index - 16), m.index + m[1].length + 9))) continue;
     if (/^papers?$/i.test(m[1]) && BANK_PAPERS.test(s.slice(Math.max(0, m.index - 6), m.index + m[1].length))) continue;
     if (/^fictional$/i.test(m[1]) && SPECIMEN.test(s.slice(Math.max(0, m.index - 80), m.index + 90))) continue;
@@ -90,6 +92,10 @@ const RS = /\bRs\.\s?\d/;
  * pass. Sealed packing ("sealed and coded") and a signature and seal are a trade's own words and pass.
  */
 export const IDIOM = [
+  // UX-99's slop-reader (27-12-2026): each reads as something else, or says less than it means.
+  [/\bany slip misses\b/i, 'say any drop misses a benchmark'],
+  [/\binstalments fall too fast\b/i, 'say each year’s instalments are too high'],
+  [/\bstands? against no cash\b/i, 'say when no cash is left to pay them'],
   [/\bThe limit[’']s rate\b/, 'the box is named "Interest rate on the limit"'],
   // UX-96's slop-reader (26-12-2026): it does not say what is capped.
   [/, the whole within\b/i, 'name what stays within the limit: Remaining tenure stays within 180 months'],
@@ -137,6 +143,10 @@ export const IDIOM = [
   [/\bcalculated as typed\b/i, 'say calculated as entered'],
   [/\bthe rest you pay yourself\b/i, 'say the rest is your down payment'],
   // PR #683 slop-reader (22-12-2026): the papers' annexure notes in a bank's terms.
+  [/\bneither missed nor taken twice\b/i, 'say it is counted once (DESK-DSCR)'],
+  [/\btax worked again on\b/i, 'say with tax recomputed (DESK-DSCR)'],
+  [/\bborrowings read (?:lower|higher)\b/i, 'say the DSCR is lower on all borrowings (DESK-DSCR)'],
+  [/\bthe years that size the loan\b/i, 'say the years used to work out the loan (DESK-DSCR)'],
   [/\bthe method behind the figures\b/i, 'say the basis of computation'],
   [/\bcoverage readings\b/i, 'say other coverage measures'],
   [/\bworking capital (?:each|the) year calls for\b/i, 'say the working-capital requirement for each year'],

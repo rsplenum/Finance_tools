@@ -1,0 +1,219 @@
+{
+  "title": "Documents to submit for a DSCR or repayment appraisal",
+  "date": "2026-12-27",
+  "sure": "review",
+  "reviewBy": "2027-12-27",
+  "source": "Rahul's brief of 27-12-2026 (row DESK-DSCR) and the published checklists the CMA's list already reads (engine/data/cma-documents.json). Each row names its source in `sources`; a row whose source is a bank's published checklist is usual practice, and the lender may ask for more or for less.",
+  "status": "Written 27-12-2026. The years and months are each row's own `n`.",
+  "sources": {
+    "brief": {
+      "label": "Rahul's brief of 27-12-2026: income-tax returns and financial statements, existing loans' sanction letters and repayment tracks, bank statements",
+      "url": "docs/DESK-ROLLOUT.md",
+      "sure": "review",
+      "read": "2026-12-27"
+    },
+    "rbi": {
+      "label": "Reserve Bank of India (Commercial Banks – Know Your Customer) Directions, 2025, dated 28-11-2025, updated as on 29-12-2025: paras 23 and 30 to 34",
+      "url": "https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=13141",
+      "sure": "verified",
+      "read": "2026-12-25"
+    },
+    "bankA": {
+      "label": "A bank’s published checklist of documents for MSME loans (bank A of the report's list): items 8 (net worth), 11 (Udyam), 12 (three years' balance sheets and tax returns), 14 (sanction letters), 16 (title deeds)",
+      "url": "",
+      "sure": "review",
+      "read": "2026-12-25"
+    },
+    "bankB": {
+      "label": "A second bank’s published checklist for MSME loans (bank B of the report's list): constitution documents, 12 months' bank statements and GSTR-3B, sanction letters of existing loans",
+      "url": "",
+      "sure": "review",
+      "read": "2026-12-25"
+    },
+    "bankC": {
+      "label": "A third bank’s published checklist for MSME loans (bank C of the report's list): approved plan and civil estimates, quotations for machinery and assets",
+      "url": "",
+      "sure": "review",
+      "read": "2026-12-25"
+    }
+  },
+  "groups": [
+    {
+      "id": "record",
+      "title": "Financial record",
+      "rows": [
+        {
+          "id": "accounts",
+          "from": "bankA",
+          "n": {
+            "years": 3
+          },
+          "what": "Financial statements of the last {years} years, with the auditor’s reports where audited",
+          "why": "Basis of the cash available: profit, depreciation and interest"
+        },
+        {
+          "id": "itr",
+          "from": "bankA",
+          "n": {
+            "years": 3
+          },
+          "what": "Income-tax returns, with computation of income, of the business and its {owners} for the last {years} years",
+          "why": "Profit as reported for tax"
+        },
+        {
+          "id": "current",
+          "from": "brief",
+          "what": "Unaudited financial statements of the current year to date",
+          "why": "Progress against {first}, the first projected year"
+        },
+        {
+          "id": "bank",
+          "from": "bankB",
+          "n": {
+            "months": 12
+          },
+          "what": "Statements of all bank accounts of the business for the last {months} months",
+          "why": "Business receipts, and instalments paid on time"
+        },
+        {
+          "id": "gst",
+          "from": "bankB",
+          "n": {
+            "months": 12
+          },
+          "what": "GSTR-3B of the last {months} months, where registered",
+          "why": "Sales supporting the reported profit"
+        },
+        {
+          "id": "drawings",
+          "from": "brief",
+          "when": [
+            "drawings"
+          ],
+          "n": {
+            "months": 12
+          },
+          "what": "Statement of withdrawals by the {owners} for the last {months} months",
+          "why": "Drawings of {drawings} a year deducted from the cash available"
+        }
+      ]
+    },
+    {
+      "id": "debt",
+      "title": "Existing borrowings",
+      "rows": [
+        {
+          "id": "sanctions",
+          "from": "bankB",
+          "when": [
+            "existing"
+          ],
+          "what": "Sanction letter and repayment schedule of each existing term loan",
+          "why": "Existing instalments in the debt service"
+        },
+        {
+          "id": "track",
+          "from": "brief",
+          "when": [
+            "existing"
+          ],
+          "n": {
+            "months": 12
+          },
+          "what": "Loan account statement of each existing term loan for the last {months} months",
+          "why": "Repayment track and balance outstanding"
+        },
+        {
+          "id": "wc",
+          "from": "bankA",
+          "when": [
+            "wc"
+          ],
+          "what": "Sanction letter of the working-capital limit, with its latest renewal",
+          "why": "Working-capital interest charged in the projections"
+        },
+        {
+          "id": "typed",
+          "from": "brief",
+          "when": [
+            "own"
+          ],
+          "what": "Repayment schedule of each term loan counted in the debt service",
+          "why": "Interest and principal due in each year"
+        }
+      ]
+    },
+    {
+      "id": "loan",
+      "title": "Proposed term loan",
+      "rows": [
+        {
+          "id": "quotations",
+          "from": "bankC",
+          "when": [
+            "asset"
+          ],
+          "what": "Quotations or proforma invoices for the assets to be bought; approved plan and estimate for civil work",
+          "why": "Purpose and amount of the term loan"
+        },
+        {
+          "id": "basis",
+          "from": "brief",
+          "what": "Basis of the projected profit from {first} to {last}: orders in hand, capacity, rates and costs",
+          "why": "Projected cash available"
+        },
+        {
+          "id": "worth",
+          "from": "bankA",
+          "what": "Statement of assets and liabilities of {each} and of each guarantor",
+          "why": "Net worth, and other borrowings of the {owners}"
+        }
+      ]
+    },
+    {
+      "id": "borrower",
+      "title": "Borrower",
+      "rows": [
+        {
+          "id": "kyc",
+          "from": "rbi",
+          "what": "Identity and address documents of the business and its {owners}",
+          "why": "KYC norms of the lender"
+        },
+        {
+          "id": "deed",
+          "from": "bankB",
+          "when": [
+            "firm"
+          ],
+          "what": "Partnership deed or LLP agreement, with the certificate of registration",
+          "why": "Legal status, borrowing powers and terms of the partners’ withdrawals"
+        },
+        {
+          "id": "company",
+          "from": "bankB",
+          "when": [
+            "company"
+          ],
+          "what": "Certificate of incorporation, memorandum and articles, and the board’s resolution to borrow",
+          "why": "Legal status and borrowing powers"
+        },
+        {
+          "id": "constitution",
+          "from": "bankB",
+          "when": [
+            "unsaid"
+          ],
+          "what": "Constitution documents: registration certificate, partnership deed, or certificate of incorporation with memorandum and articles, as applicable",
+          "why": "Legal status and borrowing powers"
+        },
+        {
+          "id": "udyam",
+          "from": "bankA",
+          "what": "Udyam registration certificate, where registered",
+          "why": "Classification as a micro, small or medium enterprise"
+        }
+      ]
+    }
+  ]
+}

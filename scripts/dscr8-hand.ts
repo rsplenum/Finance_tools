@@ -209,8 +209,8 @@ function extras(name: string, c: Case, bench = L('1.25')): void {
   const { res } = dscr(c, 'earliest');
   // A3: the rate +1 and +2 points, the whole schedule worked again.
   for (const plus of [1, 2]) {
-    const r2 = dscr(withRate(c, dec(plus)), 'earliest'), [f, lo] = lowest(r2.res);
-    console.log(`  A3 rate +${plus}: lowest ${fyName(f)} ${fmt(lo, 6)}, average ${fmt(r2.average, 6)}`);
+    const r2 = dscr(withRate(c, dec(plus)), 'earliest'), [f, lo] = lowest(r2.res), k2 = counted(r2.res), keep = sorted(k2).slice(0, -1);
+    console.log(`  A3 rate +${plus}: lowest ${fyName(f)} ${fmt(lo, 6)}, average ${fmt(r2.average, 6)}, without its last year ${fmt(div(sum(keep.map((k) => k2.get(k)!.avail)), sum(keep.map((k) => k2.get(k)!.serv))), 6)}`);
   }
   // A4: the lowest year, its headroom in rupees, and the break points.
   const [f, lo] = lowest(res), r = res.get(f)!;
@@ -263,7 +263,7 @@ function extras(name: string, c: Case, bench = L('1.25')): void {
   const [la, ls] = allb.get(lo6!)!;
   const avg6 = div(sum([...allb.values()].map((v) => v[0])), sum([...allb.values()].map((v) => v[1])));
   const cells = [...allb].map(([g2, [a, s]]) => `${fyName(g2)} ${fmt(div(a, s), 4)}`).join('  ');
-  console.log(`  A6 all borrowings: lowest ${fyName(lo6!)} ${fmt(div(la, ls), 6)}, average ${fmt(avg6, 6)}; ${cells}`);
+  console.log(`  A6 all borrowings: lowest ${fyName(lo6!)} ${fmt(div(la, ls), 6)}, average ${fmt(avg6, 6)}, without its last year ${fmt(div(sum([...allb.values()].slice(0, -1).map((v) => v[0])), sum([...allb.values()].slice(0, -1).map((v) => v[1]))), 6)}; ${cells}`);
 }
 
 /**

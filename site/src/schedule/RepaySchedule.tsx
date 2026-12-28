@@ -15,7 +15,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Downloads } from '../Downloads';
 import { ExampleLink, ExampleScope, useExample, type ExampleCase } from '../LoadExample';
 import { isoDate } from '../download';
-import { Stack as PreviewStack, previewStackDoc } from '../worked/Stack';
+import { Stack as PreviewStack } from '../worked/Stack';
 import { afterDraw, AnswerBar, BUTTON, Choice, FILLED, goTo, HINT, How, LABEL, Ledger, LINK_BUTTON, STEP_HEAD, ToolTitle, SelectField, TextField, useHeld, useKept, useStart } from '../fields';
 import { Stack, Total, type ReviewChapter, type ReviewLine } from '../worked/Review';
 import { InlineBool, InlineChoice, InlineText } from '../worked/InlineEdit';
@@ -248,7 +248,7 @@ function TierAnswer({ a }: { a: Answer }) {
   if (!t) return null;
   const anySurplus = t.rows.some((r) => r.surplus);
   return <Asked id="schedule-tiers" q="Each tier’s EMI" a={t.say} state={t.short ? 'short' : undefined}>
-    <div class="mt-6"><TierBlocks d={tierDrawingOf(t)} heading={false} /></div>
+    <div class="mt-6"><TierBlocks d={tierDrawingOf(t)} /></div>
     <div class="mt-4 overflow-x-auto"><table data-testid="tier-table" class="w-full text-sm num">
       <thead><tr class="border-b border-ink text-left text-ink-muted"><th class="py-2 pr-3 font-medium">Tier</th><th class="py-2 pr-3 font-medium">Instalments</th>
         <th class="py-2 pr-3 text-right font-medium">EMI</th>{anySurplus && <th class="py-2 pr-3 text-right font-medium">Surplus</th>}{anySurplus && <th class="py-2 text-right font-medium">Above it</th>}</tr></thead>
@@ -658,17 +658,7 @@ export function RepaySchedule() {
             rows={stands.map((x) => ({ id: x.id, what: x.a.what, shown: x.a.shown, brief: x.a.shown, why: x.a.reason, reason: x.a.reason, to: x.to, go: toBox(x.to) }))} /></How></div>
           <div id="download" class="mt-10">
             <PreviewStack
-              doc={previewStackDoc(scheduleDoc(a, isoDate(new Date())), {
-                kicker: 'Repayment schedule',
-                title: 'Repayment schedule',
-                sub: a.view.level,
-                facts: [
-                  ['Instalments', String(a.view.count)],
-                  ['Loan repaid', `₹${a.view.loan}`],
-                  [a.s.added ? 'Interest, including the moratorium interest' : 'Interest', `₹${a.view.interest}`],
-                ],
-              })}
-              pages={[]}
+              doc={scheduleDoc(a, isoDate(new Date()))}
               tid="sched-stack"
             >
               <Downloads pre="schedule" cards doc={(today) => scheduleDoc(a, today)} name={(k) => fileName(a, k)} />

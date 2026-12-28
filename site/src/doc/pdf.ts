@@ -11,7 +11,8 @@ import { SERIF_ADVANCES, SERIF_CHARS, SERIF_GLYPHS, SERIF_METRICS } from './seri
 import { SERIF_FILE } from './serif-bytes';
 import { textWidth, wrap } from './face';
 import { CONTENTS_NO, CONTENTS_PAGE, FOOT_SIZE, FOOT_Y, Layout, fenceOf, lay, LEFT, MUTED, NAVY, PAGE_H, PAGE_W, PAPER, SPINE, TEAL, TOP, TYPE, WIDTH, num, numbered } from './layout';
-import { ADDRESS_SIZE, LOGO_GAP, LOGO_H, logoBox, markBeside, nameSize, rgbOf } from './firm';
+import { ADDRESS_SIZE, LOGO_H, markBeside, nameSize } from './firm';
+import { contentsOf, furnitureOf } from './furniture';
 
 const utf16 = (t: string) => `<FEFF${[...t].map((ch) => {
   const c = ch.codePointAt(0) ?? 63;
@@ -48,9 +49,8 @@ export function pdfOf(whole: Doc, made: Date): Uint8Array<ArrayBuffer> {
   const links = new Map<number, { rect: number[]; page: number; y: number }[]>();
   if (L.contents) {
     const on = L.contents.page, at = new Layout([L.pages[on]]), { ys, size, xs } = L.contents, w = L.contents.w ?? WIDTH;
-    sections.forEach((x, i) => {
-      // An annexure keeps its word in the contents ("Annexure E · Term loan repayment schedule"), its letter not set apart.
-      const page = String((starts.get(x) ?? 0) + 1), annexure = /^Annexure /.test(x.section as string), [no, words] = annexure && !L.contents?.cover ? ['', x.section as string] : numbered(x.section as string);
+    contentsOf({ L, sections, starts }).forEach(({ part: x, no, words, page: at1 }, i) => {
+      const page = String(at1);
       const x0 = xs?.[i] ?? LEFT;
       // On a cover's foot (D-DOC-41): the number, the name on as many lines as it takes, the page at the column's edge.
       if (L.contents?.cover) {
@@ -74,33 +74,7 @@ export function pdfOf(whole: Doc, made: Date): Uint8Array<ArrayBuffer> {
   }
   // What every page carries but a cover: the header (cut to one line before its mark), the footer and the page number. A
   // cover carries the mark alone, so a sample or a provisional paper says so on its first page too (HOME2).
-  const n = L.pages.length, foot = wrap(doc.footer, 'R', 10, WIDTH - textWidth(`Page ${L.pages.length} of ${L.pages.length}`, 'R', 10) - 4 * 72 / 25.4).slice(0, 2);
-  const firm = doc.firm, rgb = firm && rgbOf(firm.colour), logo = firm?.logo && logoBox(firm.logo);
-  // With the firm's look (SUBS6, firm.ts), its band heads every page, the cover too: the logo, the name in its colour and
-  // the address line under it, over a rule in its colour; the paper's own header and mark sit at the right of the band.
-  const textX = LEFT + (logo ? logo.w + LOGO_GAP : 0), addrW = firm ? Math.max(textWidth(firm.address.trim(), 'R', ADDRESS_SIZE), 0) : 0;
-  const hs = firm ? 8 : 10, room = firm ? WIDTH - (textX - LEFT) - addrW - 16 : WIDTH - (doc.mark ? textWidth(doc.mark, 'B', 10) + 20 : 0);
-  // The running header: the paper's own, then the chapter at the page's top, "Continued" where it began on a page before
-  // (PDF-REDESIGN §2); the chapter's words cut at a word to the line, never the paper's own.
-  const chapterOf = (p: Part | undefined, cont: boolean) => {
-    if (!p || p === doc.parts[0]) return '';
-    const said = (p.section ?? p.name).replace(/^(Annex [A-Z]), continued\..*$/, '$1').replace(/^(\d+)\.\s+/, '$1 ');
-    return cont ? `${said} · Continued` : said;
-  };
-  // The chapter by its number or letter alone ("Chapter 7", "Annexure E · Continued"), where its words do not fit.
-  const shortOf = (p: Part | undefined, cont: boolean) => {
-    if (!p || p === doc.parts[0]) return '';
-    const sec = p.section ?? p.name, a = /^Annex(?:ure)? ([A-Z])\b/.exec(sec), n = /^(\d+)\./.exec(sec);
-    const said = a ? `Annexure ${a[1]}` : n ? `Chapter ${n[1]}` : '';
-    return said && cont ? `${said} · Continued` : said;
-  };
-  // Never a title cut short (Rahul, 22-12-2026): the whole of each, the chapter by its number where its words do not fit.
-  const headOf = (i: number) => {
-    const own = doc.header, h = L.heads[i], ch = chapterOf(h?.part, !!h?.cont), sh = shortOf(h?.part, !!h?.cont);
-    for (const t of [ch && `${own} · ${ch}`, sh && `${own} · ${sh}`, own]) if (t && textWidth(t, 'R', hs) <= room) return t;
-    return wrap(own, 'R', hs, room)[0] ?? '';
-  };
-  const head = wrap(doc.header, 'R', hs, room)[0] ?? '';
+  const { n, foot, firm, rgb, logo, textX, headOf, head } = furnitureOf(doc, L);
   const band = (at: Layout, bare: boolean, head: string) => {
     if (!firm || !rgb) return;
     const colour = `${rgb.map((x) => num(x)).join(' ')}`;

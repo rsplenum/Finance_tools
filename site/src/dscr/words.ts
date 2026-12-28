@@ -104,6 +104,20 @@ export const W = {
   worseLine: 'Banks also try your figures with a lower sales price and higher costs. These checks never change your answer above.',
   worseKey: (t: string, part?: string) => `The benchmark, ${t}. The figure at each line’s end is its lowest year${part ? `; each average leaves out ${part}, a part year` : ''}. A line marked ✕ falls short.`,
   asExpected: 'Your figures, as they stand',
+  /** The debt read whole (stack.ts). */
+  stack: { one: 'Proposed term loan', alone: 'Proposed loan alone', terms: 'With existing term loans', all: 'With working-capital interest', shock: (pct: number) => `EBITDA ${pct}% lower`, shockHow: 'every projected year’s profit before interest, depreciation and tax reduced by the stated percentage, with tax recomputed',
+    table: { title: 'Existing and proposed term loans, year-wise', service: 'Debt service', proposed: 'Proposed term loan', existing: 'Existing term loans', due: 'Total debt service', balance: 'Outstanding at year end', owed: 'Total outstanding', alone: 'Proposed term loan alone', both: 'Existing and proposed term loans' } },
+  /** DSCR at a glance, in the notepad and on page 2 of the paper (glance.ts). */
+  glance: {
+    title: 'DSCR at a glance', lowest: 'Minimum DSCR', average: 'Average DSCR', iscr: 'Minimum ISCR', most: 'Maximum eligible loan',
+    counted: 'all years counted', without: (fy: string, all: string) => `without ${fy}; ${all} over all years`, iscrNote: (fy: string, avg: string) => `in ${fy}; average ${avg}`, sought: (x: string) => `${x} sought`,
+    loan: 'Term loan sought', interest: 'Total interest', cash: 'Cash available, all years (A)', service: 'Debt service, all years (B)', summary: 'Loan and facility summary', totals: 'Cash and debt service',
+    against: 'Proposed loan against all borrowings', proForma: 'Past years with the proposed term loan, pro forma', actual: (x: string) => `actual ${x}`, terms: 'Terms sought', reading: 'DSCR by years counted', stressed: 'DSCR, as projected and stressed', asEntered: 'All years counted', fullRow: 'Full operating years',
+    withoutRow: (fy: string) => `Without ${fy}, the last part year`, stressWithout: (fy: string) => `Each average under stress excludes ${fy}, the last part year, where excluding it gives a lower figure.`,
+    averageWithout: (fy: string) => `Each average excludes ${fy}, the last part year, where excluding it gives a lower figure.`,
+    partYears: (fys: string[]) => `Full operating years exclude ${fys.join(' and ')}, with less than a full year’s instalments.`,
+    chart: 'DSCR, cash available and debt service, year-wise', level: (x: string) => `Cash needed for ${x}`,
+  },
   /** FLOW1: why a check falls below 1.00, from the engine's shares of sales (`stressRoom`). */
   worseRoom: (fy: string, margin: string, label: string, one: boolean, take: string, all: boolean) =>
     `Why so low: in ${fy} your profit before interest, depreciation and tax is ${margin} of sales, and ${one ? 'a ' : ''}${label} ${one ? 'takes' : 'take'} ${take} of sales, ${all ? 'more than all of it' : 'most of it'}.`,
@@ -157,7 +171,7 @@ export const W = {
   borrowerLike: 'Like Asha Traders.',
   lender: 'Lender',
   preparedBy: 'Prepared by',
-  docMore: 'The business, address and purpose',
+  docNames: 'Names on the statement', docMore: 'The business, address and purpose',
   /** DSCR8 B6 (D-12 points 33, 37): the paper's status when nothing is missing, and the line over the signature. */
   /** DSCR8 C3 (D-12 points 6 and 25): cash available is the profit's cash, not free cash; the cash check named from page 1
    * of the paper and under the answer. `open` while the check is not made, `page` the page's way to make it. */
@@ -172,6 +186,7 @@ export const W = {
   },
   paper: {
     /** DSCR8 B3 (D-12 points 21, 24, 28, 36): the paper's lines on what was entered, said as what they are. */
+    set: (first: string, fy: string, rate: string) => `${first} in ${fy}, then growing ${rate} a year, as projected`,
     grows: (first: string, fy: string, rate: string) => `${first} in ${fy}, then growing ${rate} a year: the sales growth given, with the margin as in ${fy}`,
     running: 'Term loans already running',
     noRunning: (wc: boolean) => `Nil. No vehicle, equipment, unsecured or related-party loan is repayable in instalments. ${wc ? 'Interest on working capital (cash credit, overdraft) is shown separately' : 'No working-capital limit (cash credit, overdraft) is furnished'}.`,
@@ -339,11 +354,12 @@ export const N = {
     count: (all: number) => `${all} ${all === 1 ? 'fact' : 'facts'}`,
     whose: { yours: 'Yours', assumed: 'Assumed', needed: 'Needed' },
     whoseLong: { yours: 'yours', assumed: 'assumed', needed: 'still needed' },
-    add: 'Add', change: 'Change', done: 'Done', print: 'Print your case', mine: 'Set by you', none: 'None',
+    add: 'Add', change: 'Change', done: 'Done', print: 'Print your case', mine: 'Set by you', aMonth: (x: string) => `${x} a month`, none: 'None',
     sheet: (what: string) => `Change: ${what}`,
     years: 'The audited years', yearHead: 'Line', loans: 'Existing loans', loanHead: (i: number) => `Loan ${i}`,
     loan: { amount: 'Original amount', rate: 'Rate', taken: 'Disbursed in', tenure: 'Tenure' },
     noLoans: 'None running.',
+    set: (x: string, g: string) => `${x} in the first year, then growing ${g} a year`,
     estimate: (x: string) => `An estimate of ${x}`, growth: (x: string) => `Growing ${x} a year`,
     books: (n: number) => `${n} audited ${n === 1 ? 'year' : 'years'}`,
     next: 'See the answer', toCase: 'Your case',
@@ -512,7 +528,7 @@ export const N = {
     leadOne: 'A loss or a tax credit? Type it with a minus.',
     /** The base year, worked by the engine from the lines above it (REV7): never asked again. */
     base: (fy: string) => `FY ${fy}, calculated from these`, pbdit: 'Before interest, depreciation and tax', wc: 'Working-capital interest',
-    need: { on: 'Pick Yes or No.', line: 'Type the figure, 0 if none.', value: 'Type the value of the security.', ltv: 'Type the LTV, like 75.' },
+    need: { on: 'Choose the years used to work out the loan.', line: 'Type the figure, 0 if none.', value: 'Type the value of the security.', ltv: 'Type the LTV, like 75.' },
     /** The result, in the report. */
     title: 'Maximum eligible loan on the audited years', books: 'What the books support', security$: 'What the security allows', asked: 'What you apply for',
     lowest: 'The lowest', keeps: (min: string, years: string) => `Keeps each of ${years} at a DSCR of ${min} or more, with this loan’s EMI in it.`,
@@ -794,29 +810,3 @@ export const STORY = {
     hints: 'Where each figure comes from',
   },
 };
-
-/** The check's head (MEND1b, the project report's MEND1 words where they say the same): the count of the lender's tests
- * missed, the cause of the weakest year, what reaches the benchmark, and the locks. */
-export const MEND = {
-  count: (missed: number, read: number) => (missed ? `${missed} of ${read} benchmarks missed.` : 'Every benchmark is met.'),
-  part: 'A part year of instalments.',
-  /** The loan's own two figures over the plans, which say theirs against them. */
-  asked: 'The loan as applied for',
-  /** The cause as a ledger (UX-41.1: never an equation in a sentence): its head, a figure a row, the short under a rule,
-   * the reason in words. */
-  cause: {
-    head: (fy: string) => `${fy}, the lowest year`,
-    cash: 'Cash available for the loan', service: 'Loan payments due', running: 'Of which, existing loans', average: 'A full year’s payments',
-    before: (fy: string) => `Cash available in ${fy}`, times: 'Times the payments due', level: 'The benchmark',
-    why: {
-      running: 'The existing loans use up the headroom: without them the year would meet the benchmark.',
-      heavy: 'It is the year of the highest loan repayments.', falls: 'The cash available for the loan falls that year.',
-      thin: (below: boolean) => `The business has ${below ? 'less' : 'only a little more'} cash than the payments due on its loans.`,
-    },
-  },
-  profit: 'More profit needed that year', cash: 'More cash needed that year',
-  profitPct: (pct: string) => `That is ${pct} more profit.`,
-  plans: { one: 'This plan works.', some: (n: number) => `Any of these ${['', '', 'two', 'three', 'four', 'five'][n] ?? n} works, smallest change first.` },
-  locks: { money: 'I cannot contribute more margin money', terms: 'The loan’s terms stay as applied for' },
-  locked: 'Every plan changes something you have kept fixed. Untick one to see the plans.',
-} as const;

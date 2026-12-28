@@ -7,7 +7,8 @@
 import { bound, freeParts, once, wordsOnArt, shortOnTiles, type Block, type Chart, type Cover, type Doc, type Drawing, type Limits, type Part, type Row, type Table, type Test, type TierDrawing, signed, tierScale, tightInKey } from './doc';
 import { glyphs, pt, textWidth, wrap, type Font, atTableFloor, TABLE_FLOOR as FINE } from './face';
 import { ASCENT, coverPlan, type Cmd, type Ink, type Item, type WordInk } from './cover-art';
-import { glanceMarks, type Tone } from './glance';
+import { glanceMarks, glanceRoom, type Tone } from './glance';
+import type { Art, Frag, TableSlice, TextMark } from './frag';
 import { inkOf, marksSegs, textAt, type PlanFloor, type Seg } from './plan-sheet';
 
 
@@ -55,6 +56,8 @@ export class Layout {
   w = WIDTH;
   /** Drawing inside a row of narrow blocks (key figures two to a line there). */
   inRow = false;
+  /** Drawn again for a phone's column (`laidAt`): what is wider than it folds, and never runs past it. No paper sets this. */
+  phone = false;
   /** The next title is the document's own (24 pt). */
   lead = false;
   /** Pages without the running header and footer (a cover). */
@@ -67,7 +70,7 @@ export class Layout {
   tops = new Map<Part, { page: number; y: number }>();
   /** Where each part's drawing begins: the page it was on when its turn came and how much was drawn on that page by
    *  then. Everything drawn after is that part's or a later one's, so a free preview is cut exactly there (UX-83.1). */
-  begun = new Map<Part, { page: number; op: number }>();
+  begun = new Map<Part, { page: number; op: number; frag: number }>();
   /** A document of numbered sections. */
   sectioned = false;
   /** The cover's accent: navy, or the firm's own colour when its look is on the paper (SUBS6), as fill and as stroke. */
@@ -100,6 +103,37 @@ export class Layout {
   get keep() { return this.compact ? THIRD : KEEP; }
   /** A new layout, or one that draws on pages already laid out. */
   constructor(pages?: string[][]) { if (pages) this.pages = pages; else this.newPage(); }
+  // What each page holds, block by block, for the on-screen report (frag.ts, UX-100): written beside the operators, never read by them.
+  frags: Frag[][] = [];
+  /** A column's own list, where blocks stand side by side. */
+  into?: Frag[];
+  /** Above nought while a block that is already one fragment draws its parts. */
+  private quiet = 0;
+  marks?: TextMark[];
+  private get list() { return this.into ?? this.frags[this.frags.length - 1] ?? []; }
+  put(f: Frag) { if (!this.quiet) this.list.push(f); }
+  /** One fragment for all that `draw` draws. */
+  as(f: Frag, draw: () => void) { this.put(f); this.quiet++; try { draw(); } finally { this.quiet--; } }
+  /** The fragment being filled, or a fresh one where the page has turned under it. */
+  run<F extends Frag>(f: F | undefined, make: () => F): F { const at = this.list; if (f && (this.quiet || at[at.length - 1] === f)) return f; const fresh = make(); this.put(fresh); return fresh; }
+  /** A picture: the operators `draw` writes, a fragment on each page it reaches, with the words in them. */
+  art(b: Block, draw: () => void, leaf = false) {
+    if (this.quiet) { draw(); return; }
+    const first = this.pages.length - 1, start = this.ops.length, y0 = this.y, marks: TextMark[][] = [];
+    const turn = () => { this.marks = []; marks[this.pages.length - 1] = this.marks; };
+    this.quiet++; this.turned = turn; turn();
+    try { draw(); } finally { this.quiet--; this.marks = undefined; this.turned = undefined; }
+    // A leaf (a cover drawn whole) turns the page after itself: nothing of it stands on the next one.
+    const last = this.pages.length - 1 - (leaf ? 1 : 0);
+    // Room was asked before the first mark: a picture that went over whole stands on the next page alone.
+    const from = !leaf && first < last && this.pages[first].length === start ? first + 1 : first;
+    for (let p = from; p <= last; p++) {
+      const f: Art = { k: 'art', block: b, x: this.x, w: this.w, inRow: this.inRow, ops: this.pages[p], from: p === first ? start : 0, to: this.pages[p].length, marks: marks[p] ?? [],
+        top: p === first ? y0 : this.top, foot: p === last && !leaf ? Math.min(this.y, this.low) : this.inks[p] ?? BOTTOM, whole: from === last, ...(leaf ? { leaf } : {}) };
+      (this.into ?? this.frags[p]).push(f);
+    }
+  }
+  private turned?: () => void;
   /** The lowest ink of each page left behind (the page being laid has `low`). */
   inks: number[] = [];
   /** One page's foot lifted (D-DOC-41, balanced tail pages): what would stand under it runs over to the next page. */
@@ -112,14 +146,15 @@ export class Layout {
   held?: number;
   /** The foot of the page being laid: nothing is set under it. */
   get foot() { return this.lift && this.pages.length - 1 === this.lift.page ? BOTTOM + this.lift.by : BOTTOM; }
-  newPage() { if (this.pages.length) this.inks[this.pages.length - 1] = this.low; this.pages.push([]); this.heads.push({ part: this.current, cont: true }); this.y = this.top; this.low = this.top; }
+  newPage() { if (this.pages.length) this.inks[this.pages.length - 1] = this.low; this.pages.push([]); this.frags.push([]); this.turned?.(); this.heads.push({ part: this.current, cont: true }); this.y = this.top; this.low = this.top; }
   get ops() { return this.pages[this.pages.length - 1]; }
   /** A new page unless `h` more points fit on this one. */
   room(h: number) { if (this.y - h < this.foot && this.y < this.top) this.newPage(); }
   /** `spacing`: extra points between letters (a cover's kicker). */
   /** A part not yet begun: its first word drawn sets the page and height it starts at, after any move to a new page. */
   opening?: { part: Part; starts: Map<Part, number> };
-  text(x: number, baseline: number, t: string, font: Font, size: number, color = INK, spacing = 0) {
+  text(x: number, baseline: number, t: string, font: Font, size: number, color = INK, spacing = 0, end = false) {
+    this.marks?.push({ at: this.ops.length, x: end ? x + textWidth(t, font, size) : x, y: baseline, t, font, size: pt(size), color, end, spacing });
     this.low = Math.min(this.low, baseline - size * 0.25);
     if (this.opening) {
       const { part, starts } = this.opening, page = this.pages.length - 1;
@@ -132,7 +167,7 @@ export class Layout {
     this.ops.push(`BT ${color} ${FACE[font]} ${num(pt(size))} Tf${spacing ? ` ${num(spacing)} Tc` : ''} ${num(x)} ${num(baseline)} Td <${hex(t, font)}> Tj${spacing ? ' 0 Tc' : ''} ET`);
   }
   right(x: number, baseline: number, t: string, font: Font, size: number, color = INK) {
-    this.text(x - textWidth(t, font, size), baseline, t, font, size, color);
+    this.text(x - textWidth(t, font, size), baseline, t, font, size, color, 0, true);
   }
   /** A word up the right margin, centred, in faint letter-spaced capitals (pdf.ts gives the page the /WM see-through state):
    *  subtle, and clear of every line of text, which stops 18 mm short of the edge (Rahul, 22-12-2026). */
@@ -158,9 +193,11 @@ export class Layout {
   lines(lines: string[], x: number, size: number, font: Font = 'R', color = INK, lh = size * 1.45) {
     // A paragraph of up to four lines stays on one page; a longer one starts with two.
     this.room((lines.length <= 4 ? lines.length : 2) * lh);
+    let f: Extract<Frag, { k: 'words' }> | undefined;
     lines.forEach((line, i) => {
       // The last two lines together: never one alone atop a page (PDF-REDESIGN §2).
       this.room((lines.length > 4 && i === lines.length - 2 ? 2 : 1) * lh);
+      (f = this.run(f, () => ({ k: 'words', lines: [], size, muted: color === MUTED }))).lines.push(line);
       this.text(x, this.y - size * 1.05, line, font, size, color);
       this.y -= lh;
     });
@@ -198,6 +235,7 @@ function noticeBox(L: Layout, title: string, items: string[], bullets = true) {
   const h = LH + 2 * MM + lines.reduce((a, l) => a + l.length * LH10 + 2, 0);
   L.y -= 3 * MM;
   L.room(h);
+  L.put({ k: 'box', title, items, bullets });
   const top = L.y;
   L.text(x, L.y - SIZE, title, 'B', SIZE);
   L.y -= LH + 2 * MM;
@@ -320,7 +358,8 @@ function art(L: Layout, items: Item[]) {
 }
 /** The cover drawn from what the business makes, where the owner picked one (PR-31, over D-DOC-38): a page of its own, every
  *  word set into the drawing where its plan puts it, no figure on it (D-UX-437); the contents take the page after it. */
-function drawnCover(L: Layout, c: Cover & { art: NonNullable<Cover['art']> }) {
+function drawnCover(L: Layout, c: Cover & { art: NonNullable<Cover['art']> }) { L.art({ kind: 'cover', ...c }, () => drawCover(L, c), true); }
+function drawCover(L: Layout, c: Cover & { art: NonNullable<Cover['art']> }) {
   L.bare.add(L.pages.length - 1);
   L.covered = L.drawn = true;
   const plan = coverPlan(c.art.trade, c.art.style, wordsOnArt(c)), tone = (i: WordInk) => (i === 'muted' ? MUTED : i === 'navy' ? L.accent.fill : i === 'ink' ? INK : i === 'paper' ? '1 1 1 rg' : i === 'marigold' ? '0.85 0.62 0.2 rg'
@@ -337,13 +376,15 @@ function cover(L: Layout, c: Cover, entries: string[] = []) {
   if (c.figures?.length || c.meta?.length) {
     // The room over the name gives way to a long list of contents, so that it stands clear of the particulars at the foot.
     const over = fullCover(new Layout(), c, entries, COVER_LEAD);
-    fullCover(L, c, entries, Math.max(8 * MM, COVER_LEAD - over));
+    L.as({ k: 'cover', c, entries, lead: Math.max(8 * MM, COVER_LEAD - over) }, () => fullCover(L, c, entries, Math.max(8 * MM, COVER_LEAD - over)));
     return;
   }
   // Without figures or particulars (PAPER3), the cover heads page 1 and the paper runs on under it: the kicker in spaced
   // capitals, the name in the serif, what it is for, a navy rule, its lines and its facts as pairs.
   {
-    if (L.pages.length === 1 && L.y >= L.top - 1) L.kicker = c.kicker;
+    const heads = L.pages.length === 1 && L.y >= L.top - 1;
+    L.as({ k: 'head', c, kicker: !heads }, () => {
+    if (heads) L.kicker = c.kicker;
     else { L.text(L.x, L.y - 8, c.kicker.toUpperCase(), 'B', 8, MUTED, 8 * 0.08); L.y -= 8 + 2.5 * MM; }
     for (const line of wrap(c.title, 'S', TYPE.title, L.w)) { L.text(L.x, L.y - TYPE.title * 0.95, line, 'S', TYPE.title); L.y -= TYPE.title * 1.12; }
     if (c.sub) { L.y -= 1 * MM; L.lines(wrap(c.sub, 'R', SIZE, 130 * MM), L.x, SIZE, 'R', MUTED); }
@@ -352,6 +393,7 @@ function cover(L: Layout, c: Cover, entries: string[] = []) {
     L.y -= 3 * MM;
     // A page 1 that runs on under its head (the CMA, the DSCR) keeps the head tight: its facts follow the rule at once.
     for (const t of c.lines) { L.lines(wrap(t, 'R', SIZE, MEASURE), L.x, SIZE); L.y -= 1 * MM; }
+    });
     if (c.lines.length && c.facts.length) L.y -= 5 * MM;
     pairs(L, c.facts);
     if (c.mark) noticeBox(L, c.mark.title, [c.mark.text], false);
@@ -363,9 +405,11 @@ function cover(L: Layout, c: Cover, entries: string[] = []) {
 /** Pairs: each name in grey in a column of 40 mm, its value beside it. */
 function pairs(L: Layout, list: [string, string][]) {
   const key = 40 * MM, lh = LABEL * 1.45, vw = Math.min(L.w - key, 134 * MM);
+  let f: Extract<Frag, { k: 'pairs' }> | undefined;
   for (const [k, v] of list) {
     const kl = wrap(k, 'R', LABEL, key - 3 * MM), vl = wrap(v, 'R', LABEL, vw), n = Math.max(kl.length, vl.length);
     L.room(Math.min(n, 3) * lh);
+    (f = L.run(f, () => ({ k: 'pairs', pairs: [] }))).pairs.push([k, v]);
     for (let i = 0; i < n; i++) {
       L.room(lh);
       if (kl[i]) L.text(L.x, L.y - LABEL, kl[i], 'R', LABEL, MUTED);
@@ -409,7 +453,10 @@ function blockOf(L: Layout, b: Block, next: Block | undefined, entries: string[]
       // Each side starts from the same height and the same ink above (a heading sets itself under the last ink).
       const top = L.y, low0 = L.low;
       let low = top, ink = low0;
-      sides.forEach((blocks, i) => { L.y = top; L.low = low0; draw(L, blocks, x0 + i * (w + SIDE_GAP), b.level ? most - tall[i] : 0); low = Math.min(low, L.y); ink = Math.min(ink, L.low); });
+      const cols = sides.map(() => ({ w, frags: [] as Frag[] })), into = L.into;
+      L.put({ k: 'row', cols });
+      sides.forEach((blocks, i) => { L.y = top; L.low = low0; L.into = cols[i].frags; draw(L, blocks, x0 + i * (w + SIDE_GAP), b.level ? most - tall[i] : 0); low = Math.min(low, L.y); ink = Math.min(ink, L.low); });
+      L.into = into;
       [L.x, L.w, L.inRow, L.y, L.low] = [x0, w0, r0, low, ink];
       return;
     }
@@ -424,6 +471,7 @@ function blockOf(L: Layout, b: Block, next: Block | undefined, entries: string[]
       const full = size * 1.45 + (b.compact ? 2.2 : 3.6) * MM, tight = size * 1.45 + 1.2 * MM;
       L.room(head + lines * tight);
       if (L.y >= L.top && !L.covered) L.alone = L.pages.length - 1;
+      L.put({ k: 'contents', title: b.title, entries, two, compact: !!b.compact });
       const row = Math.max(tight, Math.min(full, (L.y - BOTTOM - head) / Math.max(1, lines)));
       L.text(L.x, L.y - SIZE, b.title, 'B', SIZE);
       L.y -= LH + 2 * MM;
@@ -450,6 +498,7 @@ function blockOf(L: Layout, b: Block, next: Block | undefined, entries: string[]
         // A table that runs on under no heading of its own says its chapter's words, never the last chapter's heading.
         if (L.compact) L.heading = words;
         L.room(lines.length * size * 1.25 + 9 * MM + 90);
+        L.as({ k: 'chapter', n, words, sub: b.sub, ruled: L.y < L.top - 1 }, () => {
         if (L.y < L.top - 1) { L.y = Math.min(L.y, L.low - (7 - 1.5 * L.tight) * MM); L.hair(L.x, L.x + L.w, L.y, 0.5, RULE); L.y -= (6 - L.tight) * MM; }
         lines.forEach((line, i) => {
           if (!i && n) L.text(L.x, L.y - size, n, 'S', 22, TEAL);
@@ -460,13 +509,16 @@ function blockOf(L: Layout, b: Block, next: Block | undefined, entries: string[]
         L.hair(L.x, L.x + L.w, L.y, 0.9, INK_RGB);
         L.y -= 5 * MM;
         if (b.sub) { L.y += 2 * MM; L.lines(wrap(b.sub, 'R', SIZE, MEASURE), L.x, SIZE, 'R', MUTED); L.y -= 4 * MM; }
+        });
         return;
       }
       // The document's own title at 24 pt; a part's at 15.
       const size = L.lead ? TYPE.title : TYPE.chapter, lh = size * (L.lead ? 1.15 : 1.25);
       L.room(lh + 3 * LH);
-      for (const line of wrap(b.text, 'S', size, L.w)) { L.text(L.x, L.y - size * 0.95, line, 'S', size); L.y -= lh; }
-      if (b.sub) { L.y -= 1.5 * MM; L.lines(wrap(b.sub, 'R', SIZE, 130 * MM), L.x, SIZE, 'R', MUTED); }
+      L.as({ k: 'title', text: b.text, sub: b.sub, lead: L.lead }, () => {
+        for (const line of wrap(b.text, 'S', size, L.w)) { L.text(L.x, L.y - size * 0.95, line, 'S', size); L.y -= lh; }
+        if (b.sub) { L.y -= 1.5 * MM; L.lines(wrap(b.sub, 'R', SIZE, 130 * MM), L.x, SIZE, 'R', MUTED); }
+      });
       L.y -= L.lead ? 4 * MM : 1.5 * MM;
       return;
     }
@@ -495,6 +547,7 @@ function blockOf(L: Layout, b: Block, next: Block | undefined, entries: string[]
       const after = lead || (table ? (table < L.keep ? table + trail : opens((next as { table: Table }).table)) : whole ? (whole < KEEP ? whole + trail : next?.kind === 'figures' ? Math.min(KEEP, Math.ceil(next.items.length / 4) * 80) : 10 * LH) : 3 * LH);
       L.room(20 + after);
       L.heading = b.text;
+      L.put({ k: 'heading', text: b.text });
       for (const line of wrap(b.text, 'S', hs, L.w)) { L.text(L.x, L.y - hs, line, 'S', hs); L.y -= hs * 1.35; }
       L.y -= 2 * MM;
       return;
@@ -507,10 +560,15 @@ function blockOf(L: Layout, b: Block, next: Block | undefined, entries: string[]
     }
     case 'list': {
       const ink = b.small ? MUTED : INK, indent = 6 * MM;
+      let f: Extract<Frag, { k: 'list' }> | undefined;
       for (const item of b.items) {
         const lines = wrap(item, 'R', LABEL, Math.min(L.w, MEASURE) - indent);
         lines.forEach((line, i) => {
           L.room(LH10);
+          const was = f;
+          f = L.run(f, () => ({ k: 'list', items: [], small: !!b.small }));
+          if (!i || f !== was) f.items.push({ lines: [], cont: !!i });
+          f.items[f.items.length - 1].lines.push(line);
           if (!i) L.text(L.x + 2 * MM, L.y - LABEL, '•', 'R', LABEL, ink);
           L.text(L.x + indent, L.y - LABEL, line, 'R', LABEL, ink);
           L.y -= LH10;
@@ -530,12 +588,14 @@ function blockOf(L: Layout, b: Block, next: Block | undefined, entries: string[]
       const widest = Math.max(0, ...b.lines.flat().map(([k]) => textWidth(k, 'R', LABEL))) + 3 * MM;
       // On the compact grammar the second pair starts where a second table beside the first does (PR-33), and takes the rest.
       const key = L.compact ? Math.max(30 * MM, Math.min(40 * MM, widest)) : 30 * MM, half = L.compact ? (L.w + SIDE_GAP) / 2 : 87 * MM, lh = LABEL * 1.45;
+      let f: Extract<Frag, { k: 'facts' }> | undefined;
       for (const line of b.lines) {
         // More than two to a line would run off the page, its figures lost (FILM6 found the schedule's paper cut so).
         if (line.length > 2) throw new Error(`A line of facts holds ${line.length}: two at most (${line.map(([k]) => k).join(', ')}).`);
         const cols = line.map(([k, v], i) => ({ x: L.x + i * half, k: wrap(k, 'R', LABEL, key - 2 * MM), v: wrap(v, 'R', LABEL, line.length > 1 ? half - key - 2 * MM : L.w - key) }));
         const n = Math.max(...cols.map((c) => Math.max(c.k.length, c.v.length)));
         L.room(n * lh);
+        (f = L.run(f, () => ({ k: 'facts', lines: [], key, half }))).lines.push(line);
         for (const c of cols) {
           c.k.forEach((t, i) => L.text(c.x, L.y - LABEL - i * lh, t, 'R', LABEL, MUTED));
           c.v.forEach((t, i) => L.text(c.x + key, L.y - LABEL - i * lh, t, 'R', LABEL));
@@ -569,9 +629,11 @@ function blockOf(L: Layout, b: Block, next: Block | undefined, entries: string[]
       }
       const strip = lines.reduce((t, l) => t + l.h + 5.5 * MM, 0);
       if (strip < KEEP) L.room(strip);
+      let f: Extract<Frag, { k: 'figures' }> | undefined;
       for (const { items, shown, labels, notes, nameH, aboutH, h } of lines) {
         const fig = 1.5 + 19;
         L.room(h + 2.5 * MM);
+        (f = L.run(f, () => ({ k: 'figures', per, cell, items: [] }))).items.push(...items);
         items.forEach((_, i) => L.hair(L.x + i * (cell + gap), L.x + i * (cell + gap) + cell, L.y, 0.9, INK_RGB));
         L.y -= 2.5 * MM;
         items.forEach((_, i) => {
@@ -608,19 +670,19 @@ function blockOf(L: Layout, b: Block, next: Block | undefined, entries: string[]
       drawing(L, b, entries);
       return;
     case 'tiers':
-      tierDrawing(L, b.tiers);
+      L.art(b, () => tierDrawing(L, b.tiers));
       return;
     case 'glance':
       glance(L, b, entries);
       return;
     case 'plan':
-      for (const f of b.plan.floors) planFloor(L, f);
+      for (const f of b.plan.floors) L.art({ kind: 'plan', plan: { ...b.plan, floors: [f] } }, () => planFloor(L, f));
       return;
     case 'chart': {
       // Under the compact grammar a chart's line of small words goes with it, never alone atop the next page (D-DOC-41).
       const note = L.compact && next?.kind === 'text' && next.small ? wrap(next.text, 'R', LABEL, Math.min(L.w, MEASURE)) : [];
       L.trail = note.length && note.length <= 4 ? note.length * LABEL * 1.45 + 2.5 * MM : 0;
-      chart(L, b.chart);
+      L.art(b, () => chart(L, b.chart));
       L.trail = 0;
       return;
     }
@@ -635,6 +697,7 @@ function blockOf(L: Layout, b: Block, next: Block | undefined, entries: string[]
       // The sentence over the signature goes with it, never alone at a page's foot.
       const saidLines = said ? wrap(said, 'R', LABEL, Math.min(L.w, MEASURE)) : [];
       L.room((saidLines.length ? saidLines.length * LABEL * 1.45 + 2 * MM : 0) + h + 2 * MM);
+      L.as({ k: 'sign', said, forLine, role, extra }, () => {
       if (said) { L.lines(saidLines, L.x, LABEL, 'R', MUTED); L.y -= 2 * MM; }
       L.room(h + 2 * MM);
       L.y -= 2 * MM;
@@ -653,6 +716,7 @@ function blockOf(L: Layout, b: Block, next: Block | undefined, entries: string[]
         L.hair(L.x + 15 * MM, L.x + 64 * MM, yy - 1, 0.5, INK_RGB);
       });
       L.y = base;
+      });
     }
   }
 }
@@ -920,17 +984,19 @@ function twoSets(L: Layout, t: Table): boolean {
   /** A set's end: no group's name last in it, no subtotal first in the next. */
   const settle = (from: number, k: number, step: -1 | 1) => { while (k > from + 1 && k < n && (isHead(rows[k - 1]) || rows[k].kind === 'total')) k += step; return k; };
   const take = (from: number, limit: number) => { let k = from, used = 0; while (k < n && used + hs[k] <= limit) used += hs[k++]; return settle(from, Math.max(k, Math.min(n, from + 1)), -1); };
-  const set = (from: number, to: number, x: number) => {
+  const set = (from: number, to: number, x: number, into: Frag[]) => {
+    const f: TableSlice = { k: 'table', table: t, g, rows: [], size: m.size, keyW: m.keyW, colW: m.colW };
+    into.push(f);
     L.x = x; L.w = w;
     tableHead(L, t, m, g);
     let washed = 0;
-    for (let i = from; i < to; i++) { const r = rows[i]; tableRow(L, t, m, g, r, hs[i], !isHead(r) && washed++ % 2 === 1, i < to - 1 && !isHead(rows[i + 1])); }
+    for (let i = from; i < to; i++) { const r = rows[i], wash = !isHead(r) && washed++ % 2 === 1; f.rows.push({ r, wash }); tableRow(L, t, m, g, r, hs[i], wash, i < to - 1 && !isHead(rows[i + 1])); }
     L.x = x0; L.w = w0;
   };
   L.room((t.unit ? 13 : 0) + m.headerH + tall(0, 2 * SPLIT_ROWS));
-  if (t.unit) { L.right(L.x + L.w, L.y - m.size, t.unit, 'R', m.size, MUTED); L.y -= 13; }
+  if (t.unit) { L.put({ k: 'over', unit: t.unit }); L.right(L.x + L.w, L.y - m.size, t.unit, 'R', m.size, MUTED); L.y -= 13; }
   for (let i = 0, page = 0; i < n; page++) {
-    if (page) { L.newPage(); if (heading) { L.text(L.x, L.y - LABEL, `${heading}, continued`, 'R', LABEL, MUTED); L.y -= LH10 + 1 * MM; } }
+    if (page) { L.newPage(); if (heading) { L.put({ k: 'over', again: `${heading}, continued` }); L.text(L.x, L.y - LABEL, `${heading}, continued`, 'R', LABEL, MUTED); L.y -= LH10 + 1 * MM; } }
     // 2 mm of air over the foot: two shaded sets to the last line crowd the footer (D-DOC-41).
     const top = L.y, room = top - BOTTOM - m.headerH - 1 - 2 * MM;
     let a = take(i, room), b = a < n ? take(a, room) : a;
@@ -945,9 +1011,11 @@ function twoSets(L: Layout, t: Table): boolean {
       k = settle(i, k, 1);
       if (k < n && tall(i, k) <= room) { a = k; b = n; }
     }
-    set(i, a, x0);
+    const cols = [{ w, frags: [] as Frag[] }, { w, frags: [] as Frag[] }];
+    L.put({ k: 'row', cols });
+    set(i, a, x0, cols[0].frags);
     const left = L.y;
-    if (b > a) { L.y = top; set(a, b, x0 + w + SETS_GAP); }
+    if (b > a) { L.y = top; set(a, b, x0 + w + SETS_GAP, cols[1].frags); }
     L.y = Math.min(left, L.y);
     i = b;
   }
@@ -974,21 +1042,23 @@ function tableAt(L: Layout, table: Table) {
     // broken across two: on every paper of the compact grammar, where it fits a page and the page it leaves is half full.
     if (gi && L.compact && whole <= L.top - L.foot && L.y - 3 * MM - whole < L.foot && L.top - L.y >= (L.top - L.foot) / 2) {
       L.newPage();
-      if (L.heading) { L.text(L.x, L.y - LABEL, `${L.heading}, continued`, 'R', LABEL, MUTED); L.y -= LH10 + 1 * MM; }
+      if (L.heading) { L.put({ k: 'over', again: `${L.heading}, continued` }); L.text(L.x, L.y - LABEL, `${L.heading}, continued`, 'R', LABEL, MUTED); L.y -= LH10 + 1 * MM; }
     } else if (gi) L.y -= 3 * MM;
     // A short table stays whole; a long one starts where its header and first two rows fit (PAPER3: the pre-design keeps only
     // a row whole), six under the compact grammar, and runs on under its header.
     const opening = L.compact ? openingRows(t, L.w) : 2;
     if (whole < L.keep) L.room(whole + L.trail);
     else L.room(m.headerH + (t.unit && !gi ? 13 : 0) + t.rows.slice(0, opening).reduce((a, r, i) => a + rowHeight(t, r, m, WIDTH, !i), 0));
-    if (t.unit && !gi) { L.room(m.headerH + 3 * lh + 13); L.right(end, L.y - m.size, t.unit, 'R', m.size, MUTED); L.y -= 13; }
+    if (t.unit && !gi) { L.room(m.headerH + 3 * lh + 13); L.put({ k: 'over', unit: t.unit }); L.right(end, L.y - m.size, t.unit, 'R', m.size, MUTED); L.y -= 13; }
     const heading = L.heading;
-    let onPage = 0, shaded = 0;
+    let onPage = 0, shaded = 0, slice: TableSlice;
     const header = (again = false) => {
       L.room(m.headerH + 2 * lh);
       // Run on to a new page, a table says whose rows these are, over its header (PDF-REDESIGN §2).
-      if (again && heading) { L.text(L.x, L.y - LABEL, `${heading}, continued`, 'R', LABEL, MUTED); L.y -= LH10 + 1 * MM; }
+      if (again && heading) { L.put({ k: 'over', again: `${heading}, continued` }); L.text(L.x, L.y - LABEL, `${heading}, continued`, 'R', LABEL, MUTED); L.y -= LH10 + 1 * MM; }
       onPage = 0;
+      slice = { k: 'table', table: t, g, rows: [], size: m.size, keyW, colW };
+      L.put(slice);
       tableHead(L, t, m, g);
       shaded = 0;
     };
@@ -1016,8 +1086,9 @@ function tableAt(L: Layout, table: Table) {
       onPage++;
       // A levelled total (a `side` block): the room over it that sets it on the line of the total beside it.
       if (last && sink && !isHead(r)) L.y -= sink;
-      const after = t.rows[ri + 1];
-      tableRow(L, t, m, g, r, h, !isHead(r) && shaded++ % 2 === 1 && !(last && sink > 0), !last && !(after && isHead(after)));
+      const after = t.rows[ri + 1], wash = !isHead(r) && shaded++ % 2 === 1 && !(last && sink > 0);
+      slice.rows.push({ r, wash, ...(last && sink && !isHead(r) ? { sink } : {}) });
+      tableRow(L, t, m, g, r, h, wash, !last && !(after && isHead(after)));
     });
     L.y -= under(L);
   });
@@ -1061,16 +1132,17 @@ function widths(cols: Omit<Col, 'w'>[], rows: GridRow[]): Col[] {
 }
 
 /** A table of lines with an optional drawn column at its right; its header repeated on a new page. */
-function grid(L: Layout, title: string, unit: string, cols: Col[], rows: GridRow[], scale?: (x: number, base: number) => void, after = 0, draw = TRACK) {
+function grid(L: Layout, title: string, unit: string, cols: Col[], rows: GridRow[], scale?: (x: number, base: number) => void, after = 0, draw = TRACK, fold = 0) {
   const long = rows.length > 24 || (CLOSE && rows.length >= 6), lh = LABEL * (long ? 1.25 : 1.35), pad = (long ? 0.3 : 0.75) * MM, drawn = rows.some((r) => r.draw);
-  const width = sum(cols.map((c) => c.w)) + (drawn ? DRAW_GAP + draw : 0) + after, end = L.x + width;
+  const width = fold ? L.w : sum(cols.map((c) => c.w)) + (drawn ? DRAW_GAP + draw : 0) + after, end = L.x + width;
   const xs: number[] = [];
   cols.reduce((x, c) => { xs.push(x); return x + c.w; }, L.x);
-  const dx = L.x + sum(cols.map((c) => c.w)) + DRAW_GAP;
-  const hOf = (r: GridRow) => (r.group ? lh + 3 * MM : Math.max(1, ...r.cells.map((c) => c.length)) * lh + 2 * pad);
-  const headH = lh + 1.2 * MM + (scale ? 2 : 0);
+  // Folded for a phone, the drawn column stands on a line of its own under the row's figures, and the scale under the heads.
+  const dx = fold ? L.x + fold : L.x + sum(cols.map((c) => c.w)) + DRAW_GAP, under2 = fold && drawn ? lh : 0;
+  const hOf = (r: GridRow) => (r.group ? lh + 3 * MM : Math.max(1, ...r.cells.map((c) => c.length)) * lh + 2 * pad + (r.draw ? under2 : 0));
+  const headH = lh + 1.2 * MM + (scale ? 2 + under2 : 0);
   // Beside another block (a row, a `side`), a title wider than its column breaks at its words.
-  const titled = L.inRow && textWidth(title, 'B', SIZE) > L.w ? wrap(title, 'B', SIZE, L.w) : [title];
+  const titled = (L.inRow || L.phone) && textWidth(title, 'B', SIZE) > L.w ? wrap(title, 'B', SIZE, L.w) : [title];
   const whole = titled.length * LH + 2 * MM + 13 + headH + sum(rows.map(hOf));
   L.y -= 1 * MM;
   L.room(whole < KEEP ? whole + L.trail : titled.length * LH + 2 * MM + 13 + headH + 3 * lh);
@@ -1088,7 +1160,7 @@ function grid(L: Layout, title: string, unit: string, cols: Col[], rows: GridRow
       if (c.swatch) L.ops.push(`${c.swatch} ${num(x)} ${num(base + 0.5)} 6 6 re f`);
       L.text(x + sw, base, c.head, 'R', LABEL, MUTED);
     });
-    if (scale) scale(dx, base);
+    if (scale) scale(dx, base - under2);
     L.y -= headH;
     L.hair(L.x, end, L.y, 0.75, INK_RGB);
   };
@@ -1102,7 +1174,7 @@ function grid(L: Layout, title: string, unit: string, cols: Col[], rows: GridRow
       const y = top - LABEL - n * lh + 1.5;
       if (cols[k].right) L.right(xs[k] + cols[k].w, y, l.t, l.f, LABEL, l.c); else L.text(xs[k] + (k ? GUTTER : 0), y, l.t, l.f, LABEL, l.c);
     }));
-    r.draw?.(dx, top - lh / 2 + 1);
+    r.draw?.(dx, fold ? L.y - h + pad + lh / 2 : top - lh / 2 + 1);
     L.y -= h;
     if (i < rows.length - 1 && !rows[i + 1].group) L.hair(L.x, end, L.y, 0.5, FAINT);
   });
@@ -1235,8 +1307,9 @@ function casesAcross(L: Layout, c: Chart): boolean {
 function chart(L: Layout, c: Chart) {
   if (casesAcross(L, c)) return;
   // As wide as the measure (PR-35): the drawn column first, then the figures' columns, each the same.
-  const spare = Math.max(0, L.w - chartWidth(c)), DRAW = Math.min(DRAW_MOST, TRACK + spare), g = chartGrid(c, L, DRAW);
-  const each = Math.max(0, spare - (DRAW - TRACK)) / Math.max(1, g.cols.length - 1);
+  const spare = Math.max(0, L.w - chartWidth(c)), fold = L.phone && chartWidth(c) > L.w ? textWidth('0', 'R', LABEL) / 2 + 1 : 0, noted = fold ? chartGrid(c).notes ?? 0 : 0;
+  const DRAW = fold ? L.w - 2 * fold - (noted ? noted + DRAW_GAP : 0) : Math.min(DRAW_MOST, TRACK + spare), g = chartGrid(c, L, DRAW);
+  const each = fold ? (L.w - sum(g.cols.map((x) => x.w))) / Math.max(1, g.cols.length - 1) : Math.max(0, spare - (DRAW - TRACK)) / Math.max(1, g.cols.length - 1);
   g.cols.forEach((col, i) => { if (i) col.w += each; });
   let rows = g.rows;
   if (g.notes) {
@@ -1249,7 +1322,7 @@ function chart(L: Layout, c: Chart) {
       return { ...r, draw: (x: number, mid: number) => { draw?.(x, mid); if (row.note) L.right(x + DRAW + DRAW_GAP + nw, mid - 3.5, row.note, 'R', LABEL, MUTED); } };
     });
   }
-  grid(L, c.title, c.unit, g.cols, rows, g.scale, g.notes ? g.notes + DRAW_GAP : 0, DRAW);
+  grid(L, c.title, c.unit, g.cols, rows, g.scale, g.notes ? g.notes + DRAW_GAP : 0, DRAW, fold);
 }
 
 const asStroke = (fill: string) => fill.replace(/ rg$/, ' RG').replace(/ g$/, ' G');
@@ -1336,10 +1409,14 @@ function units(L: Layout, blocks: Block[], entries: string[], opened = false, af
       // must be the ink above the row, never its neighbour's just drawn (it dropped the second column under the first).
       const top = L.y, low0 = L.low;
       let x = LEFT, low = top, ink = low0;
+      const cols = row.map((r) => ({ w: r.w as number, frags: [] as Frag[] })), into = L.into;
+      L.put({ k: 'row', cols });
       for (const r of row) {
         L.y = top; L.low = low0;
         const page = L.pages.length;
+        L.into = cols[row.indexOf(r)].frags;
         drawUnit(L, r, x, r.w as number, entries, true);
+        L.into = into;
         if (L.pages.length !== page) throw new Error(`A row of blocks ran past its page: ${row.map((x) => x.blocks.map((b) => b.kind + (b.kind === 'heading' ? ' ' + b.text : '')).join('+')).join(' | ')}; h ${Math.round(h)}, y ${Math.round(top)}.`);
         low = Math.min(low, L.y); ink = Math.min(ink, L.low);
         x += (r.w as number) + ROW_GAP;
@@ -1530,7 +1607,7 @@ function layOut(doc: Doc, lift?: { page: number; by: number }, snug?: Map<number
     if (L.compact && L.pages.length > pagesBefore && part.blocks.some((b) => b.kind === 'table' && !!b.table.sets)) { broke.add(part); full.delete(part); }
     starts.set(part, L.pages.length - 1);
     L.tops.set(part, { page: L.pages.length - 1, y: L.y });
-    L.begun.set(part, { page: L.pages.length - 1, op: L.ops.length });
+    L.begun.set(part, { page: L.pages.length - 1, op: L.ops.length, frag: L.frags[L.pages.length - 1].length });
     L.opening = { part, starts };
     // Under the compact grammar a short spill is followed down its page by the next part too (the break gives way, above),
     // so a part's ending is kept from standing alone only before a signature's page end, a plan's sheet or the paper's end.
@@ -1549,11 +1626,19 @@ function layOut(doc: Doc, lift?: { page: number; by: number }, snug?: Map<number
       if (SNUG) tight.add(part);
     }
     try { laid(L); } finally { SNUG = 0; }
+    if (part.ghost) L.put({ k: 'ghost', n: part.ghost });
     L.opening = undefined;
     const last = L.pages.length - 1;
     if (L.compact && next && !part.ends && last > (starts.get(part) ?? last) && L.y < L.top && L.top - L.y < 6 * LH) stubs.push(last - 1);
   });
   return { L, sections, starts, broke, full, stubs, tight };
+}
+
+/** One block set again at another width (UX-100): a picture on a phone, drawn by the same code at the phone's measure. */
+export function laidAt(b: Block, w: number, compact: boolean): Frag[] {
+  const was = CLOSE;
+  CLOSE = compact;
+  try { const L = new Layout(); L.compact = compact; L.phone = true; L.w = w; block(L, b, undefined, []); return L.frags.flat(); } finally { CLOSE = was; }
 }
 
 /** Where a free preview stops (UX-83.1), in a paper laid as `once` gives it: the parts behind payment, where the first of them begins, and the pages kept. */
@@ -1623,7 +1708,7 @@ export function testsSaid(b: { items: Test[]; targetName: string; short?: string
  * name, its figure with the benchmark beside it, then the year it is read in. The one that falls short carries a red rule
  * and says so. What a year or an average leaves out is said once under the grid, never in a cell.
  */
-function ratioGrid(L: Layout, b: { title: string; targetName: string; items: Test[]; said?: string; short?: string }) {
+function ratioGrid(L: Layout, b: Extract<Block, { kind: 'tests' }>) {
   const cols = 4, gap = STRIP_GAP, w = (L.w - (cols - 1) * gap) / cols, pad = (2.4 - 0.35 * L.tight) * MM, vs = 13, lead = 3 - 0.6 * L.tight, hs = TYPE.body + 1;
   const line = (t: Test) => [!t.ok && shortOnTiles(b) ? t.word : '', t.sub].filter(Boolean).join(', ').replace(/\(([^)]*)\)/, (m) => m.replace(/ /g, '\u00a0'));
   // The grid is a table: where a year's line runs over by a letter or two ("2028-29 (2027-28: −0.13)"), its small letters go to 9 pt.
@@ -1638,6 +1723,7 @@ function ratioGrid(L: Layout, b: { title: string; targetName: string; items: Tes
   L.y = Math.min(L.y, L.low - (5 - L.tight) * MM);
   L.room(hs * 1.35 + 2 * MM + rows.reduce((a, r) => a + heightOf(r), 0) + (said.length ? said.length * 12.5 + 1.5 * MM : 0));
   L.heading = b.title;
+  L.put({ k: 'ratios', b, key });
   L.text(L.x, L.y - hs, b.title, 'S', hs);
   L.text(L.x + textWidth(b.title, 'S', hs) + 4 * MM, L.y - hs, key, 'R', LABEL, MUTED);
   L.y -= hs * 1.35;
@@ -1677,7 +1763,7 @@ function ratioGrid(L: Layout, b: { title: string; targetName: string; items: Tes
  * Each test a tile (PAPER3): a short teal tick over it (red when short), what is tested in bold, its year in grey, the
  * figure large, then its benchmark beside a tick. Only a tile that falls short says its word, in red.
  */
-function tests(L: Layout, b: { title: string; targetName: string; items: Test[]; said?: string; rows?: boolean; short?: string }) {
+function tests(L: Layout, b: Extract<Block, { kind: 'tests' }>) {
   if (b.rows) { ratioGrid(L, b); return; }
   const { title, items, said } = b, key = testsSaid(b), many = items.length > 3;
   const cols = many ? 4 : items.length, w = many ? 40 * MM : 52 * MM, gap = many ? Math.min(6 * MM, (L.w - 4 * w) / 3) : 6 * MM, vs = many ? TYPE.key : TYPE.title;
@@ -1686,6 +1772,7 @@ function tests(L: Layout, b: { title: string; targetName: string; items: Test[];
   // The key beside the title where it fits; a long list of the ones that fall short wraps under it.
   const beside = textWidth(title, 'B', SIZE) + 4 * MM + textWidth(key, 'R', LABEL) <= L.w, keyLines = beside ? [key] : wrap(key, 'R', LABEL, L.w);
   const head = beside ? LH + 2 * MM : LH + 14 * keyLines.length + 2 * MM, between = (4 - L.tight) * MM;
+  let f: Extract<Frag, { k: 'tests' }> | undefined;
   for (let r = 0; r * cols < items.length; r++) {
     const row = items.slice(r * cols, (r + 1) * cols);
     const labels = row.map((t) => wrap(t.label, 'B', LABEL, w - 4)), subs = row.map((t) => (t.sub ? wrap(t.sub, 'R', LABEL, w - 4) : []));
@@ -1693,6 +1780,8 @@ function tests(L: Layout, b: { title: string; targetName: string; items: Test[];
     const top = 3 * MM, labH = 14 * Math.max(1, ...labels.map((x) => x.length)), subH = 13.5 * Math.max(0, ...subs.map((x) => x.length));
     const fig = 2 * MM + vs * 1.1 + 1 * MM, h = top + labH + subH + fig + 14 * Math.max(1, ...targets.map((x) => x.length));
     L.room((r ? between : head) + h + (r * cols + cols >= items.length ? saidLines.length * LH : 0));
+    f = L.run(f, () => ({ k: 'tests', b, items: [], head: !r, foot: false }));
+    f.items.push(...row);
     if (!r) {
       L.text(L.x, L.y - SIZE, title, 'B', SIZE);
       if (beside) L.text(L.x + textWidth(title, 'B', SIZE) + 4 * MM, L.y - SIZE, key, 'R', LABEL, MUTED);
@@ -1741,17 +1830,20 @@ function limits(L: Layout, l: Limits) {
     const r = l.rows[0], [k, ...v] = l.marker.text.split(':');
     L.y -= 1 * MM;
     L.room(LH + 2 * MM + 60);
+    L.as({ k: 'limits', l }, () => {
     L.text(L.x, L.y - SIZE, l.title, 'B', SIZE);
     L.y -= LH + 2 * MM;
     const inRow = L.inRow;
     L.inRow = true;
-    block(L, { kind: 'figures', items: [{ label: r.label, value: r.text }, { label: k, value: v.join(':').trim() || l.marker.text }] }, undefined, []);
+    block(L, { kind: 'figures', items: [{ label: r.label, value: r.text }, { label: k, value: v.join(':').trim() || l.marker!.text }] }, undefined, []);
     L.inRow = inRow;
+    });
     return;
   }
   const g = limitsGrid(l);
   L.y -= 1 * MM;
   L.room(LH + 2 * MM + l.rows.length * 18 + (l.marker ? 20 : 0));
+  L.as({ k: 'limits', l }, () => {
   L.text(L.x, L.y - SIZE, l.title, 'B', SIZE);
   L.y -= LH + 2 * MM;
   const xs: number[] = [];
@@ -1768,6 +1860,7 @@ function limits(L: Layout, l: Limits) {
   });
   if (l.marker) { L.y -= 1 * MM; L.lines(wrap(l.marker.text, 'R', LABEL, Math.min(L.w, MEASURE)), L.x, LABEL, 'R', MUTED); }
   L.y -= 6 * MM;
+  });
 }
 
 // ---- A tiered repayment drawn (UX-19.7) ----
@@ -1781,11 +1874,11 @@ function tierDrawing(L: Layout, d: TierDrawing) {
   const H = 112, above = 15, below = 26, key = 18, gap = 1.5, sc = tierScale(d), n = d.rows.length;
   L.y -= 12.5;
   L.room(21 + above + H + below + key);
-  L.text(LEFT, L.y - TYPE.key, d.title, 'B', TYPE.key);
+  L.text(L.x, L.y - TYPE.key, d.title, 'B', TYPE.key);
   L.y -= TYPE.key + 9;
   const base = L.y - above - H;
   d.rows.forEach((r, i) => {
-    const b = sc.blocks[i], x = LEFT + b.from * WIDTH + (i ? gap : 0), w = b.width * WIDTH - (i ? gap : 0) - (i < n - 1 ? gap : 0);
+    const b = sc.blocks[i], x = L.x + b.from * L.w + (i ? gap : 0), w = b.width * L.w - (i ? gap : 0) - (i < n - 1 ? gap : 0);
     const h = Math.max(1, sc.height(r.emi) * H), mid = x + w / 2;
     if (r.set) L.ops.push(`q ${NAVY} ${num(x)} ${num(base)} ${num(w)} ${num(h)} re f Q`);
     else L.ops.push(`q 0.95 0.96 0.97 rg ${NAVY_LINE} 1.2 w ${num(x + 0.6)} ${num(base + 0.6)} ${num(Math.max(0.1, w - 1.2))} ${num(Math.max(0.1, h - 1.2))} re B Q`);
@@ -1802,9 +1895,9 @@ function tierDrawing(L: Layout, d: TierDrawing) {
     L.text(mid - textWidth(r.label, 'B', ls) / 2, base - 11, r.label, 'B', ls);
     L.text(mid - textWidth(r.countText, 'R', cs) / 2, base - 21, r.countText, 'R', cs, MUTED);
   });
-  L.rule(LEFT, LEFT + WIDTH, base, 0.6, 0.35);
+  L.rule(L.x, L.x + L.w, base, 0.6, 0.35);
   // The key: a filled swatch, an outlined one, a dashed line, each with its words.
-  let x = LEFT;
+  let x = L.x;
   const ky = base - below - 9;
   L.ops.push(`q ${NAVY} ${num(x)} ${num(ky - 1)} 9 8 re f Q`); x += 13;
   L.text(x, ky, d.keys.set, 'R', 8, MUTED); x += textWidth(d.keys.set, 'R', 8) + 16;
@@ -1827,11 +1920,15 @@ const stroke = (t: Tone) => FILL[t].replace(/ rg$/, ' RG').replace(/ g$/, ' G');
 
 /** The glance's marks (glance.ts) from the cursor down, kept on one page; its plain tables instead where they would not fit. */
 function glance(L: Layout, b: Extract<Block, { kind: 'glance' }>, entries: string[]) {
-  const { h, marks } = glanceMarks(b.glance, WIDTH);
+  // A chart of many years on a phone keeps its years' room and scrolls in its box, the bars upright (UX-99.4).
+  const view = L.w, need = L.phone ? glanceRoom(b.glance) : 0, wide = need > view + 6;
+  if (wide) L.w = need;
+  const { h, marks } = glanceMarks(wide ? { ...b.glance, beside: undefined } : b.glance, L.w, undefined, view);
   if (h > TOP - BOTTOM - 20) { b.plain.forEach((x, i) => block(L, x, b.plain[i + 1], entries)); return; }
+  L.art(b, () => {
   L.y -= 12;
   L.room(h);
-  const top = L.y, X = (x: number) => LEFT + x, Y = (y: number) => top - y;
+  const top = L.y, X = (x: number) => L.x + x, Y = (y: number) => top - y;
   for (const m of marks) {
     if (m.k === 'rect') L.ops.push(`q ${FILL[m.tone]} ${num(X(m.x))} ${num(Y(m.y + m.h))} ${num(m.w)} ${num(m.h)} re f Q`);
     else if (m.k === 'line') L.ops.push(`q ${stroke(m.tone)} ${num(m.w)} w ${num(X(m.x1))} ${num(Y(m.y1))} m ${num(X(m.x2))} ${num(Y(m.y2))} l S Q`);
@@ -1841,6 +1938,7 @@ function glance(L: Layout, b: Extract<Block, { kind: 'glance' }>, entries: strin
     }
   }
   L.y -= h + 8;
+  });
 }
 
 // ---- Drawings of words (PAPER2b, after SPEC4's chapters 3 to 5 and Annex B) ----
@@ -1853,19 +1951,21 @@ const box = (x: number, top: number, w: number, h: number, fill: string, stroke?
 
 /** A drawing under its title, kept on one page; its title and table instead where it would not fit on one. */
 function drawing(L: Layout, b: Extract<Block, { kind: 'drawing' }>, entries: string[]) {
-  const d = b.drawing, plan = PLANS[d.kind](L, d as never), title = wrap(d.title, 'B', TYPE.key, WIDTH), head = title.length * 18 + 7;
+  const d = b.drawing, plan = PLANS[d.kind](L, d as never), title = wrap(d.title, 'B', TYPE.key, L.w), head = title.length * 18 + 7;
   if (head + plan.h > TOP - BOTTOM - 20) { b.plain.forEach((x, i) => block(L, x, b.plain[i + 1], entries)); return; }
+  L.art(b, () => {
   L.y -= 12.5;
   L.room(head + plan.h);
-  title.forEach((line, i) => L.text(LEFT, L.y - TYPE.key - i * 18, line, 'B', TYPE.key));
+  title.forEach((line, i) => L.text(L.x, L.y - TYPE.key - i * 18, line, 'B', TYPE.key));
   L.y -= head;
   plan.draw(L.y);
   L.y -= plan.h + 8;
+  });
 }
 
 /** The steps as boxes left to right (six to a row at most), an arrow between each; the slowest on the warning tint. */
 function flow(L: Layout, d: Kind<'flow'>): Plan {
-  const n = d.steps.length, per = Math.ceil(n / Math.ceil(n / 6)), arrow = 14, pad = 6, w = (WIDTH - (per - 1) * arrow) / per, tw = w - 2 * pad;
+  const n = d.steps.length, per = Math.ceil(n / Math.ceil(n / 6)), arrow = 14, pad = 6, w = (L.w - (per - 1) * arrow) / per, tw = w - 2 * pad;
   const boxes = d.steps.map((s) => ({ s, name: wrap(s.name, 'B', 8.5, tw), does: wrap(s.does, 'R', 7.5, tw), flag: s.flag ? wrap(s.flag, 'B', 7, tw) : [] }));
   const hOf = (x: (typeof boxes)[number]) => 2 * pad + x.name.length * 12.5 + (x.does.length ? 2 + x.does.length * 12.5 : 0) + (x.flag.length ? 3 + x.flag.length * 12.5 : 0);
   const rows = Array.from({ length: Math.ceil(n / per) }, (_, r) => boxes.slice(r * per, (r + 1) * per)), hs = rows.map((r) => Math.max(...r.map(hOf)));
@@ -1874,7 +1974,7 @@ function flow(L: Layout, d: Kind<'flow'>): Plan {
     draw: (top) => rows.forEach((row, r) => {
       const t = top - hs.slice(0, r).reduce((a, b) => a + b + 10, 0), h = hs[r];
       row.forEach((x, i) => {
-        const left = LEFT + i * (w + arrow);
+        const left = L.x + i * (w + arrow);
         L.ops.push(x.s.mark ? box(left, t, w, h, WARN_TINT, MARIGOLD) : box(left, t, w, h, SHADE));
         let y = t - pad - 8;
         for (const line of x.name) { L.text(left + pad, y, line, 'B', 8.5); y -= 12.5; }
@@ -1890,26 +1990,27 @@ function flow(L: Layout, d: Kind<'flow'>): Plan {
 
 /** A column for each level, firmer to looser: its name over a band shaded from navy to light, its buyers as cards under it. */
 function firmness(L: Layout, d: Kind<'firmness'>): Plan {
-  const k = d.levels.length, gap = 6, pad = 6, cw = (WIDTH - (k - 1) * gap) / k, tw = cw - 2 * pad, strip = d.axis ? 15 : 0;
+  // On a phone the levels stand one under the other, firmest first, each as wide as the column.
+  const fold = L.phone, k = d.levels.length, gap = 6, pad = 6, cw = fold ? L.w : (L.w - (k - 1) * gap) / k, tw = cw - 2 * pad, strip = d.axis ? 15 : 0;
   const heads = d.levels.map((l) => ({ name: wrap(l.name, 'B', 8.5, tw), means: l.means ? wrap(l.means, 'R', 7, tw) : [] }));
-  const headH = Math.max(...heads.map((x) => 2 * pad + x.name.length * 12.5 + x.means.length * 12.5));
+  const headHs = heads.map((x) => 2 * pad + x.name.length * 12.5 + x.means.length * 12.5), tallest = Math.max(...headHs);
   const cards = d.levels.map((l) => l.cards.map((c) => ({ who: wrap(c.who, 'B', 8, tw), said: wrap(c.said, 'R', 7.5, tw), date: c.date })));
   const cardH = (c: (typeof cards)[number][number]) => 2 * pad - 1 + c.who.length * 12.5 + c.said.length * 12.5 + (c.date ? 12.5 : 0);
   const colH = cards.map((cs) => cs.reduce((a, c) => a + cardH(c) + 4, 0));
   // From navy (the firmest) to a light grey-blue (the loosest): white words on the dark half, ink on the light.
   const tint = (i: number) => { const t = k > 1 ? i / (k - 1) : 0, c = [0.11, 0.2, 0.36].map((v, j) => v + ([0.86, 0.88, 0.92][j] - v) * t); return { fill: `${c.map(num).join(' ')} rg`, dark: t < 0.5 }; };
   return {
-    h: strip + headH + 4 + Math.max(...colH),
+    h: fold ? 2 * strip + headHs.reduce((a, x, i) => a + x + 4 + colH[i] + 4, 0) : strip + tallest + 4 + Math.max(...colH),
     draw: (top) => {
-      if (d.axis) {
-        const [a, b] = d.axis, x1 = LEFT + textWidth(a, 'B', 7.5) + 6, x2 = LEFT + WIDTH - textWidth(b, 'B', 7.5) - 6;
-        L.text(LEFT, top - 8, a, 'B', 7.5, MUTED);
-        L.right(LEFT + WIDTH, top - 8, b, 'B', 7.5, MUTED);
+      if (d.axis && fold) d.axis.forEach((s, i) => L.text(L.x, i ? top - 2 * strip - headHs.reduce((a, x, j) => a + x + 8 + colH[j], 0) + 6 : top - 8, s, 'B', 7.5, MUTED));
+      else if (d.axis) {
+        const [a, b] = d.axis, x1 = L.x + textWidth(a, 'B', 7.5) + 6, x2 = L.x + L.w - textWidth(b, 'B', 7.5) - 6;
+        L.text(L.x, top - 8, a, 'B', 7.5, MUTED);
+        L.right(L.x + L.w, top - 8, b, 'B', 7.5, MUTED);
         L.ops.push(`q 0.6 G 0.6 w ${num(x1)} ${num(top - 5.5)} m ${num(x2 - 5)} ${num(top - 5.5)} l S Q`, `${ARROW} ${num(x2 - 6)} ${num(top - 2.5)} m ${num(x2 - 6)} ${num(top - 8.5)} l ${num(x2)} ${num(top - 5.5)} l f`);
       }
-      const t0 = top - strip;
       d.levels.forEach((_, i) => {
-        const x = LEFT + i * (cw + gap), { fill, dark } = tint(i);
+        const x = fold ? L.x : L.x + i * (cw + gap), t0 = top - strip - (fold ? headHs.slice(0, i).reduce((a, h, j) => a + h + 8 + colH[j], 0) : 0), headH = fold ? headHs[i] : tallest, { fill, dark } = tint(i);
         L.ops.push(box(x, t0, cw, headH, fill));
         let y = t0 - pad - 9;
         for (const line of heads[i].name) { L.text(x + pad, y, line, 'B', 8.5, dark ? '1 g' : INK); y -= 12.5; }
@@ -1959,10 +2060,11 @@ const LONG_TIMELINE = 11;
 
 /** Months across, shaded in turn; each row's label and its "when" as written, a bar over its months or a dot on its day. */
 function timeline(L: Layout, d: Kind<'timeline'>): Plan {
-  const label = 170, m = d.months.length, cw = (WIDTH - label) / m, x0 = LEFT + label, head = 30, ms = 10;
-  const ticks = m > LONG_TIMELINE ? timelineTicks(d.months, x0, LEFT + WIDTH) : undefined;
-  const rows = d.rows.map((r) => ({ r, label: wrap(r.label, r.mark ? 'B' : 'R', 8.5, label - 12), when: wrap(r.when, 'R', 7, label - 12) }));
-  const hOf = (x: (typeof rows)[number]) => Math.max(24, 7 + x.label.length * 12.5 + x.when.length * 12.5 + 3), hs = rows.map(hOf), body = hs.reduce((a, b) => a + b, 0);
+  // On a phone each row's name runs the whole column, its track on a line of its own under it.
+  const fold = L.phone, label = fold ? 0 : 170, m = d.months.length, cw = (L.w - label) / m, x0 = L.x + label, head = 30, ms = 10, room = fold ? L.w : label - 12;
+  const ticks = m > LONG_TIMELINE || (fold && cw < 30) ? timelineTicks(d.months, x0, L.x + L.w) : undefined;
+  const rows = d.rows.map((r) => ({ r, label: wrap(r.label, r.mark ? 'B' : 'R', 8.5, room), when: wrap(r.when, 'R', 7, room) }));
+  const hOf = (x: (typeof rows)[number]) => Math.max(24, 7 + x.label.length * 12.5 + x.when.length * 12.5 + 3) + (fold && x.r.at ? 14 : 0), hs = rows.map(hOf), body = hs.reduce((a, b) => a + b, 0);
   return {
     h: head + body,
     draw: (top) => {
@@ -1980,11 +2082,11 @@ function timeline(L: Layout, d: Kind<'timeline'>): Plan {
       });
       let t = top - head;
       rows.forEach((x, i) => {
-        const h = hs[i], mid = t - 10;
-        L.ops.push(`q ${HAIR} 0.4 w ${num(LEFT)} ${num(t)} m ${num(LEFT + WIDTH)} ${num(t)} l S Q`);
+        const h = hs[i], mid = fold ? t - h + 9 : t - 10;
+        L.ops.push(`q ${HAIR} 0.4 w ${num(L.x)} ${num(t)} m ${num(L.x + L.w)} ${num(t)} l S Q`);
         let y = t - 13;
-        for (const line of x.label) { L.text(LEFT, y, line, x.r.mark ? 'B' : 'R', 8.5); y -= 12.5; }
-        for (const line of x.when) { L.text(LEFT, y + 1, line, 'R', 7, MUTED); y -= 12.5; }
+        for (const line of x.label) { L.text(L.x, y, line, x.r.mark ? 'B' : 'R', 8.5); y -= 12.5; }
+        for (const line of x.when) { L.text(L.x, y + 1, line, 'R', 7, MUTED); y -= 12.5; }
         const at = x.r.at;
         if (at && x.r.event) L.ops.push(`q ${x.r.mark ? GOOD : NAVY} ${circle(x0 + (at[0] + 0.5) * cw, mid, 4.2)} f Q`);
         else if (at) L.ops.push(`${BAR_B} ${num(x0 + at[0] * cw + 2)} ${num(mid - 4)} ${num((at[1] - at[0] + 1) * cw - 4)} 8 re f`);
@@ -1996,12 +2098,13 @@ function timeline(L: Layout, d: Kind<'timeline'>): Plan {
 
 /** The price bands on one scale from nought, each with its price as written; our prices as marigold lines across them. */
 function bands(L: Layout, d: Kind<'bands'>): Plan {
-  const label = 170, x0 = LEFT + label, span = WIDTH - label - 4, markH = d.marks.length ? d.marks.length * 13 + 4 : 0;
+  // On a phone a band's name runs the whole column, its price and its track under it (`drop`).
+  const fold = L.phone, label = fold ? 0 : 170, room = fold ? L.w : label - 12, x0 = L.x + label, span = L.w - label - 4, markH = d.marks.length ? d.marks.length * 13 + 4 : 0;
   // An open band ("Above ₹400 a kg") gets a third past its start, so it reads as running on rather than as a sliver.
   const most = Math.max(1, ...d.rows.flatMap((r) => (r.open ? [r.lo * 1.35] : [r.lo * 1.15, r.hi * 1.15])), ...d.marks.map((m) => m.value * 1.15));
   const at = (v: number) => x0 + (Math.max(0, v) / most) * span;
-  const rows = d.rows.map((r) => ({ r, label: wrap(r.label, 'B', 8.5, label - 12), how: r.how ? wrap(r.how, 'R', 7, label - 12) : [] }));
-  const hs = rows.map((x) => Math.max(32, 6 + x.label.length * 12.5 + x.how.length * 12.5 + 4)), body = hs.reduce((a, b) => a + b, 0);
+  const rows = d.rows.map((r) => ({ r, label: wrap(r.label, 'B', 8.5, room), how: r.how ? wrap(r.how, 'R', 7, room) : [] })), drop = rows.map((x) => (fold ? x.label.length * 12.5 + x.how.length * 12.5 + 2 : 0));
+  const hs = rows.map((x, i) => (fold ? drop[i] + 30 : Math.max(32, 6 + x.label.length * 12.5 + x.how.length * 12.5 + 4))), body = hs.reduce((a, b) => a + b, 0);
   const tops = hs.map((_, i) => hs.slice(0, i).reduce((a, b) => a + b, 0));
   return {
     h: markH + body,
@@ -2009,14 +2112,14 @@ function bands(L: Layout, d: Kind<'bands'>): Plan {
       const b0 = top - markH, end = b0 - body;
       // The tracks and bars, then the marks' lines over them, then the words on white so no line crosses a price.
       rows.forEach(({ r }, i) => {
-        const t = b0 - tops[i], lo = at(r.lo), hi = r.open ? x0 + span : Math.max(at(r.hi), lo + 3);
+        const t = b0 - tops[i] - drop[i], lo = at(r.lo), hi = r.open ? x0 + span : Math.max(at(r.hi), lo + 3);
         L.ops.push(`0.95 g ${num(x0)} ${num(t - 22)} ${num(span)} 8 re f`);
         if (r.open) {
           const solid = Math.max(3, hi - lo - 3 * 9);
           L.ops.push(`${BAR_B} ${num(lo)} ${num(t - 22)} ${num(solid)} 8 re f`);
           FADE.forEach((f, k) => L.ops.push(`${f} ${num(lo + solid + k * 9)} ${num(t - 22)} 9 8 re f`));
         } else L.ops.push(`${BAR_B} ${num(lo)} ${num(t - 22)} ${num(hi - lo)} 8 re f`);
-        L.ops.push(`q ${HAIR} 0.4 w ${num(LEFT)} ${num(t - hs[i])} m ${num(LEFT + WIDTH)} ${num(t - hs[i])} l S Q`);
+        L.ops.push(`q ${HAIR} 0.4 w ${num(L.x)} ${num(b0 - tops[i] - hs[i])} m ${num(L.x + L.w)} ${num(b0 - tops[i] - hs[i])} l S Q`);
       });
       d.marks.forEach((mk, i) => {
         const mx = at(mk.value), base = top - 10 - i * 13;
@@ -2025,15 +2128,15 @@ function bands(L: Layout, d: Kind<'bands'>): Plan {
       rows.forEach((x, i) => {
         const { r } = x, t = b0 - tops[i], tw = textWidth(r.text, 'R', 7.5), tx = Math.min(at(r.lo), x0 + span - tw);
         let y = t - 11;
-        for (const line of x.label) { L.text(LEFT, y, line, 'B', 8.5); y -= 12.5; }
-        for (const line of x.how) { L.text(LEFT, y + 1, line, 'R', 7, MUTED); y -= 12.5; }
-        L.shade(tx - 2, t - 2.5, tw + 4, 9.5, '1 g');
-        L.text(tx, t - 9.5, r.text, 'R', 7.5);
+        for (const line of x.label) { L.text(L.x, y, line, 'B', 8.5); y -= 12.5; }
+        for (const line of x.how) { L.text(L.x, y + 1, line, 'R', 7, MUTED); y -= 12.5; }
+        L.shade(tx - 2, t - drop[i] - 2.5, tw + 4, 9.5, '1 g');
+        L.text(tx, t - drop[i] - 9.5, r.text, 'R', 7.5);
       });
       // Each mark named on a line of its own above the bands, its line running from there down through them all.
       d.marks.forEach((mk, i) => {
         const mx = at(mk.value), w = textWidth(`${mk.label}  ${mk.text}`, 'B', 7.5), base = top - 10 - i * 13;
-        const tx = mx + 4 + w <= LEFT + WIDTH ? mx + 4 : mx - 4 - w;
+        const tx = mx + 4 + w <= L.x + L.w ? mx + 4 : mx - 4 - w;
         L.text(tx, base, mk.label, 'B', 7.5, TAG);
         L.text(tx + textWidth(`${mk.label}  `, 'B', 7.5), base, mk.text, 'B', 7.5);
       });
@@ -2043,11 +2146,11 @@ function bands(L: Layout, d: Kind<'bands'>): Plan {
 
 /** A frame for each photograph, three to a row: dashed, hatched, its caption and the line under it in the middle. */
 function frames(L: Layout, d: Kind<'frames'>): Plan {
-  const gap = 10, w = (WIDTH - 2 * gap) / 3, fh = 92, n = d.items.length, rows = Math.ceil(n / 3);
+  const gap = 10, w = (L.w - 2 * gap) / 3, fh = 92, n = d.items.length, rows = Math.ceil(n / 3);
   return {
     h: rows * fh + (rows - 1) * gap,
     draw: (top) => d.items.forEach((it, i) => {
-      const x = LEFT + (i % 3) * (w + gap), t = top - Math.floor(i / 3) * (fh + gap);
+      const x = L.x + (i % 3) * (w + gap), t = top - Math.floor(i / 3) * (fh + gap);
       const cap = it.caption ? wrap(it.caption, 'B', 8.5, w - 24).slice(0, 3) : [], note = wrap(it.note, 'R', 7.5, w - 24).slice(0, 2);
       const hatch = Array.from({ length: Math.ceil((w + fh) / 9) }, (_, k) => { const s = x - fh + k * 9; return `${num(s)} ${num(t - fh)} m ${num(s + fh)} ${num(t)} l`; }).join(' ');
       L.ops.push(`q ${LIGHT} ${num(x)} ${num(t - fh)} ${num(w)} ${num(fh)} re f ${num(x)} ${num(t - fh)} ${num(w)} ${num(fh)} re W n 0.9 G 0.4 w ${hatch} S Q`);
@@ -2069,17 +2172,20 @@ const rgbOf = (hex: string) => [0, 2, 4].map((i) => num(parseInt(hex.slice(i, i 
 
 /** One floor under its name, kept on one page, drawn at its scale from the text's left edge: the rooms, walls, doors and
  * windows as the page draws them (drawing.ts), in the paper's greys (plan-sheet.ts), each label on a white halo. */
-function planFloor(L: Layout, f: PlanFloor) {
+function planFloor(L: Layout, given: PlanFloor) {
+  // On a phone the whole plan stands in the column, smaller; never half of it.
+  const f = L.phone && given.w * given.px > L.w ? { ...given, px: L.w / given.w } : given;
   const head = f.name ? 22 : 0, h = f.h * f.px;
   L.y -= 10;
   L.room(head + h);
-  if (f.name) { L.text(LEFT, L.y - TYPE.key, f.name, 'B', TYPE.key); L.y -= head; }
-  const top = L.y, X = (x: number) => num(LEFT + x), Y = (y: number) => num(top - y);
+  if (f.name) { L.text(L.x, L.y - TYPE.key, f.name, 'B', TYPE.key); L.y -= head; }
+  const top = L.y, X = (x: number) => num(L.x + x), Y = (y: number) => num(top - y);
   const path = (segs: Seg[]) => segs.map((s) => (s.k === 'Z' ? 'h' : s.k === 'M' ? `${X(s.x)} ${Y(s.y)} m` : s.k === 'L' ? `${X(s.x)} ${Y(s.y)} l` : `${X(s.x1)} ${Y(s.y1)} ${X(s.x2)} ${Y(s.y2)} ${X(s.x)} ${Y(s.y)} c`)).join(' ');
   for (const m of f.marks) {
     if (m.t === 'text') {
       const t = textAt(m, f.px), color = `${rgbOf(inkOf(m.c).fill ?? '1A1A1A')} rg`, at = `${X(t.x)} ${Y(t.y)} Td <${hex(m.text)}> Tj`;
       L.ops.push(`q 1 G 2.4 w 1 j BT 1 Tr /F${t.font === 'B' ? 2 : 1} ${num(t.size)} Tf ${at} ET Q`, `BT ${color} /F${t.font === 'B' ? 2 : 1} ${num(t.size)} Tf ${at} ET`);
+      L.marks?.push({ at: L.ops.length - 1, x: L.x + t.x, y: top - t.y, t: m.text, font: t.font, size: t.size, color, end: false, spacing: 0, halo: true });
       continue;
     }
     const ink = inkOf(m.c), segs = marksSegs(m, f.px);

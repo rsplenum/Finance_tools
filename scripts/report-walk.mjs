@@ -38,7 +38,7 @@ async function walk([w, h, dark]) {
   const tidy = async (p, where) => { const got = await p.evaluate(() => {
     const over = document.documentElement.scrollWidth - document.documentElement.clientWidth;
     const two = [...document.querySelectorAll('.wu-ask button, .pad-front button, .pad-chapters button, .cover-pick button, [data-testid="rep-format"] button, [data-testid^="mode-"], [data-testid="example-load"], [data-testid="rep-clear"], [data-testid^="rep-sub-"]')].filter((b) => b.offsetParent)
-      .filter((b) => { const r = document.createRange(); r.selectNodeContents(b); return new Set([...r.getClientRects()].filter((x) => x.width > 4 && x.height > 8).map((x) => Math.round(x.bottom / 12))).size > 1; }).map((b) => b.textContent.trim().slice(0, 30));
+      .filter((b) => { const r = document.createRange(); r.selectNodeContents(b.matches('.cover-pick button') ? b.lastChild : b); return new Set([...r.getClientRects()].filter((x) => x.width > 4 && x.height > 8).map((x) => Math.round(x.bottom / 12))).size > 1; }).map((b) => b.textContent.trim().slice(0, 30));
     return { over, two }; }); ok(got.over <= 0, `${where}: runs past the screen`, got.over); ok(!got.two.length, `${where}: a button on two lines`, got.two); };
 
   // 1 and 8. The steps, typed with Enter alone.
@@ -85,22 +85,23 @@ async function walk([w, h, dark]) {
   if (!wide) { await id(q, 'officer-bar').click(); await q.waitForTimeout(400); }
   await id(q, 'pad-tab-glance').click(); await q.waitForTimeout(350);
   const crowd = await q.locator('#pad-page').evaluate((el) => [...el.querySelectorAll('tr')].flatMap((tr) => { const c = [...tr.children].map((x) => { const r = document.createRange(); r.selectNodeContents(x); return r.getBoundingClientRect(); }).filter((r) => r.width); return c.slice(1).filter((r, i) => r.left - c[i].right < 6).map(() => tr.textContent.slice(0, 40)); }));
-  ok(!crowd.length, 'At a glance: figures crowd', crowd.slice(0, 3)); const alone = (await q.locator('#pad-page').innerText()).replace(/\s+/g, ' ');
+  ok(!crowd.length, 'At a glance: figures crowd', crowd.slice(0, 3)); // The tables and the charts. The report's page is the paper's page 2 (tests/report-sheets.test.ts): the first four tiles are on its cover, and a long report's charts on a later page.
+  const drawn = () => q.locator('#pad-page').evaluate((e) => [...e.querySelectorAll('td, svg text')].map((x) => x.textContent.trim()).join('|')), alone = await drawn();
   await id(q, 'pad-tab-report').click(); await q.waitForTimeout(700);
   const front = q.locator('.pad-front button'), tap = async (i) => { await front.nth(i).click(); await q.waitForTimeout(450); };
-  await tap(2); const inside = (await q.locator('#pad-page').innerText()).replace(/\s+/g, ' ');
-  ok(inside === alone, 'Glance in the report is not At a glance'); ok(!/Shown in full in the download/.test(inside) && !(await shown(q, '[data-testid="pad-locked"]')), 'Glance in the report is a stub');
-  for (const t of [/Cost of project/i, /Means of finance/i, /DSCR, year/i, /Profit and loss, year/i]) ok(t.test(inside), `Glance leaves out ${t.source}`); await shot(q, '6-glance');
-  await tap(1); const rows = q.locator('.pad-contents button'), n = await rows.count(); ok(n >= 12, 'Contents is short', n);
-  for (const i of [0, 4, n - 1]) { const name = (await rows.nth(i).locator('span:not([aria-hidden])').first().innerText()).trim(); await rows.nth(i).click(); await q.waitForTimeout(450);
+  await tap(2); const inside = (await q.locator('#pad-page').evaluate((e) => e.textContent)).replace(/\s+/g, ' ');
+  ok(alone.length > 200 && (await drawn()).split('|').every((x) => alone.split('|').includes(x)), 'Glance in the report says a figure At a glance does not'); ok(!/Shown in full in the download/.test(inside) && !(await shown(q, '[data-testid="pad-locked"]')), 'Glance in the report is a stub');
+  for (const t of [/Cost of project/i, /Means of finance/i, /Page 2 of \d+/]) ok(t.test(inside), `Glance leaves out ${t.source}`); await shot(q, '6-glance');
+  await tap(1); const rows = q.locator('#pad-page .sh-contents button'), n = await rows.count(); ok(n >= 12, 'Contents is short', n);
+  for (const i of [0, 4, n - 1]) { const name = (await rows.nth(i).locator('span').nth(1).innerText()).trim(); await rows.nth(i).click(); await q.waitForTimeout(450);
     const here = await q.evaluate(() => { const v = document.querySelector('.pad-marks').getBoundingClientRect(), f = [...document.querySelectorAll('.pad-front button')].map((b) => b.getBoundingClientRect()), now = document.querySelector('.pad-marks [aria-current="page"]'), r = now?.getBoundingClientRect(); return { name: now?.title, front: f.every((x) => x.left >= v.left - 1 && x.right <= v.right + 1 && x.width > 0), seen: r && r.left >= v.left - 1 && r.right <= v.right + 1 }; });
     ok(here.name === name && here.front && here.seen, `the Contents row ${name} does not open its page`, here); await tap(1); }
   await tidy(q, 'the Report tab');
 
-  // 6 and 7. The cover: A4 on opening and after each change; its grains stay between the small picture and the page, then go
+  // 6 and 7. The cover: A4 when drawn, and A4 or longer when typeset, where a narrow pane's words need the room (UX-100); its grains stay between the small picture and the page, then go
   // (0.6 to 0.9 s by itself; the four screens here run at once, so the limit is twice that).
-  await tap(0); const sheet = () => q.locator('.pad-cover-sheet').evaluate((el) => { const r = el.getBoundingClientRect(), f = el.querySelector('canvas, svg, .sheet-cover')?.getBoundingClientRect() ?? r; return { ratio: +(r.width / r.height).toFixed(4), fill: +(f.width / r.width).toFixed(3) }; });
-  const a4 = async (when) => { const s = await sheet(); ok(Math.abs(s.ratio - 0.7071) < 0.004, `the cover is not A4 ${when}`, s); }; await a4('on opening'); await shot(q, '7-cover');
+  await tap(0); const sheet = () => q.locator('.pad-cover-sheet').evaluate((el) => { const r = el.getBoundingClientRect(), f = el.querySelector('.sh-leaf, .sh-cover')?.getBoundingClientRect() ?? r; return { ratio: +(r.width / r.height).toFixed(4), fill: +(f.width / r.width).toFixed(3) }; });
+  const a4 = async (when) => { const s = await sheet(); ok(/after/.test(when) ? Math.abs(s.ratio - 0.7071) < 0.004 : s.ratio < 0.7111, `the cover is not A4 ${when}`, s); }; await a4('on opening'); await shot(q, '7-cover');
   for (const style of ['line', 'minimal', 'colour']) { const pick = id(q, `cover-style-${style}`); await pick.scrollIntoViewIfNeeded(); await pick.click();
     const air = await q.evaluate(async (style) => { const u = (a, b) => ({ l: Math.min(a.left, b.left), t: Math.min(a.top, b.top), r: Math.max(a.right, b.right), b: Math.max(a.bottom, b.bottom) }); let seen, out = 0; const t = performance.now();
       while (performance.now() - t < 2400) { const c = document.querySelector('.cover-air'); if (c) { const r = c.getBoundingClientRect(), k = u(document.querySelector(`[data-testid="cover-style-${style}"]`).getBoundingClientRect(), document.querySelector('.pad-cover-sheet').getBoundingClientRect()); seen ??= performance.now() - t; out = Math.max(out, k.l - r.left, k.t - r.top, r.right - k.r, r.bottom - k.b); } else if (seen !== undefined) return { ended: Math.round(performance.now() - t), out: Math.round(out) }; await new Promise(requestAnimationFrame); }
@@ -125,6 +126,7 @@ async function walk([w, h, dark]) {
   ok(/^All 8 ratios pass · \d officer checks? open/.test(await id(r, 'rep-plan-asks').innerText()), 'the pass does not say the officer’s checks are open');
   const levers = await r.locator('[data-testid^="rep-lever-"]').evaluateAll((l) => l.map((x) => x.dataset.testid.slice(10))), locks = { money: ['promoters', 'unsecured', 'wc'], sales: ['sales'], terms: ['moratorium', 'instalments'] };
   ok(levers.includes('sales') && !levers.includes('wc') && !levers.includes('collateral'), 'the wrong sliders for a dairy at full use with no limit', levers);
+  await id(r, 'rep-locks').locator('summary').click();
   for (const [k, of] of Object.entries(locks)) ok(await id(r, `rep-lock-${k}`).isVisible() === of.some((x) => levers.includes(x)), `the lock ${k} and its sliders do not agree`, levers);
   await id(r, 'rep-lock-sales').click(); ok(await id(r, 'rep-lever-sales').getByRole('slider').getAttribute('aria-disabled') === 'true', 'a kept slider still moves'); await id(r, 'rep-lock-sales').click();
   const ways = await r.locator('.cock-way').evaluateAll((l) => l.map((x) => ({ pad: getComputedStyle(x).padding, top: x.getBoundingClientRect().top, low: x.getBoundingClientRect().bottom })));

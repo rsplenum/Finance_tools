@@ -27,7 +27,7 @@ import { isoDate, save, type FileKind } from '../download';
 import { Downloads, useFirm } from '../Downloads';
 import { planHeld } from '../account/plan';
 import { unmarked } from '../doc/firm';
-import { Stack, previewStackDoc } from '../worked/Stack';
+import { Stack } from '../worked/Stack';
 import { useExampleOn } from '../LoadExample';
 import { sharePlan } from './shared';
 import { billDoc, billFileName, planDoc, planDocNeeds, planDocStatus, planFileName } from './plan-document';
@@ -732,17 +732,7 @@ export function PlanDownload({ s, p, update, bare, plan }: { s: PlanState; p: Pl
       <p data-testid="pl-doc-status" class={`${STATE} ${own.length ? 'text-warn' : 'text-ink'}`}>{!own.length && <Tick />}{planDocStatus(s, p)}</p>
       {own.length > 0 && <ul data-testid="pl-doc-needs" class="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink">{own.map(DOC_LINK)}</ul>}
       <Stack
-        doc={previewStackDoc(planDoc(s, p, isoDate(new Date()), plan), {
-          kicker: 'Construction estimate',
-          title: f.owner?.trim() || 'Cost Estimate',
-          sub: f.property?.trim() || undefined,
-          facts: [
-            ['Owner', f.owner ?? ''],
-            ['Property', f.property ?? ''],
-            ['Lender', f.lender ?? ''],
-          ],
-        })}
-        pages={[]}
+        doc={planDoc(s, p, isoDate(new Date()), plan)}
         tid="est-stack"
       >
         <Downloads pre="pl" cards doc={(today) => planDoc(s, p, today, plan)} name={(kind) => planFileName(s, p, kind)} />

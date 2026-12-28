@@ -18,7 +18,7 @@ import { fyLabels, overLimit, secondLimit, TURNOVER, type Cma, type CmaInput, ty
 import { cmaDiagnose, monthsRoom } from './cma-plan';
 import { grossPctOf, isCma, lastOf, seatRead, seatRun, type CmaPress, type CmaRun, type CmaSeat, type SeatId } from './cma-seat';
 import { levelFor, type Case, type Levels, type RatioId } from './ratios';
-import { lakhCrore, leastWhole } from './util';
+import { lakhCrore, leastWhole, roomTone, type RoomTone } from './util';
 
 const EPS = 1e-9, DAYS = 365, H = DATA.history, CAPS = DATA.caps;
 const rs = (n: number) => lakhCrore(Math.round(n), { about: false });
@@ -255,9 +255,8 @@ export function cmaFragilityOf(x: CmaInput, seat: CmaSeat = {}, ask: OfficerAsk 
   }
   return out;
 }
-export type RoomTone = 'thin' | 'low' | 'fine';
 export function cmaRoomTones(f: CmaFragility): Partial<Record<keyof CmaFragility, RoomTone>> {
-  return Object.fromEntries((Object.entries(f) as [keyof CmaFragility, Room][]).map(([k, v]) => [k, v.room < DATA.rooms[k].thin ? 'thin' : v.room < DATA.rooms[k].low ? 'low' : 'fine']));
+  return Object.fromEntries((Object.entries(f) as [keyof CmaFragility, Room][]).map(([k, v]) => [k, roomTone(v.room, DATA.rooms[k])]));
 }
 
 // ---- The three arrangements ----

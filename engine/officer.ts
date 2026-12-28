@@ -22,7 +22,7 @@ import { BANDS, reportBands, type BandKind } from './report-bands';
 import { lentFor } from './report-review';
 import { pressScore, solve, type Move, type PlanId, type Press } from './solve';
 import { AS_TYPED, withLevers, type Levers } from './plan';
-import { apart, lakhCrore, money } from './util';
+import { apart, lakhCrore, money, roomTone, type RoomTone } from './util';
 import { makeViable } from './viable';
 
 export type QueryId = 'deficit' | 'loanShare' | 'limitAboveGap' | 'margin' | 'netMargin' | 'netLoss' | 'securityCover' | 'tenure' | 'moratoriumShort' | 'moratoriumLong';
@@ -227,10 +227,8 @@ export function stanceLevers(x: ReportInput, st: Stance, lv?: Levels): OnLevers 
   return { base: { ...base, utilisationPct: y.utilisationPct, sales: y.sales }, beyond: [...beyond, share.move], levers };
 }
 
-export type RoomTone = 'thin' | 'low' | 'fine';
-/** How each room reads: `thin`, a figure an ordinary month can use up; `low`, under what the Balanced stance holds; else
- * fine. Judgement levels for the colour only (officer.json `rooms`). */
+/** How each room of a report reads: `engine/util.ts` `roomTone`, at officer.json `rooms`. */
 export function roomTones(f: Fragility): Partial<Record<'sales' | 'costs' | 'rate', RoomTone>> {
-  const at = (v: number | undefined, id: 'sales' | 'costs' | 'rate') => (v === undefined ? {} : { [id]: v < DATA.rooms[id].thin ? 'thin' : v < DATA.rooms[id].low ? 'low' : 'fine' });
+  const at = (v: number | undefined, id: 'sales' | 'costs' | 'rate') => (v === undefined ? {} : { [id]: roomTone(v, DATA.rooms[id]) });
   return { ...at(f.salesPct, 'sales'), ...at(f.costsPct, 'costs'), ...at(f.ratePoints, 'rate') };
 }

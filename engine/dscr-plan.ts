@@ -22,7 +22,7 @@ export const DSCR_AS_TYPED: DscrLevers = { cut: 0, more: 0, profit: 0 };
 
 /** The case as typed: projections through the last year a 180-month term could reach, the first `shown` of them the
  * years the page shows as typed. */
-export interface DscrCase { proj: ProjectionYear[]; shown: number; loan: LoanTerms; def: Definition; target: Target; start?: string }
+export interface DscrCase { proj: ProjectionYear[]; shown: number; loan: LoanTerms; def: Definition; target: Target; start?: string; /** The working-capital interest rises at the profit’s own growth. */ interestGrows?: boolean }
 
 /** The instalments a longer repayment may add, the whole term (the moratorium in it) within the longest. */
 export const moreRoom = (l: LoanTerms) => Math.max(0, Math.floor((LEVELS.term.longestMonths - termMonths(l)) / PERIOD_MONTHS[l.frequency]));

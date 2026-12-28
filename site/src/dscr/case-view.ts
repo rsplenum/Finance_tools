@@ -8,8 +8,8 @@
 import DEFAULTS_FILE from '../../../engine/data/defaults.json';
 import type { AssumedLine, Preview, State } from './model';
 import { HEADS, factsUnder, slotsOf, type HeadId } from './heads';
-import { cardsOf, factsOf, factText, money, NEW_BUSINESS, sizingYears, SIZING_KEYS, unanswered, type Case, type FactId } from './worked';
-import { amountOf, pctText } from './model';
+import { cardsOf, factsOf, factText, rupees, NEW_BUSINESS, sizingYears, SIZING_KEYS, unanswered, type Case, type FactId } from './worked';
+import { amountOf, pctText, setOf } from './model';
 import { monthText } from '../worked/schedule';
 import { termWords } from './rounds';
 import { N } from './words';
@@ -44,8 +44,10 @@ function factValue(c: Case, id: FactId, said: Map<FactId, string>): string {
   const s = c.s, Y = N.yourCase;
   if (id === 'books') return Y.books(s.past?.count ?? 0);
   if (id === 'ahead') {
+    const set = setOf(s);
+    if (set) return Y.set(rupees(set.profit), pctText(set.pct));
     const est = amountOf(s.ahead?.estimate ?? '');
-    if (s.ahead?.by === 'estimate' && est !== undefined) return Y.estimate(money(est));
+    if (s.ahead?.by === 'estimate' && est !== undefined) return Y.estimate(rupees(est));
     const g = amountOf(s.rates.pbdit ?? '');
     return g === undefined ? '—' : Y.growth(pctText(g));
   }
@@ -64,7 +66,7 @@ function booksGrid(s: State): CaseGrid | undefined {
   const cols = fys.slice(0, s.past.count).map((fy) => `FY ${fy}`);
   const rows = SIZING_KEYS.map((k) => ({
     label: N.size.lines[k],
-    cells: cols.map((_, i) => { const n = amountOf((cells as Record<string, string[] | undefined>)[k]?.[i] ?? ''); return n === undefined ? '—' : `${n < 0 ? '−' : ''}${money(Math.abs(n))}`; }),
+    cells: cols.map((_, i) => { const n = amountOf((cells as Record<string, string[] | undefined>)[k]?.[i] ?? ''); return n === undefined ? '—' : `${n < 0 ? '−' : ''}${rupees(Math.abs(n))}`; }),
   }));
   return { head: N.yourCase.years, cols, rows, by: 'year' };
 }
@@ -79,7 +81,7 @@ function loansGrid(s: State): CaseGrid | undefined {
     cols: [L.amount, L.rate, L.taken, L.tenure],
     rows: cards.map((k, i) => {
       const a = amountOf(k.amount), t = Number(k.tenure);
-      return { label: N.yourCase.loanHead(i + 1), cells: [a === undefined ? '—' : money(a), k.rate.trim() ? `${k.rate.trim()}%` : '—', /^\d{4}-\d\d$/.test(k.taken) ? monthText(k.taken) : '—', t > 0 ? termWords(t) : '—'] };
+      return { label: N.yourCase.loanHead(i + 1), cells: [a === undefined ? '—' : rupees(a), k.rate.trim() ? `${k.rate.trim()}%` : '—', /^\d{4}-\d\d$/.test(k.taken) ? monthText(k.taken) : '—', t > 0 ? termWords(t) : '—'] };
     }),
   };
 }
@@ -108,7 +110,8 @@ export function caseOf(c: Case, p: Preview, kept: AssumedLine[] = []): CaseView 
       const label = P[x.assumption]?.[0] ?? a?.what ?? x.id;
       // A box whose assumption the engine does not take for this case (the fact was given another way) is no row.
       if (!x.mine(s) && !line) continue;
-      if (x.mine(s)) rows.push({ key: `slot-${x.id}`, label, value: N.yourCase.mine, whose: 'yours', edit: { kind: 'slot', id: x.id } });
+      const month = x.id === 'drawings' ? amountOf(s.drawings ?? '') : undefined;
+      if (x.mine(s)) rows.push({ key: `slot-${x.id}`, label, value: month !== undefined ? N.yourCase.aMonth(rupees(month)) : N.yourCase.mine, whose: 'yours', edit: { kind: 'slot', id: x.id } });
       else rows.push({ key: `slot-${x.id}`, label, value: line ? P[line.id]?.[1] ?? line.brief ?? line.shown : N.yourCase.none, whose: 'assumed',
         reason: line?.reason ?? a?.reason, edit: { kind: 'slot', id: x.id } });
     }

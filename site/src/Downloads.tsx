@@ -80,8 +80,15 @@ export function Downloads({ pre, doc: made, name: named, quiet, cards, level, on
   // (shut when live), and the server's page and the first paint agree (GOTCHAS: hydration). A payment re-reads it.
   const [mounted, setMounted] = useState(false), [, seen] = useState(0), [paying, setPaying] = useState(false), [err, setErr] = useState('');
   // A payment left for a UPI app is looked for from here too (P1d), and the note of it elsewhere on the page gives way.
-  useEffect(() => { setMounted(true); const f = () => seen((n) => n + 1); addEventListener('paid', f); watchPayments(); atDownloads(1); return () => { removeEventListener('paid', f); atDownloads(-1); }; }, []);
+  useEffect(() => { setMounted(true); const f = () => seen((n) => n + 1); addEventListener('paid', f); watchPayments(); return () => removeEventListener('paid', f); }, []);
   const files = useRef<HTMLDivElement>(null);
+  // Only while they are drawn: on the desk the files stay mounted behind another tab, and there the note is the buyer's way back.
+  useEffect(() => {
+    const box = files.current?.parentElement; if (!box) return;
+    let on = false; const look = () => { const now = box.getClientRects().length > 0; if (now !== on) { on = now; atDownloads(now ? 1 : -1); } };
+    look(); const w = new ResizeObserver(look); w.observe(box);
+    return () => { w.disconnect(); if (on) atDownloads(-1); };
+  }, []);
   const file = name('pdf'), tool = toolOf(pre), price = priceFor(pre, level), paper = paperKey(nameOf(file));
   // What this paper costs now: the difference, when a lower level of the same report is paid and open (D-BIZ-45).
   const owes = mounted && !example ? dueFor(pre, file, level) : undefined, plan = mounted && !example && price && gateOn() ? planHeld() : undefined;
@@ -107,7 +114,7 @@ export function Downloads({ pre, doc: made, name: named, quiet, cards, level, on
   const now = () => new Date();
   // A paid paper's funnel (ANALYTICS1): each step counted by its tool's name alone, never the borrower's or a figure.
   const step = (s: SentStep) => { if (tool && !example) track('paper', paperName(s, tool)); };
-  const hand0 = useRef<(kind: FileKind | 'print') => void>(() => {});
+  const hand0 = useRef<(kind: FileKind | 'print', follows?: boolean) => void>(() => {});
   const pay = () => {
     if (paying) return;
     if (!paper) return setErr(NO_NAME);
@@ -118,7 +125,7 @@ export function Downloads({ pre, doc: made, name: named, quiet, cards, level, on
     // it opens it and when Razorpay holds its captured payment, whatever this browser sends or blocks.
     setPaying(true); setErr('');
     // The one button says "Pay … and download", so the paid file follows by itself; a print opens a window, which a browser allows only on a tap.
-    buy(pre, file, level).then((ok) => { if (!ok) return; if (one && one !== 'print') hand0.current(one); else files.current?.querySelector('button')?.focus(); })
+    buy(pre, file, level).then((ok) => { if (!ok) return; if (one && one !== 'print') hand0.current(one, true); else files.current?.querySelector('button')?.focus(); })
       .catch((e: unknown) => setErr(payProblem(e))).finally(() => setPaying(false));
   };
   // The free preview: the paper's first pages alone (`freeParts`, UX-83.1), each marked so it cannot stand as the paper,
@@ -128,11 +135,12 @@ export function Downloads({ pre, doc: made, name: named, quiet, cards, level, on
     step('preview');
     if (x) openPdf({ ...x, preview: true, watermark: 'PREVIEW', mark: x.mark ? `Preview · ${x.mark}` : 'Preview' }, d, 'preview');
   };
-  const hand = (kind: FileKind | 'print') => {
+  /** `follows`: the file that comes by itself once paid; the line saying the bank confirmed it stays for the buyer to read. */
+  const hand = (kind: FileKind | 'print', follows = false) => {
     const d = now();
     const x = doc(isoDate(d));
     if (kind === 'print') openPdf(x, d); else save(x, kind, name(kind), d);
-    setTook(true);
+    if (!follows) setTook(true);
     filed(x);
     if (example || firstTake(pre, file, level)) step('download');
     if (!example) void countPaper();

@@ -1,7 +1,7 @@
 /**
  * If things go worse, one ladder for every tool (SUBS4; docs/TWINS.md "If things go worse": the DSCR's bank tests and the
  * project report's What if were one block said two ways). The case as it stands on top, then each case the engine works
- * again, and the scenarios the user keeps: every one a bar of its lowest DSCR on the level scale (`levelScale`, the same
+ * again, and the scenarios the user keeps: every one a bar of its lowest DSCR on the level scale (`levelShare`, the same
  * as the year bars), the benchmark one marigold line down every row, the lowest figure large at the end with ✓ or ✗.
  * Under the label a line says what it misses or its average, so a row reads alone; a tool adds its own slot under the bar
  * (the report's room gauge). Figures are the engine's, handed in as text; only each bar's share of the scale is worked

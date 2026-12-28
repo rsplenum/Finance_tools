@@ -9,7 +9,7 @@ import { docxOf } from '../site/src/doc/docx';
 import { pdfOf } from '../site/src/doc/pdf';
 import { xlsxOf } from '../site/src/doc/xlsx';
 import { docxLines, pdfLines, workbook } from '../scripts/read-doc.mjs';
-import { splitWidths } from '../site/src/Paper';
+import { reportOf } from '../site/src/doc/sheets';
 import { lockedWords, restOf } from '../site/src/report/Companion';
 import { reportDoc } from '../site/src/report/document';
 import { preview } from '../site/src/report/model';
@@ -261,10 +261,12 @@ describe('UX-93: the check says the pages of the download, at the report type ch
   it('sets the later years of a split table at the width of the years above', () => {
     const years = Array.from({ length: 10 }, (_, i) => ({ label: `20${27 + i}-${28 + i}` }));
     const row = (name: string, x: string) => ({ cells: [{ text: name }, ...years.map(() => ({ text: x }))] });
-    const w = splitWidths({ columns: [{ label: 'Ratio (%)' }, ...years], rows: [row('Return on capital employed (ROCE)', '27.9'), row('Break-even, share of sales', '49.1')] });
-    expect(w.fits).toBe(true);
-    // Eight years to a run and the names beside them: one width for a year in both runs, and the names keep a tenth or more.
-    expect(w.name + 8 * w.year).toBeCloseTo(86 / (1.62 * 0.95), 6);
-    expect(w.name).toBeGreaterThan(w.year);
+    const table = { columns: [{ label: 'Ratio (%)' }, ...years], rows: [row('Return on capital employed (ROCE)', '27.90 / 1,00,000'), row('Break-even, share of sales', '49.10 / 1,00,000')] };
+    // The screen takes the PDF's own columns (doc/sheets.ts), so both runs of a split table hold a year to one width.
+    const runs = reportOf({ title: 'T', header: 'T', footer: '', creator: '', parts: [{ name: 'A', blocks: [{ kind: 'table', table }] }] }).sheets.flatMap((p) => p.frags).filter((f) => f.k === 'table');
+    expect(runs.length).toBeGreaterThan(1);
+    const widths = new Set(runs.flatMap((f) => f.g.map((g) => f.colW[g].toFixed(3))));
+    expect(widths.size).toBe(1);
+    for (const f of runs) expect(f.keyW).toBeGreaterThan(f.colW[f.g[0]]);
   });
 });

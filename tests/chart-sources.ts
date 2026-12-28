@@ -35,8 +35,16 @@ function walk(b: Block, out: string[]) {
  * where not, divided by 1,00,000 and rounded to two places here, apart from the paper's own formatter. A lakh figure
  * on paper that is none of these was worked out somewhere else, and the test still catches it.
  */
+/** Rupees in ₹ lakh to two places, by whole hundredths of a lakh (₹1,000 each) and never through 0.595's float: "4,00,392" or a number. */
+export function lakhOf(v: number | string): string {
+  const r = typeof v === 'number' ? v : Number(v.replace(/,/g, '').replace('−', '-')), n = Math.floor((Math.abs(r) + 500) / 1000), s = String(n).padStart(3, '0');
+  return `${r < 0 && n ? '−' : ''}${s.slice(0, -2)}.${s.slice(-2)}`;
+}
+/** A printed line's cells in ₹ lakh: a rupee figure turned, a ratio or a word left as it is. */
+export const lakhCells = (cells: (string | undefined)[]) => cells.map((c) => (c && /^[−-]?[\d,]+$/.test(c) ? lakhOf(c) : c));
+
 export function lakhFigures(d: Doc): string[] {
-  const out: string[] = [], lakh = (v: number) => (Math.abs(v) / 100000).toFixed(2);
+  const out: string[] = [], lakh = (v: number) => lakhOf(Math.abs(v));
   const walk = (b: Block) => {
     if (b.kind === 'drawing' || b.kind === 'glance' || b.kind === 'side') b.plain.forEach(walk);
     if (b.kind !== 'table' || !b.again) return;

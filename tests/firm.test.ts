@@ -71,10 +71,11 @@ describe('what the form refuses', () => {
 });
 
 describe('the band on every paper', () => {
-  it('heads every page of the PDF with the band, the paper’s mark and header at its right, the logo embedded once', async () => {
+  it('heads every page of the PDF after the cover with the band, the paper’s mark and header at its right, the logo embedded once', async () => {
     const bytes = pdfOf({ ...paper(FIRM), mark: 'Provisional' }, MADE), pages = await pdfPages(bytes);
     expect(pages.length).toBeGreaterThan(3);
-    for (const p of pages) {
+    expect(pages[0]).toContain('Mehta & Rao Consultants'); // the cover carries the firm as its preparer, not as a band
+    for (const p of pages.slice(1)) {
       const [first, second] = p.split('\n');
       expect(first).toBe('Mehta & Rao Consultants Provisional');
       expect(second.startsWith('14 MG Road, Pune · 98200 00000 DSCR statement · Shree Ganesh Traders')).toBe(true); // then the chapter (PDF-REDESIGN §2)

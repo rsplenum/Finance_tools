@@ -4,10 +4,10 @@
  * engine's (engine/mend.ts through model.ts `mendOf`); nothing is worked here.
  */
 import type { LockId } from '../../../engine/mend';
-import { DscrBars, Locks as SharedLocks, MendHead as SharedHead, ratio } from '../worked/Mend';
+import { DscrBars, Locks as SharedLocks, ratio } from '../worked/Mend';
 import type { Arranged } from './arrange';
 import type { LeverId } from '../../../engine/plan';
-import type { Key, MendView } from './model';
+import type { Key } from './model';
 
 export { DscrBars, ratio };
 
@@ -28,5 +28,4 @@ const LOCK_KEYS: Record<LockId, (k: Key) => boolean> = {
 export const keptOn = (a: Arranged, l: LockId): Arranged => ({ over: a.over.filter((w) => !LOCK_KEYS[l](w.key)), lv: { ...a.lv, ...Object.fromEntries(LOCK_LEVERS[l].map((id) => [id, 0])) } });
 export const moves = (a: Arranged, l: LockId): boolean => LOCK_LEVERS[l].some((id) => a.lv[id]) || a.over.some((w) => LOCK_KEYS[l](w.key));
 
-export const MendHead = ({ v }: { v: MendView }) => <SharedHead v={{ ...v, count: '' }} id="rep" part="A part year of sales." />;
 export const Locks = ({ on, set }: { on: LockId[]; set: (l: LockId[]) => void }) => <SharedLocks id="rep" words={LOCK_WORDS} on={on} set={set} />;
