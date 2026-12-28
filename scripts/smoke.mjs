@@ -183,7 +183,7 @@ for (const path of pages) {
     if (await page.locator('[data-whole-cols]').count()) {
       await page.emulateMedia({ reducedMotion: 'reduce' });
       // GitHub's machine draws text about 4% wider than the cloud container, so a run anywhere else adds that much more.
-      await page.evaluate((em) => { const s = new CSSStyleSheet(); s.replaceSync(`[data-whole-cols] * { letter-spacing: ${em}em !important; }`); document.adoptedStyleSheets = [s]; }, process.env.CI ? 0.02 : 0.06);
+      await page.evaluate((em) => { const s = new CSSStyleSheet(); s.replaceSync(`main table * { letter-spacing: ${em}em !important; }`); document.adoptedStyleSheets = [s]; }, process.env.CI ? 0.02 : 0.06);
       for (const width of [320, 390]) {
         await page.setViewportSize({ width, height: 844 });
         await page.waitForTimeout(100);

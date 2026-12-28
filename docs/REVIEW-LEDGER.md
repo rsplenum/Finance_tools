@@ -31,7 +31,7 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
-**UX-102 (28-12-2026), Rahul’s phone walk of the live `/dscr/gross-and-net/`: the shared mobile tables, across every SEO guide.** "Fix the root shared components across ALL SEO guide pages (not just one page)". Lines that do not bend: the 50 issued bank papers byte for byte; nothing in `video/`, payment or the Worker.
+**UX-102 (28-12-2026), Rahul’s phone walk of the live `/dscr/gross-and-net/`: the shared mobile tables, across every SEO guide.** "Fix the root shared components across ALL SEO guide pages (not just one page)". Lines that do not bend: the 50 issued bank papers byte for byte; nothing in `video/`, payment or the Worker. GitHub's slower machine with wider text then found two more: the specimen's 108 tables were measured one at a time and froze a slow phone for 11 seconds (now measured together, 1.4 seconds at a quarter of the speed), and the projected balance sheet's four columns ran 9 px over (now whole with text 8% wider).
 
 | # | In Rahul's words | Seen before | Answer | Skill | State |
 |---|---|---|---|---|---|
