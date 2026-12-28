@@ -234,3 +234,33 @@ describe('a loan repaid in tiers, and a home being built', () => {
     expect(Math.abs(worth(s.emi, 9.5, 216) - owed(9.5))).toBeLessThan(200);
   });
 });
+
+describe('sums repaid at once stay as they are when the rate rises (DESK-ELIG)', () => {
+  const worth = (pct: number, runs: [number, number][], sums: [number, number][]) => {
+    let v = 0, k = 0;
+    for (const [n, emi] of runs) for (let j = 0; j < n; j++) v += emi / (1 + pct / 1200) ** ++k;
+    return v + sums.reduce((s, [at, amount]) => s + amount / (1 + pct / 1200) ** at, 0);
+  };
+  it('part repaid at retirement: the EMIs before and after rise in one proportion, the retirement money held', () => {
+    const i = { loan: 'home', purpose: 'ready', today: '2026-11-28', joint: false, simple: true, anyRunning: false, home: 'own-live', letting: true, letValue: 20000000, asset: { value: 20000000, marginPct: 20 }, ratePct: 8.5,
+      applicants: [{ dob: '1970-05-15', retireAge: 60, itr: { tax: 240000, other: 120000 }, incomes: [{ kind: 'salary', amount: 150000 }, { kind: 'oldPension', pensionBy: 'pay', amount: 100000, commute: true, commutePct: 40 }, { kind: 'future', amount: 20000000 }] }] } as unknown as EligInput;
+    const e = runElig(i), r = eligRead(i, e)!, at = e.ways[e.main!]!.retire!;
+    expect(at.prepaid).toBeGreaterThan(0);
+    const runs: [number, number][] = [[at.month, at.before], [r.instalments - at.month, at.after]], sum: [number, number][] = [[at.month, at.prepaid]];
+    expect(Math.abs(worth(8.5, runs, sum) - r.loan)).toBeLessThan(100); // the last EMI is the smaller one
+    for (const s of r.stress.slice(1)) {
+      const up = (r.loan - worth(8.5 + s.points, [], sum)) / worth(8.5 + s.points, runs, []);
+      expect(Math.abs(s.emi - at.before * up)).toBeLessThan(2);
+    }
+  });
+  it('a bullet planned: the EMI repays what the bullet does not, at each rate', () => {
+    const i = { loan: 'home', purpose: 'ready', today: '2026-11-28', joint: false, anyRunning: false, running: 0, letting: false, asset: { value: 50000000, marginPct: 20 }, ratePct: 8.5, wanted: 6000000, anyBullets: true, bullets: [{ amount: 2000000, at: 'end' }],
+      applicants: [{ age: 40, retireAge: 60, incomes: [{ kind: 'salary', verifiable: true, continuous: true, amount: 100000, deductions: 0, hasVariable: false, hasBonus: false }] }] } as unknown as EligInput;
+    const r = eligRead(i, runElig(i))!;
+    expect(r.stepped).toBe(true);
+    for (const s of r.stress) {
+      const emi = (6000000 - worth(s.ratePct, [], [[r.instalments, 2000000]])) / worth(s.ratePct, [[r.instalments, 1]], []);
+      expect(Math.abs(s.emi - emi)).toBeLessThan(3);
+    }
+  });
+});

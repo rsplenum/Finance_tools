@@ -86,7 +86,9 @@ const ages = (i: EligInput) => i.loan !== 'lrd' && i.loan !== 'pension';
 
 interface Repaid { emi: number; months: number; instalments: number; interest: number; foir: number; norm: number; income: number; stepped?: true;
   /** The instalments after any wait for possession, in runs of one amount, and what one rupee lent grows to by then. */
-  runs: { n: number; emi: number }[]; grown: number }
+  runs: { n: number; emi: number }[]; grown: number;
+  /** Sums repaid at once beside the EMIs (at retirement, at the end, a bullet), each after its count of instalments. */
+  sums?: { n: number; amount: number }[] }
 
 /** What a run of instalments is worth at its start, at a monthly rate. */
 const worthOfRuns = (runs: Repaid['runs'], r: number) => {
@@ -94,6 +96,9 @@ const worthOfRuns = (runs: Repaid['runs'], r: number) => {
   for (const { n, emi } of runs) { const d = r > 0 ? Math.pow(1 + r, -n) : 1; sum += emi * at * (r > 0 ? (1 - d) / r : n); at *= d; }
   return sum;
 };
+
+/** What the sums repaid at once are worth where the instalments start. */
+const worthOfSums = (sums: Repaid['sums'], r: number) => (sums ?? []).reduce((v, s) => v + s.amount / Math.pow(1 + r, s.n), 0);
 
 /** The loan at this input repaid as the answer repays it. One EMI where one EMI carries it; else the way the answer
  * leads with (tiers, a rest repaid at retirement, the way picked), read at its first instalment, where the room is least. */
@@ -111,11 +116,12 @@ function repaid(i: EligInput, loan: number, flat = false): Repaid | undefined {
       if (last && last.emi === n.emi) last.n += n.n; else runs.push({ ...n });
     }
     if (!runs.length) return undefined;
+    const base = rateOf(i).pct / 1200, sums = aim ? [] : way.schedule.rows.filter((x) => x.k > e.hold).map((x) => ({ n: x.k - e.hold, amount: (x.opening + x.interest - x.closing - x.paid) * k })).filter((x) => x.amount > 1);
     const emi = aim ? aim.first : Math.ceil(way.first * k - 1e-9);
-    return { emi, months: way.months, instalments: way.instalments, interest: aim ? aim.interest : way.interest * k, ...at(w.stretches[0], emi), stepped: true, runs, grown: e.hold ? worthOfRuns(runs, rateOf(i).pct / 1200) / loan : 1 };
+    return { emi, months: way.months, instalments: way.instalments, interest: aim ? aim.interest : way.interest * k, ...at(w.stretches[0], emi), stepped: true, runs, ...(sums.length ? { sums } : {}), grown: e.hold ? (worthOfRuns(runs, base) + worthOfSums(sums, base)) / loan : 1 };
   }
   const s = w.stretches.reduce((a, b) => (b.room < a.room ? b : a)), n = w.months - e.hold, r = rateOf(i).pct / 1200;
-  return { emi: w.emi, months: w.months, instalments: n, interest: w.interest, ...at(s, w.emi), runs: [{ n, emi: w.emi }], grown: e.hold && !w.bullets ? worthOfRuns([{ n, emi: w.emi }], r) / loan : 1, ...(w.bullets ? { stepped: true } : {}) };
+  return { emi: w.emi, months: w.months, instalments: n, interest: w.interest, ...at(s, w.emi), runs: [{ n, emi: w.emi }], grown: e.hold && !w.bullets ? worthOfRuns([{ n, emi: w.emi }], r) / loan : 1, ...(w.bullets ? { stepped: true, sums: (e.bullets ?? []).filter((b) => !b.out && (b.at === 'end' || (b.month ?? Infinity) <= w.months)).map((b) => ({ n: (b.at === 'end' ? w.months : b.month!) - e.hold, amount: b.amount })) } : {}) };
 }
 
 const least = (...n: (number | undefined)[]) => Math.min(...n.filter(ok));
@@ -162,8 +168,8 @@ function readOf(i: EligInput, e: Eligibility): EligRead | undefined {
     // Interest added till possession grows with the rate; paid till then, the loan stands as lent.
     const g = Math.abs(at.grown - 1) < 1e-4 || ratePct <= 0 ? 1 : Math.pow(at.grown, Math.log(1 + r) / Math.log(1 + ratePct / 1200));
     if (at.stepped) {
-      // Every instalment raised in one proportion, so that together they repay the loan at the new rate.
-      const emi = points ? Math.ceil((at.emi * loan * g) / worthOfRuns(at.runs, r) - 1e-9) : at.emi, inc = at.foir > 0 && Number.isFinite(at.foir) ? (emi - at.emi) / at.income * 100 : 0;
+      // The sums repaid at once stay as they are; every instalment is raised in one proportion, so that together they repay the loan at the new rate.
+      const emi = points ? Math.ceil((at.emi * (loan * g - worthOfSums(at.sums, r))) / worthOfRuns(at.runs, r) - 1e-9) : at.emi, inc = at.foir > 0 && Number.isFinite(at.foir) ? (emi - at.emi) / at.income * 100 : 0;
       return { ...row, emi, foir: at.foir + inc, pastAge: false };
     }
     const b = points ? repaid({ ...i, ratePct: ratePct + points }, loan, true) ?? at : at;
