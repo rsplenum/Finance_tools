@@ -141,7 +141,8 @@ const unxml = (t) => t.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quo
 /**
  * A formula read as a proof (D-DOC-40) and worked from the sheet's own numbers, or the reason it is not one. A proof is
  * one of three shapes and nothing else: a check, `ROUND(cell-(what it should be),places)`; a total, cells of the sheet
- * added and taken away (`SUM(B8:B10)`, `B8+B9-B10`); a ratio, `cell/cell` or `cell/cell*100`. Every cell it reads is on
+ * added and taken away (`SUM(B8:B10)`, `B8+B9-B10`); a ratio, `cell/cell` or `cell/cell*100`. What a check's cell should
+ * be may also be the lowest of two cells or more, `MIN(B8:B10)` or `MIN(B8,B10)`, and nowhere else (DESK-ELIG). Every cell it reads is on
  * its own sheet and holds a number. No other function, no constant, no other sheet: nothing that could work a projection.
  */
 function proofOf(formula, numberAt) {
@@ -149,6 +150,21 @@ function proofOf(formula, numberAt) {
   const f = formula, fail = (why) => { throw new Error(why); };
   const eat = (re) => { const m = re.exec(f.slice(i)); if (!m) return undefined; i += m[0].length; return m; };
   const cell = () => { const m = eat(/^[A-Z]{1,3}[1-9]\d*/); if (!m) return undefined; const v = numberAt(m[0]); if (v === undefined) fail(`${m[0]} holds no number`); return v; };
+  /** The lowest of a run of cells down one column, or of cells named one by one: cells alone, two or more. */
+  const least = () => {
+    if (!eat(/^MIN\(/)) return undefined;
+    const from = eat(/^([A-Z]{1,3}[1-9]\d*):([A-Z]{1,3}[1-9]\d*)\)/);
+    if (from) {
+      const p = cellAt(from[1]), q = cellAt(from[2]), all = [];
+      if (p.col !== q.col || q.row <= p.row) fail('a MIN over anything but two cells or more of one column');
+      for (let r = p.row; r <= q.row; r++) { const v = numberAt(from[1].replace(/\d+$/, '') + r); if (v === undefined) fail(`${r} holds no number`); all.push(v); }
+      return Math.min(...all);
+    }
+    const all = [cell()];
+    while (eat(/^,/)) all.push(cell());
+    if (all.length < 2 || all.some((v) => v === undefined) || !eat(/^\)/)) fail('a MIN over anything but two cells or more of this sheet');
+    return Math.min(...all);
+  };
   const factor = () => {
     if (eat(/^SUM\(/)) {
       const a = eat(/^[A-Z]{1,3}[1-9]\d*/), colon = eat(/^:/), b = eat(/^[A-Z]{1,3}[1-9]\d*/);
@@ -179,7 +195,7 @@ function proofOf(formula, numberAt) {
   try {
     if (eat(/^ROUND\(/)) {
       const of = cell(); if (of === undefined || !eat(/^-/)) fail('a ROUND that is not a check of one cell');
-      const should = factor(), places = eat(/^,([0-4])\)$/);
+      const should = least() ?? factor(), places = eat(/^,([0-4])\)$/);
       if (!places || i !== f.length) fail('a ROUND that is not a check of one cell');
       return { kind: 'check', worked: Number((of - should).toFixed(Number(places[1]))) + 0 };
     }

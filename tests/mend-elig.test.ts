@@ -12,7 +12,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { D } from '../site/src/eligibility/ask';
 import { missingShown } from '../site/src/eligibility/words';
-import { MEND_E } from '../site/src/eligibility/Mend';
+import { SEAT_WORDS, headOf } from '../site/src/eligibility/seat';
 import { describe, expect, it } from 'vitest';
 import { eligibility, type EligInput, type Stretch } from '../engine/eligibility';
 import { ELIG_LOCKS, eligCauseOf, eligMendOf, eligPlansLeft } from '../engine/mend-elig';
@@ -85,9 +85,11 @@ describe('a retail loan’s own money is a down payment (UX-82.2)', () => {
   });
   // Rahul, 24-12-2026: "On retail personal and home loan screens, replace Margin money with Down payment (keeping Margin
   // money strictly for business project and working-capital tools)." The papers keep their own words (`document.ts`).
-  it('the plans table and its smaller-loan plan say down payment', () => {
-    expect([MEND_E.head.own, MEND_E.title_.smaller]).toEqual(['Down payment', 'Pay a larger down payment']);
-    expect(MEND_E.owned).toEqual({ own: 'Margin', smaller: 'Take a smaller loan' });
+  // The plans table is gone with Make it work (DESK-ELIG): the cockpit's levers and cards say it instead.
+  it('no lever or card of the cockpit says margin', () => {
+    const words = [...Object.values(SEAT_WORDS).flatMap((w) => [w.head, w.short]), ...(['home', 'vehicle', 'consumer'] as const).map((loan) => headOf('price', { loan, applicants: [] }))];
+    expect(words).toContain('Own money');
+    expect(words.filter((w) => /margin/i.test(w))).toEqual([]);
   });
   it('no eligibility, home-loan or repayment-schedule screen says margin money', () => {
     const root = 'site/src/';

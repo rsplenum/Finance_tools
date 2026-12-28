@@ -9,6 +9,7 @@ import { readFileSync, readdirSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { launch } from './browser.mjs';
 import { pdfPages, zipPart } from './read-doc.mjs';
+import { coverTurn } from './cover-turn.mjs';
 import { DIST, serveDist } from './serve-dist.mjs';
 
 const { BASE, server } = await serveDist(), browser = await launch(), SHOTS = process.env.SHOTS;
@@ -98,15 +99,11 @@ async function walk([w, h, dark]) {
     ok(here.name === name && here.front && here.seen, `the Contents row ${name} does not open its page`, here); await tap(1); }
   await tidy(q, 'the Report tab');
 
-  // 6 and 7. The cover: A4 when drawn, and A4 or longer when typeset, where a narrow pane's words need the room (UX-100); its grains stay between the small picture and the page, then go
-  // (0.6 to 0.9 s by itself; the four screens here run at once, so the limit is twice that).
+  // 6 and 7. The cover: A4 when drawn, and A4 or longer when typeset, where a narrow pane's words need the room (UX-100); a picked cover
+  // dissolves into the next over its whole page (UX-104).
   await tap(0); const sheet = () => q.locator('.pad-cover-sheet').evaluate((el) => { const r = el.getBoundingClientRect(), f = el.querySelector('.sh-leaf, .sh-cover')?.getBoundingClientRect() ?? r; return { ratio: +(r.width / r.height).toFixed(4), fill: +(f.width / r.width).toFixed(3) }; });
   const a4 = async (when) => { const s = await sheet(); ok(/after/.test(when) ? Math.abs(s.ratio - 0.7071) < 0.004 : s.ratio < 0.7111, `the cover is not A4 ${when}`, s); }; await a4('on opening'); await shot(q, '7-cover');
-  for (const style of ['line', 'minimal', 'colour']) { const pick = id(q, `cover-style-${style}`); await pick.scrollIntoViewIfNeeded(); await pick.click();
-    const air = await q.evaluate(async (style) => { const u = (a, b) => ({ l: Math.min(a.left, b.left), t: Math.min(a.top, b.top), r: Math.max(a.right, b.right), b: Math.max(a.bottom, b.bottom) }); let seen, out = 0; const t = performance.now();
-      while (performance.now() - t < 2400) { const c = document.querySelector('.cover-air'); if (c) { const r = c.getBoundingClientRect(), k = u(document.querySelector(`[data-testid="cover-style-${style}"]`).getBoundingClientRect(), document.querySelector('.pad-cover-sheet').getBoundingClientRect()); seen ??= performance.now() - t; out = Math.max(out, k.l - r.left, k.t - r.top, r.right - k.r, r.bottom - k.b); } else if (seen !== undefined) return { ended: Math.round(performance.now() - t), out: Math.round(out) }; await new Promise(requestAnimationFrame); }
-      return { ended: seen === undefined ? undefined : 9999, out: Math.round(out) }; }, style);
-    ok(air.ended !== undefined && air.ended < 1800, `${style}: the cover’s grains do not clear`, air); ok(air.out <= 4, `${style}: the grains leave their path`, air); await a4(`after ${style}`); ok(await pick.getAttribute('aria-pressed') === 'true' || await pick.getAttribute('aria-checked') === 'true', `${style} is not the one chosen`); }
+  await coverTurn(q, ok, (name) => shot(q, `7-${name}`)); await a4('after its turns');
 
   // 5. The files, once: both charts in each, and page 2 whole.
   if (wide && !dark) for (const kind of ['pdf', 'xlsx', 'docx']) {

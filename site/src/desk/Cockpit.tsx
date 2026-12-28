@@ -151,11 +151,12 @@ function Trial({ c, stance, held, used }: { c: CockpitAdapter; stance?: string; 
     tall.current = h;
     if (el && h !== undefined && was !== undefined && h !== was && document.activeElement?.closest('.fader-desk') && el.closest('.cockpit')?.contains(document.activeElement)) window.scrollBy(0, h - was);
   }, [moved]);
-  const told = changes.slice(0, stance ? 2 : 1).map(shortMove), more = changes.length - told.length;
+  // Every lever it moves, never "1 more" (UX-104.4): what is hidden is what the borrower has to bring.
+  const told = changes.map(shortMove);
   const use = () => { c.onUse(); requestAnimationFrame(() => box.current?.focus({ preventScroll: true })); };
   return <div class="cock-trial" data-testid={`${pre}-trial`} data-on={moved || undefined} data-ok={(moved && ok) || undefined} ref={box} tabIndex={-1}>
     <p class="cock-trial-say" aria-live="polite" data-testid={moved ? `${pre}-trial-says` : `${pre}-stance-says`}>{moved ? <>
-      <b>{stance ? `Previewing ${stance}:` : 'Previewing your changes:'}</b> {told.join(' · ')}{more > 0 && ` · ${more} more`}
+      <b>{stance ? `Previewing ${stance}:` : 'Previewing your changes:'}</b> {told.join(' · ')}
       {lead && <> · <span class="num whitespace-nowrap">{RATIO_SHORT[lead.id] ?? lead.label} {was && was !== lead.value && <>{was} → </>}<span class={ink}><span class="sr-only">{said}: </span>{lead.value} <span aria-hidden="true">{sign}</span></span></span></>}
     </> : used ? <><span class="text-good" aria-hidden="true">✓</span> Changes used in your {c.paper}.</> : held ?? `Choose one or move a slider. Your ${c.paper} stays as it is until you use a change.`}</p>
     {moved && <div class="cock-buttons">
@@ -180,7 +181,7 @@ export function CockpitDesk(c: CockpitAdapter) {
     <h3 id={`${pre}-cockpit-h`} tabIndex={-1} class={c.mend ? 'text-sub text-ink' : 'sr-only'}>{c.title}</h3>
     {c.mend && c.diagnosis && <p data-testid={`${pre}-diagnosis`} class="cock-diagnosis">{keepYears(c.diagnosis)}</p>}
     {gated && c.loss && <p data-testid={`${pre}-why-line`} class="cock-reason">{c.loss}</p>}
-    {gated && !loss && !c.diagnosis && <Needed pre={pre} checks={checks} open />}
+    {gated && !loss && !('diagnosis' in c) && <Needed pre={pre} checks={checks} />}
     {loss && c.alone}
     {c.versions && (!gated || c.versions.list.length > 0) && <Versions pre={pre} {...c.versions} />}
     {c.callout}
@@ -207,7 +208,6 @@ export function CockpitDesk(c: CockpitAdapter) {
       {whole && c.reading}
       {partNote(checks) && <p data-testid={`${pre}-part-note`}>{partNote(checks)}</p>}
     </div>
-    {!(gated && !loss && !c.diagnosis) && <Needed pre={pre} checks={checks} />}
     {whole && c.cushion && <Cushion pre={pre} {...c.cushion} works={ok} floor={c.cushion.floor ?? floorOf(checks)} />}
     {!loss && c.ways}
     {whole && c.more && <div class="cock-more">{c.more}</div>}
@@ -278,7 +278,7 @@ function Stances({ pre, found, done, now: at, onPick, keeps, tap }: StancesProps
   return <div class="cock-stances" data-testid={`${pre}-stances`}>
     <div class="cock-cards" role="group" aria-label="Ways to meet the benchmarks">
       {cards.map((c) => <button key={c.id} type="button" data-testid={`${pre}-stance-${c.id}`} class="cock-card" aria-pressed={c.on} disabled={!c.x} data-state={shut ? 'shut' : !c.x ? 'wait' : c.x.works ? 'works' : 'short'}
-        onClick={() => { if (c.x) onPick(c.id); }}><b>{c.label}</b>{c.facts.map((f) => <Fragment key={f}> <span class="num">{f}</span></Fragment>)}{c.state && <> <span class="cock-state">{c.state}</span></>}</button>)}
+        onClick={() => { if (c.x) onPick(c.id); }}><b>{c.label}</b>{c.facts.map((f) => <Fragment key={f}> <span class="num">{f.replace(/(₹[\d.,]+) (L|Cr)\b/g, '$1\u00a0$2')}</span></Fragment>)}{c.state && <> <span class="cock-state">{c.state}</span></>}</button>)}
     </div>
   </div>;
 }
@@ -345,11 +345,12 @@ function StepBox({ id, value, bad: wrong, commit }: { id: string; value: string;
     onBlur={() => t !== value && commit(t)} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />;
 }
 
-/** The shortfall of each miss in its worst year, in rupees: closed, since the grid already says which. */
-function Needed({ pre, checks, open }: { pre: string; checks: CheckRow[]; open?: boolean }) {
+/** The shortfall of each miss in its worst year, in rupees, while the case does not stand; only on a desk with no diagnosis
+ * sentence, which says the same (UX-104.4). */
+function Needed({ pre, checks }: { pre: string; checks: CheckRow[] }) {
   const rows = checks.filter((c) => c.verdict === 'misses' && c.short);
   if (!rows.length) return null;
-  return <details class="cock-fold" data-testid={`${pre}-needed`} open={open}><summary><span>Shortfall against each benchmark</span></summary>
+  return <details class="cock-fold" data-testid={`${pre}-needed`} open><summary><span>Shortfall against each benchmark</span></summary>
     <ul class="cock-fold-in space-y-1 text-sm">{rows.map((c) => <li key={c.id} data-testid={`${pre}-short-${c.id}`}><span class="font-medium text-ink">{RATIO_SHORT[c.id] ?? c.label}</span> <span class="text-ink-muted">{keepYears(c.short ?? '')}</span></li>)}</ul></details>;
 }
 

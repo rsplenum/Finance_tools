@@ -1,5 +1,5 @@
 /**
- * The shared desk walked on the built site on the project report, the CMA data and the DSCR at once, at 390 and 1440 px, light
+ * The shared desk walked on the built site on the project report, the CMA data, the DSCR and loan eligibility at once, at 390 and 1440 px, light
  * and dark (Rahul's phone walk of 27-12-2026, ledger UX-99):
  *   1. A pinned version removed leaves no "Deleted … Undo" anywhere; a trial is applied in one step.
  *   2. Every plan card carries its figures; a tap shows the trial line and its two buttons in the same screen as the cards; the
@@ -7,7 +7,7 @@
  *   3. No two cells of any table in the Report touch; no chip on its bar is cut.
  *   4. The DSCR's own: why it falls short, the drawings asked on the spot, no year before the loan, no old disclosures, the
  *      eleven-year loan's average and cushions agreeing, its chart upright with its ratios on top.
- * Usage: `npm run build && node scripts/desk-walk.mjs` (about a minute). `SHOTS=<folder>` keeps the pictures.
+ * Usage: `npm run build && node scripts/desk-walk.mjs` (about two minutes). `SHOTS=<folder>` keeps the pictures.
  */
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -19,7 +19,7 @@ const { BASE, server } = await serveDist(), browser = await launch(), SHOTS = pr
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 const failed = []; let count = 0;
 const WAYS = [[390, 844, false], [390, 844, true], [1440, 900, false], [1440, 900, true]];
-const TOOLS = { rep: '/project-report/?example=cafe', cma: '/cma/?example=k', dscr: '/dscr/?example=press' };
+const TOOLS = { rep: '/project-report/?example=cafe', cma: '/cma/?example=k', dscr: '/dscr/?example=press', elig: '/eligibility/?example=gap' };
 const KEPT = 'Your answers stay on this device';
 
 async function walk([w, h, dark], pre) {
@@ -70,12 +70,14 @@ async function walk([w, h, dark], pre) {
   // One tap takes the plan.
   if (await id('plan-use').count()) { await id('plan-use').click(); await settle(); ok(!(await p.locator(`[data-testid="${pre}-plan-use"], [data-testid="${pre}-plan-back"]`).count()) && !(await p.locator('.cock-desk').first().innerText()).match(/Keep these/), 'using the changes asks a second time'); }
 
-  // Pinned, then removed: nothing is left behind.
+  // Pinned, then removed: nothing is left behind (eligibility keeps no versions).
+  if (pre !== 'elig') {
   await id('pin-add').click(); await rest(400);
   const gone = p.locator(`[data-testid="${pre}-versions"]:visible button[aria-label^="Delete"], [data-testid="${pre}-versions"]:visible button[aria-label^="Remove"]`);
   const pins = await gone.count(); ok(pins > 0, 'a pinned version has no way to be removed');
   if (pins) { await gone.last().click(); await rest(500); ok((await gone.count()) === pins - 1, 'the version is still there'); }
   const left = await p.evaluate(() => document.documentElement.textContent.match(/Deleted [^.]{1,40}\.\s*Undo|Deleted (Version|Aggressive|Balanced|Conservative)[^.]{0,20}/)?.[0]); ok(!left, 'a deleted version leaves its line', left);
+  }
 
   await shut();
 

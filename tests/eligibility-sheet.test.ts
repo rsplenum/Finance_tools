@@ -1,7 +1,7 @@
 /**
- * ELIG13 (EL-17): the eligibility as one sheet. The engine's `questions(input)` is still the one map; the sheet
- * (site/src/eligibility/Sheet.tsx) only places what it asks. So, for the default case, the extreme case and half-filled
- * ones: every question the engine asks has exactly one box, in a section; every figure of an income says a month or a
+ * ELIG13 (EL-17), on the desk since DESK-ELIG. The engine's `questions(input)` is still the one map; the steps
+ * (site/src/eligibility/steps.ts) only place what it asks. So, for the default case, the extreme case and half-filled
+ * ones: every question the engine asks has exactly one box, on one step; every figure of an income says a month or a
  * year; and an edit to a list (an income or an applicant removed) leaves no question without its box.
  *
  * The cases are fictional: R1 is Rahul's two-applicant case of tests/eligibility.test.ts; the four applicants with six
@@ -11,7 +11,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { eligibility, questions, type EligInput, type Question } from '../engine/eligibility';
 import { D, applicantsOf, key } from '../site/src/eligibility/ask';
-import { leftIn, placed, secId, sections } from '../site/src/eligibility/Sheet';
+import { LAST, canvasStops, leftAt, rowsOf, type Stop } from '../site/src/eligibility/steps';
 
 const TODAY = '2026-10-02';
 const R1: EligInput = {
@@ -23,7 +23,7 @@ const R1: EligInput = {
   anyRunning: false, letting: false, asset: { value: 50000000, marginPct: 20 }, ratePct: 8.5, wanted: 20000000,
 } as EligInput;
 
-/** The four-applicant case as the sheet keeps it: the prototype's name of a source is `source`; a rent has its maintenance. */
+/** The four-applicant case as the page keeps it: the prototype's name of a source is `source`; a rent has its maintenance. */
 function four(): EligInput {
   const I = JSON.parse(readFileSync('docs/rows/elig13/case-four-applicants.json', 'utf8')).input;
   I.today = TODAY;
@@ -35,39 +35,43 @@ function four(): EligInput {
   return I as EligInput;
 }
 
-/** What the engine asks and where the sheet draws it. */
+/** The walk's own boxes, beyond the engine's: the retirement age and the loan in mind. Each writes where the engine reads it, and none is owed. */
+const EXTRA = new Set(['retireAge', 'wanted', 'years', 'afford']);
+/** What the engine asks and where the walk draws it. */
 function drawn(I: EligInput) {
-  const steps = questions(I), secs = sections(steps, applicantsOf(I));
+  const steps = questions(I), stops = canvasStops(steps, I, applicantsOf(I));
   const asked = steps.flatMap((s) => s.questions).filter((q) => q.id !== 'streams');
-  const boxes = secs.flatMap((s) => { const p = placed(s, I); return [...p.before.filter((q) => q.id !== 'streams'), ...p.rows.flatMap((r) => r.qs), ...p.after]; });
-  return { steps, secs, asked, boxes };
+  return { steps, stops, asked, boxes: stops.flatMap((s) => s.qs).filter((q) => q.id !== 'streams') };
 }
 const sorted = (qs: Question[]) => qs.map(key).sort();
+const owed = (qs: Question[]) => qs.filter((q) => !q.answered && !q.optional).length;
+const rows = (s: Stop, I: EligInput) => (s.kind === 'grid' ? rowsOf(I.applicants[s.who! - 1]?.incomes ?? []) : []);
 
 function holds(I: EligInput) {
-  const { steps, secs, asked, boxes } = drawn(I);
-  // One box a question: none lost, none drawn twice, each key its own.
-  expect(sorted(boxes)).toEqual(sorted(asked));
+  const { steps, stops, asked, boxes } = drawn(I), theirs = new Set(asked.map(key));
+  // One box a question: none lost, none drawn twice, each key its own; anything more is one of the walk's own boxes, free to stay blank.
+  const own = boxes.filter((q) => !theirs.has(key(q)));
+  expect(sorted(boxes.filter((q) => theirs.has(key(q))))).toEqual(sorted(asked));
   expect(new Set(boxes.map(key)).size).toBe(boxes.length);
-  // Every step sits in one section, in the engine's order; a section's id is its link's.
-  expect(secs.flatMap((s) => s.steps)).toEqual(steps);
-  expect(new Set(secs.map((s) => s.id)).size).toBe(secs.length);
-  for (const s of secs) for (const st of s.steps) expect(secId(st)).toBe(s.id);
-  // What is left to fill is what the engine has not been told, section by section.
-  expect(secs.reduce((n, s) => n + leftIn(s), 0)).toBe(steps.flatMap((s) => s.questions).filter((q) => !q.answered && !q.optional).length);
+  for (const q of own) { expect(EXTRA.has(q.id), key(q)).toBe(true); expect(q.optional, key(q)).toBe(true); }
+  // Every step of the engine's stands on a screen; a screen's id is its own, and the answer comes last.
+  for (const st of steps) if (st.questions.length && st.id !== 'newLoan') expect(stops.some((s) => s.steps.includes(st.id)), st.id).toBe(true);
+  expect(new Set(stops.map((s) => s.id)).size).toBe(stops.length);
+  expect(stops[stops.length - 1].id).toBe(LAST);
+  // An applicant's questions stand on that applicant's screens.
+  for (const s of stops) if (s.who) for (const q of s.qs) expect(q.who ?? s.who, key(q)).toBe(s.who);
+  // What is left to fill is what the engine has not been told, step by step.
+  expect(stops.reduce((n, s) => n + leftAt(s), 0)).toBe(owed(steps.flatMap((s) => s.questions)));
   // A month or a year, said: every figure on an income's row carries its period (EL-17).
-  for (const s of secs) for (const r of placed(s, I).rows) for (const q of r.qs) {
+  for (const s of stops) if (s.kind === 'grid') for (const q of s.qs) if (q.line !== undefined) {
     const d = D(q, structuredClone(I), TODAY);
-    if (d.type === 'money') expect(d.per, `${key(q)} of a ${r.l.kind}`).toMatch(/^a (month|year)$/);
+    if (d.type === 'money') expect(d.per, key(q)).toMatch(/^a (month|year)$/);
   }
-  // Every income picked has its row, whether or not the engine asks anything of it yet.
-  for (const s of secs) {
-    const p = placed(s, I);
-    if (p.listed) expect(p.rows.length).toBe((I.applicants[s.steps[0].who! - 1]?.incomes ?? []).filter((l) => !['addback', 'future', 'lease'].includes(l.kind)).length);
-  }
+  // Every figure asked of an income has that income's row to stand in, whether or not the engine asks anything of the others yet.
+  for (const s of stops) if (s.kind === 'grid') for (const q of s.qs) if (q.line !== undefined && !['addback', 'future', 'lease'].includes(I.applicants[s.who! - 1]?.incomes[q.line]?.kind ?? '')) expect(rows(s, I).some((x) => x.k === q.line), key(q)).toBe(true);
 }
 
-describe('the eligibility sheet places every question the engine asks', () => {
+describe('the walk places every question the engine asks', () => {
   it('nothing typed: the loan alone', () => {
     const I = { applicants: [{ incomes: [] }], today: TODAY } as unknown as EligInput;
     holds(I);
@@ -76,8 +80,8 @@ describe('the eligibility sheet places every question the engine asks', () => {
 
   it('case R1, the default path: one box a question, and the answer it had on the cards', () => {
     holds(R1);
-    expect(drawn(R1).secs.map((s) => s.id)).toEqual(['sec-loan', 'sec-applicant1', 'sec-applicant2', 'sec-running', 'sec-home', 'sec-ways']);
-    expect(leftIn({ steps: questions(R1) })).toBe(0);
+    expect(drawn(R1).stops.map((s) => s.id)).toEqual(['loan', 'purpose', 'mind', 'who', 'p1', 'g1', 'p2', 'g2', 'property', 'newLoan', 'ways', LAST]);
+    expect(drawn(R1).stops.reduce((n, s) => n + leftAt(s), 0)).toBe(0);
     // 1,40,52,000: worked by hand in tests/eligibility.test.ts (case R1) and by the twin.
     const e = eligibility(R1);
     expect(e.ways[e.main!]!.largest).toBe(14052000);
@@ -86,14 +90,14 @@ describe('the eligibility sheet places every question the engine asks', () => {
   it('the extreme: four applicants, six incomes each', () => {
     const I = four();
     holds(I);
-    const { secs, boxes } = drawn(I);
-    expect(secs.filter((s) => s.id.startsWith('sec-applicant')).length).toBe(4);
-    expect(secs.flatMap((s) => placed(s, I).rows).length).toBe(24);
+    const { stops, boxes } = drawn(I);
+    expect(stops.filter((s) => s.kind === 'person').length).toBe(4);
+    expect(stops.flatMap((s) => rows(s, I)).length).toBe(24);
     expect(boxes.length).toBeGreaterThan(120);
-    expect(leftIn({ steps: questions(I) })).toBe(0);
+    expect(stops.reduce((n, s) => n + leftAt(s), 0)).toBe(0);
   });
 
-  it('half-filled: the sheet holds at every step of filling the extreme case', () => {
+  it('half-filled: the walk holds at every step of filling the extreme case', () => {
     const full = four();
     // Applicants one at a time, then each applicant's incomes one at a time, their ticks and figures as they come.
     for (let n = 1; n <= full.applicants.length; n++) {
@@ -111,7 +115,7 @@ describe('the eligibility sheet places every question the engine asks', () => {
     holds(noAge);
     const bare = structuredClone(full); for (const a of bare.applicants) a.incomes = a.incomes.map((l) => ({ kind: l.kind, verifiable: true, continuous: true }));
     holds(bare);
-    expect(leftIn({ steps: questions(bare) })).toBeGreaterThan(20);
+    expect(drawn(bare).stops.reduce((n, s) => n + leftAt(s), 0)).toBeGreaterThan(20);
     // Early answers taken away: what they opened goes with them.
     for (const drop of ['purpose', 'joint', 'anyRunning', 'letting', 'asset', 'ratePct'] as const) { const I = structuredClone(full); delete I[drop]; holds(I); }
   });
@@ -124,14 +128,14 @@ describe('the eligibility sheet places every question the engine asks', () => {
     }
     const alone = structuredClone(full); alone.applicants = alone.applicants.slice(0, 1); alone.joint = false; holds(alone);
     const added = structuredClone(full); added.applicants[0].incomes.push({ kind: 'rent', verifiable: true, continuous: true }); holds(added);
-    expect(leftIn({ steps: questions(added) })).toBeGreaterThan(0);
+    expect(drawn(added).stops.reduce((n, s) => n + leftAt(s), 0)).toBeGreaterThan(0);
   });
 
   it('the pension loan asks no list of incomes: its pension is a plain box', () => {
     const I = { loan: 'pension', today: TODAY, applicants: [{ dob: '1964-10-01', incomes: [] }] } as unknown as EligInput;
     holds(I);
-    const { secs, boxes } = drawn(I);
-    expect(secs.every((s) => !placed(s, I).listed)).toBe(true);
+    const { stops, boxes } = drawn(I);
+    expect(stops.every((s) => s.kind !== 'grid')).toBe(true);
     expect(boxes.some((q) => q.id === 'pension')).toBe(true);
   });
 });

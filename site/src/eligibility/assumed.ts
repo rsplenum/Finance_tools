@@ -1,0 +1,52 @@
+/**
+ * What the eligibility assumes, for the notepad's Assumptions: the rules the figures stand on (the income a lender leaves
+ * for the EMI, what it lends on the property, the rate, the tenure, what counts of each income), then each blank box taken
+ * at a stated value. Every value is the engine's; `q`, the box that changes it, edited where it is read.
+ */
+import { ELIG_DATA, LAST_PAY, LRD_SHARE, NO_RETIRE, OLD_PENSION, PENSION_KEEP, PENSION_LOAN, PENSION_TAX, RBI_LTV, RENT_NIL, RETIRE_SHARE, RUNNING_END, TAKE_HOME, fyLabel, type EligInput, type Eligibility, type Question } from '../../../engine/eligibility';
+import { rs } from '../../../engine/util';
+import type { AssumedLine } from '../desk/contract';
+import { pctWords } from './ask';
+import { boxOf } from './steps';
+import { lineWhy, pct, span } from './words';
+
+export interface EligAssumed { id: string; q?: Question; what: string; value: string; reason: string; why?: string; own?: string }
+/** The pension's tax rate assumed (Rahul, 03-12-2026: "say right then and there that we are assuming x rate"): the engine's rate on the first pension whose rate is not typed. */
+export const taxWords = (e: Eligibility) => { const p = e.lines.find((l) => l.pension && l.pension.taxPct === undefined)?.pension; return p ? `${pctWords(p.ratePct)}%, the slabs` : undefined; };
+
+/** Each blank box taken at a stated value, with its reason and the box that settles it. */
+export function assumedOf(input: EligInput, e: Eligibility, all: Question[]): EligAssumed[] {
+  const find = (id: Question['id'], on: (q: Question) => boolean = () => true) => all.find((q) => q.id === id && on(q));
+    return e.assumed.map((id): EligAssumed => id === 'retireShare'
+    ? { id, q: find('retirePct'), what: 'Repaid at retirement', value: `${e.ways.retire?.retire?.sharePct ?? RETIRE_SHARE.value}% of the balance`, reason: 'The share a lender asks from the retirement benefits; the EMI is then reset on the rest.', own: 'Lender practice, not a regulation.' }
+    : id === 'lastPay'
+    ? { id, q: find('amount', (q) => q.kind === 'oldPension'), what: 'The pension', value: `${OLD_PENSION.sharePct}% of today’s basic + DA`, reason: 'No pay or DA rise to retirement, so the loan figure is conservative.', why: LAST_PAY.why, own: 'Our rule: no future pay rise is counted.' }
+    : id === 'runningEnd'
+    ? { id, q: find('loanEnds', (q) => !q.answered), what: 'A running loan’s end, not given', value: RUNNING_END.brief, reason: 'Its EMI comes off the surplus every month, so the loan figure is conservative; the tiers as it ends are not available.', why: RUNNING_END.why, own: 'Our rule.' }
+    : id === 'pensionTax'
+    ? { id, q: find('pensionTaxPct'), what: 'The tax on the pension', value: taxWords(e) ?? 'taxed alone, new regime', reason: input.loan === 'pension' ? 'Taxed as salary after the standard deduction, at individual slabs, with no other income.' : 'Taxed as salary after the standard deduction, at individual slabs, with no other income. Future rent counts at 60%, which allows for its own tax.', why: PENSION_TAX.why, own: 'Our rule.' }
+    : id === 'pensionKeep'
+    ? { id, q: find('takeHome'), what: 'Household expenses', value: `${rs(e.pension?.keep ?? 0)} a month`, reason: PENSION_KEEP.shown, why: PENSION_LOAN.keep, own: 'Our rule for a pension loan.' }
+    : id === 'rentNil'
+    ? { id, q: find('taxes', (q) => !q.answered) ?? find('upkeep', (q) => !q.answered), what: 'A rent’s taxes or maintenance, left blank', value: RENT_NIL.brief, reason: 'The rent then counts in full; type them if there are any.', why: RENT_NIL.why, own: 'Our rule.' }
+    : id === 'lrdShare'
+    ? { id, q: find('leaseShare'), what: 'The EMI’s share of the rent', value: `${e.lease!.sharePct}% of the net rent`, reason: 'The usual share when the lender has not set its own.', why: LRD_SHARE.why, own: 'Lender practice, not a regulation.' }
+    : id === 'noRetire'
+    ? { id, q: find('retireAge', (q) => !q.answered), what: 'Retirement age, left blank', value: NO_RETIRE.shown, reason: 'A salary then counts as long as any other income.', why: NO_RETIRE.why, own: 'Our rule.' }
+    : { id, q: find('profitYear'), what: 'The year of the profit', value: fyLabel(e.profitYear!), reason: 'A running loan’s interest is added back for the last financial year ended.', own: 'Our assumption, until you choose another year.' });
+}
+
+/** The rules behind the figures: the lender's norms and what each income counts at. */
+export function rulesOf(input: EligInput, e: Eligibility, all: Question[]): (AssumedLine & { q?: Question })[] {
+  const find = (id: Question['id']) => all.find((q) => q.id === id), main = e.main ? e.ways[e.main] : undefined, s = e.split, out: (AssumedLine & { q?: Question })[] = [];
+  const add = (what: string, value: string, basis: string, q?: Question) => out.push({ what, value, basis, ...(q ? { q, box: boxOf(q) } : {}) });
+  if (s && s.keepBy !== 'pension') add(input.loan === 'lrd' ? 'Rent kept back' : 'Living expenses kept back', `${rs(s.keep)} a month`,
+    s.keepBy === 'own' ? 'As you set it' : s.keepBy === 'pct' ? `${TAKE_HOME.pct}% of the income counted, up to ${rs(TAKE_HOME.upToYear)} a year` : s.keepBy === 'most' ? `Maximum take-home kept, for income over ${rs(TAKE_HOME.upToYear)} a year` : 'Share of the rent kept back', find(input.loan === 'lrd' ? 'leaseShare' : 'takeHome'));
+  if (e.cap?.rbi) add('RBI’s LTV limit', `${e.cap.rbi.pct}% of ${rs(e.cap.cost)}`, RBI_LTV.why);
+  if (e.cap) add('Lender’s share', `${100 - e.cap.marginPct}% of the value`, 'The rest is your margin', find('margin'));
+  if (input.ratePct !== undefined) add('Interest rate', `${input.ratePct}% a year`, 'On the reducing balance, the same through the loan', find('rate'));
+  if (e.horizon && main) add('Tenure', span(e.horizon.months), e.horizon.sets === 'exit' ? 'Ends when the last income stops because of age' : e.horizon.sets === 'asked' ? 'As you asked' : e.horizon.sets === 'lease' ? 'Ends with the lease' : 'The longest for this loan', find('years'));
+  if (e.foir !== undefined && input.loan !== 'lrd') add('FOIR at the maximum loan', pct(e.foir, 2), `All EMIs, as a share of the income counted. Norms as on ${ELIG_DATA.date.split('-').reverse().join('-')}`);
+  for (const l of e.lines) if (l.counted > 0) add(`${l.label}${input.applicants.length > 1 ? `, applicant ${l.who}` : ''}`, `${rs(Math.round(l.counted))} a month`, lineWhy(l, undefined, 'page'));
+  return out;
+}

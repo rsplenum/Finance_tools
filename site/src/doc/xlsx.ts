@@ -98,7 +98,11 @@ const column = (i: number): string => (i < 26 ? String.fromCharCode(65 + i) : co
 export function formulaOf(p: Proof, row0: number, col: number): string {
   const at = (r: Ref) => ({ row: row0 + r.row, col: r.col ?? col }), ref = (r: Ref) => `${column(at(r).col)}${at(r).row}`;
   let body = '';
-  if (p.ratio) body = `${ref(p.ratio.top)}/${ref(p.ratio.bottom)}${p.ratio.pct ? '*100' : ''}`;
+  if (p.least) {
+    // The lowest of a run of cells, one under the other; else each named.
+    const run = p.least.every((r, k) => !k || (at(r).col === at(p.least![k - 1]).col && at(r).row === at(p.least![k - 1]).row + 1));
+    body = `MIN(${run ? `${ref(p.least[0])}:${ref(p.least[p.least.length - 1])}` : p.least.map(ref).join(',')})`;
+  } else if (p.ratio) body = `${ref(p.ratio.top)}/${ref(p.ratio.bottom)}${p.ratio.pct ? '*100' : ''}`;
   else {
     const terms = p.terms ?? [];
     for (let i = 0; i < terms.length;) {
@@ -112,7 +116,7 @@ export function formulaOf(p: Proof, row0: number, col: number): string {
       i = j + 1;
     }
   }
-  return p.of ? `ROUND(${ref(p.of)}-${/^(SUM\([A-Z]+\d+:[A-Z]+\d+\)|[A-Z]+\d+)$/.test(body) ? body : `(${body})`},${p.places ?? 0})` : body;
+  return p.of ? `ROUND(${ref(p.of)}-${/^(SUM\([A-Z]+\d+:[A-Z]+\d+\)|MIN\([A-Z\d:,]+\)|[A-Z]+\d+)$/.test(body) ? body : `(${body})`},${p.places ?? 0})` : body;
 }
 
 function numberCell(c: Cell, kind?: Row['kind'], row0 = 0, col = 0, check = false): XCell {

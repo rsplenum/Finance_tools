@@ -84,7 +84,7 @@ export const COMMON = DATA.common as IncomeKind[];
 export const WAY_RULES = DATA.ways as WayRule[];
 export const MARGIN = DATA.margin;
 export const FOR_WHOM = DATA.forWhom;
-/** `chargesUpTo`, `now`, `nowSource`: the 2025 Directions' exception (stamp duty and registration counted in a home of ₹10 lakh or less), said on /home-loan/ (HLP1), not handled by the engine. */
+/** `chargesUpTo`, `now`, `nowSource`: the 2025 Directions' exception (stamp duty and registration counted in a home of ₹10 lakh or less), said on /home-loan/ (HLP1) and counted when typed (`chargesIn`). */
 export const RBI_LTV = DATA.rbiLtv as { what: string; bands: { upTo?: number; pct: number }[]; noCharges: string; chargesUpTo: number; why: string; source: string; checked: string; now: string; nowSource: string };
 export const LEASE = DATA.lease;
 export const NO_COST = DATA.noCost;
@@ -375,6 +375,15 @@ export interface EligInput {
    * top of the EMIs, each at retirement, with the last EMI or in a month; the EMI is worked again on the balance after each. */
   anyBullets?: boolean;
   bullets?: Bullet[];
+  /** DESK-ELIG (Rahul's brief, 27-12-2026): the applicants' own money in hand for the purchase, and the stamp duty, registration
+   * and other charges on it. Both optional and never assumed: they show whether the whole purchase is funded, and move no loan
+   * but that of a home small enough for RBI to let the charges count (`RBI_LTV.chargesUpTo`). */
+  own?: number;
+  charges?: number;
+  /** Never asked: the case worked as if no income ever stopped with age (`ageless`), or with only a share of every income
+   * counted (`incomePct`, a percent), so the credit officer can say what the age costs and how far the income may fall. */
+  ageless?: true;
+  incomePct?: number;
 }
 
 /** A bullet: its amount, and when: 'retire' (the month the salary stops: the earliest applicant's retirement), 'end' (with the
@@ -585,7 +594,9 @@ export interface Way {
 }
 
 /** What the asset allows: its cost less the lender's margin, and for a bank's home loan RBI's ceiling, the lower holding. */
-export interface Cap { cost: number; marginPct: number; byMargin: number; rbi?: { pct: number; amount: number }; amount: number; sets: 'margin' | 'rbi' }
+export interface Cap { cost: number; marginPct: number; byMargin: number; rbi?: { pct: number; amount: number }; amount: number; sets: 'margin' | 'rbi';
+  /** The stamp duty and registration in `cost`, on a home small enough for RBI to count them. */
+  charges?: number }
 
 /** A no-cost EMI's real cost: the EMI, the loan its EMIs repay at the rate, the seller's discount (the interest), and on a
  * credit card the GST on each month's interest; with the fee, the rate a year it really costs. */
@@ -1107,6 +1118,13 @@ export function rateOf(i: EligInput): RateUsed {
 
 /** Each income line counted, with the months it counts. */
 export function countLines(i: EligInput, missing: Missing[] = []): CountedLine[] {
+  const lines = countAll(i, missing), pct = i.incomePct;
+  if (!ok(pct)) return lines;
+  return lines.map((l) => ({ ...l, counted: (l.counted * pct) / 100, ...(l.restored ? { restored: { ...l.restored, counted: (l.restored.counted * pct) / 100 } } : {}) }));
+}
+/** An income that never stops with age: past the longest loan there is, in months. */
+const NO_EXIT = 1200;
+function countAll(i: EligInput, missing: Missing[]): CountedLine[] {
   if (i.loan === 'nce') return [];
   if (i.loan === 'lrd') {
     // The lease's rent less the municipal taxes, to the lease's end.
@@ -1141,6 +1159,8 @@ export function countLines(i: EligInput, missing: Missing[] = []): CountedLine[]
     const totals = i.simple ? simpleTotals(a) : undefined;
     for (const l of a.incomes) {
       if (!ok(l.amount) || l.amount <= 0 || l.kind === 'lease') continue;
+      // With no retirement there is no pension after it.
+      if (i.ageless && incomeRule(l.kind).counts === 'afterRetire') continue;
       const need = (x: Missing) => { if (!missing.includes(x)) missing.push(x); };
       // ELIG11: an income a year counts the borrower's pick of its years (the latest, or two or three years' average).
       // ELIG22 (D-UX-449): the Simple way counts each income as typed, by its own rule (`simpleParts`).
@@ -1211,7 +1231,8 @@ export function countLines(i: EligInput, missing: Missing[] = []): CountedLine[]
       // turns that age (DATA.dates).
       const exitAge = exitOf(a, l);
       const to = !ok(exitAge) ? undefined : a.dob ? monthsToExit(a.dob, exitAge, i.today) : ok(a.age) ? Math.max(0, (exitAge - a.age) * 12) : undefined;
-      if (ok(exitAge) && to !== undefined) { line.exitAge = exitAge; line.to = to; }
+      if (i.ageless) line.to = NO_EXIT;
+      else if (ok(exitAge) && to !== undefined) { line.exitAge = exitAge; line.to = to; }
       out.push(line);
     }
   });
@@ -1343,12 +1364,22 @@ export function rbiCeiling(cost: number): { pct: number; amount: number } {
   return { pct, amount: Math.floor(best / ROUND_TO + 1e-9) * ROUND_TO };
 }
 
+/** DESK-ELIG: a loan that buys or builds something, so its price is to be funded: a home (never one taken over from another
+ * lender), a vehicle or goods. A loan against a property already owned funds no price. */
+export const buysOn = (i: Pick<EligInput, 'loan' | 'purpose'>): boolean => (i.loan === 'home' ? !!i.purpose && i.purpose !== 'takeover' : i.loan === 'vehicle' || i.loan === 'consumer');
+/** RBI lets a home of ₹10 lakh or less count its stamp duty, registration and other charges in its cost: those charges, when typed. */
+export function chargesIn(i: EligInput): number {
+  const price = assetCost(i);
+  return price !== undefined && price <= RBI_LTV.chargesUpTo && i.loan === 'home' && !!i.purpose && purposeRule(i.purpose).ltv !== false && buysOn(i) && ok(i.charges) && i.charges > 0 ? i.charges : 0;
+}
+
 /** The most the asset allows: its cost less the lender's margin, and for a home loan within RBI's ceiling. */
 export function capOf(i: EligInput): Cap | undefined {
-  const cost = assetCost(i), m = i.asset?.marginPct;
-  if (cost === undefined || !ok(m) || m < 0 || m >= 100) return undefined;
+  const price = assetCost(i), m = i.asset?.marginPct;
+  if (price === undefined || !ok(m) || m < 0 || m >= 100) return undefined;
+  const extra = chargesIn(i), cost = price + extra;
   const byMargin = Math.floor((cost * (100 - m)) / 100 / ROUND_TO + 1e-9) * ROUND_TO;
-  const c: Cap = { cost, marginPct: m, byMargin, amount: byMargin, sets: 'margin' };
+  const c: Cap = { cost, marginPct: m, byMargin, amount: byMargin, sets: 'margin', ...(extra ? { charges: extra } : {}) };
   if (i.loan === 'home' && i.purpose && purposeRule(i.purpose).ltv !== false) {
     c.rbi = rbiCeiling(cost);
     if (c.rbi.amount < byMargin) { c.amount = c.rbi.amount; c.sets = 'rbi'; }
@@ -2173,7 +2204,7 @@ export type QuestionId = 'loan' | 'forWhom' | 'purpose' | 'ready' | 'moratorium'
   | 'anyRunning' | 'emis' | 'loanType' | 'loanEmi' | 'loanEnds' | 'loanWho' | 'loanPays' | 'loanPart' | 'loanShare' | 'loanInBooks' | 'loanAmount' | 'loanBalance' | 'loanOpened' | 'profitYear'
   | 'letting' | 'home' | 'letValue' | 'value' | 'plot' | 'margin' | 'years' | 'wanted' | 'stepPct' | 'downPct' | 'balloonPct' | 'lump' | 'retirePct' | 'benefits' | 'commute' | 'commutePct' | 'repay'
   | 'pensionBy' | 'pensionTaxPct' | 'anyBullets' | 'bulletAmount' | 'bulletAt' | 'bulletMonth' | 'pension' | 'exitAge' | 'takeHome' | 'letRent'
-  | 'name' | 'does' | 'streams' | 'interestPaid' | 'taxIn' | 'upkeep' | 'afford' | 'itrOther' | 'itrOtherPrior' | 'itrOtherPrior2';
+  | 'name' | 'does' | 'streams' | 'interestPaid' | 'taxIn' | 'upkeep' | 'afford' | 'itrOther' | 'itrOtherPrior' | 'itrOtherPrior2' | 'own' | 'charges';
 /* ELIG23: 'anyRunning' and 'loanWho' (point 7), 'deductions' and 'taxIn' (point 6) are no longer asked; kept in the type for
  * a page that still names them. */
 export interface Question {
@@ -2297,6 +2328,8 @@ export function questions(i: EligInput): Step[] {
     ask(s, 'value', pos(a.value));
     if (i.purpose && purposeRule(i.purpose).cost === 'plot-build') ask(s, 'plot', pos(a.plot));
     ask(s, 'margin', amt(a.marginPct) && (a.marginPct as number) < 100);
+    // DESK-ELIG: the money in hand and the charges, optional: they show whether the whole purchase is funded.
+    if (buysOn(i)) { ask(s, 'charges', amt(i.charges), { optional: true }); ask(s, 'own', amt(i.own), { optional: true }); }
   }
   const sn = step('newLoan');
   // ELIG23 point 11: blank, the dated rate (`rateOf`, `defaults.json` `rateFill`).
@@ -2341,6 +2374,8 @@ export function questions(i: EligInput): Step[] {
  */
 export interface WayRow {
   key: string; id: WayId; pick: number | WayId; way: Way; main: boolean;
+  /** The one way worth asking a lender for: it adds the data's share or more to the one-EMI loan. */
+  recommended?: boolean;
   repaid: number;
   vs?: { loan: number; interest: number; repaid: number; months: number };
   beaten: string[];
@@ -2354,8 +2389,14 @@ export function wayRows(e: Eligibility): WayRow[] {
     else add(id, id, id, e.ways[id]);
   }
   const one = e.ways.emi, main = e.main ? e.ways[e.main] : undefined;
+  // The one way recommended (UX-104.2): a stepped one that adds the data's share or more to the one-EMI loan; both do, the
+  // step at a running loan's end only when it adds that share again to the tiers by exit age.
+  const adds = (r?: { way: Way }) => !!one && !!r && r.way.largest - one.largest >= (one.largest * TIERS.mainFromPct) / 100;
+  const ends = rows.find((r) => r.id === 'ends'), byAge = rows.filter((r) => r.id === 'tiered').at(-1);
+  const best = adds(ends) && (e.ends?.recommended || !adds(byAge)) ? ends : adds(byAge) ? byAge : undefined;
   return rows.map((r) => ({
     ...r,
+    ...(r === best ? { recommended: true } : {}),
     main: !!main && r.id === e.main && (r.id !== 'tiered' || r.way.tiers.length === main.tiers.length),
     ...(one && r.id !== 'emi' ? { vs: { loan: r.way.largest - one.largest, interest: r.way.interest - one.interest, repaid: r.repaid - (one.largest + one.interest), months: r.way.months - one.months } } : {}),
     beaten: rows.filter((o) => o !== r && o.way.largest >= r.way.largest && o.way.interest <= r.way.interest

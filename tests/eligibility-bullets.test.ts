@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { assumedPensionTaxPct, eligibility, questions, type EligInput } from '../engine/eligibility';
 import { checkEligibility, checkedEligibility } from '../engine/eligibility-check';
-import { lineWhy, nothingLine, noRoomLine, repayPlan } from '../site/src/eligibility/words';
+import { lineWhy, nothingLine, noRoomLine, repayPlan, whyNone } from '../site/src/eligibility/words';
 
 const TODAY = '2026-12-03';
 /** Rahul's case, 03-12-2026 (fictional, worked at home): born 11-05-1970, retiring at 65; a salary of ₹2,55,000 a month
@@ -327,4 +327,13 @@ describe('lump sums in every way of repaying (ELIG12, UX-22.9)', () => {
     // leaves ₹10 lakh for the share, and the way adds nothing over the tiers.
     expect(agree(rahul('added', { benefits: 5000000 })).ways.retire).toBeUndefined();
   });
+});
+
+describe('why no loan shows (EDGE1): the page and the case notes say the cause, and nothing while a loan shows', () => {
+  const base = mk({ applicants: [sal('1982-05-10', 90000)], ratePct: 8.5, years: 15 } as Partial<EligInput>), why = (o: Partial<EligInput>) => whyNone({ ...base, ...o }, checkedEligibility({ ...base, ...o }));
+  it('a loan that stands gives no reason', () => { expect(checkedEligibility(base).main).toBeDefined(); expect(why({})).toBeUndefined(); });
+  it('an EMI of ₹2.50 is named as the cause, never the income', () => { expect(why({ afford: 2.5 })).toMatch(/most you can afford, is too small for a loan/); });
+  it('a take-home above the income is named as the cause', () => { expect(why({ takeHome: 95000 })).toMatch(/no surplus is left/); });
+  it('two workings that differ name the entries to look at', () => { expect(why({ wanted: 2.5 })).toMatch(/did not agree\. Check for an amount far too small/); });
+  it('nothing is said while an answer is still to give', () => { expect(why({ ratePct: undefined })).toBeUndefined(); });
 });

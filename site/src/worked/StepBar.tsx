@@ -97,14 +97,24 @@ export function StepBar({ steps, at, onGo, label = LABEL, tid }: {
   };
 
   useLayoutEffect(measure, [at, steps.map((x) => x.full ?? x.name).join('|')]);
-  // A row that scrolls sideways (a phone): the step on screen kept in view, never moving the page itself.
+  // A row that scrolls sideways (a phone): the step on screen kept whole in view, 16 px clear of the row's edge, never moving
+  // the page itself. Again whenever its pill or the row changes width: the page's own face arrives after the first draw and
+  // widens every pill, which left the last one cut (UX-104.5).
   useEffect(() => {
     const ol = list.current, b = ol?.querySelectorAll<HTMLElement>(':scope > li > button')[at];
-    if (!ol || !b || ol.scrollWidth <= ol.clientWidth) return;
-    const l = b.offsetLeft - ol.offsetLeft, r = l + b.offsetWidth;
-    if (l < ol.scrollLeft) ol.scrollLeft = Math.max(0, l - 16);
-    else if (r > ol.scrollLeft + ol.clientWidth) ol.scrollLeft = r - ol.clientWidth + 16;
-  }, [at]);
+    if (!ol || !b) return;
+    const show = () => {
+      if (ol.scrollWidth <= ol.clientWidth) return;
+      const row = ol.getBoundingClientRect(), pill = b.getBoundingClientRect();
+      if (pill.right + 16 > row.right) ol.scrollLeft += pill.right + 16 - row.right;
+      else if (pill.left - 16 < row.left) ol.scrollLeft -= row.left - pill.left + 16;
+    };
+    show();
+    const seen = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(show);
+    ol.querySelectorAll(':scope > li').forEach((li) => seen?.observe(li));
+    seen?.observe(ol);
+    return () => seen?.disconnect();
+  }, [at, steps.length]);
   useEffect(() => {
     const ol = list.current;
     if (!ol) return;

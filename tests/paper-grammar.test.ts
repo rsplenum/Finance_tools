@@ -7,6 +7,9 @@ import { once, type Doc, type Table } from '../site/src/doc/doc';
 import { pdfOf } from '../site/src/doc/pdf';
 import { docxOf } from '../site/src/doc/docx';
 import { BOTTOM, TOP_BARE } from '../site/src/doc/layout';
+import { checkedEligibility } from '../engine/eligibility-check';
+import { eligibilityDoc } from '../site/src/eligibility/document';
+import { ELIG_CASES } from './elig-cases';
 import { statementDoc } from '../site/src/dscr/document';
 import { previewOf, writeYears } from '../site/src/dscr/worked';
 import { samples, SAMPLE_DSCR_CASE } from '../site/src/home/samples';
@@ -23,6 +26,8 @@ const CASES: Record<string, () => Doc> = {
   'the DSCR statement, five years': () => over(60),
   'the DSCR statement, ten years': () => over(120),
   'the CMA data, the sample': () => samples(TODAY).cma.doc,
+  // The eligibility on the officer's cases (DESK-ELIG).
+  ...Object.fromEntries(Object.entries(ELIG_CASES).map(([k, i]) => [`the eligibility, ${k}`, () => eligibilityDoc(i, checkedEligibility(i), TODAY)!])),
 };
 
 type Line = { text: string; y: number; size: number };

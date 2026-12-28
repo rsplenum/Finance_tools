@@ -236,7 +236,7 @@ function again(input: EligInput): Again {
   const t = ym(i.today), many = i.applicants.length > 1;
   const pct = COUNTED.verifiablePct / 100;
   const lastOf = (a: EligInput['applicants'][number], exitAge: number | undefined) => {
-    if (!ok(exitAge)) return Infinity;
+    if (i.ageless || !ok(exitAge)) return Infinity;
     if (a.dob) { const b = ym(a.dob); return b && t ? Math.max(0, (b[0] + exitAge - t[0]) * 12 + (b[1] - t[1])) : Infinity; }
     return ok(a.age) ? (exitAge - a.age) * 12 : Infinity;
   };
@@ -253,6 +253,7 @@ function again(input: EligInput): Again {
       if (!ok(l.amount) || l.amount <= 0 || l.kind === 'lease' || l.kind === 'addback') continue;
       if (l.kind === 'future' && i.letting !== undefined) continue;
       const r = incomeRule(l.kind);
+      if (i.ageless && l.kind === 'oldPension') continue;
       // ELIG10: a salary, its variable pay and bonus to the retirement age; any other stream to the age it lasts to, never
       // past 75, and 75 when blank.
       // ELIG22 (D-UX-449 point 4): no retirement age, so a salary to 75 too.
@@ -419,8 +420,8 @@ function keepOnGrossAgain(i: EligInput, g: number): number {
   return g * 12 <= TAKE_HOME.upToYear ? (g * TAKE_HOME.pct) / 100 : TAKE_HOME.aboveMonth;
 }
 
-export function roomByYear(input: EligInput, t: number, grow = 1): { income: number; keep: number; running: number; room: number } {
-  const r = roomFree(periodsAgain(input), t, grow);
+export function roomByYear(input: EligInput, t: number, grown = 1): { income: number; keep: number; running: number; room: number } {
+  const grow = ok(input.incomePct) ? (grown * input.incomePct) / 100 : grown, r = roomFree(periodsAgain(input), t, grow);
   // ELIG22: never above the EMI the applicants can afford.
   return ok(input.afford) && input.afford > 0 && r.room > input.afford ? { ...r, room: input.afford } : r;
 }
@@ -740,7 +741,10 @@ export function checkEligibility(input: EligInput, e: Eligibility = eligibility(
   }
   // The asset's limit: the cost less the margin, and for a bank's home loan the largest thousand RBI's band allows at
   // that amount, scanned down from the cost.
-  const cost = assetCostAgain(i);
+  const price = assetCostAgain(i);
+  // RBI counts the charges typed in a home of ₹10 lakh or less (2025 Directions, para 113): read again from the inputs.
+  const small = price !== undefined && price <= 1000000 && i.loan === 'home' && i.purpose !== 'improve' && i.purpose !== 'takeover';
+  const cost = price === undefined ? undefined : price + (small ? Math.max(0, ok(i.charges) ? i.charges : 0) : 0);
   if (cost !== undefined && ok(i.asset?.marginPct)) {
     const m = i.asset!.marginPct as number;
     const byMargin = Math.floor((cost * (100 - m)) / (100 * ROUND_TO) + 1e-9) * ROUND_TO;

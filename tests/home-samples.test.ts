@@ -108,10 +108,11 @@ describe('the sample papers', () => {
     // tests/eligibility.test.ts: room ₹1,25,000 a month for months 1 to 180 (both incomes, ₹1,75,000 less ₹50,000 kept),
     // then ₹60,000 (₹1,00,000 less 40%); their value today at 8.5% (Python, each month's room discounted and summed)
     // 1,26,93,711.65 + 13,58,332.61 = 1,40,52,044.26, down to the thousand: 1,40,52,000, the first tier's EMI ₹1,25,000.
-    const first = (await read('eligibility'))[0];
+    // The cover carries the loan and the EMI since DESK-ELIG; what tiers add stands with the working, on page 3.
+    const [first, , working] = await read('eligibility');
     expect(first).toContain('₹1,40,52,000');
     expect(first).toContain('₹1,25,000');
-    expect(first).toMatch(/₹13,59,000\smore/);
+    expect(working).toMatch(/₹13,59,000\smore/);
   });
 
   it('the repayment schedule: the moratorium\'s interest and the EMI, as worked by hand', async () => {

@@ -146,7 +146,7 @@ describe('a formula that is not a proof is caught, with its cell and the reason'
   const caught = async (formula: string, value: number, attrs = '') => (await formulaParts(sheet(formula, value, attrs)))[0] ?? 'passes';
 
   it('the three shapes of proof pass when they come to the stored figure', async () => {
-    for (const [f, v] of [['B1+C1', 300], ['SUM(B1:C1)', 300], ['C1-B1', 100], ['SUM(B1:B2)-C2', 350], ['B1/C1', 0.5], ['B1/C1*100', 50], ['ROUND(B2-SUM(B1:C1),0)', 0], ['ROUND(B2-(B1+C1),0)', 0], ['ROUND(C2-(B1/C1*100),4)', 0]] as const) {
+    for (const [f, v] of [['B1+C1', 300], ['SUM(B1:C1)', 300], ['C1-B1', 100], ['SUM(B1:B2)-C2', 350], ['B1/C1', 0.5], ['B1/C1*100', 50], ['ROUND(B2-SUM(B1:C1),0)', 0], ['ROUND(B2-(B1+C1),0)', 0], ['ROUND(C2-(B1/C1*100),4)', 0], ['ROUND(B1-MIN(B1:B2),0)', 0], ['ROUND(C2-MIN(B1,C2,B2),0)', 0]] as const) {
       expect(await caught(f, v), f).toBe('passes');
     }
     // A ratio is stored as printed, to two places: 100 ÷ 300 = 0.3333 against 0.33.
@@ -162,6 +162,13 @@ describe('a formula that is not a proof is caught, with its cell and the reason'
     for (const f of ['B1*1.1', 'B1*C1', 'B1+50', 'B1*(1+0.08)', 'B1/C1*12', 'PMT(0.1/12,60,B1)', 'FV(0.1,5,0,-B1)', 'IF(B1>C1,B1,C1)', 'ROUND(B1*1.1-C1,0)', 'ROUND(B1,0)', 'SUM(B1:C1)*2', 'B1^2', '-B1']) {
       expect(await caught(f, 110), f).toMatch(/not a proof|not a check|one cell over another/);
     }
+  });
+  it('the lowest of cells is a check’s other side and nothing else: no constant, no one cell, no other place', async () => {
+    for (const f of ['MIN(B1:B2)', 'MIN(B1,C1)', 'B1+MIN(B1,C1)', 'ROUND(B1-MIN(B1:B1),0)', 'ROUND(B1-MIN(B1),0)', 'ROUND(B1-MIN(B1,50),0)', 'ROUND(B1-MIN(B1:C2),0)', 'ROUND(B1-MIN(B1*1.1,C1),0)', 'ROUND(B1-MIN(B1,C1)*2,0)', 'ROUND(B1-MAX(B1,C1),0)', 'ROUND(B1-MIN(B1,Sheet2!C1),0)']) {
+      expect(await caught(f, 0), f).toMatch(/not a proof|not a check|two cells or more/);
+    }
+    expect(await caught('ROUND(B2-MIN(B1:B2),0)', 0)).toMatch(/comes to 200, not the 0 stored$/);
+    expect(await caught('ROUND(B1-MIN(B1,D1),0)', 0)).toMatch(/D1 holds no number$/);
   });
   it('another sheet, a fixed reference, a block, one cell alone, a shared formula', async () => {
     expect(await caught("'Inputs'!B1+C1", 300)).toMatch(/not a proof/);

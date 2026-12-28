@@ -114,6 +114,7 @@ import { describe, expect, it } from 'vitest';
 import { figureIn, inScale, scaleOf } from '../site/src/money';
 import { TAKE_HOME, TIERS, askedPlans, eligibility, otherPeriod, wayRows, type EligInput } from '../engine/eligibility';
 import { checkEligibility, checkedEligibility } from '../engine/eligibility-check';
+import { eligRead } from '../engine/elig-officer';
 import { lakhCrore, principalFromEmi } from '../engine/util';
 
 // ELIG2's new facts, set so the ELIG1 figures stand: a salary's deductions nil and no variable pay or bonus; a profit's
@@ -613,10 +614,10 @@ describe('ELIG2: the facts by date and terms, the asset’s limit and every loan
     expect(running({ anyRunning: true, loans: [{ pays: 'part', inBooks: true }] })).toBe('emis loanType? loanEmi? loanEnds? loanPays loanPart? loanInBooks loanAmount? loanBalance? loanOpened? profitYear?');
     const home = (more: Partial<EligInput>) => questions({ loan: 'home', purpose: 'plot-build', joint: false, applicants: [{ incomes: [] }], ...more } as EligInput).filter((s) => ['letting', 'property'].includes(s.id))
       .map((s) => `${s.id}: ${s.questions.map((x) => x.id + (x.answered ? '' : '?')).join(' ')}`);
-    expect(home({})).toEqual(['letting: letting?', 'property: value? plot? margin?']);
-    expect(home({ letting: true })).toEqual(['letting: letting home? letRent? letValue?', 'property: value? plot? margin?']);
-    expect(home({ letting: true, home: 'own-live', asset: { value: 1, plot: 1, marginPct: 20 } })).toEqual(['letting: letting home letRent? letValue?', 'property: value plot margin']);
-    expect(questions({ ...R1, joint: true, anyRunning: false, applicants: R1.applicants.map((a, k) => ({ ...a, profile: k ? 'professional' as const : 'business' as const })) }).every((s) => s.answered)).toBe(true);
+    expect(home({})).toEqual(['letting: letting?', 'property: value? plot? margin? charges? own?']);
+    expect(home({ letting: true })).toEqual(['letting: letting home? letRent? letValue?', 'property: value? plot? margin? charges? own?']);
+    expect(home({ letting: true, home: 'own-live', asset: { value: 1, plot: 1, marginPct: 20 } })).toEqual(['letting: letting home letRent? letValue?', 'property: value plot margin charges? own?']);
+    expect(questions({ ...R1, joint: true, anyRunning: false, applicants: R1.applicants.map((a, k) => ({ ...a, profile: k ? 'professional' as const : 'business' as const })) }).every((s) => s.answered || s.questions.every((q) => q.answered || ['charges', 'own'].includes(q.id)))).toBe(true);
   });
 });
 
@@ -637,13 +638,16 @@ describe('ELIG1 paper', async () => {
       ...[...Object.values(e.ways), ...Object.values(e.byCount ?? {})].flatMap((w) => [w!.largest, w!.worth, w!.first, w!.last, w!.room, w!.interest, w!.atPossession, w!.paidCap, ...(w!.retire ? [w!.retire.balance, w!.retire.prepaid, w!.retire.before, w!.retire.after, w!.retire.fromBenefits, w!.retire.lump] : []), ...w!.tiers.flatMap((t) => [t.room, t.value, t.first, t.last]),
         // EL-15: the plan reads each month's payment off the way's own schedule, and each lump sum with the EMI around it.
         ...w!.schedule.rows.map((r) => r.paid), ...(w!.bullets ?? []).flatMap((b) => [b.amount, b.before, b.after])])];
+    // DESK-ELIG: the credit officer's readings of the same case, every one the engine's.
+    const r = eligRead(i, e);
+    if (r) n.push(...r.ceilings.map((c) => c.amount), r.eligible, r.loan, r.emi, r.interest, ...r.stress.flatMap((s) => [s.emi, s.largest]), ...r.closures.flatMap((c) => [c.emi, c.balance, c.eligible, c.unlocks]), r.closeAll?.emi, r.closeAll?.eligible, r.closeAll?.unlocks, r.funding?.price, r.funding?.cost, r.funding?.gap, r.funding?.spare);
     return n.filter((x): x is number => typeof x === 'number');
   };
   const onlyEngine = (i: EligInput) => {
     const e = checkedEligibility(i), t = docText(eligibilityDoc(i, e, '2026-11-27')!), all = engineAmounts(i, e);
     const rupees = new Set(all.map((x) => Math.round(x).toLocaleString('en-IN')));
     // In lakh or crore as `lakhCrore` writes it, or to two places with the zeros kept, as the cards write it (POL3).
-    const words = new Set([...all.map((x) => lakhCrore(x)), ...all.map((x) => inScale(Math.abs(x), scaleOf(Math.abs(x)))), lakhCrore(TAKE_HOME.upToYear, { about: false })]);
+    const words = new Set([...all.map((x) => lakhCrore(x)), ...all.map((x) => inScale(Math.abs(x), scaleOf(Math.abs(x)))), ...all.map((x) => `₹${(x / 1e5).toFixed(1)} lakh`), lakhCrore(TAKE_HOME.upToYear, { about: false })]);
     for (const m of t.matchAll(/₹(\d+(?:,\d+)*)(?!\d|,\d|\.\d| lakh| crore)/g)) expect(rupees.has(m[1]), `₹${m[1]}`).toBe(true);
     for (const m of t.matchAll(/(?:about )?₹[\d.]+ (?:lakh|crore)/g)) expect([...words].some((w) => w.includes(m[0].replace(/^about /, ''))), m[0]).toBe(true);
     return t;
@@ -719,10 +723,10 @@ describe('ELIG1 paper', async () => {
     for (const r of wayRows(checkedEligibility(T3))) if (r.vs) expect(t).toContain(`| ${sign(r.vs.loan)} | ${sign(r.vs.interest)}`);
     expect(onlyEngine({ ...T3, repay: 2 })).toContain('Two tiers by exit age (selected by the applicant)');
     expect(onlyEngine({ ...T3, repay: 1 })).toContain('One EMI (selected by the applicant)');
-    const ends = 'Tiers at a running loan\u2019s end support';
+    const ends = 'With an EMI that steps up when a running loan ends, the maximum eligible loan is';
     expect(onlyEngine(F5)).not.toContain(ends);
     const picked = onlyEngine({ ...F5, repay: 'ends' });
-    for (const f of [ends + ' ₹81,98,000: ₹6,20,000 more than tiers by exit age', 'Tiers at a running loan\u2019s end (selected by the applicant)']) expect(picked).toContain(f);
+    for (const f of [ends + ' ₹81,98,000: ₹6,20,000 (', 'Stepped at loan end (selected by the applicant)']) expect(picked).toContain(f);
   });
 
   it('is marked provisional while a fact is missing', () => {

@@ -8,6 +8,7 @@ import { Fragment, createContext, type ComponentChildren, type JSX } from 'preac
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { bound, shortOnTiles, wordsOnArt, type Doc, type Row, type Test } from './doc';
 import { drawnOf, type Paint } from './art-svg';
+import { markOn } from './cover-art';
 import type { Art, Frag, TableSlice } from './frag';
 import { laidAt, testsSaid } from './layout';
 import { runsOf, slimYears } from './narrow';
@@ -223,9 +224,9 @@ export function SheetPage({ r, n, small, wide, onGo, testid, id, total }: { r: R
   /** The pages the download has, where it is a longer paper than this one. */ total?: number }) {
   const s = r.sheets[n - 1], room = useRoom(small, wide);
   if (!s) return null;
-  const leaf = s.frags[0]?.k === 'art' && !!s.frags[0].leaf;
+  const first = s.frags[0], leaf = first?.k === 'art' && !!first.leaf, badge = first?.k === 'art' && first.block.kind === 'cover' ? markOn(first.block.art) : undefined;
   return <div id={id} data-testid={testid} data-page={n} data-part={s.parts[0]?.name} data-narrow={room.narrow || undefined} data-small={small || undefined} data-leaf={leaf || undefined} data-locked-sheet={s.locked ? '' : undefined}
-    class="sheet paper" style={r.accent ? { '--sh-accent': colour(r.accent) } : undefined}>
+    class="sheet paper" style={{ ...(r.accent ? { '--sh-accent': colour(r.accent) } : {}), ...(badge ? { '--sh-badge': badge.ground, '--sh-badge-ink': badge.words } : {}) }}>
     <div class="sh-in" ref={room.ref}>
       {s.locked ? <div class="sh-lock"><p>{lockedSaid(n)}</p>{s.chapters.length > 0 && <p class="sh-lock-in">{s.chapters.join(', ')}</p>}{s.holds.length > 0 && <ul>{s.holds.map((x) => <li key={x}>{x}</li>)}</ul>}</div> : <>
         <Page.Provider value={{ narrow: room.narrow, still: small, px: room.px, compact: r.compact, entries: r.entries, free: r.free, onGo }}>

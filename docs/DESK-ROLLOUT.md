@@ -1,6 +1,6 @@
 # The credit officer's desk: how each tool plugs in
 
-One kit, `site/src/desk/`, taken from the project report (ARCH3, D-TECH-156). One tool a PR, in the order below, each a visual PR that waits for Rahul. **CMA data and the DSCR are done** (DESK-CMA, 26-12-2026; DESK-DSCR, 27-12-2026), and Rahul set aside "no input, figure or file moves" for both: the officer’s brain, the paper and the workbook were rebuilt with the screen. For the tools still to come the row in `docs/TODO.md` stands until Rahul says the same. No figure is worked out in the kit: the engine gives each one, the tool puts it in words, the kit draws it.
+One kit, `site/src/desk/`, taken from the project report (ARCH3, D-TECH-156). One tool a PR, in the order below, each a visual PR that waits for Rahul. **CMA data, the DSCR and loan eligibility are done** (DESK-CMA, 26-12-2026; DESK-DSCR, 27-12-2026; DESK-ELIG, 28-12-2026), and Rahul set aside "no input, figure or file moves" for all three: the officer’s brain, the paper and the workbook were rebuilt with the screen. For the tools still to come the row in `docs/TODO.md` stands until Rahul says the same. No figure is worked out in the kit: the engine gives each one, the tool puts it in words, the kit draws it.
 
 ## The contract
 
@@ -22,7 +22,7 @@ Rahul, 27-12-2026: no PDF viewer, the PDF's design is frozen, and one HTML rende
 - **What each tool gives**: its `Doc`, the one its PDF, Word and Excel copies are made from. Nothing else.
 - **What it gets**: the cover and its drawings, the contents with each line a tap, the glance, every page with its head and foot, the chapter marks, locked pages with their numbers until the download is paid for, one column on a phone.
 - **A new kind of block** is drawn once in `layout.ts` and once in `Sheets.tsx`, never in a tool's folder.
-- **Where the four stand**: Projections, Estimate and Schedule already show their pages through `Sheets` in their preview pile, and need only `paper` on the desk. Eligibility's cover and its reader do too; the pile of contents, glance and details in `eligibility/Report.tsx` is its own and is deleted when DESK-ELIG moves it to the desk.
+- **Where the four stand**: Projections, Estimate and Schedule already show their pages through `Sheets` in their preview pile, and need only `paper` on the desk. Eligibility’s own pile (`eligibility/Report.tsx`) is deleted since DESK-ELIG.
 - **What holds it**: `tests/report-sheets.test.ts` reads every tool's paper page by page, screen against PDF, and fails on a second renderer or a PDF viewer.
 
 A query is tied to a box: `{ id, step, box, tone: 'stop' | 'ask', brief, eq, says, question }`. Where it passes a limit on the loan's share or the margin, `glance` says so under At a glance's means of finance. Review in the bar opens Case notes at the first query's card, so every query needs its line or `loose` place in `parts`. The engine finds it, `site/src/<tool>/officer-notes.ts` words it, as in `report/officer-notes.ts`. The kit's phone layout runs to 1,023 px, as the project report's did.
@@ -35,18 +35,18 @@ Queries in plain type exist in the engine today; those marked *new* need a rule 
 | --- | --- | --- | --- | --- |
 | 1 | **CMA data**, done | `engine/cma-officer.ts` `cmaOfficerQueries`: the limit over the MPBF, net working capital, long-term funds, growth and margin against the books, holding days, TOL/TNW, ISCR, DSCR, cash, drawings, subordination | Eight (`cma/levers.ts`): CC limit, own capital, stock, debtor and creditor days, sales growth, gross margin, drawings; unsecured loans as own funds is a tick | All four; plain cover |
 | 2 | **DSCR**, done | `engine/dscr-officer.ts` `dscrOfficerQueries`: the lowest year and the average with the cash short in rupees, a part year in the average, no drawings, a year living on depreciation, existing loans, all borrowings, a long moratorium, a thin rate or profit room; with `dscrMisfits` | Seven (`dscr/Cockpit.tsx`): loan, rate, tenure, moratorium, year-1 profit, growth, drawings; the repayment method is a table | All four; the DSCR’s own glance |
-| 3 | **Loan Eligibility** | `mend-elig.ts` `eligCauseOf`: running, exit, thin. *New*: a rate below the repo rate, as `rateFlags` in `report-bands.ts` asks it | *New as sliders*, today three plans: way, longer, smaller | All four |
+| 3 | **Loan Eligibility**, done | `engine/elig-officer.ts` `eligOfficerQueries`: which ceiling binds (income, property, age, own money), the funding gap, existing EMIs, a rate 1 or 2 points higher, variable pay, rent, business income, the age an income counts to | Six (`eligibility/Cockpit.tsx`): loan, price, tenure, existing EMIs closed, a co-applicant’s income, own money | All four; the eligibility’s own glance |
 | 4 | **Financial Projections** | `projections.ts` `flagsOf`: growth, join-worth, join-loans, tl-due, tl-free, margin | `LEVER_ORDER`: capitalIn, drawingsPct, bankWc, debtorDays, stockDays, creditorDays | All four |
 | 5 | **Construction Estimate** | `estimate-links.ts` `misfits`: height, lift, steel, plot | None: no benchmark to meet, so no cockpit, stance or gate | All four; the drawn plan leads At a glance (`paper.glance`) |
 | 6 | **Repayment Schedule** | `schedule-links.ts` `scheduleMisfits`: tenure, shares, tiers, runs, balloon, prepay, rates | None | Case notes, At a glance, Report (the schedule). No assumptions, write-up or cover |
 
-Stances and the cushion need a search and a shock in that tool's own engine (`engine/viable.ts`, `fragilityOf`). The CMA and the DSCR have both, searched in a worker (`cmaMakeItWork`, `cmaFragilityOf`, `cma/stance-worker.ts`; `dscrMakeItWork`, `dscrFragilityOf`, `dscr/stance-worker.ts`); eligibility is next. Until a tool has them, leave `stances` and `cushion` out.
+Stances and the cushion need a search and a shock in that tool's own engine (`engine/viable.ts`, `fragilityOf`). The CMA and the DSCR have both, searched in a worker (`cmaMakeItWork`, `cmaFragilityOf`, `cma/stance-worker.ts`; `dscrMakeItWork`, `dscrFragilityOf`, `dscr/stance-worker.ts`), and so has the eligibility (`eligMakeItWork`, `eligFragilityOf`, `eligibility/stance-worker.ts`). Until a tool has them, leave `stances` and `cushion` out.
 
 ## Steps, as they stand
 
 - **CMA** (done; the adapter to copy: `cma/desk.tsx`, `cma/Cockpit.tsx`, `cma/officer-notes.ts`): `stopsOf(way)` in `cma/heads.ts`; blanks from `gapsOf`; viability from `cmaLv.stands`.
 - **DSCR** (done; `dscr/desk.tsx`, `dscr/Cockpit.tsx`, `dscr/officer-notes.ts`): `dscr/steps.ts`; a slider moves a seat (`engine/dscr-seat.ts`), the case as entered with only what was moved laid over it.
-- **Eligibility**: the engine's `questions(input)`, so the steps change with the answers: give `useDesk` every step and let `next` skip.
+- **Eligibility** (done; `eligibility/desk.tsx`, `eligibility/Cockpit.tsx`, `eligibility/officer-notes.ts`): the engine's `questions(input)`, so the steps change with the answers. A slider moves a seat (`engine/elig-seat.ts`). The no-cost EMI, and a business sized on its DSCR, have no income ceiling, so they show the notes and the assumptions alone, with no glance, report or cockpit.
 - **Projections**: `FRONT`, the books, growth, the loans, the result (`Projections.tsx`).
 - **Estimate**: `Worked.tsx` heads. Never call the tool, a page or a document an architect (rule 21).
 - **Schedule**: `RepaySchedule.tsx`: kind, loan, long, instalments, own, answer.

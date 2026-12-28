@@ -1,0 +1,288 @@
+{
+  "title": "Documents to submit for loan appraisal",
+  "date": "2026-12-27",
+  "sure": "review",
+  "reviewBy": "2027-12-27",
+  "source": "Rahul's brief of 27-12-2026 (row DESK-ELIG) and the published sources the DSCR's list already reads (engine/data/dscr-documents.json). Each row names its source in `sources`; a lender may ask for more or for less.",
+  "status": "Written 27-12-2026. The years and months are each row's own `n`.",
+  "sources": {
+    "brief": {
+      "label": "Rahul's brief of 27-12-2026 (row DESK-ELIG): salaried and self-employed income documents, and the property's documents",
+      "url": "docs/DESK-ROLLOUT.md",
+      "sure": "review",
+      "read": "2026-12-27"
+    },
+    "rbi": {
+      "label": "Reserve Bank of India (Commercial Banks – Know Your Customer) Directions, 2025, dated 28-11-2025, updated as on 29-12-2025: paras 23 and 30 to 34",
+      "url": "https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=13141",
+      "sure": "verified",
+      "read": "2026-12-25"
+    },
+    "bankA": {
+      "label": "A bank’s published checklist of documents for MSME loans (bank A of the report's list): items 8 (net worth), 11 (Udyam), 12 (three years' balance sheets and tax returns), 14 (sanction letters), 16 (title deeds)",
+      "url": "",
+      "sure": "review",
+      "read": "2026-12-25"
+    }
+  },
+  "groups": [
+    {
+      "id": "salaried",
+      "title": "Salaried income",
+      "rows": [
+        {
+          "id": "form16",
+          "from": "brief",
+          "when": [
+            "salary"
+          ],
+          "n": {
+            "years": 2
+          },
+          "what": "Form 16, with the income-tax return, for the last {years} years",
+          "why": "Salary counted, and tax deducted at source"
+        },
+        {
+          "id": "payslips",
+          "from": "brief",
+          "when": [
+            "salary"
+          ],
+          "n": {
+            "months": 3
+          },
+          "what": "Payslips of the last {months} months",
+          "why": "Pay, allowances and deductions from salary"
+        },
+        {
+          "id": "salaryBank",
+          "from": "brief",
+          "when": [
+            "salary"
+          ],
+          "n": {
+            "months": 6
+          },
+          "what": "Statement of the salary account for the last {months} months",
+          "why": "Salary credited, and instalments paid"
+        },
+        {
+          "id": "variable",
+          "from": "brief",
+          "when": [
+            "variable"
+          ],
+          "n": {
+            "years": 2
+          },
+          "what": "Employer’s letter or payslips showing variable pay and bonus for the last {years} years",
+          "why": "Variable pay and bonus counted in the income"
+        }
+      ]
+    },
+    {
+      "id": "self",
+      "title": "Business and professional income",
+      "rows": [
+        {
+          "id": "itr",
+          "from": "brief",
+          "when": [
+            "self"
+          ],
+          "n": {
+            "years": 3
+          },
+          "what": "Income-tax returns with computation of income for the last {years} years",
+          "why": "Business or professional income as returned for income tax"
+        },
+        {
+          "id": "accounts",
+          "from": "brief",
+          "when": [
+            "self"
+          ],
+          "n": {
+            "years": 3
+          },
+          "what": "Balance sheet and profit and loss account for the last {years} years, audited or certified by a chartered accountant",
+          "why": "Profit before tax, and borrowings as per the books of account"
+        },
+        {
+          "id": "businessBank",
+          "from": "brief",
+          "when": [
+            "self"
+          ],
+          "n": {
+            "months": 12
+          },
+          "what": "Statements of the business’s and the applicant’s bank accounts for the last {months} months",
+          "why": "Bank credits supporting the returns"
+        },
+        {
+          "id": "gst",
+          "from": "brief",
+          "when": [
+            "self"
+          ],
+          "what": "GST returns, where registered, and the Udyam registration certificate",
+          "why": "Turnover and nature of business"
+        }
+      ]
+    },
+    {
+      "id": "other",
+      "title": "Other income and existing loans",
+      "rows": [
+        {
+          "id": "rent",
+          "from": "brief",
+          "when": [
+            "rent"
+          ],
+          "n": {
+            "months": 12
+          },
+          "what": "Registered rent agreement, and bank entries of the rent for the last {months} months",
+          "why": "Rent counted in the income"
+        },
+        {
+          "id": "pension",
+          "from": "brief",
+          "when": [
+            "pension"
+          ],
+          "n": {
+            "months": 6
+          },
+          "what": "Pension payment order, and the pension account’s statement for the last {months} months",
+          "why": "Pension counted in the income"
+        },
+        {
+          "id": "otherItr",
+          "from": "brief",
+          "when": [
+            "other"
+          ],
+          "n": {
+            "years": 2
+          },
+          "what": "Income-tax returns for the last {years} years, with proof of the other income",
+          "why": "Other income counted"
+        },
+        {
+          "id": "loans",
+          "from": "brief",
+          "when": [
+            "emis"
+          ],
+          "n": {
+            "months": 12
+          },
+          "what": "Sanction letter and statement of account of each existing loan for the last {months} months",
+          "why": "Existing EMIs of {emis} a month, and the balance outstanding"
+        }
+      ]
+    },
+    {
+      "id": "property",
+      "title": "Property",
+      "rows": [
+        {
+          "id": "agreement",
+          "from": "brief",
+          "when": [
+            "buys"
+          ],
+          "what": "Agreement to sell or allotment letter, with receipts of the amounts paid",
+          "why": "Purchase price of {price}, and the borrower’s contribution"
+        },
+        {
+          "id": "title",
+          "from": "brief",
+          "when": [
+            "property"
+          ],
+          "what": "Title deeds, with the chain of title, and the latest property tax receipt",
+          "why": "Clear title to the property offered as security"
+        },
+        {
+          "id": "plan",
+          "from": "brief",
+          "when": [
+            "property"
+          ],
+          "what": "Approved building plan, with the occupancy or completion certificate where issued",
+          "why": "Construction as per the sanctioned plan"
+        },
+        {
+          "id": "ec",
+          "from": "brief",
+          "when": [
+            "property"
+          ],
+          "what": "Encumbrance certificate for the period required by the lender",
+          "why": "No prior charge on the property"
+        },
+        {
+          "id": "estimate",
+          "from": "brief",
+          "when": [
+            "builds"
+          ],
+          "what": "Estimate of the construction cost by a licensed engineer",
+          "why": "Cost of construction financed"
+        },
+        {
+          "id": "lease",
+          "from": "brief",
+          "when": [
+            "lease"
+          ],
+          "n": {
+            "months": 12
+          },
+          "what": "Registered lease deed, and bank entries of the rent for the last {months} months",
+          "why": "Rent that repays the loan"
+        },
+        {
+          "id": "quotation",
+          "from": "brief",
+          "when": [
+            "goods"
+          ],
+          "what": "Proforma invoice or quotation from the dealer",
+          "why": "Purchase price of {price}"
+        }
+      ]
+    },
+    {
+      "id": "identity",
+      "title": "Identity and borrower’s contribution",
+      "rows": [
+        {
+          "id": "kyc",
+          "from": "rbi",
+          "what": "PAN or Form 60, and an officially valid document of identity and address, of {each}",
+          "why": "Customer due diligence"
+        },
+        {
+          "id": "funds",
+          "from": "brief",
+          "when": [
+            "own"
+          ],
+          "what": "Bank statements or deposit receipts showing the borrower’s contribution",
+          "why": "Borrower’s contribution of {own} towards the purchase"
+        },
+        {
+          "id": "worth",
+          "from": "bankA",
+          "what": "Statement of assets and liabilities of {each}",
+          "why": "Net worth and other borrowings"
+        }
+      ]
+    }
+  ]
+}

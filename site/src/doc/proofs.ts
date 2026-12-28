@@ -14,11 +14,14 @@ type Term = Ref & { sign: 1 | -1 };
 export const CHECKS_HEAD = 'Checks: each is nil where the figures above agree';
 export const CHECK = {
   lines: (total: string) => `${total}: against its lines`,
+  least: (total: string) => `${total}: against the lowest of its lines`,
   years: (total: string) => `${total}: against the sum of its years`,
   ratio: (name: string) => `${name}: against A ÷ B`,
   roll: 'Check: balance brought forward, add interest, less paid, less balance at the end',
 };
 
+/** A total that is the lowest of its lines, not their sum, says so in its own name. */
+const LEAST = /\s*\(lowest of the above\)$/;
 const LESS = /^Less\b/i, TOTAL = /^Total\b/, LEFT_OUT = /\(not counted\b/;
 const value = (t: Table, r: Ref, col: number) => t.rows[r.row]?.cells[r.col ?? col]?.figure?.value;
 const finite = (x: number | undefined): x is number => x !== undefined && Number.isFinite(x);
@@ -39,6 +42,7 @@ const TIES: { of: RegExp; plus: RegExp[]; minus?: RegExp[]; says: string; always
   { of: /^Total assets$/, plus: [/^Total liabilities$/], says: 'Total assets: against total liabilities', always: true },
   { of: /^Profit after tax$/, plus: [/^Profit before tax$/], minus: [/^Less: tax$/], says: 'Profit after tax: against profit before tax less tax' },
   { of: /^Increase in net working capital/, plus: [/^Total long-term sources$/], minus: [/^Total long-term uses$/], says: 'Form III increase in net working capital: against total long-term sources less total long-term uses', always: true },
+  { of: /^Total means of finance$/, plus: [/^Total cost to be financed$/], says: 'Total means of finance: against the total cost to be financed', always: true },
 ];
 
 /** The table as the Excel copy writes it: its check rows under it, or its check column beside it. */
@@ -71,6 +75,15 @@ export function proved(t: Table): Table {
     if (r.kind === 'head') { base = undefined; lines = []; return; }
     if (!figured(r) || r.kind === 'ratio') return;
     if (r.kind !== 'total') { lines.push(i); return; }
+    if (LEAST.test(label(r))) {
+      const cells = new Map<number, Proof>();
+      for (const c of cols) {
+        const v = value(t, { row: i }, c), each = lines.map((x) => value(t, { row: x }, c));
+        if (finite(v) && each.length > 1 && each.every(finite) && Math.abs(v - Math.min(...each as number[])) < 0.5) cells.set(c, { of: { row: i }, least: lines.map((x) => ({ row: x })) });
+      }
+      row(CHECK.least(label(r).replace(LEAST, '')), cells);
+      base = undefined; lines = []; return;
+    }
     const terms: Term[] = [...(base !== undefined ? [{ row: base, sign: 1 as const }] : []), ...lines.map((x) => ({ row: x, sign: LESS.test(label(t.rows[x])) ? -1 as const : 1 as const }))];
     if (lines.length && terms.length > 1) {
       const cells = against(i, terms);

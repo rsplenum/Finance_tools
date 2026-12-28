@@ -11,7 +11,7 @@ import { useFirm } from '../Downloads';
 import { markExample } from '../LoadExample';
 import { still } from '../still';
 import { reportDoc } from './document';
-import { FLIGHT } from '../desk/flight';
+import { TURN } from '../desk/cover-turn';
 import type { ReportPreview, ReportState } from './model';
 
 export type { PaperPages };
@@ -30,9 +30,9 @@ export function usePadDoc(s: ReportState, p: ReportPreview, today: string, on: b
   const firm = useFirm(), [made, setMade] = useState<PadDoc>(), cover = useRef(s.cover);
   useEffect(() => {
     if (!on || !today) { setMade(undefined); return; }
-    // A cover just picked is flying to its page: the report is made again once it has landed, never under it.
-    const flies = !!s.cover && s.cover !== cover.current && !still();
-    const t = setTimeout(() => { cover.current = s.cover; setMade(padDoc(s, p, today, { example, firm })); }, flies ? Math.max(wait, FLIGHT) : wait);
+    // A cover just picked is dissolving on its page: the report is made again once it has turned, never under it.
+    const turns = !!s.cover && s.cover !== cover.current && !still();
+    const t = setTimeout(() => { cover.current = s.cover; setMade(padDoc(s, p, today, { example, firm })); }, turns ? Math.max(wait, TURN) : wait);
     return () => clearTimeout(t);
   }, [s, p, today, on, example, firm, wait]);
   return on ? made : undefined;

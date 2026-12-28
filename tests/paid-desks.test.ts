@@ -23,3 +23,15 @@ describe('a paid tool’s downloads carry its own price', () => {
     }
   });
 });
+
+describe('a free tool’s downloads never ask for a payment', () => {
+  it('eligibility', () => {
+    const found = pres('eligibility');
+    expect(found.length).toBeGreaterThan(0);
+    for (const pre of found) {
+      expect(TOOL_OF[pre]).toBe('eligibility');
+      expect(toolOf(pre)).toBeUndefined();
+      expect(priceFor(pre)).toBeUndefined();
+    }
+  });
+});
