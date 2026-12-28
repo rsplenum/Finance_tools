@@ -29,5 +29,5 @@
   "diagnosis": { "sharePct": 25, "sure": "illustrative", "date": "2026-12-27", "source": "The share the DSCR's diagnosis uses (dscr-officer.json)", "why": "Decides which second cause is named beside the main one; it decides no verdict" },
   "breaks": { "rateUpTo": 10, "date": "2026-12-27", "sure": "illustrative", "source": "A search's end: a rise of 10 points or more is said as such", "why": "Bounds the search for the rate at which the EMI stops fitting" },
   "rooms": { "rate": { "thin": 0.25, "low": 1 }, "income": { "thin": 2, "low": 10 }, "value": { "thin": 2, "low": 10 },
-    "sure": "illustrative", "date": "2026-12-27", "source": "`rate`: the DSCR's levels. `income` and `value`: placeholders until read in a lender's published policy", "why": "Colours the cushion; it decides no verdict" }
+    "sure": "illustrative", "date": "2026-12-27", "source": "`rate`: the DSCR's levels. `income` and `value`: placeholders until read in a lender's published policy", "why": "Sets the colour of each fall allowed; it decides no verdict" }
 }

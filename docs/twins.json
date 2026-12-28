@@ -61,12 +61,6 @@
           "at": "Asked"
         },
         {
-          "file": "site/src/eligibility/Mend.tsx",
-          "kind": "shared",
-          "where": "eligibility: the check that makes it work, its plans on the part (MEND1c)",
-          "at": "Plans"
-        },
-        {
           "file": "site/src/projections/Projections.tsx",
           "kind": "shared",
           "where": "projections: the check that makes it work, its plans on the part (MEND1d)",
@@ -173,6 +167,11 @@
           "file": "site/src/dscr/Cockpit.tsx",
           "kind": "shared",
           "where": "DSCR: the desk’s heading over the benchmarks"
+        },
+        {
+          "file": "site/src/eligibility/Cockpit.tsx",
+          "kind": "shared",
+          "where": "eligibility: the desk’s heading over the benchmarks (DESK-ELIG)"
         }
       ],
       "skip": [
@@ -262,12 +261,6 @@
           "where": "the ways as sentences, each with its one button (`Plans`), and the one in use (`Using`)"
         },
         {
-          "file": "site/src/eligibility/Mend.tsx",
-          "kind": "shared",
-          "where": "eligibility: the check (MEND1c): the count of limits missed, the room drawn against the EMI, the cause, the locks and the plans on the part",
-          "at": "Plans"
-        },
-        {
           "file": "site/src/projections/Tune.tsx",
           "kind": "shared",
           "where": "projections: the desk of the six levers and its score",
@@ -303,6 +296,11 @@
           "file": "site/src/dscr/Cockpit.tsx",
           "kind": "shared",
           "where": "DSCR: the sliders, the three plans and the pinned versions on the desk kit"
+        },
+        {
+          "file": "site/src/eligibility/Cockpit.tsx",
+          "kind": "shared",
+          "where": "eligibility: the desk’s cockpit, its three plans, trial bar and sliders over applyEligSeat (DESK-ELIG)"
         }
       ],
       "skip": [
@@ -442,11 +440,6 @@
           "where": "the SEO2c guides: the EMI against equal principal a year each, and the CMA guide’s years, as a table from the engine"
         },
         {
-          "file": "site/src/eligibility/Walk.tsx",
-          "kind": "copy",
-          "where": "the eligibility walk: the income grid, a column a year, and the ledger's Income a year table, from yearFigure and yearTotals"
-        },
-        {
           "file": "site/src/report/industry-view.ts",
           "kind": "shared",
           "where": "the industry pages (dairy, poultry, restaurant): the report's years as the chart's rows (caseView)"
@@ -520,6 +513,10 @@
         {
           "file": "site/src/pages/dscr.astro",
           "why": "the DSCR page’s title and description name the year-wise DSCR in words; the year cards and the chart are the calculator’s"
+        },
+        {
+          "file": "site/src/eligibility/steps.ts",
+          "why": "names the step where past years’ income is typed (“… income, year by year”); it draws no table of years"
         }
       ]
     },
@@ -556,11 +553,6 @@
           "file": "site/src/eligibility/document.ts",
           "kind": "copy",
           "where": "the eligibility paper: each tier's months, EMI and whose income pays it, and the loan's ways to repay in one table, each with what it gives and costs against one EMI (ELIG8)"
-        },
-        {
-          "file": "site/src/eligibility/Eligibility.tsx",
-          "kind": "copy",
-          "where": "the eligibility page: each way to repay, its EMI drawn over the years against the room on one scale (Ways.tsx, ELIG8), no month-by-month table"
         },
         {
           "file": "site/src/schedule/RepaySchedule.tsx",
@@ -648,16 +640,6 @@
           "where": "the prepayment and EMI-or-equal-principal guides (SEO2c): the schedule’s figures as equations and tables; link to the schedule"
         },
         {
-          "file": "site/src/eligibility/Walk.tsx",
-          "kind": "copy",
-          "where": "the eligibility walk: the Ways to repay step (its words only)"
-        },
-        {
-          "file": "site/src/eligibility/Mend.tsx",
-          "kind": "copy",
-          "where": "the eligibility: a fix that offers another repayment option, by its name (matched on its words)"
-        },
-        {
           "file": "site/src/report/companion.ts",
           "kind": "copy",
           "where": "the project report: the preview’s list of chapters names the repayment schedule (matched on its words)"
@@ -666,6 +648,11 @@
           "file": "site/src/desk/Cockpit.tsx",
           "kind": "shared",
           "where": "the desk kit: the ways to repay as rows (`RepayWays`), on the project report and the DSCR"
+        },
+        {
+          "file": "site/src/eligibility/Answer.tsx",
+          "kind": "copy",
+          "where": "the eligibility’s answer: each way to repay, its EMI drawn over the years against the room on one scale (Ways.tsx, ELIG8), no month-by-month table"
         }
       ],
       "skip": [
@@ -676,10 +663,6 @@
         {
           "file": "site/src/tool-cards.ts",
           "why": "the tools' names, questions and colours; it names the schedule tool and draws no schedule"
-        },
-        {
-          "file": "site/src/eligibility/Wizard.tsx",
-          "why": "names the step “Ways to repay” in the eligibility’s steps (ELIG18); it draws no schedule"
         },
         {
           "file": "site/src/pages/home-loan/index.astro",
@@ -700,6 +683,10 @@
         {
           "file": "site/src/report/paper.ts",
           "why": "the paper’s heading name \"Term loan repayment schedule\" (headings.ts) and its use as a chapter title (paper.ts): no schedule is built there"
+        },
+        {
+          "file": "site/src/eligibility/steps.ts",
+          "why": "names the step “Repayment options” (ELIG18); it draws no schedule"
         }
       ]
     },
@@ -756,11 +743,6 @@
           "file": "site/src/download.ts",
           "kind": "part",
           "where": "the part: the files made in the tap"
-        },
-        {
-          "file": "site/src/eligibility/Eligibility.tsx",
-          "kind": "shared",
-          "where": "the eligibility, under the answer; shown once an income is given, provisional marked on the paper"
         },
         {
           "file": "site/src/dscr/Calculator.tsx",
@@ -832,6 +814,16 @@
           "file": "site/src/dscr/desk.tsx",
           "kind": "shared",
           "where": "DSCR: the notepad’s foot"
+        },
+        {
+          "file": "site/src/eligibility/desk.tsx",
+          "kind": "shared",
+          "where": "eligibility: the one row of files at the foot of the desk’s Report tab, free, provisional marked on the report (DESK-ELIG)"
+        },
+        {
+          "file": "site/src/desk/Files.tsx",
+          "kind": "shared",
+          "where": "the desk’s one row of files (FilesRow), which every tool on the desk hands its Downloads"
         }
       ],
       "skip": [
@@ -977,6 +969,11 @@
           "file": "site/src/dscr/desk.tsx",
           "kind": "shared",
           "where": "DSCR: the worked cases in the notepad"
+        },
+        {
+          "file": "site/src/eligibility/desk.tsx",
+          "kind": "shared",
+          "where": "eligibility: the report made from a worked example keeps its mark (markExample)"
         }
       ]
     },
@@ -1144,16 +1141,6 @@
           "file": "site/src/cma/Front.tsx",
           "kind": "shared",
           "where": "CMA: a link from the check opens its step in the one sheet, the check stays put (KIT1, useStepPop)"
-        },
-        {
-          "file": "site/src/eligibility/Wizard.tsx",
-          "kind": "shared",
-          "where": "eligibility Simple: Your case on a phone, and a link on the answer opening its step in the one sheet, the answer stays put (KIT1)"
-        },
-        {
-          "file": "site/src/eligibility/Walk.tsx",
-          "kind": "shared",
-          "where": "the eligibility walk: the pop for an extra box, and on a phone Your answers opens the ledger as a sheet"
         },
         {
           "file": "site/src/worked/LiveSheet.tsx",
@@ -1473,6 +1460,10 @@
         {
           "file": "site/src/seo/catalog.ts",
           "why": "a planned page’s keyword in the page register; no tenure is asked or worked"
+        },
+        {
+          "file": "site/src/eligibility/document.ts",
+          "why": "names the moratorium in the stress table’s note; it asks nothing"
         }
       ]
     },
@@ -1692,12 +1683,7 @@
         {
           "file": "site/src/eligibility/Eligibility.tsx",
           "kind": "shared",
-          "where": "the eligibility (ELIG18, D-UX-429): one walk in both ways (ELIG20, D-UX-440): the steps with the case so far in view (eligibility/Wizard.tsx); Professional adds, in their step, the boxes that hold a rule or an assumption (`proAsk`, ask.ts), each in the shared ProSlot marked Assumed, Yours and Put it back; one case under both, the shared switch on every screen"
-        },
-        {
-          "file": "site/src/eligibility/Sheet.tsx",
-          "kind": "shared",
-          "where": "the eligibility’s step boxes: a box Professional adds (`proAsk`) drawn in the shared ProSlot, its assumption in the tag, said once (ELIG20)"
+          "where": "the eligibility (ELIG18, D-UX-429): one walk in both ways (ELIG20, D-UX-440) on the shared desk; Professional adds, in their step, the boxes that hold a rule or an assumption (`proAsk`, ask.ts), each in the shared ProSlot"
         },
         {
           "file": "site/src/worked/LiveSheet.tsx",
@@ -1705,9 +1691,9 @@
           "where": "the live sheet in ModuleShell (UX-44.5, which took the old data review’s place), on the project report, the DSCR, the estimate and the CMA: Professional tags a typed-over assumption Yours"
         },
         {
-          "file": "site/src/eligibility/Walk.tsx",
-          "kind": "copy",
-          "where": "the eligibility walk: Simple and Professional ask through one walk; the third year, the ticks and the return total are Professional only (D-UX-449)"
+          "file": "site/src/eligibility/Boxes.tsx",
+          "kind": "shared",
+          "where": "the eligibility’s step boxes: a box Professional adds (`proAsk`) in the shared ProSlot, its assumption in the tag; the third year, the ticks and the return total are Professional only (ELIG20, D-UX-449)"
         }
       ],
       "skip": [
@@ -1893,6 +1879,11 @@
           "file": "site/src/desk/notepad.css",
           "kind": "copy",
           "where": "project report: the notepad’s room beside the steps and beside the answer"
+        },
+        {
+          "file": "site/src/eligibility/Eligibility.tsx",
+          "kind": "shared",
+          "where": "eligibility: See the report opens the desk’s Report tab, marked for the flow"
         }
       ]
     },
@@ -2030,12 +2021,6 @@
           "file": "site/src/eligibility/Eligibility.tsx",
           "kind": "copy",
           "where": "the eligibility: its own head (no drawing for it yet in home/Drawing.astro), h2s for the downloads"
-        },
-        {
-          "file": "site/src/eligibility/Sheet.tsx",
-          "kind": "copy",
-          "where": "the eligibility’s step boxes: each income, running loan and lump sum an h3 in its step",
-          "at": "<h[23]\\b"
         },
         {
           "file": "site/src/CheckStep.tsx",
@@ -2192,17 +2177,6 @@
           "at": "Shape"
         },
         {
-          "file": "site/src/eligibility/Wizard.tsx",
-          "kind": "copy",
-          "where": "the eligibility’s steps: the step’s question as the page’s h1, the incomes picker and “Your case so far” as h2s",
-          "at": "<h[23]\\b"
-        },
-        {
-          "file": "site/src/eligibility/Walk.tsx",
-          "kind": "copy",
-          "where": "the eligibility walk: each step's title and the line under it (TITLES, the grid's line)"
-        },
-        {
           "file": "site/src/worked/LiveSheet.tsx",
           "kind": "copy",
           "where": "the live sheet in ModuleShell (UX-44.5, which took the old data review’s place), on the project report, the DSCR, the estimate, the CMA, the projections and the repayment schedule: the business name as the title, or a blank ruled line"
@@ -2297,12 +2271,6 @@
           "file": "site/src/pages/estimate.astro",
           "kind": "copy",
           "where": "the estimate page’s list of guides (SEO2c): a raw h2, on the CMA hub’s size",
-          "at": "<h[23]\\b"
-        },
-        {
-          "file": "site/src/eligibility/Report.tsx",
-          "kind": "copy",
-          "where": "loan eligibility report: the pile of pages (cover, contents, at a glance, your details) and the cover choice",
           "at": "<h[23]\\b"
         },
         {
@@ -2460,6 +2428,16 @@
           "file": "site/src/doc/Sheets.tsx",
           "kind": "shared",
           "where": "every tool's report on screen: the paper's own titles, chapters and section heads, as the PDF prints them (UX-100)"
+        },
+        {
+          "file": "site/src/eligibility/Answer.tsx",
+          "kind": "copy",
+          "where": "the eligibility’s answer: the maximum eligible loan as its h2, each block under it an h3"
+        },
+        {
+          "file": "site/src/eligibility/Boxes.tsx",
+          "kind": "copy",
+          "where": "the eligibility’s step boxes: each income, running loan and lump sum an h3 in its step"
         }
       ],
       "skip": [
@@ -2645,11 +2623,6 @@
           "where": "every shell tool: an opened fold scrolls into view, at once under reduced motion (WS1)"
         },
         {
-          "file": "site/src/eligibility/canvas.css",
-          "kind": "copy",
-          "where": "the eligibility as drawn in Claude Design (ELIG23): its own keyframes for the sheet, the pages and the phone strip, still under reduced motion"
-        },
-        {
           "file": "site/src/answer/sliders.css",
           "kind": "copy",
           "where": "the home loan sliders: a changed figure flashes in the moved slider’s colour, off for reduced motion"
@@ -2812,16 +2785,6 @@
         "\\bleftIn\\b"
       ],
       "places": [
-        {
-          "file": "site/src/eligibility/Eligibility.tsx",
-          "kind": "shared",
-          "where": "the eligibility: what the answer leaves out as chips under it, and “N boxes still to fill”, a tap to the first empty box (ELIG13)"
-        },
-        {
-          "file": "site/src/eligibility/Sheet.tsx",
-          "kind": "copy",
-          "where": "the eligibility’s count of boxes left (`leftIn`, from the engine’s unanswered questions), said once"
-        },
         {
           "file": "site/src/fields.tsx",
           "kind": "part",
@@ -2996,6 +2959,11 @@
           "file": "site/src/doc/voice.ts",
           "kind": "shared",
           "where": "the papers’ print-time words (D-UX-455): the provisional box’s lines in the third person"
+        },
+        {
+          "file": "site/src/eligibility/Answer.tsx",
+          "kind": "copy",
+          "where": "the eligibility: what the answer leaves out, one line under it"
         }
       ]
     },
@@ -3022,11 +2990,6 @@
         "\\btapValue\\b"
       ],
       "places": [
-        {
-          "file": "site/src/eligibility/Eligibility.tsx",
-          "kind": "shared",
-          "where": "the eligibility: a tap on an answer’s line opens its question in that line’s place (ELIG3, EL-7 point 2)"
-        },
         {
           "file": "site/src/fields.tsx",
           "kind": "part",
@@ -3324,16 +3287,6 @@
           "where": "repayment schedule: a preset tapped before its facts are in hands the focus to the first missing box; only after that tap"
         },
         {
-          "file": "site/src/eligibility/Wizard.tsx",
-          "kind": "copy",
-          "where": "the eligibility’s steps: a new step opens at its head, which takes the focus so a screen reader says the question; nothing moves while the reader stays on a step"
-        },
-        {
-          "file": "site/src/eligibility/Walk.tsx",
-          "kind": "copy",
-          "where": "the eligibility walk: the left steps, Continue and Back, the grid's cells"
-        },
-        {
           "file": "site/src/worked/Sheet.tsx",
           "kind": "shared",
           "where": "useStepPop: the box a link asked for takes the focus once its step is in the sheet"
@@ -3397,6 +3350,11 @@
           "file": "site/src/desk/Cockpit.tsx",
           "kind": "shared",
           "where": "the desk kit: once a trial is used, the focus stays on its line"
+        },
+        {
+          "file": "site/src/eligibility/Boxes.tsx",
+          "kind": "copy",
+          "where": "the eligibility’s EMI box: + adds a figure and hands the box its focus back; the walk between steps is the desk’s"
         }
       ],
       "skip": [
@@ -3529,11 +3487,6 @@
           "where": "the eligibility's streams card (ELIG10): the age a stream lasts to and the retirement age, whole years on the number pad, through keypad"
         },
         {
-          "file": "site/src/eligibility/Sheet.tsx",
-          "kind": "shared",
-          "where": "the eligibility’s step boxes: every box through keypad (a figure decimal; a date, an age or a count on the number pad)"
-        },
-        {
           "file": "site/src/dscr/Worked.tsx",
           "kind": "shared",
           "where": "the DSCR in Simple mode: a fact changed in place, and a figure typed on its own row (UX-15), through keypad"
@@ -3609,11 +3562,6 @@
           "where": "the scenario sheet's levers, through keypad; a lever that may go down the full keyboard"
         },
         {
-          "file": "site/src/eligibility/Wizard.tsx",
-          "kind": "shared",
-          "where": "the eligibility’s live sheet: its boxes open through InlineText, so the part’s keypad (keypad from fields.tsx)"
-        },
-        {
           "file": "site/src/worked/InlineEdit.tsx",
           "kind": "shared",
           "where": "every tool’s live sheet (UX-44.5): the box changed in place opens its keypad through the part (keypad from fields.tsx; a ₹ box the full keyboard, RC-1)"
@@ -3632,11 +3580,6 @@
           "file": "site/src/guide/calc-parts.tsx",
           "kind": "shared",
           "where": "the guides’ calculators (Box): ₹ boxes the full keyboard, a rate or years the decimal pad, through keypad"
-        },
-        {
-          "file": "site/src/eligibility/Walk.tsx",
-          "kind": "shared",
-          "where": "the eligibility walk from the canvas (ELIG23): every box, the grid and the EMI rows, through keypad"
         },
         {
           "file": "site/src/answer/HomeSliders.tsx",
@@ -3678,6 +3621,16 @@
           "file": "site/src/dscr/Cockpit.tsx",
           "kind": "shared",
           "where": "DSCR: the drawings a month, in the amber box over the plans"
+        },
+        {
+          "file": "site/src/eligibility/Boxes.tsx",
+          "kind": "shared",
+          "where": "the eligibility’s step boxes: every box, the grid and the EMI rows through keypad (a figure decimal; a date, an age or a count on the number pad)"
+        },
+        {
+          "file": "site/src/eligibility/desk.tsx",
+          "kind": "shared",
+          "where": "the eligibility’s notes and assumptions changed in place through InlineText, so the part’s keypad"
         }
       ],
       "skip": [
@@ -3765,14 +3718,14 @@
           "where": "the part: the rail of heads above a form, each tappable, the one in hand marked, a tick when done and a count of what is left (MODE3, ledger UX-24.2)"
         },
         {
-          "file": "site/src/eligibility/Walk.tsx",
-          "kind": "shared",
-          "where": "the eligibility walk from the canvas (ELIG23): the rail on the left is StepBar"
-        },
-        {
           "file": "site/src/report/WriteUp.tsx",
           "kind": "copy",
           "where": "project report, the write-up: the questions still open for a chapter"
+        },
+        {
+          "file": "site/src/eligibility/Boxes.tsx",
+          "kind": "shared",
+          "where": "the eligibility’s questions drawn on Ask, the desk’s own question; the rail is the desk’s"
         }
       ],
       "skip": [
@@ -3878,6 +3831,16 @@
           "file": "site/src/dscr/stack.ts",
           "kind": "copy",
           "where": "DSCR: the shocks’ table on the paper"
+        },
+        {
+          "file": "site/src/eligibility/document.ts",
+          "kind": "copy",
+          "where": "the eligibility statement: the EMI and the share of income if the rate rises by 1 and 2 points, from the engine’s stress"
+        },
+        {
+          "file": "site/src/eligibility/glance.ts",
+          "kind": "copy",
+          "where": "the eligibility at a glance: the same two stress rows, in one short table"
         }
       ],
       "skip": [
@@ -4042,11 +4005,6 @@
           "where": "projections: the rules for the years ahead, under How"
         },
         {
-          "file": "site/src/eligibility/Walk.tsx",
-          "kind": "copy",
-          "where": "the eligibility walk: the ledger reads None, so 75 for a blank retirement age"
-        },
-        {
           "file": "site/src/desk/Notepad.tsx",
           "kind": "copy",
           "where": "project report: the notepad’s third page, chapter 8 with each assumption changed in place"
@@ -4055,14 +4013,14 @@
           "file": "site/src/dscr/desk.tsx",
           "kind": "copy",
           "where": "DSCR: the notepad’s Assumptions, each changed in place"
+        },
+        {
+          "file": "site/src/eligibility/assumed.ts",
+          "kind": "shared",
+          "where": "the eligibility: every assumption the case uses, with its reason, for the desk’s Assumptions tab (assumedOf); a tap opens its question"
         }
       ],
-      "skip": [
-        {
-          "file": "site/src/eligibility/Sheet.tsx",
-          "why": "its `placed` puts the engine’s questions into a section’s boxes and income rows; it draws no assumption"
-        }
-      ]
+      "skip": []
     },
     {
       "id": "loan-factor",
@@ -4108,6 +4066,11 @@
           "kind": "shared",
           "where": "the home loan sliders: the exact EMI for the total interest, through loan.ts annuityFactor",
           "at": "homeSliderAnswer"
+        },
+        {
+          "file": "engine/elig-officer.ts",
+          "kind": "copy",
+          "where": "the officer’s reading of the eligibility: what a run of EMIs is worth at a raised rate, tier by tier, held by tests/elig-officer.test.ts"
         }
       ],
       "skip": [
@@ -4608,6 +4571,10 @@
         {
           "file": "engine/other-scheme.ts",
           "why": "the middle of a stretch of the scale, to read which tier holds it in the second computation; it searches nothing"
+        },
+        {
+          "file": "engine/elig-officer.ts",
+          "why": "its least() is the smaller of the ceilings, no search"
         }
       ]
     },
@@ -5214,7 +5181,7 @@
           "where": "schedule: under the facts left"
         },
         {
-          "file": "site/src/eligibility/Eligibility.tsx",
+          "file": "site/src/eligibility/Answer.tsx",
           "kind": "shared",
           "where": "eligibility: the empty answer card"
         }
@@ -5285,11 +5252,6 @@
           "where": "CMA: the reading, when every year is in and the engine still needs something (`CMA_FIX`)"
         },
         {
-          "file": "site/src/eligibility/Eligibility.tsx",
-          "kind": "shared",
-          "where": "Eligibility: no answer with no question open (`ELIG_STUCK`)"
-        },
-        {
           "file": "site/src/dscr/Worked.tsx",
           "kind": "shared",
           "where": "DSCR: a block, or every question answered and no figure (`STOP.stuck`)"
@@ -5318,6 +5280,11 @@
           "file": "site/src/schedule/RepaySchedule.tsx",
           "kind": "shared",
           "where": "Repayment schedule: `TellUs` under `schedule-blocked` (COPY4, P1-02)"
+        },
+        {
+          "file": "site/src/eligibility/Answer.tsx",
+          "kind": "shared",
+          "where": "Eligibility: no answer with no question open (`ELIG_STUCK`)"
         }
       ]
     },

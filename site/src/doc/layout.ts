@@ -1127,7 +1127,8 @@ export function levelAxis(values: number[], level: number, track: number, zero: 
 
 type Col = { head: string; right: boolean; w: number; swatch?: string };
 type Line = { t: string; f: Font; c: string };
-type GridRow = { cells: Line[][]; group?: string; draw?: (x: number, mid: number) => void };
+/** `reach` is how far a rule drawn row by row goes each side of the bar's middle: to the next row, or on a phone's folded row the bar's own line, so it never crosses the figures above it. */
+type GridRow = { cells: Line[][]; group?: string; draw?: (x: number, mid: number, reach: number) => void };
 
 /** The columns' widths: each as wide as its head and cells, a gutter before all but the first. */
 function widths(cols: Omit<Col, 'w'>[], rows: GridRow[]): Col[] {
@@ -1177,7 +1178,7 @@ function grid(L: Layout, title: string, unit: string, cols: Col[], rows: GridRow
       const y = top - LABEL - n * lh + 1.5;
       if (cols[k].right) L.right(xs[k] + cols[k].w, y, l.t, l.f, LABEL, l.c); else L.text(xs[k] + (k ? GUTTER : 0), y, l.t, l.f, LABEL, l.c);
     }));
-    r.draw?.(dx, fold ? L.y - h + pad + lh / 2 : top - lh / 2 + 1);
+    r.draw?.(dx, fold ? L.y - h + pad + lh / 2 : top - lh / 2 + 1, fold ? lh / 2 : BAR_ROW / 2);
     L.y -= h;
     if (i < rows.length - 1 && !rows[i + 1].group) L.hair(L.x, end, L.y, 0.5, FAINT);
   });
@@ -1237,9 +1238,9 @@ function chartGrid(c: Chart, L?: Layout, DRAW = TRACK): { cols: Col[]; rows: Gri
       const v = r.values[0], end = r.step === 'up' ? run + v : r.step === 'down' ? run - v : v, from = r.step ? Math.min(run, end) : 0, to = r.step ? Math.max(run, end) : v;
       const f: Font = r.tight ? 'B' : 'R', tone = r.part ? MUTED : INK;
       run = end;
-      return [...group(r, i), { cells: [[{ t: [r.label, noteOf(c, r)].filter(Boolean).join(', '), f, c: tone }], [{ t: r.texts[0], f, c: tone }]], draw: (x: number, mid: number) => {
+      return [...group(r, i), { cells: [[{ t: [r.label, noteOf(c, r)].filter(Boolean).join(', '), f, c: tone }], [{ t: r.texts[0], f, c: tone }]], draw: (x: number, mid: number, reach: number) => {
         push(`${r.tight && falls ? SHORT : r.part || r.step === 'down' || (!falls && !r.tight) ? BAR_B : BAR_A} ${num(x + at(from))} ${num(mid - 4)} ${num(Math.max(1, at(to) - at(from)))} 8 re f`);
-        if (c.level !== undefined) push(`${asStroke(SHORT)} 1 w ${num(x + at(c.level))} ${num(mid - BAR_ROW / 2)} m ${num(x + at(c.level))} ${num(mid + BAR_ROW / 2)} l S`);
+        if (c.level !== undefined) push(`${asStroke(SHORT)} 1 w ${num(x + at(c.level))} ${num(mid - reach)} m ${num(x + at(c.level))} ${num(mid + reach)} l S`);
       } }];
     });
     const scale = c.level === undefined || !c.levelName ? undefined : (x: number, base: number) => {
@@ -1343,7 +1344,7 @@ function chart(L: Layout, c: Chart) {
     rows = rows.map((r) => {
       if (r.group) return r;
       const row = c.rows[k++], draw = r.draw;
-      return { ...r, draw: (x: number, mid: number) => { draw?.(x, mid); if (row.note) L.right(x + DRAW + DRAW_GAP + nw, mid - 3.5, row.note, 'R', LABEL, MUTED); } };
+      return { ...r, draw: (x: number, mid: number, reach: number) => { draw?.(x, mid, reach); if (row.note) L.right(x + DRAW + DRAW_GAP + nw, mid - 3.5, row.note, 'R', LABEL, MUTED); } };
     });
   }
   grid(L, c.title, c.unit, g.cols, rows, g.scale, g.notes ? g.notes + DRAW_GAP : 0, DRAW, fold);

@@ -46,7 +46,7 @@ export function rulesOf(input: EligInput, e: Eligibility, all: Question[]): (Ass
   if (e.cap) add('Lender’s share', `${100 - e.cap.marginPct}% of the value`, 'The rest is your margin', find('margin'));
   if (input.ratePct !== undefined) add('Interest rate', `${input.ratePct}% a year`, 'On the reducing balance, the same through the loan', find('rate'));
   if (e.horizon && main) add('Tenure', span(e.horizon.months), e.horizon.sets === 'exit' ? 'Ends as the last income stops with age' : e.horizon.sets === 'asked' ? 'As you asked' : e.horizon.sets === 'lease' ? 'Ends with the lease' : 'The longest for this loan', find('years'));
-  if (e.foir !== undefined) add('FOIR at this loan', pct(e.foir, 2), `All EMIs, as a share of the income counted. Norms as on ${ELIG_DATA.date.split('-').reverse().join('-')}`);
+  if (e.foir !== undefined && input.loan !== 'lrd') add('FOIR at the maximum loan', pct(e.foir, 2), `All EMIs, as a share of the income counted. Norms as on ${ELIG_DATA.date.split('-').reverse().join('-')}`);
   for (const l of e.lines) if (l.counted > 0) add(`${l.label}${input.applicants.length > 1 ? `, applicant ${l.who}` : ''}`, `${rs(Math.round(l.counted))} a month`, lineWhy(l, undefined, 'page'));
   return out;
 }

@@ -153,10 +153,6 @@ export function AskedPlansTable({ amount, plans, pick, matters, onMatters, h3 }:
   </section>;
 }
 
-/** A figure whose unit the first row says: the unit is for a screen reader alone (REP1); a span with months keeps its words. */
-const Once = ({ t, unit }: { t: string; unit: string }) => (unit && t.endsWith(` ${unit}`) && !/month/.test(t)
-  ? <>{t.slice(0, -unit.length - 1)}<span class="sr-only"> {unit}</span></> : <>{t}</>);
-
 /** A with B's cost line: one list of every way, a tap makes it the answer. */
 export function WayList({ rows, onPick, note }: { rows: WayRow[]; onPick: (r: WayRow) => void; note?: (r: WayRow) => string | undefined }) {
   const { months, top } = scaleOf(rows);
@@ -171,7 +167,7 @@ export function WayList({ rows, onPick, note }: { rows: WayRow[]; onPick: (r: Wa
           <span class="mt-2 block w-36"><Shape w={r.way} months={months} top={top} h="h-6" on={r.main} /></span>
           {/* What it repays in all is cut (EL-29): the cost line under it carries the trade-off against one EMI. */}
           <span class="mt-1.5 block text-sm num text-ink-muted">
-            <span><span class="sr-only">, EMI </span>{emiWords(r.way)} · {i ? <Once t={span(r.way.instalments)} unit="years" /> : span(r.way.instalments)}</span>
+            <span><span class="sr-only">, EMI </span>{emiWords(r.way)} · {span(r.way.instalments)}</span>
           </span>
           <span data-testid="elig-way-cost" class={`mt-0.5 block text-sm text-pretty ${r.vs && r.vs.loan < 0 && r.vs.interest > 0 ? 'text-bad' : 'text-ink'}`}><span class="sr-only">, </span>{costLine(r)}</span>
           {(r.way.balloon || r.way.lump) ? <span class="block text-sm text-ink">{r.way.balloon ? `${rs(r.way.balloon)} with the last EMI` : `${rs(r.way.lump)} repaid at the end`}</span> : null}

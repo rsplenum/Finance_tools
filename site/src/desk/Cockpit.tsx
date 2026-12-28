@@ -278,7 +278,7 @@ function Stances({ pre, found, done, now: at, onPick, keeps, tap }: StancesProps
   return <div class="cock-stances" data-testid={`${pre}-stances`}>
     <div class="cock-cards" role="group" aria-label="Ways to meet the benchmarks">
       {cards.map((c) => <button key={c.id} type="button" data-testid={`${pre}-stance-${c.id}`} class="cock-card" aria-pressed={c.on} disabled={!c.x} data-state={shut ? 'shut' : !c.x ? 'wait' : c.x.works ? 'works' : 'short'}
-        onClick={() => { if (c.x) onPick(c.id); }}><b>{c.label}</b>{c.facts.map((f) => <Fragment key={f}> <span class="num">{f}</span></Fragment>)}{c.state && <> <span class="cock-state">{c.state}</span></>}</button>)}
+        onClick={() => { if (c.x) onPick(c.id); }}><b>{c.label}</b>{c.facts.map((f) => <Fragment key={f}> <span class="num">{f.replace(/(₹[\d.,]+) (L|Cr)\b/g, '$1\u00a0$2')}</span></Fragment>)}{c.state && <> <span class="cock-state">{c.state}</span></>}</button>)}
     </div>
   </div>;
 }

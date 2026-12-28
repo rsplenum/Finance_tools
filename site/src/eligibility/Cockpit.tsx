@@ -10,6 +10,7 @@ import type { EligInput, Eligibility } from '../../../engine/eligibility';
 import DATA from '../../../engine/data/elig-officer.json';
 import { CockpitDesk, type CockpitAdapter, type CushionCell, type DeskLever, type Moved } from '../desk/Cockpit';
 import { brief } from '../desk/inputs';
+import { rs } from '../../../engine/util';
 import { STANCES } from '../desk/stances';
 import { lakhFig, type CheckRow } from '../board-model';
 import { verdictWords } from '../verdict';
@@ -67,7 +68,7 @@ export function cushionCells(f: EligFragility | undefined, secured: boolean): Cu
 function factsOf(i: EligInput, e: Eligibility, f: StanceSeat): { facts: string[]; key: string } {
   const n = trim(i, e, f.seat), s = f.seat;
   return { key: JSON.stringify(Object.entries(n).sort()), facts: [
-    `Loan ${brief(s.loan)}`, ...(f.emi === undefined ? [] : [`${f.stepped ? 'First EMI' : 'EMI'} ${brief(Math.round(f.emi))}`]), `${s.months}m tenure`,
+    `Loan ${brief(s.loan)}`, ...(f.emi === undefined ? [] : [`${f.stepped ? 'First EMI' : 'EMI'} ${rs(Math.round(f.emi))}`]), ...(n.months === undefined ? [] : [`${s.months}m tenure`]),
     ...(n.price === undefined ? [] : [`${SEAT_WORDS.price.short} ${brief(n.price)}`]),
     ...(f.clears ? [`Closes ${f.clears} loan${f.clears === 1 ? '' : 's'}: ${f.clear === undefined ? 'balance not given' : brief(f.clear)}`] : []),
     ...(n.partner ? [`Co-applicant ${brief(n.partner)}/mo`] : []), ...(n.own === undefined ? [] : [`Own money ${brief(n.own)}`]),
@@ -120,13 +121,14 @@ export function Cockpit({ own, i, e, r, put, used, asks, onTrial }: CockpitProps
     diagnosis,
     stances: { words: WORDS, found: cards, done: st.done, now: stance?.id, moved,
       onPick: (id) => { const f = st.seats[id]; setPicked(id); if (f) set(f.asIs ? PLANNED : f.seat as Partial<EligSeat>); },
-      keeps: KEEPS.map((k) => ({ id: k.id, name: k.name, levers: [k.id], on: locks.includes(k.id),
+      // Only what this case has: no loan to close, no price asked, and there is no lever to keep.
+      keeps: KEEPS.filter((k) => levers.some((l) => l.id === k.id)).map((k) => ({ id: k.id, name: k.name, levers: [k.id], on: locks.includes(k.id),
         toggle: () => { if (!locks.includes(k.id)) set(without(a, k.id)); setLocks(locks.includes(k.id) ? locks.filter((l) => l !== k.id) : [...locks, k.id]); } })) },
     asks,
     levers: [{ id: 'borrower', name: 'Yours to change', levers }],
     moved, onBack: () => set(PLANNED), onUse: () => { const n = applyEligSeat(own, i, e, a); set(PLANNED); setKept({ of: moves, effects }); put(n, moves); },
     ...(moved ? { changes: moves, effects } : { changes: used, effects: kept?.of === used ? kept.effects : undefined }),
-    after: a.close ? <p class="cock-quiet" data-testid="elig-clear">{clear === undefined ? 'The balance on these loans is not given, so the money to close them is still to be found out.' : `Closing them takes ${rupees(clear)} before the application.`}</p> : undefined,
+    after: a.close ? <p class="cock-quiet" data-testid="elig-clear">{clear === undefined ? 'The balance on these loans is not given: enter it to see the money needed to close them.' : `Closing them takes ${rupees(clear)} before the application.`}</p> : undefined,
     checks, before, benchmarks: { fields: [], onSet: () => {} },
     cushion: { waiting: !room, cells: cushionCells(room?.room, !!run.e.cap), floor },
   };

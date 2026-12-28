@@ -170,5 +170,5 @@ export interface ViableView { meets: boolean; title: string; lines: ViableLine[]
 export interface BoardMove { move: string; to: string; max: number; min?: number;
   /** The figure the slider sets, short, over an upright slider (UX-43c): "₹6.93" over "lakh", "6" over "months". */
   fig?: { n: string; unit: string } }
-/** Money over an upright slider (UX-43c), as Rahul’s dock drew it: in lakh, one decimal, whole from a crore. */
-export const lakhFig = (n?: number) => ({ n: `₹${((n ?? 0) / 1e5).toFixed((n ?? 0) >= 1e7 ? 0 : 1)}`, unit: 'lakh' });
+/** Money over an upright slider (UX-43c), as Rahul’s dock drew it: in lakh, one decimal, whole from a crore; in crore from ten crore on, where "₹6000 lakh" is hard to read. */
+export const lakhFig = (n?: number) => ((n ?? 0) >= 1e8 ? { n: `₹${(n! / 1e7).toFixed(1)}`, unit: 'crore' } : { n: `₹${((n ?? 0) / 1e5).toFixed((n ?? 0) >= 1e7 ? 0 : 1)}`, unit: 'lakh' });

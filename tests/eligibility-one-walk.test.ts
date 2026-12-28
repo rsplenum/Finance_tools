@@ -12,7 +12,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { questions, type EligInput, type Question } from '../engine/eligibility';
 import { applicantsOf, key, proAsk } from '../site/src/eligibility/ask';
-import { stopsOf } from '../site/src/eligibility/Wizard';
+import { canvasStops } from '../site/src/eligibility/steps';
 
 const TODAY = '2026-10-02';
 const R1: EligInput = {
@@ -45,7 +45,7 @@ function four(): EligInput {
 function ways(I: EligInput, revealed: string[] = []) {
   const steps = questions(I), many = applicantsOf(I);
   const simpleShows = (q: Question) => !proAsk(q, I) || !!q.answered || revealed.includes(key(q));
-  return { pro: stopsOf(steps, I, many), simple: stopsOf(steps, I, many, simpleShows) };
+  return { pro: canvasStops(steps, I, many), simple: canvasStops(steps, I, many, simpleShows) };
 }
 const ids = (qs: Question[] = []) => qs.map(key);
 

@@ -73,6 +73,8 @@ const TITLES: Record<string, (i: EligInput) => [string, string, string?]> = {
 };
 
 /** The boxes a step still needs. */
+/** An applicant's incomes that have a row of their own on the income table: a figure added back, a rent expected and a lease are boxes elsewhere. */
+export const rowsOf = (incomes: readonly IncomeLine[]) => incomes.map((l, k) => ({ l, k })).filter(({ l }) => l.kind !== 'addback' && l.kind !== 'future' && l.kind !== 'lease');
 export const openIn = (s: Stop) => s.qs.filter((q) => !q.optional && !q.answered);
 export const leftAt = (s: Stop) => openIn(s).length;
 /** The step a question is asked on; an applicant's own question by the applicant. */

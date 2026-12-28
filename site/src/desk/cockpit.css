@@ -151,7 +151,7 @@
 
 /* The cushion: three figures in one strip, a thin one in colour with its word. */
 .cock-cushion { margin-top: 1.5rem; }
-.cock-cushion dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; margin-top: 0.5rem; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--line); }
+.cock-cushion dl { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 1px; margin-top: 0.5rem; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--line); }
 .cock-cushion dl > div { padding: 0.625rem 0.75rem; background: var(--surface); }
 .cock-cushion dt { font-size: 0.75rem; line-height: 1.3; color: var(--ink-muted); }
 .cock-cushion dd { margin: 0; font-size: 1.125rem; font-weight: 650; line-height: 1.35; color: var(--ink); }

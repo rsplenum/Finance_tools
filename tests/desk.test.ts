@@ -3,7 +3,7 @@
  * schedule with no benchmark, no cover and no page of assumptions, as docs/DESK-ROLLOUT.md has the last port. What the
  * project report draws with it is in report-wave4.test.ts and scripts/report-walk.mjs.
  */
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { h, type VNode } from 'preact';
 import { renderToString } from 'preact-render-to-string';
 import { describe, expect, it } from 'vitest';
@@ -101,7 +101,7 @@ describe('the cockpit without its extras', () => {
     expect(with_({ moved: true })).toMatch(/lite-plan-use[\s\S]*lite-plan-back/);
   });
   it('has no shortfall by year and no list of its sliders’ limits, on any tool (UX-100)', () => {
-    for (const f of ['desk', 'dscr', 'cma', 'report'].map((d) => readFileSync(`site/src/${d}/Cockpit.tsx`, 'utf8'))) expect(f).not.toMatch(/Shortfall, year by year|Limits on the sliders|cock-why|-limits"/);
+    for (const f of ['desk', 'dscr', 'cma', 'report', 'eligibility'].map((d) => readFileSync(`site/src/${d}/Cockpit.tsx`, 'utf8'))) expect(f).not.toMatch(/Shortfall, year by year|Limits on the sliders|cock-why|-limits"/);
   });
   it('shuts the cushion while gated, and opens it once the sliders mend the case', () => {
     const with_ = (o: Partial<CockpitAdapter>) => renderToString(h(CockpitDesk, { ...bare, cushion: { waiting: true }, ...o }));
@@ -141,4 +141,16 @@ describe('what every box shares', () => {
     expect(monthSaid('03-2027', 'First sales')).toBe('March 2027'); expect(monthSaid('', 'First sales')).toBeUndefined(); expect(monthSaid('13-2027', 'First sales')).toBeTruthy();
   });
   it('shows the hints always in the Simple way, on a tick in the other', () => { expect([hintsOn(false), hintsOn(true), hintsOn(true, true)]).toEqual([true, false, true]); expect(monthsText(1)).toBe('1 month'); });
+});
+
+describe('every tool on the desk keeps to it (DESK-ELIG)', () => {
+  const TOOLS = { dscr: 'dscr', cma: 'cma', report: 'report', eligibility: 'eligibility' };
+  const of = (dir: string) => readdirSync(`site/src/${dir}`).filter((f) => /\.tsx?$/.test(f)).map((f) => [f, readFileSync(`site/src/${dir}/${f}`, 'utf8')] as const);
+  it.each(Object.keys(TOOLS))('%s mounts the shared desk and its cockpit', (dir) => {
+    const all = of(dir).map(([, t]) => t).join('\n');
+    expect(all).toMatch(/useDesk[<(]/); expect(all).toContain('<CockpitDesk'); expect(all).toContain('<DeskFoot');
+  });
+  it('eligibility has no rail, sheet, bar, notepad or board of its own', () => {
+    for (const [f, t] of of('eligibility')) expect(t, f).not.toMatch(/StepBar|usePull|LedgerPile|GlancePage|CoverPick|<PaperPages|canvas\.css|class="(officer-bar|cock-card|cock-lever|pad-tab)/);
+  });
 });

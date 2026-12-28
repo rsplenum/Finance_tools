@@ -48,9 +48,9 @@ const SAMPLES: Record<string, () => In> = {
     { dob: '1966-11-01', incomes: [{ kind: 'profession', verifiable: true, continuous: true, amount: 900000, depreciation: 0 }], itr: { tax: 0 } }],
   anyRunning: false, letting: false, asset: { value: 50000000, marginPct: 20 }, ratePct: 8.5, wanted: 20000000, stepPct: 5 }),
   salaried: () => ({ loan: 'home', purpose: 'resale', today: TODAY, joint: false, applicants: [{ dob: '1991-05-10', retireAge: 60,
-    incomes: [{ kind: 'salary', verifiable: true, continuous: true, amount: 200000, deductions: 30000, hasVariable: false, hasBonus: false }] }], anyRunning: false, letting: false, asset: { value: 8000000, marginPct: 20 }, ratePct: 8.5 }),
+    incomes: [{ kind: 'salary', verifiable: true, continuous: true, amount: 200000, deductions: 30000, hasVariable: false, hasBonus: false }], itr: { tax: 240000, other: 120000 } }], anyRunning: false, letting: false, asset: { value: 8000000, marginPct: 20 }, ratePct: 8.5 }),
   pension: () => ({ loan: 'home', purpose: 'ready', today: TODAY, joint: false, applicants: [{ dob: '1970-05-15', retireAge: 60,
-    incomes: [{ kind: 'salary', verifiable: true, continuous: true, amount: 150000, deductions: 30000, hasVariable: false, hasBonus: false }, { kind: 'oldPension', verifiable: true, continuous: true, pensionBy: 'pay', amount: 100000, commute: true, commutePct: 40 }, { kind: 'future', amount: 20000000 }] }],
+    incomes: [{ kind: 'salary', verifiable: true, continuous: true, amount: 150000, deductions: 30000, hasVariable: false, hasBonus: false }, { kind: 'oldPension', verifiable: true, continuous: true, pensionBy: 'pay', amount: 100000, commute: true, commutePct: 40 }, { kind: 'future', amount: 20000000 }], itr: { tax: 240000, other: 120000 } }],
   anyRunning: false, home: 'own-live', letting: true, letValue: 20000000, asset: { value: 20000000, marginPct: 20 }, ratePct: 8.5 }),
   books: () => ({ loan: 'home', purpose: 'ready', today: TODAY, joint: false, applicants: [{ dob: '1986-06-15',
     incomes: [{ kind: 'business', verifiable: true, continuous: true, amount: 1200000, depreciation: 0 }], itr: { tax: 0 } }], anyRunning: true,
@@ -183,6 +183,8 @@ export function EligibilityTool({ given }: { given?: Given } = {}) {
     setOwn({ I: I as In, skipped: [] }); view();
     history.replaceState(history.state, '', location.pathname + location.hash);
   }, []);
+  // A link can open a worked case (`?example=gap`), as the DSCR's and the report's do.
+  useEffect(() => { const id = given ? null : new URLSearchParams(location.search).get('example'); if (id && CASES.some((k) => k.id === id)) x.load(id); }, []);
   /** Back to the page's calculator, its figures as they were left. */
   const toCalc = () => { const el = given?.back ? document.getElementById(given.back) : null; if (!el) return; el.scrollIntoView({ behavior: still() ? 'auto' : 'smooth', block: 'start' }); el.focus({ preventScroll: true }); };
   // An answer page's read-back (SEO15): a tap on a fact above the tool opens its box here, as a tap on the rail does.
@@ -212,6 +214,8 @@ export function EligibilityTool({ given }: { given?: Given } = {}) {
   const make = (today: string) => (ready && e ? eligDoc(input, e, today, cover, trade) : undefined);
   const made = usePadDoc(() => make(input.today!), [input, e, cover], { ready, example: x.on, wait: last ? 120 : 600 });
   const pages = useMemo(() => (made ? reportPages(made.doc, true) : undefined), [made]);
+  // Page 2 of the paper whole, every chart in the paper's order: the ceilings, the income and how the purchase is funded.
+  const glance = useMemo(() => (made && e ? eligGlance(input, e) : undefined), [made]);
   const tryGlance = useMemo(() => (trial ? eligGlance(trial.i, trial.e) : undefined), [trial]);
 
   const kpis = [
@@ -228,7 +232,7 @@ export function EligibilityTool({ given }: { given?: Given } = {}) {
     known: { kpis },
     assumed: { lines: rules, rows: assumedRows(assumed.map((a) => ({ ...a, to: '', ...(a.q ? { go: (ev: Event) => { ev.preventDefault(); openQ(a.q!); } } : {}) }))),
       editLine: (box) => { const q = box ? boxes.get(box) : undefined; return q && inlineFor(q, p); }, editRow: (a) => { const q = assumed.find((z) => z.id === a.id)?.q; return q && inlineFor(q, p); } },
-    ...(made && pages ? { paper: { doc: made.doc, ...pages, files: <EligFiles doc={make} name={`${loan.replace(/\s+/g, '-')}-eligibility`} total={made.pages.total} /> } } : {}),
+    ...(made && pages ? { paper: { doc: made.doc, ...pages, ...(glance ? { glance } : {}), files: <EligFiles doc={make} name={`${loan.replace(/\s+/g, '-')}-eligibility`} total={made.pages.total} /> } } : {}),
     cover: { picked: cover.style && { style: cover.style, trade: cover.trade ?? trade }, guess: trade, onPick: (v) => putCover((k) => ({ ...k, ...v })) },
   });
 
@@ -266,7 +270,7 @@ export function EligibilityTool({ given }: { given?: Given } = {}) {
               <OfficerAsks pre="elig" list={asksIn[z.id]} />
             </section>; })}
             <section key={LAST} data-step={LAST} hidden={!last} data-answered={last && whole ? '' : undefined} aria-labelledby={`${HEAD}${LAST}-h`} class="ans-page">
-              <h2 id={`${HEAD}${LAST}-h`} tabIndex={-1} class="sr-only">Loan eligibility</h2>
+              <h2 id={`${HEAD}${LAST}-h`} tabIndex={-1} class={read && whole ? STEP_HEAD : 'sr-only'}>{read && whole ? <>Maximum eligible loan <span data-testid="elig-most" class="num whitespace-nowrap">{rs(read.eligible)}</span></> : 'Loan eligibility'}</h2>
               {/* RC-6: only the answer's one line is spoken as it changes, never the whole section on each keystroke. */}
               <p data-testid="elig-spoken" aria-live="polite" class="sr-only">{last ? figure : ''}</p>
               {last && <div id="elig-answer" data-testid="elig-answer" class="max-w-[52rem] scroll-mt-24">

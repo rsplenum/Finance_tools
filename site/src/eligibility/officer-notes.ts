@@ -23,7 +23,7 @@ function briefOf(q: EligQuery): string {
     case 'emis': return `Existing EMIs cost ${by} of loan`;
     case 'rateRise': return 'A rate rise strains the EMI';
     case 'variable': return 'Variable pay carries much of the loan';
-    case 'rent': return 'Rent needs proof on paper';
+    case 'rent': return 'Rent needs written proof';
     case 'selfIncome': return 'Own income rests on the ITRs';
     case 'selfAge': return `The loan runs past the age of ${q.norm}`;
     case 'retire': return 'Retirement age not entered';
@@ -40,9 +40,11 @@ export function placeOf(stops: Stop[], field: string, who?: number): { step: str
   return { step: at.id, box: at.qs[0] ? boxOf(at.qs[0]) : `step-${at.id}-h` };
 }
 
-/** Every question the figures raise, in the engine's order; none until an answer is worked. */
+/** What stops the case, the largest sum first, so the phone's bar and Review open on it; the funding gap leads a tie, as the sum still to be found. */
+const byWeight = (a: EligQuery, b: EligQuery) => (a.tone !== b.tone ? (a.tone === 'stop' ? -1 : 1) : a.tone === 'ask' ? 0 : (b.by ?? 0) - (a.by ?? 0) || Number(b.id === 'gap') - Number(a.id === 'gap'));
+/** Every question the figures raise, those that stop the case by their size, then the rest in the engine's order; none until an answer is worked. */
 export const eligAsks = (stops: Stop[], i: EligInput, e: Eligibility): EligAsked[] =>
-  eligOfficerQueries(i, e).map((q) => ({ id: q.id, ...placeOf(stops, q.field, q.who), tone: q.tone, brief: briefOf(q), eq: q.eq, says: q.says, question: q.question }));
+  [...eligOfficerQueries(i, e)].sort(byWeight).map((q) => ({ id: q.id, ...placeOf(stops, q.field, q.who), tone: q.tone, brief: briefOf(q), eq: q.eq, says: q.says, question: q.question }));
 
 /** The same questions at the foot of the step each is answered on. */
 export function eligNotes(asks: EligAsked[]): Partial<Record<string, OfficerNote[]>> {

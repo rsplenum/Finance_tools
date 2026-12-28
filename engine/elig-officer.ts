@@ -223,7 +223,7 @@ export function eligOfficerQueries(i: EligInput, e: Eligibility): EligQuery[] {
     const c = r.closeAll;
     add({ id: 'emis', field: 'emis', tone: 'ask', is: c.emi, by: c.unlocks, unit: 'rupees',
       eq: `${rs(r.eligible)} + ${rs(c.unlocks)} = ${rs(c.eligible)}`,
-      says: `Closing ${rs(c.emi)} a month in existing EMIs unlocks ${rs(c.unlocks)} of loan eligibility${c.property ? ', up to what the property allows' : ''}. ${c.balance !== undefined ? `Closing them takes ${rs(c.balance)}.` : 'The balance to pay off is not given.'}`,
+      says: `Closing ${rs(c.emi)} a month in existing EMIs adds ${rs(c.unlocks)} of loan eligibility${c.property ? ', up to what the property allows' : ''}. ${c.balance !== undefined ? `Closing them takes ${rs(c.balance)}.` : 'The balance to pay off is not given.'}`,
       question: 'Can these loans be closed before the application?' });
   }
   const s1 = r.stress.find((s) => s.points > 0 && (!s.fits || s.pastAge)), room = r.stress[0].fits;
@@ -242,7 +242,7 @@ export function eligOfficerQueries(i: EligInput, e: Eligibility): EligQuery[] {
       eq: `${rs(v)} of ${rs(total)} a month = ${p1((v / total) * 100)}`, says: `${start('variable pay and bonus')} carry much of the loan. Lenders usually take the average of ${Q.variableYears} years and count only part of it.`, question: `Do Form 16 and the payslips show it in each of the last ${Q.variableYears} years?` });
     const rent = e.lines.find((l) => l.who === w + 1 && (l.kind === 'rent' || l.kind === 'future') && l.counted > 0);
     if (rent) add({ id: 'rent', field: rent.kind === 'future' ? 'letRent' : 'amount', ...who, tone: 'ask', is: rent.counted, norm: rent.monthly, unit: 'rupees',
-      eq: `${rs(rent.counted)} a month counted`, says: rent.counted < rent.monthly ? `${start(rent.kind === 'future' ? 'expected rent' : 'rent')} is counted at ${rs(rent.counted)} of ${rs(rent.monthly)} a month.` : `${start('rent')} is counted less the taxes on it. Many lenders count only part of it, and only on paper that proves it.`, question: rent.kind === 'future' ? 'Will the lender count rent that has not started?' : 'Is there a registered agreement, and does the rent reach the bank account each month?' });
+      eq: `${rs(rent.counted)} a month counted`, says: rent.counted < rent.monthly ? `${start(rent.kind === 'future' ? 'expected rent' : 'rent')} is counted at ${rs(rent.counted)} of ${rs(rent.monthly)} a month.` : `${start('rent')} is counted less the taxes on it. Many lenders count only part of it, and only with documents that prove it.`, question: rent.kind === 'future' ? 'Will the lender count rent that has not started?' : 'Is there a registered agreement, and does the rent reach the bank account each month?' });
     const own = a.incomes.find((l) => SELF.includes(l.kind) && ok(l.amount) && l.amount > 0);
     if (own) add({ id: 'selfIncome', field: own.kind === 'business' ? 'profit' : 'amount', ...who, tone: 'ask', is: own.amount!, unit: 'rupees',
       eq: `${rs(own.amount)} a year from ${own.kind === 'business' ? 'the business' : 'the profession'}`, says: `${start('income')} is counted on the returns filed, so the ITR, the books, the GST returns and the bank credits should tell one story.`, question: 'Do the last 2 to 3 ITRs, the GST turnover and the bank credits agree?' });
@@ -250,7 +250,7 @@ export function eligOfficerQueries(i: EligInput, e: Eligibility): EligQuery[] {
     if (own && line.length && ok(age) && age * 12 + r.months > Q.selfAge * 12) add({ id: 'selfAge', field: 'exitAge', ...who, tone: 'ask', is: Math.floor((age * 12 + r.months) / 12), norm: Q.selfAge, unit: 'months',
       eq: `${age} + ${span(r.months)} = ${Math.floor(age + r.months / 12)} at the last EMI`, says: `The loan ends after ${start('income').startsWith('Income') ? 'the age' : `applicant ${w + 1} turns`} ${Q.selfAge}${his ? '' : ' of the applicant'}; many lenders stop counting a self-employed income between 65 and ${Q.selfAge}.`, question: 'Will the lender count the income to that age, or should the tenure be shorter?' });
     if (e.assumed.includes('noRetire') && a.noRetire !== false && !ok(a.retireAge) && a.incomes.some((l) => l.kind === 'salary' && ok(l.amount) && l.amount > 0)) add({ id: 'retire', field: 'retireAge', ...who, tone: 'ask', is: at, unit: 'months',
-      eq: 'Retirement age not entered', says: `${start('salary')} is counted past the usual retirement at 60. A shorter tenure carries a smaller loan.`, question: 'At what age does the job end?' });
+      eq: 'Retirement age not entered', says: `${start('salary')} is counted beyond retirement at 60. A shorter tenure carries a smaller loan.`, question: 'At what age does the job end?' });
   });
   return out;
 }

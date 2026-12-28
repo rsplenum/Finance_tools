@@ -15,7 +15,7 @@ import { inLakhs } from '../desk';
 import { senseAt } from '../sense';
 import { MAIN, QUIET } from '../worked/parts';
 import { LOAN_TYPES, boxText, key, readAnswer, removeBullet, removeLoan, type Def } from './ask';
-import { boxId, boxOf, type Stop } from './steps';
+import { boxId, boxOf, rowsOf, type Stop } from './steps';
 
 export interface BoxProps {
   input: EligInput; e?: Eligibility; many: number; today: string;
@@ -161,7 +161,7 @@ function Emis({ p, w, qs }: { p: BoxProps; w: number; qs: Question[] }) {
   const [t, setT] = useState<string>(), [bad, setBad] = useState<string>();
   const qOf = (id: Question['id'], k: number) => qs.find((q) => q.id === id && q.loan === k) ?? { id, step: 'running', who: w, loan: k, answered: false, optional: true } as Question;
   const emiDef = (k: number) => p.def(qOf('loanEmi', k));
-  const text = I.applicants[w - 1]?.noLoans ? '0' : mine.filter(({ l }) => typeof l.emi === 'number').map(({ k }) => { const d = emiDef(k); return boxText(d, d.get()); }).join(' + ');
+  const text = I.applicants[w - 1]?.noLoans || (I.anyRunning === false && !!I.applicants[w - 1]) ? '0' : mine.filter(({ l }) => typeof l.emi === 'number').map(({ k }) => { const d = emiDef(k); return boxText(d, d.get()); }).join(' + ');
   const commit = (raw: string) => {
     const parts = raw.split('+').map((s) => s.trim()).filter(Boolean);
     const nums: number[] = [];
@@ -222,7 +222,7 @@ function Grid({ p, s }: { p: BoxProps; s: Stop }) {
     while (I.applicants.length < w) I.applicants.push({ incomes: [], noRetire: true });
     I.applicants[w - 1].incomes.push({ kind, ...(kind === 'salary' ? { hasVariable: false, hasBonus: false } : {}) });
   }); };
-  const lines = a.incomes.map((l, k) => ({ l, k })).filter(({ l }) => l.kind !== 'addback' && l.kind !== 'future' && l.kind !== 'lease');
+  const lines = rowsOf(a.incomes);
   const kinds = [...FIRST, ...STREAMS.groups.flatMap((g) => g.kinds).filter((k) => !FIRST.includes(k))].filter((k) => !(simple && (k === 'variable' || k === 'oldPension')));
   const others = s.qs.filter((q) => q.line === undefined && q.loan === undefined && !CELL[q.id] && q.id !== 'streams' && q.id !== 'emis');
   const hasPrior = lines.some(({ l }) => !SIMPLE.latestOnly.includes(l.kind) && yearFigure(l, 1) !== undefined);
