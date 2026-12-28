@@ -108,6 +108,14 @@ describe('no head runs into the next column', () => {
     }));
     expect([...new Set(hits)]).toEqual([]);
   });
+  // DESK-ELIG: three tiers and a loan above a crore ran the repayment options 6 pt past the right margin.
+  it('no table runs past the margin, in any of its groups of years', () => {
+    const wide = short.flatMap(([id, d]) => tablesOf(d).filter((t) => !t.sets).flatMap((t) => {
+      const m = measure(t);
+      return m.groups.map((g) => m.keyW + g.reduce((n, k) => n + m.colW[k], 0) - 493.23).filter((x) => x > 0.05).map((x) => `${id}: "${t.columns[0].label}" by ${x.toFixed(1)} pt`);
+    }));
+    expect([...new Set(wide)]).toEqual([]);
+  });
   it('a figure column’s head, drawn bold, keeps clear of the head before it', () => {
     // A figure's head is set to the right of a column measured in the regular weight plus a 3 mm gutter: bold, a long
     // head eats the gutter, and "Benchmark" ran into "Least favourable projected year" with 3 pt between them.

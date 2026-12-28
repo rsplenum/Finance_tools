@@ -757,8 +757,10 @@ function measureSized(t: Table, width: number, own: boolean, air: number): Retur
   if (t.fine) return measureAt(t, width, FINE, own, air);
   const at = measureAt(t, width, LABEL, own, air);
   // Seven years that split at 10 pt stay one table at 9 pt, inside the brief's print floor: the reader reads a year across one row.
-  if (at.groups.length < 2) return at;
-  for (const size of SMALLER) { const m = measureAt(t, width, size, own, air); if (m.groups.length < 2) return m; }
+  // So does a table of words whose figures at their widest leave no room (DESK-ELIG: a crore and three tiers ran past the margin).
+  const holds = (m: typeof at) => m.groups.length < 2 && m.keyW + sum(m.colW) <= width + 0.01;
+  if (holds(at)) return at;
+  for (const size of SMALLER) { const m = measureAt(t, width, size, own, air); if (holds(m)) return m; }
   return at;
 }
 /** Set while a paper of the compact grammar is laid out (D-DOC-41): its statements' rows stand close. */
