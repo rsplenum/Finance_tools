@@ -12,6 +12,7 @@ import { WC_RULES, workingCapital } from '../../../engine/guide-schemes';
 import { inr } from '../../../engine/util';
 import { GUIDE_MONTH } from './cases';
 import { RBI_WC } from './rbi';
+import { WORKED, WORKED_EMI, WORKED_ONCE } from './source-words';
 
 const rs = (n: number) => `₹${inr(n)}`;
 const pct = (n: number) => { const x = Math.round(n * 10) / 10; return `${Number.isInteger(x) ? x : x.toFixed(1)}%`; };
@@ -83,7 +84,7 @@ function prepayGuide(): Guide {
       })) }, text: [`Early instalments are mostly interest, so a rupee prepaid early saves more interest: paid in year 1 the ${lakh(c.lump)} saves ${rs(others[0].p.sooner.saves)}, in year ${Math.ceil(c.others[c.others.length - 1] / 12)} only ${rs(others[others.length - 1].p.sooner.saves)}.`] },
     ],
     calc: { kind: 'prepay', amount: c.amount, ratePct: c.ratePct, years: c.years, start: c.start, at: c.at, lump: c.lump },
-    source: `Divya and Karthik’s loan is disbursed in ${monthName(c.start)}. The repayment schedule calculates both options month by month. Each is checked against the loan formulas and again by hand in the site’s tests.`,
+    source: `Divya and Karthik’s loan is disbursed in ${monthName(c.start)}. ${WORKED_EMI}`,
     own: { text: 'Your own loan: a prepayment in any month, several of them, a rate change or a step-up, with the schedule for the lender.', href: '/repayment-schedule/', cta: 'Open the repayment schedule' },
   };
 }
@@ -139,7 +140,7 @@ function waysGuide(): Guide {
       }) } },
     ],
     calc: { kind: 'ways', amount: c.amount, ratePct: c.ratePct, years: c.years, start: c.start, flatPct: c.flatPct },
-    source: `Sunrise Diagnostics’ loan is disbursed in ${monthName(c.start)}. The EMI and equal-principal figures come from the repayment schedule, month by month, checked against their formulas. The flat rate’s equivalent on the reducing balance is the rate at which its EMIs repay the loan, checked by the EMI formula. Each figure is calculated again by hand in the site’s tests.`,
+    source: `Sunrise Diagnostics’ loan is disbursed in ${monthName(c.start)}. The flat rate’s equivalent on the reducing balance is the rate at which its EMIs repay the loan. ${WORKED_EMI}`,
     own: { text: 'Your own loan: one EMI, equal principal, a step-up or a balloon, month by month, with the schedule in PDF or Excel.', href: '/repayment-schedule/', cta: 'Open the repayment schedule' },
   };
 }
@@ -242,7 +243,7 @@ function propertyGuide(): Guide {
       })) }, text: [`Over ${tenures[0].y} years the income sets the loan; from ${tenures[1].y} years the property does, and a longer tenure only lowers the EMI.`] },
     ],
     calc: { kind: 'elig-lap', ...c },
-    source: `Bhatia Hardware’s case is calculated by the eligibility calculator on its rules as of ${monthName(GUIDE_MONTH)}: income from the return after tax, with depreciation added back; the household keeps 40% of income up to ₹15 lakh a year and ₹50,000 a month above that. Each figure is calculated twice and checked again by hand in the site’s tests.`,
+    source: `Bhatia Hardware’s case is calculated by the eligibility calculator on its rules as of ${monthName(GUIDE_MONTH)}: income from the return after tax, with depreciation added back; the household keeps 40% of income up to ₹15 lakh a year and ₹50,000 a month above that. ${WORKED_ONCE}`,
     own: { text: 'Your own case: more incomes, a co-applicant, your existing loans and when they end, with the eligibility report in PDF.', href: '/eligibility/', cta: 'Open the eligibility calculator' },
   };
 }
@@ -290,7 +291,7 @@ function salaryGuide(): Guide {
       })) }, text: [`Each row is a salaried buyer aged ${c.age} retiring at ${c.retireAge} with no other EMI; the take-home is the income counted. Above ${lakh(TAKE_HOME.upToYear)} a year the household keeps ${rs(TAKE_HOME.aboveMonth)} a month rather than ${pct(TAKE_HOME.pct)}, so the surplus grows faster than the salary.`] },
     ],
     calc: { kind: 'elig-salary', ...c },
-    source: `Rohan Iyer’s case is calculated by the eligibility calculator on its rules as of ${monthName(GUIDE_MONTH)}. The share of income kept for the household and repayment by retirement are common rules of Indian banking practice. Every figure is calculated twice and checked again by hand in the site’s tests.`,
+    source: `Rohan Iyer’s case is calculated by the eligibility calculator on its rules as of ${monthName(GUIDE_MONTH)}. The share of income kept for the household and repayment by retirement are common rules of Indian banking practice. ${WORKED_ONCE}`,
     own: { text: 'Your own case: a co-applicant, a bonus, rent, loans that end soon, a home under construction, with the eligibility report in PDF.', href: '/eligibility/', cta: 'Open the eligibility calculator' },
   };
 }
@@ -354,7 +355,7 @@ function cmaGuide(): Guide {
       ], text: [`Net working capital, ${rs(t.nwc)}, is more than the ${pct(rule.marginPct)} margin, so the bank finances the working capital needed less net working capital: the lower figure, ${rs(r.limit)}. To justify ${rs(r.proposed)}, the firm must show why its stock and debtors need more; the calculator applies the second method to them.`] },
     ],
     calc: { kind: 'wc', sales: f.sales, stock: f.stock, debtors: f.debtors, creditors: f.creditors, own: t.nwc },
-    source: `Om Plastics’ figures for ${first.fy} to ${last.fy} are calculated by the CMA data tool. The turnover method’s ${rule.needPct}% and ${rule.marginPct}% are from ${RBI_WC.name}, ${RBI_WC.turnover}, read ${RBI_WC.read}. Every figure is checked again by hand in the site’s tests.`,
+    source: `Om Plastics’ figures for ${first.fy} to ${last.fy} are calculated by the CMA data tool. The turnover method’s ${rule.needPct}% and ${rule.marginPct}% are from ${RBI_WC.name}, ${RBI_WC.turnover}, read ${RBI_WC.read}. ${WORKED}`,
     cite: { text: RBI_WC.link, href: RBI_WC.href },
     own: { text: 'Your own books: three audited years, the estimate and the projection, with Forms I to VI in PDF and Excel for the bank.', href: '/cma/', cta: 'Open the CMA data' },
   };

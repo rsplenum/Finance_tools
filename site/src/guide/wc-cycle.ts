@@ -11,6 +11,7 @@ import { WC_RULES } from '../../../engine/guide-schemes';
 import { inr } from '../../../engine/util';
 import { projHref } from '../projections/carry';
 import type { Guide, Row } from './report-guides';
+import { WORKED_ONCE } from './source-words';
 
 const rs = (n: number) => `₹${inr(Math.round(n))}`;
 /** Days as a person says them: whole, or to one decimal. */
@@ -106,7 +107,7 @@ export function wcCycleGuide(): Guide {
       caption: 'Stock, debtor and creditor days, the cash cycle and the cash tied up, by kind of business',
       head: ['Business', 'Stock (days)', 'Debtors (days)', 'Creditors (days)', 'Cash cycle (days)', 'Cash tied up'], rows: cycleRows(),
     } },
-    source: `The figures are one 2026 baseline. Days are counted on a year of ${year} days. The drawing-power margins and the age limit are lender practice. Each figure is the engine’s, worked again by hand in the site’s tests.`,
+    source: `The figures are set at 2026 levels, and a business’s own books replace them. A year is counted as ${year} days. The drawing-power margins and the age limit are lender practice. ${WORKED_ONCE}`,
     own: { text: 'To go on with a business’s own figures, open the projections. They take this year’s sales, stock days, debtor days and creditor days, and build three years ahead with each ratio against its benchmark.',
       href: projHref(k), cta: 'Open the projections' },
   };

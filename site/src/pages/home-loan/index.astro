@@ -8,6 +8,7 @@
  * `quickRow`'s (engine/home-sliders.ts, `presetFrom` and `homeSliderAnswer`, each worked two ways there); the build stops
  * on a row whose start does not give back its own fact. The old answer pages lead here with their fact (public/_redirects).
  */
+import Swipe from '../../guide/Swipe.astro';
 import Base from '../../Base.astro';
 import Reviewer from '../../Reviewer.astro';
 import { HomeSliders, type Preset } from '../../answer/HomeSliders';
@@ -59,8 +60,8 @@ const bands = RBI_LTV.bands.map((band, i, all) => {
 });
 const rate = ANSWER_RATE as unknown as { value: number; why: string; cite: string; url: string };
 
-const cell = 'py-2.5 pr-4 text-ink';
-const head = 'py-2 pr-4 font-medium';
+const cell = 'py-2.5 pr-4 text-ink max-sm:not-first:pl-3';
+const head = 'py-2 pr-4 max-sm:not-first:pl-3 align-bottom font-medium whitespace-normal sm:whitespace-nowrap';
 /** The first column stays in view while the table scrolls sideways on a phone (HLP1). The scroll box reaches the screen's
  * edge on a phone and the pinned cell carries the gutter as its own padding, opaque, above the rest (z 2): a column
  * scrolled under it is hidden behind it, never clipped against the edge ("oan", HLP2). */
@@ -88,8 +89,9 @@ const link = 'text-link underline underline-offset-4';
     <section aria-labelledby="by-amount" class="mt-16">
       <h2 id="by-amount" class="text-title font-semibold text-ink">EMI and salary by loan amount</h2>
       <p class="mt-1 max-w-[40rem] text-sm text-ink-muted text-pretty">{assume} The home's value is the lowest at which RBI's limit on a loan's share of the value allows the whole loan. Tap a loan to open it in the calculator.</p>
-      <div class={scroller}>
-        <table class="w-full min-w-[34rem] whitespace-nowrap text-left num" data-testid="quick-loan">
+      <Swipe more="more columns" cols={5} />
+      <div data-whole-cols class={scroller}>
+        <table class="w-full whitespace-nowrap text-left num" data-testid="quick-loan">
           <thead class="text-sm text-ink-muted">
             <tr class="border-b border-line"><th scope="col" class:list={[head, pin, 'pr-3']}>Loan</th><th scope="col" class={head}>EMI a month</th><th scope="col" class={head}>In-hand salary needed</th><th scope="col" class={head}>Home's value</th><th scope="col" class={head}>Down payment</th></tr>
           </thead>
@@ -100,7 +102,7 @@ const link = 'text-link underline underline-offset-4';
                 <td class={cell}>{rs(r.a.emi)}</td>
                 <td class={cell}><b class="font-semibold">{rs(r.x.monthly)}</b></td>
                 <td class={cell}>{rs(r.x.value)}</td>
-                <td class={cell}>{rs(r.a.downNeeded)} <span class="text-sm text-ink-muted">({100 - r.a.rbiPct}%)</span></td>
+                <td class={`${cell} whitespace-normal sm:whitespace-nowrap`}>{rs(r.a.downNeeded)} <span class="text-sm text-ink-muted">({100 - r.a.rbiPct}%)</span></td>
               </tr>
             ))}
           </tbody>
@@ -111,8 +113,9 @@ const link = 'text-link underline underline-offset-4';
     <section aria-labelledby="by-salary" class="mt-16">
       <h2 id="by-salary" class="text-title font-semibold text-ink">Home loan by in-hand salary</h2>
       <p class="mt-1 max-w-[40rem] text-sm text-ink-muted text-pretty">{assume} Tap a salary to open it in the calculator.</p>
-      <div class={scroller}>
-        <table class="w-full min-w-[34rem] whitespace-nowrap text-left num" data-testid="quick-salary">
+      <Swipe more="more columns" cols={5} />
+      <div data-whole-cols class={scroller}>
+        <table class="w-full whitespace-nowrap text-left num" data-testid="quick-salary">
           <thead class="text-sm text-ink-muted">
             <tr class="border-b border-line"><th scope="col" class:list={[head, pin, 'pr-3']}>In-hand salary a month</th><th scope="col" class={head}>Home loan</th><th scope="col" class={head}>EMI a month</th><th scope="col" class={head}>Home's value</th><th scope="col" class={head}>Down payment</th></tr>
           </thead>
@@ -123,7 +126,7 @@ const link = 'text-link underline underline-offset-4';
                 <td class={cell}><b class="font-semibold">{rs(r.a.loan)}</b></td>
                 <td class={cell}>{rs(r.a.emi)}</td>
                 <td class={cell}>{rs(r.x.value)}</td>
-                <td class={cell}>{rs(r.a.downNeeded)} <span class="text-sm text-ink-muted">({100 - r.a.rbiPct}%)</span></td>
+                <td class={`${cell} whitespace-normal sm:whitespace-nowrap`}>{rs(r.a.downNeeded)} <span class="text-sm text-ink-muted">({100 - r.a.rbiPct}%)</span></td>
               </tr>
             ))}
           </tbody>

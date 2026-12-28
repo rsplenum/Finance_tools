@@ -12,6 +12,8 @@ import CoverBars from '../../../guide/CoverBars.astro';
 import { HUBS } from '../../../seo/catalog';
 import { dscrExcel } from '../../../guide/dscr-excel';
 import RuleTables from '../../../guide/RuleTables.astro';
+import Swipe from '../../../guide/Swipe.astro';
+import { WORKED } from '../../../guide/source-words';
 import Faq from '../../../guide/Faq.astro';
 import { ruleData } from '../../../seo';
 import DSCR from '../../../../../engine/data/dscr.json';
@@ -54,16 +56,17 @@ const data = ruleData(String(Astro.site), { path: '/dscr/excel/', name: NAME, an
     <section aria-labelledby="h-sheet" class="mt-16">
       <h2 id="h-sheet" class="text-title text-ink">The sheet, cell by cell</h2>
       <p class="mt-2 max-w-2xl text-pretty text-ink-muted">Type rows 2 to 5, 7, 10 and 11 from the books and the loan schedules. Every other row is a formula, and row 16 must read 0 in every column. The workbook to download holds the finished statement: each figure as a number, with a check formula beside its totals.</p>
-      <div class="mt-4 overflow-x-auto rounded-card border border-line" tabindex="0" role="region" aria-label="The sheet, with the formula in each cell">
-        <table class="w-full min-w-max font-mono text-xs">
-          <thead><tr class="border-b border-line bg-line/40 text-ink-muted"><th scope="col" class="w-10 px-2 py-1.5"><span class="sr-only">Row</span></th>{c.sheet.cols.map((x) => <th scope="col" class="px-2 py-1.5 font-normal">{x}</th>)}</tr></thead>
+      <Swipe more={`columns C to ${c.sheet.cols.at(-1)}`} cols={c.sheet.cols.length + 1} />
+      <div data-whole-cols class="mt-4 overflow-x-auto rounded-card border border-line" tabindex="0" role="region" aria-label="The sheet, with the formula in each cell">
+        <table class="sheet-cells w-full font-mono text-xs">
+          <thead><tr class="border-b border-line bg-line/40 text-ink-muted"><th scope="col" class="sticky left-0 z-2 min-w-8 px-1 py-1.5 sm:min-w-10 sm:px-2"><span class="sr-only">Row</span></th>{c.sheet.cols.map((x, i) => <th scope="col" class:list={['px-2 py-1.5 font-normal', !i && 'sticky left-8 z-2 sm:left-10']}>{x}</th>)}</tr></thead>
           <tbody>
             {c.sheet.rows.map((r) => (
               <tr class="border-b border-line last:border-0">
-                <th scope="row" class="bg-line/40 px-2 py-1.5 text-center font-normal text-ink-muted">{r.n}</th>
+                <th scope="row" class="sticky left-0 z-1 px-1 py-1.5 text-center sm:px-2 font-normal text-ink-muted">{r.n}</th>
                 {r.cells.map((x, i) => (
-                  <td class:list={['px-2 py-1.5 text-ink', x.head && 'font-semibold', i === 0 ? 'text-left' : 'text-right']}>
-                    {i === 0 ? <span class="block w-28 sm:w-auto">{x.value}</span> : x.value}{x.formula && <span class="block text-ink-muted">{x.formula}</span>}
+                  <td class:list={['px-2 py-1.5 text-ink', x.head && 'font-semibold', i === 0 ? 'sticky left-8 z-1 bg-canvas text-left sm:left-10' : 'whitespace-nowrap text-right']}>
+                    {i === 0 ? <span class="block w-24 min-[360px]:w-36 sm:w-48">{x.value}</span> : x.value}{x.formula && <span class="block text-ink-muted">{x.formula}</span>}
                   </td>
                 ))}
               </tr>
@@ -80,7 +83,7 @@ const data = ruleData(String(Astro.site), { path: '/dscr/excel/', name: NAME, an
         <p class="mt-3 max-w-2xl text-pretty text-ink-muted">The first and last years are part years: {c.parts.map((x) => `${x.fy}, ${x.text.replace(/^part year, /, '')}, a DSCR of ${x.dscr}`).join('; ')}. Each sets a whole year’s cash against a few instalments{lifts ? <>, so both score above the average and lift it</> : null}.{n.without && <> Without {n.without.fy}, the average is <b data-fig class="font-semibold text-ink">{n.without.average}</b>.</>} The lowest year is {n.lowestFy}, at <b data-fig class="font-semibold text-ink">{n.lowest}</b>.</p>
       )}
       <p class="mt-3 max-w-2xl text-pretty text-ink-muted">Keep the ratio cells unrounded and only show them to two decimals. A ratio rounded up before it is compared with a lender’s minimum can pass a test it fails.</p>
-      <p data-source class="mt-8 max-w-2xl border-t border-line pt-4 text-sm text-pretty text-ink-muted">{c.name}’s figures are worked by the DSCR statement for a loan drawn in {t.drawn}, and each is checked by a second calculation. The tax is a firm’s, at the rates for tax year 2026-27. Rules as on {dmy(asOf)}.</p>
+      <p data-source class="mt-8 max-w-2xl border-t border-line pt-4 text-sm text-pretty text-ink-muted">{c.name}’s figures are worked by the DSCR statement for a loan drawn in {t.drawn}. {WORKED} Tax is calculated at a firm’s rates for tax year 2026-27. Rules as on {dmy(asOf)}.</p>
       <p class="mt-6 max-w-2xl text-pretty text-ink-muted">The reason for each line of the formula is in <a href="/dscr/formula/" class="text-link underline underline-offset-4">the DSCR formula</a>. For a new business, the DSCR inside its project report is in <a href="/project-report/excel/" class="text-link underline underline-offset-4">the project report in Excel</a>.</p>
     </section>
 

@@ -31,6 +31,18 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-101 (28-12-2026), Rahul's review of PR #706 (Gate 2), all 24 screenshots.** "every number checks out to the exact rupee". Lines that do not bend: "Do NOT rebuild the calculators or touch any of the 50 bank papers"; "stop for my "merge"".
+
+| # | In Rahul's words | Seen before | Answer | Skill | State |
+|---|---|---|---|---|---|
+| 1 | "Strip Internal Repo Leaks & Dev Audit Prose From Public `Source` Sections (All 5 Pages)": no `docs/`, tradeoff ID, "Row ISCR", "Read 2026-", "not checked against a published source" or "in the site's tests" in public HTML | UX-65 (hedging our own source), no-slop mark 11 | Every Source section now says what is known in plain banking words, from one file (`site/src/guide/source-words.ts`); the same dev prose is gone from about 30 other guide pages that shared it | no-slop | done, Rahul to see |
+| 1a | "add a smoke/unit test check … to prove NO internal file path" renders | | `leaksIn` in `scripts/seo-guard.mjs` reads the text, attributes and page data of every built page and stops the build on any of them; the smoke check reads the page as drawn; `tests/seo-guard.test.ts` holds a failing case of each | no-slop | done, Rahul to see |
+| 1b | "Keep `unverified` provenance flags strictly in internal TypeScript/JSON data metadata" | | The flags stay in `engine/data/`; no page prints them | no-slop | done, Rahul to see |
+| 2 | "Automated `body.scrollWidth` checks missed inner `overflow-x` containers silently chopping numbers off on `390px` mobile" | UX-73.2, PR #682 (the pinned column) | One rule for every wide guide table (`whole-cols.ts`, `Swipe.astro`): the columns that fit are shown whole and the rest wait under a "Swipe for more" line. The smoke check now fails a column or a tab cut at rest, also with motion reduced, where the first build of this fix still cut one. Left as they were: the industry pages’ scale tables, which have their own cue | walk-and-space | done, Rahul to see |
+| 2a | `/dscr/gross-and-net/`: "keep all columns readable on 390px"; "fit all 4 columns (Year, Gross, Net, Principal)" | | Four short heads, all inside 390 px on both tables | walk-and-space | done, Rahul to see |
+| 2b | `/dscr/iscr/`: "at least 2 full year columns … completely unclipped", "a subtle scroll hint (`Swipe for more years →`)"; "the `ISCR` column MUST be visible without horizontal scrolling" | | The label wraps to two lines, 2026-27 and 2027-28 show whole with the swipe line; the ISCR table shows all four columns | walk-and-space | done, Rahul to see |
+| 2c | `/dscr/excel/`: the tab bar "never clips"; "constrain Column A width … so Column B is immediately visible on load alongside a clear horizontal-scroll cue"; at 1440 px "fix Row 16 … clipping the right-most formula" | | Third tab is "Debt & DSCR"; column A wraps and column B shows whole on load with the cue; at 1440 px all the columns fit, so row 16’s formulas show whole | walk-and-space | done, Rahul to see |
+
 **UX-100 (27-12-2026), Rahul's review of PR #704: one HTML report, drawn from the PDF's own pages, and a cleaner middle pane.** "Hold PR #704 for one focused architecture + polish pass." Three lines that do not bend: "NO PDF VIEWER … dark in dark mode, light in light mode"; "DO NOT CHANGE THE PDF DESIGN: Our PDF report design is the frozen visual master"; "ONE SHARED HTML RENDERER FOR ALL MODULES".
 
 | # | In Rahul's words | Seen before | Answer | Skill | State |

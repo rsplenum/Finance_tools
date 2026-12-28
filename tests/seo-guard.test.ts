@@ -3,7 +3,7 @@
  * clean site and fails the one fault it is for, by name.
  */
 import { describe, expect, it } from 'vitest';
-import { CREDENTIAL, dataProblems, seoGuardViolations } from '../scripts/seo-guard.mjs';
+import { CREDENTIAL, dataProblems, leaksIn, seoGuardViolations } from '../scripts/seo-guard.mjs';
 import { MAKER, POSTAL_ADDRESS } from '../site/src/site';
 
 const SITE = 'https://arthaganit.com';
@@ -91,5 +91,23 @@ describe('the search, trust and privacy guard', () => {
   });
   it('leaves an unlisted page out of the page rules', () => {
     expect(run((s) => { s.entries.push(entry('/account/', '/', { index: false })); s.pages.push({ path: '/account/', html: '<p>no canonical, no h1</p>' }); })).toEqual([]);
+  });
+});
+
+describe('notes to ourselves never reach a page (UX-101.1)', () => {
+  const said = (t: string) => leaksIn(`<main><p>${t}</p></main>`);
+  it('each note Rahul found, or could, is caught in the text', () => {
+    for (const t of ['Interest service cover (ISCR). Row ISCR (Rahul, 14-12-2026)', 'see docs/SEO-PLAN.md', 'by tradeoff 4 of the plan', 'Commonly quoted. Read 2026-12-14.', 'Commonly quoted; not checked against a published source',
+      'worked again by hand in the site’s tests', "worked in the site's tests", 'noted on 28-12-2026', 'the owner’s decision, D-POL-06', 'ledger UX-101', 'from guide/rule-pages.ts']) expect(said(t), t).not.toEqual([]);
+  });
+  it('in a description, a label and the structured data too, and by the page’s name in the guard', () => {
+    expect(leaksIn('<meta name="description" content="Row ISCR says so">')).toEqual(['Row ISCR']);
+    expect(leaksIn('<script type="application/ld+json">{"text":"Read 2026-12-14"}</script>')).toEqual(['Read 2026-']);
+    const s = clean(); s.pages[2].html = s.pages[2].html.replace('<h1>', '<p>Read 2026-12-14</p><h1>');
+    expect(seoGuardViolations(s as never).join()).toContain('/dscr/formula/: prints a note to ourselves');
+  });
+  it('plain banking words pass, and so does code no reader sees', () => {
+    for (const t of ['Lender norms for ISCR, DSCR, LTV, and tenure vary by bank; no single RBI rule fixes them.', 'Row 16 must read 0', 'Read the RBI circular dated 04-07-2025', 'Section 37(1) of the Income-tax Act, 2025', 'the documents a bank asks for']) expect(said(t), t).toEqual([]);
+    expect(leaksIn('<script>const a = "docs/SEO-PLAN.md"</script><style>/* UX-101 */</style>')).toEqual([]);
   });
 });

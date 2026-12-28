@@ -7,6 +7,7 @@
  * same case. This page owns the document and the way the audited statement feeds it; the Excel page owns the formulas
  * behind each total, in one line here.
  */
+import Swipe from '../../../guide/Swipe.astro';
 import Base from '../../../Base.astro';
 import FormatShowcase from '../../../guide/FormatShowcase.astro';
 import PaperPages from '../../../guide/PaperPages.astro';
@@ -44,8 +45,9 @@ const data = answerData(String(Astro.site), '/samples/cma-data/', NAME, DESCRIPT
     <section aria-labelledby="h-read" class="mt-16 max-w-4xl">
       <h2 id="h-read" class="text-title text-ink">From the audited statement to the forms</h2>
       <p class="mt-2 max-w-2xl text-pretty text-ink-muted">Upload the audited statement as a PDF, and the CMA page finds each head the forms need, with the page and the line it is printed on. A head made of two lines shows both. A figure goes into the forms only once it is ticked. Here are {n.traced} heads of {c.name}’s statement for {c.fy}, printed in ₹ {c.unit}, as they appear in the forms in rupees.</p>
-      <div class="mt-6 overflow-x-auto rounded-xl border border-line bg-surface" tabindex="0" role="region" aria-label="Audited figures traced to the forms">
-        <table class="w-full min-w-[40rem] border-collapse text-sm">
+      <Swipe more="more columns" cols={4} />
+      <div data-whole-cols class="mt-6 overflow-x-auto rounded-xl border border-line bg-surface" tabindex="0" role="region" aria-label="Audited figures traced to the forms">
+        <table class="w-full border-collapse text-sm">
           <thead>
             <tr class="border-b border-line text-ink-muted">
               <th scope="col" class="sticky left-0 z-10 bg-surface px-3 py-2 text-left align-bottom font-normal">Line in the CMA</th>
@@ -57,8 +59,8 @@ const data = answerData(String(Astro.site), '/samples/cma-data/', NAME, DESCRIPT
           <tbody>
             {c.traces.map((t) => (
               <tr class="border-b border-line last:border-b-0 align-top">
-                <th scope="row" class="sticky left-0 z-10 bg-surface px-3 py-3 text-left font-medium text-ink">{t.label}<span class="block font-normal text-ink-muted">{t.form}</span></th>
-                <td class="px-3 py-3 text-ink">
+                <th scope="row" class="sticky left-0 z-10 min-w-32 bg-surface px-3 py-3 text-left font-medium text-ink">{t.label}<span class="block font-normal text-ink-muted">{t.form}</span></th>
+                <td class="min-w-28 px-3 sm:min-w-36 py-3 text-ink">
                   {t.lines.map((l) => (
                     <span class="block text-pretty"><span class="text-ink-muted tabular-nums">Page {l.page}, line {l.line}:</span> {words(l.text)}</span>
                   ))}

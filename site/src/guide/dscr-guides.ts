@@ -38,7 +38,7 @@ export interface Guide {
 }
 
 const BENCH = Object.fromEntries(DSCR.benchmarks.map((b) => [b.target, b])) as Record<'average' | 'minimum', (typeof DSCR.benchmarks)[number]>;
-export const BENCHMARKS = DSCR.benchmarks.map((b) => ({ what: b.what, value: b.value.toFixed(2), source: b.source, date: b.date, sure: b.sure }));
+export const BENCHMARKS = DSCR.benchmarks.map((b) => ({ what: b.what, value: b.value.toFixed(2) }));
 const PRESET = Object.fromEntries(DSCR.presets.map((p) => [p.id, p])) as Record<string, (typeof DSCR.presets)[number]>;
 
 const WHO: Record<string, string> = { proprietor: 'Proprietor', firm: 'Partnership firm', company: 'Private company', llp: 'LLP' };
@@ -169,7 +169,7 @@ function grossAndNet(): Made {
       { head: 'Net DSCR on principal only', text: [
         'Some lenders use the name net DSCR for a second measure. It leaves interest out of the cash and out of the instalment, and shows only whether the principal is covered.',
         `In the early years most of an EMI is interest, so the net DSCR runs far above the gross one. As the loan ages the principal grows, and the net DSCR’s lowest year moves to ${net.lowestYear}, near the end of the loan.`,
-      ], table: { caption: 'Each year’s DSCR both ways', head: ['Year', 'Gross DSCR', 'Net DSCR', 'Principal repaid'], rows: v.years.map((fy, i) => ({ cells: [fy, g.values[i] || '—', n.values[i] || '—', at(line(nv, 'service'), nv.years.indexOf(fy))] })) } },
+      ], table: { caption: 'Each year’s DSCR both ways', head: ['Year', 'Gross', 'Net', 'Principal (₹)'], rows: v.years.map((fy, i) => ({ cells: [fy, g.values[i] || '—', n.values[i] || '—', at(line(nv, 'service'), nv.years.indexOf(fy))] })) } },
       { head: 'Interest left out of the ratio', text: [
         'Interest is paid before principal, so leaving interest out makes the loan look safer than it is. When a lender asks for this measure, show it beside the DSCR that counts interest, and name both.',
       ] },
@@ -212,7 +212,7 @@ function iscr(): Made {
       { head: 'ISCR on cash after tax', text: [
         'The DSCR statement calculates its ISCR on cash after tax, so that it can stand beside the DSCR year by year: ISCR = (profit after tax + depreciation + all interest) ÷ all interest. It is lower than the other two whenever tax is paid.',
         'All interest means the term loans’ and the cash credit’s. No principal enters it, so the ISCR is always above the DSCR when a loan is being repaid.',
-      ], table: { caption: 'Lakshmi Cold Storage, the ISCR year by year', head: ['Year', 'Cash before interest', 'Interest', 'ISCR'], rows: ic.years.map((y) => ({ cells: [y.fy, y.cash, y.interest, y.iscr] })) } },
+      ], table: { caption: 'Lakshmi Cold Storage, the ISCR year by year', head: ['Year', 'Cash (₹)', 'Interest (₹)', 'ISCR'], rows: ic.years.map((y) => ({ cells: [y.fy, y.cash.replace('₹', ''), y.interest.replace('₹', ''), y.iscr] })) } },
       ...(extra.length ? [{ head: 'The interest-only year', text: [`${extra.map((y) => y.fy).join(' and ')} repays no principal, so the DSCR does not count ${extra.length > 1 ? 'them' : 'it'}. The ISCR does: interest is due from the first month, ${extra.map((y) => `${y.iscr} in ${y.fy}`).join(', ')}.`] }] : []),
       { head: 'The level a lender sets', text: ['No rule fixes an ISCR level. Before you apply, ask the lender what ISCR it needs and which profit it uses.'] },
     ],

@@ -65,6 +65,21 @@ export function dataProblems(html) {
  * pages: { path, html }[] of every built page and text file (paths as `/dscr/` or `/llms.txt`); entries: the register;
  * site: the address with no trailing slash; address: the postal address; sitemap: the paths sitemap.xml lists.
  */
+/**
+ * Notes to ourselves that must never reach a reader (Rahul, 28-12-2026, UX-101.1): a file of this repo, a row or a tradeoff
+ * of the plan, the day a source was read, a figure's unchecked state, the site's own tests. They stay in the data files and
+ * the comments; a page says where a figure comes from in plain banking words (site/src/guide/source-words.ts).
+ */
+export const LEAKS = [
+  /\bdocs\/[\w.-]+/i, /\b[\w/-]+\.(?:md|tsx?|mjs|astro)\b/, /\btradeoff \d/i, /\bRow [A-Z]{2,}\w*\b/, /\bRead 20\d\d-/, /\bD-[A-Z]+-\d+\b/, /\bUX-\d+\b/,
+  /not (?:yet )?checked against (?:a|any) (?:published|primary) source/i, /\bin the site[’'`]s (?:own )?tests\b/i, /\bnoted on \d\d-\d\d-20\d\d/i, /\bRahul[’']s brief\b/i,
+];
+/** What a page says to a reader or a search engine: its text, the words in its attributes and its structured data. */
+const told = (h) => [visible(h), ...[...h.matchAll(/\s(?:content|title|alt|aria-label|placeholder)="([^"]*)"/g)].map((m) => m[1]), ...[...h.matchAll(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)].map((m) => m[1])].join(' \n ').replace(/&#39;/g, "'");
+export const leaksIn = (html) => { const t = told(html); return LEAKS.flatMap((re) => { const m = t.match(re); return m ? [m[0]] : []; }); };
+/** The team's own page (noindex): it names our files on purpose. */
+const TEAM = new Set(['/cases/']);
+
 export function seoGuardViolations({ pages, entries, site, address, sitemap }) {
   const out = [];
   const byPath = new Map(pages.map((p) => [p.path, p.html]));
@@ -73,6 +88,7 @@ export function seoGuardViolations({ pages, entries, site, address, sitemap }) {
     const words = path.endsWith('.html') || path.endsWith('/') ? visible(html) : stripB64(html);
     const raw = stripB64(html);
     if (path !== '/about/' && (CREDENTIAL.test(raw))) out.push(`${path}: says the maker's credential ("${raw.match(CREDENTIAL)[0]}"), which lives on /about/ alone (D-BIZ-82)`);
+    if (!TEAM.has(path) && (path.endsWith('.html') || path.endsWith('/'))) for (const x of leaksIn(html)) out.push(`${path}: prints a note to ourselves ("${x}"): say it in plain words (site/src/guide/source-words.ts)`);
     if (REAL_FIRMS.test(raw)) out.push(`${path}: names a real firm ("${raw.match(REAL_FIRMS)[0]}"): use a fictional one, as Asha Traders or Kiran Packaging`);
     if (street && path !== '/contact/' && raw.includes(street)) out.push(`${path}: prints the postal address, which belongs on /contact/ alone`);
     const bank = words.match(BANK);

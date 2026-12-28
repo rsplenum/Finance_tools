@@ -20,6 +20,7 @@ import type { Faq } from '../seo';
 import type { RuleBench, Row } from './report-guides';
 import { CYCLE_CASE, CYCLE_NAME, dayFigure } from './wc-cycle';
 import { ISCR_CASE, ISCR_PRINCIPALS, LAP_CASE, LAP_RATES, LAP_YEARS, NET_CASE } from './rule-cases';
+import { NORMS_VARY } from './source-words';
 
 /** A reference table: `words` when its cells are sentences, else figures set right. */
 export interface RuleTable { id: string; head: string; text?: string; caption: string; cols: string[]; rows: Row[]; words?: boolean; note?: string; see?: { text: string; href: string } }
@@ -40,7 +41,6 @@ export interface RulePage {
 const rs = (n: number) => `₹${inr(Math.round(n))}`;
 const fig = (n: number) => inr(Math.round(n));
 const lakh = (n: number) => `₹${inr(n / 100000, Number.isInteger(n / 100000) ? 0 : 2).replace(/(\.\d)0$/, '$1')} lakh`;
-const dmy = (iso: string) => iso.split('-').reverse().join('-');
 const must = <T>(x: T | undefined, what: string): T => { if (x === undefined) throw new Error(`rule page: ${what} did not work out`); return x; };
 const target = (id: string) => must(DSCR.benchmarks.find((b) => b.target === id), `the ${id} DSCR level`).value;
 export const LEVEL = target('minimum');
@@ -95,7 +95,7 @@ function iscr(): RulePage {
       { q: 'Can a business pass ISCR and still miss DSCR?', a: `Yes, when the principal is heavy for the profit. The example covers its interest ${ratio(i)} times, yet its DSCR is ${ratio(d, LEVEL)}. A longer tenure lowers the principal due each year and lifts the DSCR.` },
     ],
     next: { head: 'Your own DSCR statement', text: 'Every year of the loan with its ISCR and DSCR, as a PDF, a Word file and an Excel workbook with check formulas.', cta: 'Open the DSCR statement', href: '/dscr/' },
-    source: `The ISCR range and the DSCR levels are the ones commonly quoted in Indian lending, noted on ${dmy(NORMS.iscr.date)}. Each lender sets its own; no RBI rule fixes either ratio.`,
+    source: NORMS_VARY,
   };
 }
 
@@ -111,9 +111,9 @@ function grossAndNet(): RulePage {
     live: 'Change any figure or switch off a deduction. Both ratios update live in your browser.',
     bench: {
       head: 'Gross to net DSCR, item by item', on: 'running',
-      text: `Each row deducts one more item, and the last row is the net DSCR. The DSCR starts at ${ratio(gross.dscr, LEVEL)} and falls below ${LEVEL_SAID} once partners’ drawings are deducted. Tap a row to load that step above.`,
-      table: { caption: 'The DSCR of one year after each deduction', head: ['Step', 'DSCR', 'Deducted (₹)', 'Cash available (₹)', 'Instalments due (₹)'], rows: steps.map((s, i) => ({
-        cells: [NET_STEP[s.id], ratio(s.dscr, LEVEL), i ? fig(s.moves) : 'Nil', fig(s.cash), fig(s.service)], snap: { key: s.id, set: { ...c, on: CLAIMS.slice(0, i).join('-') || 'none' } },
+      text: `Each row deducts one more item, and the last row is the net DSCR. The DSCR starts at ${ratio(gross.dscr, LEVEL)} and falls below ${LEVEL_SAID} once partners’ drawings are deducted. The instalments due are ₹${fig(gross.service)}; with existing EMIs, they are ₹${fig(net.service)}. Tap a row to load that step above.`,
+      table: { caption: 'The DSCR of one year after each deduction', head: ['Step', 'DSCR', 'Change (₹)', 'Cash (₹)'], rows: steps.map((s, i) => ({
+        cells: [NET_STEP[s.id], ratio(s.dscr, LEVEL), i ? fig(s.moves) : 'Nil', fig(s.cash)], snap: { key: s.id, set: { ...c, on: CLAIMS.slice(0, i).join('-') || 'none' } },
       })) },
     },
     tables: [
@@ -136,7 +136,7 @@ function grossAndNet(): RulePage {
       { q: 'Can net DSCR be raised without more sales?', a: 'Yes. A longer tenure lowers each year’s instalments, closing a small loan removes its EMI, and lower drawings leave more cash in the business.' },
     ],
     next: { head: 'Full DSCR statement', text: 'The statement calculates tax for your type of business and deducts drawings and existing loans for every year of the loan. Download it in PDF, Excel or Word.', cta: 'Open the DSCR statement', href: '/dscr/' },
-    source: `The levels of ${AVERAGE.toFixed(2)} and ${LEVEL_SAID} are commonly quoted in Indian lending, and no RBI rule fixes them. Each lender decides what to deduct.`,
+    source: `${NORMS_VARY} Lenders commonly ask for ${AVERAGE.toFixed(2)} and ${LEVEL_SAID}, and each lender decides what to deduct.`,
   };
 }
 
@@ -222,7 +222,7 @@ function property(): RulePage {
       { q: 'Which income counts for a business owner?', a: 'Commonly the profit in the income tax return, after tax, with depreciation added back. Some lenders average the last two or three years.' },
     ],
     next: { head: 'Full eligibility report', text: 'Add a co-applicant, more than one income and each running loan with its end date, and download the eligibility report in PDF.', cta: 'Open the eligibility calculator', href: '/eligibility/' },
-    source: `The LTV and tenure are the ones commonly quoted for Indian lenders, noted on ${dmy(N.date)}. Each lender sets its own; no RBI rule fixes them for this loan. The ${c.foirPct}% FOIR is this page’s own assumption, and you can change it in the calculator.`,
+    source: `${NORMS_VARY} The ${c.foirPct}% FOIR is this page’s own assumption, and you can change it in the calculator.`,
   };
 }
 

@@ -7,9 +7,13 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { payload } from '../scripts/indexnow-ping.mjs';
+import { LEAKS } from '../scripts/seo-guard.mjs';
 import { dscrExcel } from '../site/src/guide/dscr-excel';
-import { ruleBenchProblems } from '../site/src/guide/report-guides';
+import { dscrGuides } from '../site/src/guide/dscr-guides';
+import { reportGuides, ruleBenchProblems } from '../site/src/guide/report-guides';
 import { rulePage, rulePages } from '../site/src/guide/rule-pages';
+import { NORMS_VARY } from '../site/src/guide/source-words';
+import { cellFlow, share } from '../site/src/guide/whole-cols';
 import { ruleData } from '../site/src/seo';
 import { schedule } from './hand-dscr';
 
@@ -41,6 +45,33 @@ describe('the answer pages', () => {
   });
 });
 
+describe('what a page says of its source (UX-101.1)', () => {
+  it('is plain banking words on every guide, with no note to ourselves', () => {
+    // The guides' own words (a guide also carries its case's statement whole, with the data's own notes, which no page prints: seo-guard reads the pages).
+    const all = JSON.stringify([rulePages(), { ...dscrExcel(), c: 0, p: 0 }, dscrGuides().map((g) => [g.answer, g.blocks]), reportGuides().map((g) => [g.source, g.description, g.blocks.map((b) => [b.head, b.text, b.table])])]);
+    for (const re of LEAKS) expect(all.match(re)?.[0], String(re)).toBeUndefined();
+    for (const p of ['/dscr/iscr/', '/eligibility/loan-against-property/']) expect(page(p).source, p).toContain(NORMS_VARY);
+  });
+});
+
+describe('a wide table shows whole columns (UX-101.2, whole-cols.ts)', () => {
+  it('as many columns as hold the widest figure share the room, so the edge falls on a column’s edge', () => {
+    // By hand: 356 px less a 168 px label is 188; figures 93 px wide: two columns of 94. At 326 px, 158 left: one alone.
+    expect(share(188, 93, 9)).toEqual({ n: 2, width: 94 });
+    expect(share(158, 93, 9)).toEqual({ n: 1, width: 158 });
+    expect(share(300, 40, 3)).toEqual({ n: 3, width: 100 });
+  });
+  it('words wrap in their cell and a figure never does', () => {
+    expect(['Lowest year and average', '₹1,12,34,567', '₹70,00,000 (80%)'].map(cellFlow)).toEqual(['min-w-24 sm:min-w-28', 'whitespace-nowrap', 'sm:whitespace-nowrap']);
+  });
+  it('every guide table that scrolls is measured', () => {
+    for (const f of ['guide/RuleWorkbench.astro', 'guide/RuleTables.astro', 'guide/SchemePage.astro', 'guide/FormatShowcase.astro', 'pages/dscr/[guide].astro', 'pages/dscr/excel/index.astro', 'pages/samples/cma-data/index.astro']) {
+      const src = readFileSync(`site/src/${f}`, 'utf8').replace(/<div[^\n]*role="tablist"[^\n]*/g, '');
+      for (const l of src.split('\n').filter((x) => /<div [^\n]*overflow-x-auto/.test(x))) expect(l, f).toContain('data-whole-cols');
+    }
+  });
+});
+
 describe('/dscr/iscr/', () => {
   // By hand: PBDIT 48 lakh, depreciation 8, interest 15: EBIT 40, taxable 25, tax 31.2% = 7.8; cash 48 − 7.8 = 40.2 lakh.
   const PBDIT = 4800000, INTEREST = 1500000, TAX = (PBDIT - 800000 - INTEREST) * 0.312, CASH = PBDIT - TAX;
@@ -64,12 +95,14 @@ describe('/dscr/iscr/', () => {
 describe('/dscr/gross-and-net/', () => {
   it('falls step by step, each item worked by hand', () => {
     let cash = 4200000 + 300000, due = 2500000;
-    const want = [['Gross DSCR', (cash / due).toFixed(2), 'Nil', inr(cash), inr(due)]];
+    const want = [['Gross DSCR', (cash / due).toFixed(2), 'Nil', inr(cash)]];
     for (const [name, off, owed] of [['Without other income', 300000, 0], ['After income tax', 624000, 0], ['After drawings', 600000, 0], ['With existing EMIs', 0, 300000]] as const) {
       cash -= off; due += owed;
-      want.push([name, (cash / due).toFixed(2), inr(off || owed), inr(cash), inr(due)]);
+      want.push([name, (cash / due).toFixed(2), inr(off || owed), inr(cash)]);
     }
     expect(bench('/dscr/gross-and-net/')).toEqual(want);
+    // The last step raises the instalments, not the cash: the words above the table say from what to what.
+    expect(page('/dscr/gross-and-net/').bench.text).toContain(`The instalments due are ₹${inr(due - 300000)}; with existing EMIs, they are ₹${inr(due)}.`);
     expect(want.map((r) => r[1])).toEqual(['1.80', '1.68', '1.43', '1.19', '1.06']);
     expect(table('/dscr/gross-and-net/', 'levels')).toEqual([['Average over the loan', '1.50', '1.80', '1.06'], ['Lowest single year', '1.25', '1.80', '1.06']]);
   });

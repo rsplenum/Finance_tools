@@ -58,7 +58,7 @@ const named = (l: string) => l.replace(/^(Less|Add): /, '').replace(/ \((?:[AB]|
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const monthText = (ym: string) => { const [y, m] = ym.split('-').map(Number); return `${MONTHS[m - 1]} ${y}`; };
 const lakh = (t: string) => t.replace(/\s*L$/, ' lakh');
-const TABS = { profit: 'Profit', cash: 'Cash available', service: 'Debt service and DSCR' };
+const TABS = { profit: 'Profit', cash: 'Cash available', service: 'Debt & DSCR' };
 
 let memo: DscrExcel | undefined;
 /** The page's case, as the DSCR page opens it from `/dscr/?example=guide-excel`. */

@@ -5,6 +5,7 @@ State at 28-12-2026: Gate 1C and Gate 2 (crawlers, IndexNow, five guide pages) a
 
 - **Pages**: `/dscr/iscr/`, `/cma/working-capital/`, `/eligibility/loan-against-property/`, `/dscr/gross-and-net/`, `/dscr/excel/`. Their words, tables and questions are data in `site/src/guide/rule-pages.ts` (Excel: `dscr-excel.ts`), drawn by `AnswerBox`, `RuleTables` and `Faq`; only the calculators run in the browser. `tests/gate2-pages.test.ts` works every figure a second way.
 - **After the merge and deploy**: run `npm run indexnow` once. Nothing has been sent yet; the key file must be live first.
+- **Rahul’s review of 28-12-2026 is taken** (ledger UX-101): no repo words in any Source section, and every wide guide table shows whole columns at rest (`site/src/guide/whole-cols.ts`, `Swipe.astro`); `scripts/seo-guard.mjs` and the smoke check hold both. PR #706 waits for Rahul’s "merge".
 - **Open for Rahul**: the ISCR range (2.0 to 2.5) and the LAP norms (LTV 60 to 70%, 15 years) came from their brief and are marked unverified in `engine/data/norms.json` until a published source is read.
 - **Issued papers**: 50 papers, 478 pages, 7,558 formulas, byte for byte as on `main` (older notes say 419 pages and 7,379 formulas).
 

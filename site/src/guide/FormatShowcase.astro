@@ -10,6 +10,7 @@
 import Reviewer from '../Reviewer.astro';
 import AnswerBox from './AnswerBox.astro';
 import type { FormatShowcase } from './format-showcase';
+import Swipe from './Swipe.astro';
 
 /** `boxed`: the lead as the answer box of a Gate 2 page; the `first` slot stands between it and the preview. */
 interface Props { boxed?: boolean; hub: { name: string; path: string }; head: string; lead: string; showcase: FormatShowcase; previewHead: string }
@@ -46,23 +47,24 @@ const tabbed = preview.length > 1;
     <slot name="intro" />
     <div data-book class="mt-6 max-w-5xl overflow-hidden rounded-xl border border-line bg-surface">
       {tabbed && (
-        <div data-tabs role="tablist" aria-label="Sheets" hidden class="relative flex gap-1 overflow-x-auto border-b border-line bg-canvas px-2 pt-2">
+        <div data-tabs role="tablist" aria-label="Sheets" hidden class={`relative flex gap-1 overflow-x-auto border-b border-line bg-canvas px-2 pt-2${preview.length > 3 ? ' many-tabs' : ''}`}>
           {preview.map((t, i) => (
             <button type="button" role="tab" id={`tab-${i}`} aria-controls={`sheet-${i}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}
-              class="-mb-px inline-flex min-h-11 shrink-0 items-center rounded-t-lg border border-transparent px-3.5 text-sm text-ink-muted hover:text-ink aria-selected:border-line aria-selected:border-b-surface aria-selected:bg-surface aria-selected:font-medium aria-selected:text-ink">{t.tab ?? t.caption}</button>
+              class="-mb-px inline-flex min-h-11 shrink-0 items-center rounded-t-lg border border-transparent px-2 text-sm text-ink-muted hover:text-ink sm:px-3.5 aria-selected:border-line aria-selected:border-b-surface aria-selected:bg-surface aria-selected:font-medium aria-selected:text-ink">{t.tab ?? t.caption}</button>
           ))}
         </div>
       )}
       {preview.map((t, i) => (
         <section data-sheet id={`sheet-${i}`} aria-labelledby={`cap-${i}`} class="border-t border-line pb-2 first-of-type:border-t-0">
           <h3 id={`cap-${i}`} class="px-4 pt-4 pb-2 text-base font-semibold text-ink">{t.caption}</h3>
-          <div class="overflow-x-auto" tabindex="0" role="region" aria-label={t.caption}>
-            <table class:list={['border-collapse text-sm tabular-nums', t.head.length > 2 ? 'w-full min-w-[34rem]' : 'w-full sm:w-auto sm:min-w-[32rem]']}>
+          <Swipe more={/^20\d\d/.test(t.head[1] ?? '') ? 'more years' : 'more columns'} cols={t.head.length} pad />
+          <div data-whole-cols class="overflow-x-auto" tabindex="0" role="region" aria-label={t.caption}>
+            <table class:list={['border-collapse text-sm tabular-nums', t.head.length > 2 ? 'w-full' : 'w-full sm:w-auto sm:min-w-[32rem]']}>
               <thead>
                 <tr class="border-b border-line text-ink-muted">
                   {t.head.map((h, j) => j
-                    ? <th scope="col" class="px-3 py-2 text-right align-bottom font-normal whitespace-nowrap">{h.replace(/ \(/, '\u00a0(')}</th>
-                    : <th scope="col" class="sticky left-0 z-10 min-w-[10rem] bg-surface px-4 py-2 text-left align-bottom font-normal">{h}</th>)}
+                    ? <th scope="col" class="px-2.5 py-2 text-right align-bottom font-normal whitespace-nowrap sm:px-3">{h.replace(/ \(/, '\u00a0(')}</th>
+                    : <th scope="col" class="sticky left-0 z-10 bg-surface px-4 py-2 text-left align-bottom font-normal">{h}</th>)}
                 </tr>
               </thead>
               <tbody>
@@ -75,8 +77,8 @@ const tabbed = preview.length > 1;
                   return (
                     <tr class:list={['border-line', total ? 'border-t font-semibold' : '']}>
                       {r.map((c, k) => k
-                        ? <td class="px-3 py-1.5 text-right whitespace-nowrap text-ink">{c}</td>
-                        : <th scope="row" class:list={['sticky left-0 z-10 max-w-[13rem] bg-surface px-4 py-1.5 text-left text-ink sm:max-w-[22rem]', total ? 'font-semibold' : 'font-normal']}>{c}</th>)}
+                        ? <td class="px-2.5 py-1.5 text-right whitespace-nowrap text-ink sm:px-3">{c}</td>
+                        : <th scope="row" class:list={['sticky left-0 z-10 bg-surface py-1.5 pr-2 pl-4 text-left text-ink', total ? 'font-semibold' : 'font-normal']}><span class={c.length > 14 ? 'whole-label' : undefined}>{c}</span></th>)}
                     </tr>
                   );
                 })}

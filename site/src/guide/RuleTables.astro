@@ -5,6 +5,7 @@
  * name with the column's name beside each entry; a table of figures keeps its first column in place.
  */
 import type { RuleTable } from './rule-pages';
+import Swipe from './Swipe.astro';
 interface Props { tables: RuleTable[] }
 const { tables } = Astro.props;
 ---
@@ -12,7 +13,8 @@ const { tables } = Astro.props;
   <section aria-labelledby={t.id} class="mt-14">
     <h2 id={t.id} class="text-title font-semibold text-ink">{t.head}</h2>
     {t.text && <p class="mt-2 max-w-3xl text-ink-muted">{t.text}</p>}
-    <div class="mt-4 w-fit max-w-full overflow-x-auto rounded-card border border-line" tabindex="0" role="region" aria-label={t.caption}>
+    {!t.words && <Swipe more="more columns" cols={t.cols.length} />}
+    <div data-whole-cols={t.words ? undefined : ''} class="mt-4 w-fit max-w-full overflow-x-auto rounded-card border border-line" tabindex="0" role="region" aria-label={t.caption}>
       <table class={`${t.words ? 'words-table' : 'pin-table'} text-sm`}>
         <caption class="sr-only">{t.caption}</caption>
         <thead><tr class="border-b border-line text-ink-muted">{t.cols.map((h, i) => <th scope="col" class={`px-2.5 py-2.5 font-normal first:pl-4 last:pr-4 sm:px-4 ${i && !t.words ? 'text-right' : 'text-left'}`}>{h}</th>)}</tr></thead>

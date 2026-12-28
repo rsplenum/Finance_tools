@@ -17,6 +17,9 @@ import AnswerBox from '../../guide/AnswerBox.astro';
 import RuleWorkbench from '../../guide/RuleWorkbench.astro';
 import RuleTables from '../../guide/RuleTables.astro';
 import RuleEnd from '../../guide/RuleEnd.astro';
+import Swipe from '../../guide/Swipe.astro';
+import { cellFlow } from '../../guide/whole-cols';
+import { NORMS_VARY, WORKED } from '../../guide/source-words';
 import IscrBench from '../../guide/IscrBench';
 import NetBench from '../../guide/NetBench';
 import { rulePage, ASSUMED_TAX, ISCR_NORM, LEVEL } from '../../guide/rule-pages';
@@ -51,7 +54,9 @@ const rule = rulePage(`/dscr/${g.slug}/`);
 const snaps = rule?.bench.table.rows.flatMap((r) => (r.snap ? [r.snap] : [])) ?? [];
 const graph = rule && ruleData(String(Astro.site), { path: rule.path, name: g.question, answer: rule.answer, hub: { name: 'DSCR statement', href: '/dscr/' }, calc: rule.calc, faqs: rule.faqs });
 const benchId = g.slug as Parameters<typeof DscrBench>[0]['id'];
-const labelClass = (k?: string) => `sticky left-0 bg-canvas px-4 py-2 text-left ${bold(k) ? 'font-semibold' : 'font-normal'}`;
+const labelClass = (k?: string) => `sticky left-0 bg-canvas py-2 pr-2 pl-3 text-left sm:px-4 ${bold(k) ? 'font-semibold' : 'font-normal'}`;
+/** A row's label: a long one wraps in its own narrow column, so the years beside it show whole; a year stays on one line. */
+const labelText = (c: string) => (c.length > 14 ? 'whole-label' : 'whitespace-nowrap');
 ---
 <Base name={g.question} title={g.title} description={g.description} guide look="new">
   {(graph ? [graph] : [crumbs, page]).map((d) => <script slot="head" type="application/ld+json" set:html={JSON.stringify(d)} />)}
@@ -91,20 +96,21 @@ const labelClass = (k?: string) => `sticky left-0 bg-canvas px-4 py-2 text-left 
     {!rule && <><section aria-labelledby="years" class="mt-14">
       <h2 id="years" class="text-title font-semibold text-ink">Over more or fewer years</h2>
       <p class="mt-2 max-w-3xl text-ink-muted">{g.years.note} Choose a row to set the calculator to it.</p>
-      <div class="mt-4 w-fit max-w-full overflow-x-auto rounded-card border border-line" tabindex="0" role="region" aria-label={g.years.caption}>
-        <table class="pin-table min-w-max text-sm">
+      <Swipe more="more columns" cols={g.years.head.length} />
+      <div data-whole-cols class="mt-4 w-fit max-w-full overflow-x-auto rounded-card border border-line" tabindex="0" role="region" aria-label={g.years.caption}>
+        <table class="pin-table text-sm">
           <caption class="sr-only">{g.years.caption}</caption>
-          <thead><tr class="text-ink-muted">{g.years.head.map((h, i) => <th scope="col" class={`whitespace-nowrap px-4 py-2.5 font-normal ${i ? "text-right" : "text-left"}`}>{h}</th>)}</tr></thead>
+          <thead><tr class="text-ink-muted">{g.years.head.map((h, i) => <th scope="col" class={`px-2.5 py-2.5 align-bottom font-normal sm:whitespace-nowrap sm:px-4 ${i ? 'text-right' : 'text-left'}`}>{h}</th>)}</tr></thead>
           <tbody>
             {g.years.rows.map((r) => (
               <tr data-snap-row={r.key} data-snap={JSON.stringify(r.set)} data-on={r.on || undefined}
                 class="group cursor-pointer">
                 <th scope="row" class="p-0 text-left font-normal">
-                  <button type="button" aria-pressed={r.on ? 'true' : 'false'} class="flex min-h-11 w-full items-center gap-2 whitespace-nowrap px-4 py-2 text-left text-ink tabular-nums group-data-[on]:font-semibold">
+                  <button type="button" aria-pressed={r.on ? 'true' : 'false'} class="flex min-h-11 w-full items-center gap-2 px-2.5 py-2 text-left sm:whitespace-nowrap sm:px-4 text-ink tabular-nums group-data-[on]:font-semibold">
                     <span class="h-2 w-2 shrink-0 rounded-full bg-transparent group-data-[on]:bg-marigold" aria-hidden="true"></span>{r.cells[0]}
                   </button>
                 </th>
-                {r.cells.slice(1).map((c) => <td class="whitespace-nowrap px-4 py-2 text-right text-ink tabular-nums group-data-[on]:font-semibold">{c}</td>)}
+                {r.cells.slice(1).map((c) => <td class={`${cellFlow(c)} px-2.5 py-2 text-right text-ink tabular-nums group-data-[on]:font-semibold sm:px-4`}>{c}</td>)}
               </tr>
             ))}
           </tbody>
@@ -114,13 +120,13 @@ const labelClass = (k?: string) => `sticky left-0 bg-canvas px-4 py-2 text-left 
 
     <section aria-labelledby="compare" class="mt-14">
       <h2 id="compare" class="text-title font-semibold text-ink">ISCR and DSCR side by side</h2>
-      <div class="mt-4 w-fit max-w-full overflow-x-auto rounded-card border border-line" tabindex="0" role="region" aria-label={g.compare.caption}>
-        <table class="w-[44rem] max-w-none text-sm">
+      <div data-whole-cols class="mt-4 w-fit max-w-full overflow-x-auto rounded-card border border-line" tabindex="0" role="region" aria-label={g.compare.caption}>
+        <table class="words-table text-sm sm:w-[44rem]">
           <caption class="sr-only">{g.compare.caption}</caption>
-          <thead><tr class="border-b border-line text-ink-muted">{g.compare.head.map((h, i) => <th scope="col" class={`px-4 py-2.5 text-left font-normal ${i ? '' : 'sticky left-0 z-10 w-36 bg-canvas'}`}>{h ? h : <span class="sr-only">Measure</span>}</th>)}</tr></thead>
+          <thead><tr class="border-b border-line text-ink-muted">{g.compare.head.map((h, i) => <th scope="col" class={`px-4 py-2.5 text-left font-normal ${i ? '' : 'sm:w-36'}`}>{h ? h : <span class="sr-only">Measure</span>}</th>)}</tr></thead>
           <tbody>
             {g.compare.rows.map((r) => (
-              <tr class={rowClass(r.kind)}>{r.cells.map((c, i) => i ? <td data-fig={r.kind ? true : undefined} class="px-4 py-2 align-top tabular-nums">{c}</td> : <th scope="row" class={`${labelClass(r.kind)} w-36 align-top`}>{c}</th>)}</tr>
+              <tr class={rowClass(r.kind)}>{r.cells.map((c, i) => i ? <td data-fig={r.kind ? true : undefined} class="px-4 py-2 align-top tabular-nums"><span class="text-ink-muted sm:hidden">{g.compare.head[i]}: </span>{c}</td> : <th scope="row" class={`px-4 py-2 text-left align-top sm:w-36 ${bold(r.kind) ? 'font-semibold' : 'font-normal'}`}>{c}</th>)}</tr>
             ))}
           </tbody>
         </table>
@@ -133,12 +139,13 @@ const labelClass = (k?: string) => `sticky left-0 bg-canvas px-4 py-2 text-left 
       <section aria-labelledby={id} class="mt-14">
         <h2 id={id} class="text-title font-semibold text-ink">{t.caption.split('. ')[0].replace(/\.$/, '')}</h2>
         {t.caption.includes('. ') && <p class="mt-2 text-ink-muted">{t.caption.slice(t.caption.indexOf('. ') + 2)}</p>}
-        <div class="mt-4 overflow-x-auto rounded-card border border-line" tabindex="0" role="region" aria-label={t.caption}>
-          <table class="pin-table w-full min-w-max text-sm">
-            <thead><tr class="border-b border-line text-ink-muted">{t.head.map((h, i) => <th scope="col" class={`px-4 py-2.5 font-normal ${i ? 'text-right' : 'text-left'}`}>{h}</th>)}</tr></thead>
+        <Swipe more="more years" cols={t.head.length} />
+        <div data-whole-cols class="mt-4 overflow-x-auto rounded-card border border-line" tabindex="0" role="region" aria-label={t.caption}>
+          <table class="pin-table w-full text-sm">
+            <thead><tr class="border-b border-line text-ink-muted">{t.head.map((h, i) => <th scope="col" class={`py-2.5 font-normal whitespace-nowrap sm:px-4 ${i ? 'px-2 text-right' : 'pr-2 pl-3 text-left'}`}>{h}</th>)}</tr></thead>
             <tbody>
               {t.rows.map((r) => (
-                <tr class={rowClass(r.kind)}>{r.cells.map((c, i) => i ? <td class="px-4 py-2 text-right tabular-nums">{c}</td> : <th scope="row" class={labelClass(r.kind)}><span class="block w-32 sm:w-auto">{c}</span></th>)}{r.cells.length < t.head.length && <td colspan={t.head.length - r.cells.length}></td>}</tr>
+                <tr class={rowClass(r.kind)}>{r.cells.map((c, i) => i ? <td class="px-2 py-2 text-right whitespace-nowrap tabular-nums sm:px-4">{c}</td> : <th scope="row" class={labelClass(r.kind)}><span class={labelText(c)}>{c}</span></th>)}{r.cells.length < t.head.length && <td colspan={t.head.length - r.cells.length}></td>}</tr>
               ))}
             </tbody>
           </table>
@@ -156,13 +163,14 @@ const labelClass = (k?: string) => `sticky left-0 bg-canvas px-4 py-2 text-left 
           </p>
         )}
         {b.table && (
-          <div class="mt-4 overflow-x-auto rounded-card border border-line" tabindex="0" role="region" aria-label={b.table.caption}>
-            <table class="w-full min-w-max text-sm">
+          <Swipe more="more years" cols={b.table.head.length} />
+          <div data-whole-cols class="mt-4 overflow-x-auto rounded-card border border-line" tabindex="0" role="region" aria-label={b.table.caption}>
+            <table class="pin-table w-full text-sm">
               <caption class="sr-only">{b.table.caption}</caption>
-              <thead><tr class="border-b border-line text-ink-muted">{b.table.head.map((h, i) => <th scope="col" class={`px-4 py-2.5 font-normal ${i ? 'text-right' : 'text-left'}`}>{h}</th>)}</tr></thead>
+              <thead><tr class="border-b border-line text-ink-muted">{b.table.head.map((h, i) => <th scope="col" class={`py-2.5 align-bottom font-normal sm:px-4 ${i ? 'px-2 text-right' : 'pr-2 pl-3 text-left'}`}>{h}</th>)}</tr></thead>
               <tbody>
                 {b.table.rows.map((r) => (
-                  <tr class={rowClass(r.kind)}>{r.cells.map((c, i) => i ? <td class="px-4 py-2 text-right tabular-nums">{c}</td> : <th scope="row" class={labelClass(r.kind)}>{c}</th>)}</tr>
+                  <tr class={rowClass(r.kind)}>{r.cells.map((c, i) => i ? <td class="px-2 py-2 text-right whitespace-nowrap tabular-nums sm:px-4">{c}</td> : <th scope="row" class={labelClass(r.kind)}><span class={labelText(c)}>{c}</span></th>)}</tr>
                 ))}
               </tbody>
             </table>
@@ -175,12 +183,10 @@ const labelClass = (k?: string) => `sticky left-0 bg-canvas px-4 py-2 text-left 
 
     <section aria-labelledby="src" class="mt-14 max-w-3xl border-t border-line pt-6">
       <h2 id="src" class="text-title font-semibold text-ink">Source</h2>
-      <p data-source class="mt-3 text-sm text-ink-muted">{g.who.name}’s loan is drawn in {drawn} and worked by the DSCR statement’s engine; every figure on this page is the engine’s, and each is worked again by hand in the site’s tests.</p>
+      <p data-source class="mt-3 text-sm text-ink-muted">{g.who.name}’s loan is drawn in {drawn}. {WORKED}</p>
       {rule && <p class="mt-3 text-sm text-ink-muted">{rule.source}</p>}
       {g.slug === 'benchmark' || g.slug === 'average-or-lowest' ? (
-        <ul class="mt-3 space-y-1 text-sm text-ink-muted">
-          {BENCHMARKS.map((b) => <li><span class="text-ink">{b.what}: {b.value}.</span> {b.source}. Read {b.date}{b.sure === 'illustrative' ? ', illustrative' : ''}.</li>)}
-        </ul>
+        <p class="mt-3 text-sm text-ink-muted">Levels commonly quoted in Indian lending: {BENCHMARKS.map((b) => `${b.what.charAt(0).toLowerCase()}${b.what.slice(1)}, ${b.value}`).join('; ')}. {NORMS_VARY}</p>
       ) : null}
     </section>
 

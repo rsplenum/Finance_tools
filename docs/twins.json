@@ -5538,6 +5538,77 @@
           "where": "project report, the annexures of the issued report"
         }
       ]
+    },
+    {
+      "id": "whole-cols",
+      "name": "A wide guide table, whole columns at rest",
+      "what": "A table wider than its box shows only the columns that fit, whole, with the label pinned and a \"Swipe for more\" line; the rest come a column at a time.",
+      "raised": [
+        "UX-73",
+        "UX-101"
+      ],
+      "merge": "One script (`guide/whole-cols.ts`), one line (`guide/Swipe.astro`) and one block of CSS. The industry pages’ scale tables keep their own pinned column and cue.",
+      "signatures": [
+        "data-whole-cols",
+        "whole-cols"
+      ],
+      "places": [
+        {
+          "file": "site/src/guide/whole-cols.ts",
+          "kind": "part",
+          "where": "the part: how many columns fit, and how a cell wraps"
+        },
+        {
+          "file": "site/src/guide/Swipe.astro",
+          "kind": "part",
+          "where": "the \"Swipe for more\" line"
+        },
+        {
+          "file": "site/src/global.css",
+          "kind": "part",
+          "where": "the part’s look: `[data-whole-cols]`, `.swipe-line`, `.whole-label`"
+        },
+        {
+          "file": "site/src/pages/dscr/[guide].astro",
+          "kind": "shared",
+          "where": "DSCR guides: the statement and the tables"
+        },
+        {
+          "file": "site/src/guide/RuleWorkbench.astro",
+          "kind": "shared",
+          "where": "Rule guides: the clickable table"
+        },
+        {
+          "file": "site/src/guide/RuleTables.astro",
+          "kind": "shared",
+          "where": "Rule guides: the tables under the workbench"
+        },
+        {
+          "file": "site/src/guide/SchemePage.astro",
+          "kind": "shared",
+          "where": "Scheme and report guides"
+        },
+        {
+          "file": "site/src/guide/FormatShowcase.astro",
+          "kind": "shared",
+          "where": "Format pages: the sheets under tabs"
+        },
+        {
+          "file": "site/src/pages/dscr/excel/index.astro",
+          "kind": "shared",
+          "where": "The DSCR sheet, cell by cell"
+        },
+        {
+          "file": "site/src/pages/samples/cma-data/index.astro",
+          "kind": "shared",
+          "where": "The CMA sample"
+        },
+        {
+          "file": "site/src/pages/home-loan/index.astro",
+          "kind": "shared",
+          "where": "Home loan: the two tables"
+        }
+      ]
     }
   ],
   "figures": {
