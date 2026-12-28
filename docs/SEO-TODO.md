@@ -143,6 +143,7 @@ Once:
 
 | Row | Date | What Rahul got |
 |---|---|---|
+| AIO1 | 28-12-2026 | The page standard for AI Overviews (`docs/AI-OVERVIEW-TEMPLATE.md`), and five indexed pages rebuilt to it, all A2: `/project-report/mudra/`, `/project-report/cgtmse/`, `/project-report/pmegp/`, `/project-report/msme-loan/`, `/repayment-schedule/term-loan-emi/`. Draft PR for Rahul’s review |
 | SEO-UNIFY | 20-12-2026 | One plan (`SEO-PLAN.md`), one page list (the shortlist, with archetype and status), one scoreboard (this file, Stages 0 to 3); D-BIZ-83, D-TECH-151 |
 | SEO-READY | 20-12-2026 | The page register (`site/src/seo/catalog.ts`) driving the hubs, `/site-map/`, `sitemap.xml` and `llms.txt`; the three archetype contracts (the dairy page on `IndustryWorkbench`); `npm run seo-guard` and the masked twin check in `npm run thin`; the score of 20-12-2026 |
 | SEO-RESET | 19-12-2026 | This plan and order; the buyer-intent score; the first Search Console log; `/account/` unlisted; the two hero fixes |

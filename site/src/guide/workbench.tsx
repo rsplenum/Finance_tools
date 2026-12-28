@@ -24,7 +24,7 @@ export function Bench({ children }: { children: ComponentChildren }) {
 export function Controls({ who, changed, told, reset, children }: { who: string; changed: boolean; told?: boolean; reset: () => void; children: ComponentChildren }) {
   return (
     <div data-calc class="rounded-xl border border-line bg-surface px-5 pt-2 pb-4">
-      <p class="pt-3 text-sm text-ink-muted">{changed ? `Your figures, in place of ${who}’s.` : `The example: ${who}.${told ? '' : ' Change any figure.'}`}</p>
+      <p class="pt-3 text-sm text-ink-muted">{changed ? `Your figures, in place of ${who}’s.` : `Figures for ${who}.${told ? '' : ' Change any figure.'}`}</p>
       {children}
       {changed && <button type="button" data-reset class={`${LINK_BUTTON} mt-3`} onClick={reset}>Reset to example</button>}
     </div>

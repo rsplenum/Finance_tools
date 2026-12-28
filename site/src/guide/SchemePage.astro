@@ -17,6 +17,12 @@ import OwnCard from './OwnCard.astro';
 import LapBench from './LapBench';
 import { rulePage } from './rule-pages';
 import { LAP_CASE } from './rule-cases';
+import MudraBench from './MudraBench';
+import GuaranteeBench from './GuaranteeBench';
+import SubsidyBench from './SubsidyBench';
+import RouteBench from './RouteBench';
+import TermLoanBench from './TermLoanBench';
+import { mudraProps, cgtmseProps, pmegpProps, msmeProps, termProps } from './scheme-pages';
 import AdSlot from '../AdSlot.astro';
 import SchemeCalc from './SchemeCalc';
 import LoanCalc from './LoanCalc';
@@ -60,7 +66,8 @@ import EqCard from './EqCard.astro';
 import Swipe from './Swipe.astro';
 import { cellFlow } from './whole-cols';
 import { rupeeOnce } from './rupee-once';
-const blocks = g.blocks.map((b) => (b.table ? { ...b, table: rupeeOnce(b.table) } : b));
+/** A rule page keeps only the blocks its data names as proof; the rest it says in its own tables. */
+const blocks = g.blocks.filter((b) => !rule?.proof || rule.proof.includes(b.head)).map((b) => (b.table ? { ...b, table: rupeeOnce(b.table) } : b));
 ---
 <Base name={g.question} title={g.title} description={g.description} guide look="new">
   {(graph ? [graph] : [crumbs, page]).map((d) => <script slot="head" type="application/ld+json" set:html={JSON.stringify(d)} />)}
@@ -79,7 +86,7 @@ const blocks = g.blocks.map((b) => (b.table ? { ...b, table: rupeeOnce(b.table) 
       {!rule && <p class="kicker text-ink-muted">Worked example</p>}
       <h1 class={`${rule ? '' : 'mt-3 '}text-section text-ink`}>{g.question}</h1>
       <Reviewer />
-      {g.scheme && <p class="mt-4 text-lead text-ink">{g.scheme}</p>}
+      {g.scheme && !rule && <p class="mt-4 text-lead text-ink">{g.scheme}</p>}
       {rule ? <AnswerBox text={rule.answer} /> : <p data-answer class={g.scheme ? 'mt-3 text-ink-muted' : 'mt-4 text-lead text-ink-muted'}>{g.lead}</p>}
     </header>
 
@@ -92,7 +99,12 @@ const blocks = g.blocks.map((b) => (b.table ? { ...b, table: rupeeOnce(b.table) 
     {rule ? (
       <>
         <RuleWorkbench head={rule.calc} live={rule.live} bench={rule.bench}>
-          {g.calc.kind === 'cycle' ? <CycleBench client:idle calc={g.calc} who={g.who.name} rows={ruleSnaps} go={rule.next} />
+          {rule.path === '/project-report/mudra/' ? <MudraBench client:idle {...mudraProps()} who={g.who.name} rows={ruleSnaps} cta={rule.next.cta} />
+            : rule.path === '/project-report/cgtmse/' ? <GuaranteeBench client:idle {...cgtmseProps()} who={g.who.name} rows={ruleSnaps} cta={rule.next.cta} />
+            : rule.path === '/project-report/pmegp/' ? <SubsidyBench client:idle {...pmegpProps()} who={g.who.name} rows={ruleSnaps} cta={rule.next.cta} />
+            : rule.path === '/project-report/msme-loan/' ? <RouteBench client:idle {...msmeProps()} who={g.who.name} rows={ruleSnaps} cta={rule.next.cta} />
+            : rule.path === '/repayment-schedule/term-loan-emi/' ? <TermLoanBench client:idle {...termProps()} who={g.who.name} rows={ruleSnaps} cta={rule.next.cta} />
+            : g.calc.kind === 'cycle' ? <CycleBench client:idle calc={g.calc} who={g.who.name} rows={ruleSnaps} go={rule.next} />
             : <LapBench client:idle start={LAP_CASE} who={g.who.name} rows={ruleSnaps} go={rule.next} />}
         </RuleWorkbench>
         <RuleTables tables={rule.tables} />
@@ -160,6 +172,7 @@ const blocks = g.blocks.map((b) => (b.table ? { ...b, table: rupeeOnce(b.table) 
           </div>
         )}
         {b.text?.map((p) => <p class="mt-3 max-w-3xl text-ink-muted">{p}</p>)}
+        {b.see && <p class="mt-3 text-sm"><a href={b.see.href} class="text-link underline underline-offset-2">{b.see.text}</a></p>}
         {b.list && (
           <ul class="mt-3 max-w-3xl list-disc space-y-1.5 pl-5 text-ink-muted">
             {b.list.map((l) => <li>{l}</li>)}
@@ -206,6 +219,7 @@ const blocks = g.blocks.map((b) => (b.table ? { ...b, table: rupeeOnce(b.table) 
       <h2 id="src" class="text-title font-semibold text-ink">Source</h2>
       <p data-source class="mt-3 text-sm text-ink-muted">{g.source}</p>
       {rule?.source && <p class="mt-3 text-sm text-ink-muted">{rule.source}</p>}
+      {rule?.cites && <ul class="mt-2 space-y-1 text-sm">{rule.cites.map((c) => <li><a href={c.href} rel="noopener" class="text-ink underline underline-offset-2">{c.text}</a></li>)}</ul>}
       {g.cite && <p class="mt-2 text-sm"><a href={g.cite.href} rel="noopener" class="text-ink underline underline-offset-2">{g.cite.text}</a></p>}
     </section>
 

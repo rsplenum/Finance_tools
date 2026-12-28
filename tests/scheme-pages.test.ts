@@ -1,0 +1,132 @@
+/**
+ * AIO1: the five loan-route pages read back (docs/AI-OVERVIEW-TEMPLATE.md). Every figure in their tables and answers is worked
+ * here a second time from the typed facts: the EMI by paying the loan down month by month to nil, the rest by plain
+ * arithmetic. The rules' own figures are typed here from the official releases (28-12-2026), never read from the data file.
+ */
+import { describe, expect, it } from 'vitest';
+import { rulePage } from '../site/src/guide/rule-pages';
+import { cgtmseProps, msmeProps, mudraProps, pmegpProps, termProps } from '../site/src/guide/scheme-pages';
+import { reportGuides } from '../site/src/guide/report-guides';
+import { carriedOf, scheduleHref } from '../site/src/schedule/carry';
+
+const n = (s: string) => Number(s.replace(/^[^\d₹-]*₹?/, '').replace(/[₹,]/g, ''));
+const at = (path: string) => { const p = rulePage(path); if (!p) throw new Error(`no page ${path}`); return p; };
+const rows = (path: string) => at(path).bench.table.rows.map((r) => r.cells);
+const tab = (path: string, id: string) => { const t = at(path).tables.find((x) => x.id === id); if (!t) throw new Error(`no table ${id}`); return t.rows.map((r) => r.cells); };
+/** The whole-rupee instalment that first pays a loan off in its months, found by paying the loan down. */
+const emi = (P: number, pct: number, months: number) => {
+  const left = (e: number) => { let b = P; for (let i = 0; i < months; i++) b = b * (1 + pct / 1200) - e; return b; };
+  let lo = 0, hi = P * 2; while (hi - lo > 1) { const m = Math.floor((lo + hi) / 2); if (left(m) <= 0) hi = m; else lo = m; }
+  return hi;
+};
+const near = (a: number, b: number, d = 1) => expect(Math.abs(a - b), `${a} against ${b}`).toBeLessThanOrEqual(d);
+
+describe('/project-report/mudra/', () => {
+  const P = '/project-report/mudra/';
+  it('works each level’s EMI and its cover before and after drawings', () => {
+    const typed = at(P).bench.table.rows.map((r) => r.snap!.set as Record<string, number>);
+    expect(typed.map((x) => x.loan)).toEqual([50000, 300000, 550000, 1500000]);
+    rows(P).forEach(([, e, before, after], i) => {
+      const x = typed[i], due = emi(x.loan, 11, x.years * 12) + (x.loan * 0.0075) / 12;
+      near(n(e), emi(x.loan, 11, x.years * 12));
+      near(Number(before), x.surplus / due, 0.006); near(Number(after), (x.surplus - x.drawings) / due, 0.006);
+    });
+    // The shop's surplus: 2027-28's cash of ₹2,08,954 with the report's own 1% fee put back, a month's share, and drawings of ₹15,000.
+    const s = Number(mudraProps().start.surplus);
+    expect(s).toBeGreaterThan(208954 / 12 + 15000); expect(s).toBeLessThan((208954 + 550000 * 0.0125) / 12 + 15000);
+  });
+  it('says the 2026 rules: four levels, ₹20 lakh, 0.75%, 31-03-2031, 01-04-2026, no subsidy', () => {
+    const all = JSON.stringify(at(P));
+    for (const w of ['Tarun Plus', '₹20,00,000', '0.75%', '31-03-2031', '₹5,000 crore', '01-04-2026', 'There is no subsidy']) expect(all).toContain(w);
+  });
+});
+
+describe('/project-report/cgtmse/', () => {
+  const P = '/project-report/cgtmse/';
+  it('prices each slab at Circular 251’s standard rate', () => {
+    const by = [[1000000, 0.37], [5000000, 0.55], [10000000, 0.6], [20000000, 0.85], [50000000, 1], [80000000, 1.1], [100000000, 1.2]];
+    expect(rows(P).map((r) => r.map(n))).toEqual(by.map(([loan, pct]) => [loan, pct, Math.round((loan * pct) / 100)]));
+  });
+  it('covers 75% in general, 85% of a micro loan to ₹5 lakh and 90% for women', () => {
+    expect(tab(P, 'cover').map((r) => r.slice(1).map(Number))).toEqual([[75, 75, 75], [85, 75, 75], [80, 80, 75], [85, 85, 85], [90, 90, 90]]);
+    expect(at(P).tables[0].text).toContain('₹36,00,000 is covered and the bank carries ₹4,00,000');
+    expect(cgtmseProps().start).toMatchObject({ loan: 4000000, group: 'women' });
+  });
+});
+
+describe('/project-report/pmegp/', () => {
+  const P = '/project-report/pmegp/';
+  it('splits one cost four ways', () => {
+    const cost = Number(pmegpProps().start.cost);
+    expect(cost).toBe(1342027);
+    [[10, 15], [10, 25], [5, 25], [5, 35]].forEach(([own, sub], i) => {
+      const [, o, s, l] = rows(P)[i];
+      near(n(o), (cost * own) / 100); near(n(s), (cost * sub) / 100); near(n(l), cost * (1 - (own + sub) / 100), 2);
+    });
+  });
+  it('carries one unit from its cost to the loan it repays, and the column adds', () => {
+    const v = tab(P, 'case').map((r) => n(r[1]));
+    expect([v[0], v[1], v[5]]).toEqual([300000, 900000, 1140000]);
+    expect(v[0] + v[1] + v[2]).toBe(v[3]); expect(v[3] - v[4]).toBe(v[5]); expect(v[5] - v[6]).toBe(v[7]);
+  });
+  it('gives the present ceilings, calls the old ones old, and says what the portal showed', () => {
+    const all = JSON.stringify(at(P)), g = reportGuides().find((x) => x.slug === 'pmegp')!;
+    for (const w of ['₹50,00,000', '₹20,00,000', '₹1,00,00,000', '₹25,00,000', 'Older pages still show ceilings of ₹25 lakh and ₹10 lakh']) expect(all).toContain(w);
+    expect(g.notes[0]).toMatch(/late December 2026.*paused.*kviconline\.gov\.in/);
+  });
+});
+
+describe('/project-report/msme-loan/', () => {
+  const P = '/project-report/msme-loan/';
+  it('sends five projects to their routes, each with its EMI', () => {
+    const loans = [600000, 1800000, 3000000, 11000000, 90000000];
+    expect(rows(P).map((r) => r[3])).toEqual(['Mudra', 'No collateral', 'CGTMSE', 'Collateral', 'CGTMSE']);
+    rows(P).forEach((r, i) => { expect(n(r[1])).toBe(loans[i]); near(n(r[2]), emi(loans[i], 10.25, 84)); });
+    expect(Number(msmeProps().start.outlay) - Number(msmeProps().start.own)).toBe(3000000);
+  });
+  it('leads to the pages it compares', () => {
+    const all = JSON.stringify(at(P));
+    for (const x of ['mudra', 'cgtmse', 'pmegp', 'dairy-farm', 'specimen']) expect(all).toContain(`/project-report/${x}/`);
+  });
+});
+
+describe('/repayment-schedule/term-loan-emi/', () => {
+  const P = '/repayment-schedule/term-loan-emi/', L = 2500000, r = 10.5 / 1200;
+  /** Seven years of months, paid as each row says; the interest and the first two years' payments counted as they go. */
+  const walk = (holiday: number, added: boolean) => {
+    let base = L; if (added) for (let m = 0; m < holiday; m++) base += Math.round(base * r);
+    const e = emi(base, 10.5, 84 - holiday), due: number[] = [0, 0];
+    let b = L, interest = 0;
+    for (let m = 0; m < 84; m++) {
+      const i = Math.round(b * r); interest += i; // interest charged in whole rupees each month
+      const pay = m < holiday ? (added ? 0 : i) : Math.min(e, b + i);
+      b = b + i - pay; if (m < 24) due[Math.floor(m / 12)] += pay;
+    }
+    return { e, interest, due };
+  };
+  const cases: [number, boolean][] = [[0, false], [6, false], [6, true], [12, false], [12, true]];
+  it('works the EMI, the interest and what each moratorium adds', () => {
+    const plain = walk(0, false).interest;
+    rows(P).forEach(([, e, all, extra], i) => { const w = walk(...cases[i]); near(n(e), w.e); near(n(all), w.interest, 3); near(n(extra), w.interest - plain, 4); });
+    expect(termProps().start).toMatchObject({ amount: L, rate: 10.5, years: 7, holiday: 6 });
+  });
+  it('shows the first two years’ debt service and DSCR on ₹7,00,000 a year', () => {
+    tab(P, 'first-year').forEach(([, d1, c1, d2, c2], i) => {
+      const w = walk(...cases[i]);
+      near(n(d1), w.due[0], 2); near(n(d2), w.due[1], 2); near(Number(c2), 700000 / w.due[1], 0.006);
+      if (w.due[0]) near(Number(c1), 700000 / w.due[0], 0.006); else expect(c1).toBe('None due');
+    });
+  });
+});
+
+describe('the way into the repayment schedule (schedule/carry.ts)', () => {
+  it('carries the loan and its moratorium there and back', () => {
+    const href = scheduleHref({ amount: 2500000, rate: 10.5, tenure: 84, holiday: 6, treat: 'added' });
+    expect(href).toBe('/repayment-schedule/?example=repay-example&amount=2500000&rate=10.5&tenure=84&holiday=6&holidayInterest=added');
+    expect(carriedOf(href.split('?')[1])).toEqual({ amount: '25,00,000', rate: '10.5', tenure: '84', holiday: '6', holidayInterest: 'added' });
+  });
+  it('drops what does not read, and carries nothing without its sample', () => {
+    expect(carriedOf('?example=repay-example&amount=12L&rate=abc&tenure=6&holiday=6&holidayInterest=never')).toEqual({});
+    expect(carriedOf('?amount=2500000')).toBeUndefined();
+  });
+});

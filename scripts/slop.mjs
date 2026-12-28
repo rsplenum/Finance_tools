@@ -227,6 +227,8 @@ export const IDIOM = [
   [/\bmoney in less money out\b|\bcash to carry\b|\bthe layout a bird\b/i, 'say net cash, the working capital a batch needs, the space for each bird'],
   // REPORT37-W1 (25-12-2026): the slop-reader's read of the working capital, tenure and Make it work words; each rewritten, then listed.
   [/^Besides, (?:the|a)\b|\bworked out from the days\b|\bmargin leaves\b|\bcannot mend\b|\bprice of what is sold\b|\ba year too little\b|\bcombine one with a way above\b|\bbrings it within\b|\ba sample salon\b/i, 'say also, from your stock, debtor and creditor days, the loan can be up to, will not remove this loss, the selling price, short of what the loan needs, one of the options above, reduce it to N or less, a salon'],
+  // AIO1 (28-12-2026): the slop-reader's read of the Mudra, CGTMSE, PMEGP, MSME loan and term loan pages; each rewritten, then listed.
+  [/\boutside guarantor\b|\bwho bears (?:it|the fee)\b|\bcut or sent back\b|\bwhat closes it\b|\bleft for the bank\b|\bsomeone must fund\b/i, 'say third-party guarantee, share of loss, fee paid by, reduced or returned, how to fix it, available for EMI and fee, show how it will be paid'],
 ];
 /** The trade's own sealed: packing ("sealed and coded", a sealed pack) and a builder's ("a sealed floor", "edges sealed", "sealed and fixed"). */
 const SEAL_TRADE = /\bsealed (?:and (?:coded|fixed)|(?:[\w-]+ )?(?:floor|packs?|packets?|pouch(?:es)?|bags?|tins?|cans?|bottles?|cartons?))|\b(?:edges|joints|fabricated,) sealed\b/i;
