@@ -33,7 +33,6 @@ export function yearNames(input: EligInput, today: string): string[] {
   const books = input.profitYear ?? lastFyEnd(today);
   return books === undefined ? ['Latest year', 'The year before', 'Two years before'] : [0, 1, 2].map((n) => `FY ${fyLabel(books - n)}`);
 }
-type YearRow = 'profit' | 'depreciation' | 'amount' | 'paid' | 'tax' | 'total';
 
 /** The canvas's own words for an income, where it has them; else the engine's. */
 const SAID: Partial<Record<IncomeKind, string>> = {
@@ -294,7 +293,7 @@ function Grid({ p, s }: { p: BoxProps; s: Stop }) {
       Apart from salary and rent, banks usually take the average of two years. {hasPrior ? `Where ${names[1]} is filled, we take the average.` : `With only ${names[0]} filled, we use that year.`}</span>}
     {others.length > 0 && <Asks p={p} qs={others} />}
     <Emis p={p} w={w} qs={s.qs.filter((q) => q.id === 'emis' || q.loan !== undefined)} />
-    {lines.length > 0 && p.e && p.e.counted !== undefined && <Room p={p} />}
+    {lines.length > 0 && p.e && !!p.e.counted && <Room p={p} />}
   </div>;
 }
 
@@ -305,7 +304,7 @@ function Room({ p }: { p: BoxProps }) {
     <div class="flex items-baseline justify-between gap-4"><span>In-hand income a month</span><span class="font-semibold">{rs(e.counted!)}</span></div>
     {e.keep !== undefined && <div class="flex items-baseline justify-between gap-4"><span>Take-home kept aside</span><span class="font-semibold">{rs(e.keep)}</span></div>}
     {(e.running ?? 0) > 0 && <div class="flex items-baseline justify-between gap-4"><span>Existing EMIs</span><span class="font-semibold">{rs(e.running!)}</span></div>}
-    {e.room !== undefined && <div class="flex items-baseline justify-between gap-4 border-t border-line pt-1.5 font-semibold"><span>Left for a new EMI</span><span>{rs(e.room)}</span></div>}
+    {e.room !== undefined && <div class="flex items-baseline justify-between gap-4 border-t border-line pt-1.5 font-semibold"><span>Left for a new EMI</span><span>{e.room < 0 ? `−${rs(-e.room)}` : rs(e.room)}</span></div>}
   </div>;
 }
 

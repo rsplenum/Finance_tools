@@ -25,7 +25,7 @@
   .elig-years .x { grid-column: 3; justify-self: end; width: 2.75rem; }
   .elig-years .y0 { grid-column: 1; } .elig-years .y1 { grid-column: 2; } .elig-years .y2 { grid-column: 3; }
   .elig-emis { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 2.75rem; row-gap: 0.5rem; }
-  .elig-emis .hd { display: none; }
+  .elig-emis .hd:nth-child(3), .elig-emis .hd:nth-child(4) { display: none; }
   .elig-emis .c-type { grid-column: 1; } .elig-emis .c-share { grid-column: 2; }
   .elig-emis .x { grid-column: 3; grid-row: span 2; }
 }

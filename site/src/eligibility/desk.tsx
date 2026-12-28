@@ -16,7 +16,6 @@ import type { Doc } from '../doc/doc';
 import { paperPages, type PaperPages } from '../doc/layout';
 import { INPUT, type AssumedRow } from '../fields';
 import { InlineChoice, InlineText } from '../worked/InlineEdit';
-import { QUIET } from '../worked/parts';
 import type { BoxProps } from './Boxes';
 import { boxText, key, readAnswer, shown } from './ask';
 import { eligibilityDoc, type EligCover } from './document';
@@ -41,7 +40,7 @@ export function inlineFor(q: Question, p: BoxProps): Edit | undefined {
 
 export interface NotesAsk { stops: Stop[]; p: BoxProps; was?: Record<string, string>; asks: EligAsked[]; go: (q: Question) => void }
 /** The case in the order an officer reads it: the loan, each applicant with their income, the EMIs, the property, the new loan. */
-export function caseNotes({ stops, p, asks, go }: NotesAsk): NotePart[] {
+export function caseNotes({ stops, p, was, asks, go }: NotesAsk): NotePart[] {
   const people = [...new Set(stops.flatMap((s) => (s.who ? [s.who] : [])))], many = people.length > 1, named = (w: number) => p.input.applicants[w - 1]?.name?.trim();
   const parts: { id: string; name: string; steps: string[] }[] = [
     { id: 'loan', name: 'Loan', steps: ['loan', 'purpose', 'mind', 'who'] },
@@ -53,13 +52,13 @@ export function caseNotes({ stops, p, asks, go }: NotesAsk): NotePart[] {
   const last = people[people.length - 1];
   return parts.map((part): NotePart => {
     const at = stops.filter((s) => part.steps.includes(s.id));
-    const lines = at.flatMap((s) => s.qs).filter((q) => q.id !== 'streams').flatMap((q): NoteLine[] => {
+    const lines = at.flatMap((s) => s.qs).filter((q) => q.id !== 'streams' && !(q.id === 'emis' && p.input.loans?.length)).flatMap((q): NoteLine[] => {
       const d = p.def(q), v = d.get(), text = shown(d, v), box = boxOf(q), inline = inlineFor(q, p);
       // A figure left at nil in an optional box says nothing to an officer.
       return !text || (q.optional && v === 0) ? [] : [{ key: box, label: d.short, text, go: () => go(q), asks: asks.filter((a) => a.box === box), ...(inline ? { inline } : {}), ...(was?.[key(q)] && was[key(q)] !== text ? { was: was[key(q)] } : {}) }];
     });
     const has = new Set(lines.map((l) => l.key));
-    const blanks = at.flatMap(openIn).filter((q) => q.id !== 'streams' && !has.has(boxOf(q))).map((q): NoteBlank => { const inline = inlineFor(q, p); return { key: boxOf(q), label: p.def(q).short, wanted: true, go: () => go(q), ...(inline ? { inline } : {}) }; });
+    const blanks = at.flatMap(openIn).filter((q) => !has.has(boxOf(q))).map((q): NoteBlank => { const inline = inlineFor(q, p); return { key: boxOf(q), label: p.def(q).short, wanted: true, go: () => go(q), ...(inline ? { inline } : {}) }; });
     return { id: part.id, name: part.name, steps: at.map((s) => s.id), left: at.reduce((n, s) => n + leftAt(s), 0), lines, blanks, added: [],
       ...(part.id === `applicant-${last}` && p.e?.counted ? { total: { label: `Income counted a month${many ? ', all applicants' : ''}`, value: rs(Math.round(p.e.counted)) } } : {}),
       loose: asks.filter((a) => at.some((s) => s.id === a.step) && !has.has(a.box)) };
@@ -69,8 +68,6 @@ export function caseNotes({ stops, p, asks, go }: NotesAsk): NotePart[] {
 /** The page's assumptions in the notepad's shape: what, its value, and its reason on tap. */
 export const assumedRows = (rows: AssumedRow[]): Assumption[] =>
   rows.map((r) => ({ id: r.id, what: r.what, shown: r.value, brief: r.reason, reason: r.reason, why: r.why ?? r.own ?? '', ...(r.go ? { go: r.go } : {}) }));
-/** The editor of one assumption, with the way out of it. */
-export const assumedEdit = (body: ComponentChildren): Edit => (done) => <div>{body}<button type="button" class={`${QUIET} mt-3`} onClick={done}>Done</button></div>;
 
 // ---- The cover ----
 

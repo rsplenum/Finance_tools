@@ -68,7 +68,7 @@ export function effectsOf(i: EligInput, e: Eligibility, a: EligMoved, b: EligRun
   const money = (n: number) => rupees(Math.round(n));
   return [
     ...row('eligible', 'Maximum eligible loan', x.eligible, y.eligible, money),
-    ...row('emi', 'EMI', x.emi, y.emi, money),
+    ...row('emi', y.stepped || x.stepped ? 'First EMI' : 'EMI', x.emi, y.emi, money),
     ...row('foir', ratioName(i), x.foir, y.foir, share),
     ...row('interest', 'Total interest', x.interest, y.interest, money),
     ...row('gap', 'Funding gap', x.funding?.gap, y.funding?.gap, money),

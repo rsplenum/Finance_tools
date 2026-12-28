@@ -12,14 +12,14 @@ export interface StanceFor { i: EligInput; ask: EligMakeAsk }
  * `meets`, at today's rate; `asIs`, the figures typed already do. */
 export interface StanceSeat { id: StanceId; works: boolean; meets: boolean; asIs: boolean; room?: EligFragility; seat: EligSeat;
   /** The largest loan and the EMI there. */
-  emi?: number; foir?: number; clear?: number; clears: number; ownNeeded?: number }
+  emi?: number; stepped?: boolean; foir?: number; clear?: number; clears: number; ownNeeded?: number }
 
 export function stancesOn({ i, ask }: StanceFor, found: (seat: StanceSeat) => void): true | undefined {
   const e = runElig(i);
   for (const { id } of DATA.stances) {
     const st = eligMakeItWork(i, e, ask, [id as StanceId])[0];
     if (st) found({ id: id as StanceId, works: st.held, meets: st.works, asIs: !st.moves.length, room: st.room, seat: st.seat, clears: st.clears,
-      ...(st.run.read ? { emi: st.run.read.emi, foir: st.run.read.foir } : {}), ...(st.clear !== undefined ? { clear: st.clear } : {}), ...(st.ownNeeded !== undefined ? { ownNeeded: st.ownNeeded } : {}) });
+      ...(st.run.read ? { emi: st.run.read.emi, ...(st.run.read.stepped ? { stepped: true } : {}), foir: st.run.read.foir } : {}), ...(st.clear !== undefined ? { clear: st.clear } : {}), ...(st.ownNeeded !== undefined ? { ownNeeded: st.ownNeeded } : {}) });
   }
   return undefined;
 }

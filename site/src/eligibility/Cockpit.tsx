@@ -67,7 +67,7 @@ export function cushionCells(f: EligFragility | undefined, secured: boolean): Cu
 function factsOf(i: EligInput, e: Eligibility, f: StanceSeat): { facts: string[]; key: string } {
   const n = trim(i, e, f.seat), s = f.seat;
   return { key: JSON.stringify(Object.entries(n).sort()), facts: [
-    `Loan ${brief(s.loan)}`, ...(f.emi === undefined ? [] : [`EMI ${brief(Math.round(f.emi))}`]), `${s.months}m tenure`,
+    `Loan ${brief(s.loan)}`, ...(f.emi === undefined ? [] : [`${f.stepped ? 'First EMI' : 'EMI'} ${brief(Math.round(f.emi))}`]), `${s.months}m tenure`,
     ...(n.price === undefined ? [] : [`${SEAT_WORDS.price.short} ${brief(n.price)}`]),
     ...(f.clears ? [`Closes ${f.clears} loan${f.clears === 1 ? '' : 's'}: ${f.clear === undefined ? 'balance not given' : brief(f.clear)}`] : []),
     ...(n.partner ? [`Co-applicant ${brief(n.partner)}/mo`] : []), ...(n.own === undefined ? [] : [`Own money ${brief(n.own)}`]),
