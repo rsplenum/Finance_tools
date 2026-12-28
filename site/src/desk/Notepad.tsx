@@ -19,7 +19,7 @@ import { CoverPage } from './Cover';
 const SAY = {
   notepad: "Officer's notepad", pages: 'Pages of the notepad', chapters: 'Chapters of the report', prev: 'Previous page', next: 'Next page', close: 'Close the notepad',
   noAnswers: 'Your answers appear here as you give them, and you can change them at any time.',
-  empty: (on: boolean) => (on ? 'Hide empty fields' : 'Show empty fields'), answered: (n: number, of: number) => `${n}/${of} answered`, consistent: 'Consistent',
+  empty: (on: boolean) => (on ? 'Hide empty fields' : 'Show empty fields'), answered: (n: number, of: number) => `${n}/${of} answered`, consistent: 'Consistent', stuck: 'No figure yet',
   queries: (n: number) => `${n} ${n === 1 ? 'query' : 'queries'}`, wait: (n: number) => `This page fills once ${n === 1 ? '1 more answer is' : `${n} more answers are`} in.`, toNext: 'Go to the next question',
   preview: 'Previewing changes', previewNotes: 'Showing your entered figures · checks reflect the trial', noPage: 'No figures yet for this page.', soFar: 'Known so far', alsoAssumed: 'Also assumed', cost: 'Cost of project', finance: 'Means of finance',
 };
@@ -60,7 +60,7 @@ function Blanks({ list, editing, edit, leave }: { list: NoteBlank[]; editing: st
   </div>;
 }
 
-function CaseNotes({ parts, answered, of, queries, step, lit, onLit, leave }: Pick<NotepadProps, 'lit' | 'onLit'> & { parts: NotePart[]; answered: number; of: number; queries: number; step: string; leave: (go: () => void) => void }) {
+function CaseNotes({ parts, answered, of, queries, stuck, step, lit, onLit, leave }: Pick<NotepadProps, 'lit' | 'onLit'> & { parts: NotePart[]; answered: number; of: number; queries: number; stuck?: string; step: string; leave: (go: () => void) => void }) {
   const [editing, edit] = useState<string | null>(null), [empty, setEmpty] = useState(false);
   const shown = parts.filter((p) => p.lines.length || p.loose.length || (empty && p.blanks.length)), box = useRef<HTMLDivElement>(null);
   // The part the question in hand belongs to is brought into view inside the page, never the window.
@@ -82,7 +82,7 @@ function CaseNotes({ parts, answered, of, queries, step, lit, onLit, leave }: Pi
   }, [lit?.n]);
   return <LitId.Provider value={lit?.id}><div ref={box} data-testid="pad-notes">
     <div class="pad-top">
-      <p data-testid="pad-count"><strong class="num">{SAY.answered(answered, of)}</strong>{answered > 0 && <> · <span data-tone={queries ? 'ask' : 'good'}>{queries ? SAY.queries(queries) : SAY.consistent}</span></>}</p>
+      <p data-testid="pad-count"><strong class="num">{SAY.answered(answered, of)}</strong>{answered > 0 && <> · <span data-tone={queries || stuck ? 'ask' : 'good'}>{queries ? SAY.queries(queries) : stuck ? SAY.stuck : SAY.consistent}</span></>}</p>
       <button type="button" class="pad-quiet-button" aria-pressed={empty} data-testid="pad-empty" onClick={() => setEmpty(!empty)}>{SAY.empty(empty)}</button>
     </div>
     {!shown.length && <p class="pad-lead">{SAY.noAnswers}</p>}
@@ -289,7 +289,7 @@ export function Notepad(p: NotepadProps) {
   const trying = p.officer.preview && (p.tab === 'glance' || p.tab === 'notes'), shown = p.tab === 'glance' ? p.officer.preview?.glance ?? glance : glance;
   const glancePage = shown && doc ? <div class="pad-glance"><PartSheet doc={{ ...doc, parts: [shown] }} part={shown.name} testid="pad-glance" under={under} /></div> : undefined;
   const waiting = <Waiting left={left} stuck={stuck} kpis={known.kpis} sides={known.sides} under={under} onNext={() => leave(p.officer.toNext)} />;
-  const body = p.tab === 'notes' ? <CaseNotes parts={parts} answered={p.answered} of={p.of} queries={queries.length} step={p.step} lit={p.lit} onLit={p.onLit} leave={leave} />
+  const body = p.tab === 'notes' ? <CaseNotes parts={parts} answered={p.answered} of={p.of} queries={queries.length} stuck={stuck} step={p.step} lit={p.lit} onLit={p.onLit} leave={leave} />
     : p.tab === 'glance' ? (glancePage ?? waiting)
     : p.tab === 'assumed' && assumed ? <Assumed {...assumed} leave={leave} />
     : !now || !doc || !report ? waiting

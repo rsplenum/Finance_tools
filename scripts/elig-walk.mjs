@@ -62,7 +62,7 @@ async function walk([w, h, dark]) {
   if (phone) { ok(/unfunded/.test((await words(p, '[data-testid="officer-bar"]'))[0] ?? ''), 'the bar does not name the funding gap', await words(p, '[data-testid="officer-bar"]')); await p.getByTestId('officer-bar').first().click(); await p.waitForTimeout(400); }
   else await pad(p, 'notes');
   ok(await p.getByTestId('pad-ask-gap').first().isVisible(), 'the funding gap has no card', before.ids);
-  const charts = (await (async () => { await pad(p, 'glance'); return words(p, '.pad-page'); })())[0] ?? ''; for (const c of ['Loan ceilings compared', 'surplus for the EMI', 'Funding of the purchase']) ok(charts.includes(c), `At a glance leaves out: ${c}`); await shut(p);
+  const charts = (await (async () => { await pad(p, 'glance'); return words(p, '.pad-page'); })())[0] ?? ''; for (const c of ['Loan ceilings compared', 'Surplus available for the EMI', 'Funding of the purchase']) ok(charts.includes(c), `At a glance leaves out: ${c}`); await shut(p);
 
   // Each arrangement, tried: one that works meets every benchmark on the page.
   let good;

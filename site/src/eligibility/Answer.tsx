@@ -18,7 +18,7 @@ import { Stop, TellUs } from '../worked/Stop';
 import { Headline, chars } from '../worked/answer/Headline';
 import { STOP } from '../worked/stop-words';
 import { AskedPlansTable, WayList, WayPicture, emiWords, mapLine, rowName } from './Ways';
-import { ELIG_STUCK, NO_INCOME_LINE, WAY_HOW, WAY_NAME, bulletNotes, endsLine, loanName, missingShown, noRoomLine, noTenureLine, nothingLine, pct, repayPlan, span, tierTurn } from './words';
+import { ELIG_DIFFER, ELIG_LOOK, ELIG_STUCK, WAY_HOW, WAY_NAME, bulletNotes, endsLine, loanName, missingShown, whyNone, pct, repayPlan, span, tierTurn } from './words';
 
 const NEED: Record<WayFact, string> = { stepPct: 'Enter the rise a year', downPct: 'Enter the fall a year', balloonPct: 'Enter the share paid at the end', lump: 'Enter the sum you will have' };
 // EL-29 (Rahul, 08-12-2026: proportions, spacing and panels from one system, Vercel's, in our own fonts and colours): a block
@@ -101,19 +101,19 @@ export function Answer({ input, e, many, all, whole, open, first: firstOpen, ope
     <Outline shape="limit" says="The maximum loan and what limits it, the surplus for the EMI tier by tier, and each repayment option." /></div>;
   if (!e) return firstOpen ? <p class="text-ink-muted">Keep going: the answer shows once there is enough.</p> : stuck();
   // EL-28 point 1: never a dead end. The check failing is ours, not the borrower's: said so, with what they can do now.
-  if (!e.check.ok) return <div data-testid="elig-withheld"><p class="text-sm text-ink-muted">The answer</p>
-    <p class="mt-2 font-display text-xl text-ink text-balance">We calculate every figure twice, and this time the two did not agree.</p>
-    <p class="mt-2 max-w-prose text-pretty text-ink-muted">So no loan figure is shown rather than a wrong one. Your answers are all kept. Check the tenure and the rate in “The new loan”: a common mistake is entering months as years.</p>
-    <button type="button" class={`mt-4 ${BUTTON}`} onClick={goTerms}>Check the new loan</button></div>;
+  if (!e.check.ok) return <div data-testid="elig-withheld" data-stop><p class="text-sm text-ink-muted">The answer</p>
+    <p class="mt-2 font-display text-xl text-ink text-balance">{ELIG_DIFFER}</p>
+    <p class="mt-2 max-w-prose text-pretty text-ink-muted">So no loan figure is shown rather than a wrong one. Your answers are all kept. {ELIG_LOOK}</p>
+    <button type="button" class={`mt-4 ${BUTTON}`} onClick={goTerms}>Go to the new loan</button></div>;
   if (e.dscr) return <div data-testid="elig-dscr"><p class="text-sm text-ink-muted">A business’s loan</p>
     <p class="mt-2 font-display text-xl text-ink text-balance">A loan for a business is sized by what the business earns against what it repays: its DSCR.</p>
     <a href="/dscr/" class={`mt-3 ${LINK}`}>Calculate the DSCR</a></div>;
   if (input.loan === 'nce') return <NoCost e={e} chips={chips} />;
   if (!main && !chips && !e.noRoom && !e.noTenure && !e.nothingCounts && !e.noIncome) return stuck();
-  if (!main) return <div data-testid="elig-notyet">
+  if (!main) return <div data-testid="elig-notyet" data-stop>
     <p class="text-sm text-ink-muted">The answer</p>
     <p data-testid={e.noRoom ? 'elig-noroom' : e.noTenure ? 'elig-notenure' : e.nothingCounts ? 'elig-nothing' : e.noIncome ? 'elig-noincome' : undefined} class="mt-2 text-ink text-pretty">
-      {e.noRoom ? noRoomLine(e, 'page') : e.noTenure ? noTenureLine(e) : e.nothingCounts ? nothingLine(e, 'page') : e.noIncome ? NO_INCOME_LINE : 'It shows once an income, its details and the rate are entered. Still needed:'}</p>
+      {e.noRoom || e.noTenure || e.nothingCounts || e.noIncome ? whyNone(input, { ...e, missing: [] }) : 'It shows once an income, its details and the rate are entered. Still needed:'}</p>
     {chips}
   </div>;
   // What counts is drawn over the loan's own months (EL-29): an income lasting past the last EMI counts every month, never "to month 311" of a 300-month loan.

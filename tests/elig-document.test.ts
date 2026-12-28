@@ -128,6 +128,13 @@ describe('a fact not given is not named', () => {
   it('no money stated: no funding, no contribution, no shortfall', () => {
     for (const i of [LAP_SELF, PERSONAL, LRD, TIERS]) expect(words(i)).not.toMatch(/Means of finance|Shortfall|Borrower’s contribution|Funding of the purchase|own funds/);
   });
+  it('the charges left blank: the paper says the cost leaves them out; typed, even as nil, it does not', () => {
+    const left = build({ ...HOME_GAP, charges: undefined }), says = 'are not stated and are not included in the cost.';
+    expect(eligRead(left.i, left.e)!.funding!.cost).toBe(6000000);
+    expect(left.text).toContain(says);
+    expect(left.text).toContain('Funding of the purchase, before stamp duty and other charges');
+    for (const i of [HOME_GAP, { ...HOME_GAP, charges: 0 }]) expect(words(i)).not.toContain(says);
+  });
   it('no property: no loan-to-value', () => { expect(words(PERSONAL)).not.toMatch(/LTV|Loan-to-value|Loan to value|property/i); });
   it('an option that needs a figure not given', () => { for (const i of Object.values(ELIG_CASES)) expect(words(i)).not.toContain('not furnished'); });
 });

@@ -36,10 +36,10 @@ export function tabAt({ pages, picked, atAnswer, figures, gated }: { pages: read
   return atAnswer && figures && pages.includes('glance') ? 'glance' : 'notes';
 }
 /** The phone's bar: the first question when there is one, else the answer at its step, else how far the notes have come. */
-export function officerSays(o: Pick<OfficerAdapter, 'queries' | 'parts' | 'left' | 'verdict'>, atAnswer: boolean) {
+export function officerSays(o: Pick<OfficerAdapter, 'queries' | 'parts' | 'left' | 'verdict' | 'stuck'>, atAnswer: boolean) {
   const answered = o.parts.reduce((n, x) => n + x.lines.length, 0), first = o.queries[0];
   return { answered, of: answered + o.left, ...(first ? { alert: first.brief, tone: first.tone } : {}),
-    status: atAnswer && o.verdict ? o.verdict : ["Officer's notes", `${answered}/${answered + o.left} answered`, ...(answered ? ['Consistent'] : [])].join(' · ') };
+    status: atAnswer && o.verdict ? o.verdict : ["Officer's notes", `${answered}/${answered + o.left} answered`, ...(o.stuck ? ['No figure yet'] : answered ? ['Consistent'] : [])].join(' · ') };
 }
 
 export function useDesk<Id extends string>(c: DeskConfig<Id>, walk: DeskWalk<Id>) {

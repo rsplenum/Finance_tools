@@ -1,5 +1,5 @@
 /** The eligibility's words (ELIG1): plain, for a borrower on a phone. Figures come only from the engine. */
-import { COMMUTATION, EXIT, FUTURE_HAIRCUT, FUTURE_RENT, OLD_PENSION, TAKE_HOME, TIERS, buildsOn, fyLabel, holdOf, lastFyEnd, loanRule, type CountedLine, type AskedPlan, type Grows, type ItrShare, type SalaryParts, type ProfitParts, type EligInput, type Eligibility, type Missing, type Way, type WayId, type WayRow } from '../../../engine/eligibility';
+import { affordOf, COMMUTATION, EXIT, FUTURE_HAIRCUT, FUTURE_RENT, OLD_PENSION, TAKE_HOME, TIERS, buildsOn, fyLabel, holdOf, lastFyEnd, loanRule, type CountedLine, type AskedPlan, type Grows, type ItrShare, type SalaryParts, type ProfitParts, type EligInput, type Eligibility, type Missing, type Way, type WayId, type WayRow } from '../../../engine/eligibility';
 import { lakhCrore, rs } from '../../../engine/util';
 import { figureIn, inScale, scaleOf } from '../money';
 import type { Cell, Column } from '../doc/doc';
@@ -202,6 +202,19 @@ export function nothingLine(e: Eligibility, v: Voice = 'paper'): string {
 }
 /** Every question answered, and still no figure (EDGE1): said where the loan would show, never a wait. */
 export const ELIG_STUCK = 'Every question is answered, yet the loan could not be calculated. Your answers are kept: check the new loan’s tenure and rate (a common mistake is entering months as years), then try again.';
+
+/** The two workings differ (EDGE1): nearly always an amount far out of scale, so the entries to look at are named. */
+export const ELIG_DIFFER = 'We calculate every figure twice, and this time the two did not agree.';
+export const ELIG_LOOK = 'Check for an amount far too small or too large, or a tenure typed in months instead of years.';
+/** Why no loan shows, on the page and in the case notes; nothing while the answer stands or an answer is still to give. */
+export function whyNone(i: EligInput, e: (Eligibility & { check: { ok: boolean } }) | undefined): string | undefined {
+  if (!e || e.dscr || e.missing.length) return undefined;
+  if (!e.check.ok) return `${ELIG_DIFFER} ${ELIG_LOOK}`;
+  if (e.main || i.loan === 'nce') return undefined;
+  const keeps = (e.counted ?? 0) - (e.keep ?? 0) - (e.running ?? 0);
+  return e.noRoom ? (affordOf(i) < keeps ? `An EMI of ${rs(i.afford!)} a month, the most you can afford, is too small for a loan.` : noRoomLine(e, 'page'))
+    : e.noTenure ? noTenureLine(e) : e.nothingCounts ? nothingLine(e, 'page') : e.noIncome ? NO_INCOME_LINE : ELIG_STUCK;
+}
 
 /** Where each tier starts: by exit age, or also where a running loan ends (EL-9). */
 export const tierWhere = (w: Way) => (w.id === 'ends' ? 'an applicant’s income stops or a running loan ends' : 'each applicant’s income stops');

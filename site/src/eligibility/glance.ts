@@ -64,7 +64,7 @@ export const fundedBy = (r: EligRead, f: Funding) => (f.loan === r.eligible ? 'M
 export function fundingChart(i: EligInput, r: EligRead, f: Funding): Block[] {
   const row = (group: string, label: string, v: number, more: Partial<Chart['rows'][number]> = {}): Chart['rows'][number] => ({ group, label, values: [v, 0], texts: ['', ''], ...more });
   const cost = 'Cost', means = 'Means of finance';
-  return [{ kind: 'chart', chart: bare(inShort({ title: 'Funding of the purchase', unit: '', names: ['Amount', ''], tightName: '', kind: 'bars', rows: [
+  return [{ kind: 'chart', chart: bare(inShort({ title: f.charges === undefined ? 'Funding of the purchase, before stamp duty and other charges' : 'Funding of the purchase', unit: '', names: ['Amount', ''], tightName: '', kind: 'bars', rows: [
     row(cost, priceName(i), f.price, { step: 'up' }),
     ...(f.charges ? [row(cost, CHARGES, f.charges, { step: 'up' })] : []),
     row(means, fundedBy(r, f), f.loan, { step: 'down' }), row(means, OWN, f.own, { step: 'down' }),

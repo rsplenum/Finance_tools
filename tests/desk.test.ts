@@ -45,6 +45,9 @@ describe('the officer’s bar on a phone', () => {
     expect(officerSays(officer(), false)).toMatchObject({ answered: 1, of: 2, status: 'Officer\'s notes · 1/2 answered · Consistent' });
     expect(officerSays(officer(), false).alert).toBeUndefined();
     expect(officerSays(officer({ queries: [ask] }), false)).toMatchObject({ alert: 'Moratorium past the tenure', tone: 'ask' });
+    // A case the engine gives no figure for is never called consistent.
+    expect(officerSays(officer({ stuck: 'No surplus is left.' }), false).status).toBe('Officer\'s notes · 1/2 answered · No figure yet');
+    expect(drawn({ stuck: 'No surplus is left.' })).not.toContain('Consistent');
     expect(officerSays(officer({ verdict: 'EMI ₹53,118' }), true).status).toBe('EMI ₹53,118');
     expect(officerSays(officer({ verdict: 'EMI ₹53,118' }), false).status).toContain('answered');
   });

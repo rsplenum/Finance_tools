@@ -158,6 +158,7 @@ function fundingBlocks(i: EligInput, r: EligRead): Block[] {
       { kind: 'head', cells: [{ text: 'Means of finance' }] }, row(fundedBy(r, f), f.loan), row(OWN, f.own), ...(f.spare > 0 ? [row(`Less: ${SPARE.replace(/^./, (c) => c.toLowerCase())}`, f.spare)] : []), ...(f.gap > 0 ? [row(GAP, f.gap)] : []),
       { ...row('Total means of finance', f.cost), kind: 'total' },
     ] } },
+    ...(f.charges === undefined ? [{ kind: 'text' as const, text: `${CHARGES} are not stated and are not included in the cost.` }] : []),
     ...(r.ownCap !== undefined && r.ownCap < r.loan && f.gap > 0 ? [{ kind: 'text' as const, text: `${f.charges ? 'Net of charges, the' : 'The'} borrower’s contribution of ${rs(f.own)} supports a loan of ${rs(r.ownCap)} at the required margin.` }] : []),
   ];
 }

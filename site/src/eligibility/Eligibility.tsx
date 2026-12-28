@@ -34,7 +34,7 @@ import { CoverDetails, EligFiles, assumedRows, caseNotes, eligDoc, inlineFor, st
 import { eligGlance } from './glance';
 import { eligAsks, eligNotes } from './officer-notes';
 import { LAST, boxOf, canvasStops, leftAt, openIn, whyOf } from './steps';
-import { W, loanName } from './words';
+import { W, loanName, whyNone } from './words';
 
 type In = Omit<EligInput, 'today'> & { today?: string };
 interface S { I: In; skipped: string[] }
@@ -229,7 +229,7 @@ export function EligibilityTool({ given }: { given?: Given } = {}) {
   ];
   const figure = !e?.check.ok ? undefined : input.loan === 'nce' ? (e.noCost ? `No-cost EMI ${rs(e.noCost.emi)} a month` : undefined) : main ? `${open || e.provisional ? 'So far, m' : 'M'}aximum ${loan} ${rs(main.largest)}` : undefined;
   const pane = desk.pane({
-    queries: live, parts, left: open, figures: ready,
+    queries: live, parts, left: open, figures: ready, stuck: whyNone(input, e),
     ...(figure ? { verdict: figure } : {}), ...(trial ? { preview: { ...(tryGlance ? { glance: tryGlance } : {}) } } : {}),
     toNext: () => { if (first) openQ(first); else desk.go(LAST); },
     known: { kpis },
