@@ -8,7 +8,7 @@ import RULES from './data/scheme-rules.json';
 import { cgtmseFee, mudraFit, pmegpSplit, type Activity, type Area, type Category, type CgtmseFee, type MudraFit, type PmegpSplit } from './guide-schemes';
 import { isSchedule, repaymentSchedule, type Plan, type Schedule } from './schedule';
 import { checkSchedule } from './schedule-check';
-import { emi, outstandingAfter } from './util';
+import { emi, least, outstandingAfter } from './util';
 
 export const SCHEME_RULES = RULES;
 const same = (a: number, b: number) => Math.abs(a - b) <= 0.005 + 1e-9 * Math.abs(a);
@@ -70,11 +70,11 @@ export function cgtmseCover(loan: number, group: CoverGroup, ratePct: number, ye
     pays.push(due + (k % 12 === 0 && k < n ? (left * fee.ratePct) / 100 : 0));
   }
   const worth = (i: number) => pays.reduce((t, p, k) => t + p / (1 + i) ** k, 0) - loan;
-  let lo = 0, hi = 0.2;
-  if (!(worth(lo) > 0 && worth(hi) < 0)) return undefined;
-  for (let k = 0; k < 80; k++) { const mid = (lo + hi) / 2; if (worth(mid) > 0) lo = mid; else hi = mid; }
+  if (!(worth(0) > 0)) return undefined;
+  const i = least(0, 0.2, (x) => worth(x) <= 0);
+  if (i === undefined) return undefined;
   // Again as a running loan at that rate: every payment made, nothing is left.
-  const i = (lo + hi) / 2, end = pays.slice(1).reduce((b, p) => b * (1 + i) - p, loan - pays[0]);
+  const end = pays.slice(1).reduce((b, p) => b * (1 + i) - p, loan - pays[0]);
   if (Math.abs(end) > 0.01 * (1 + loan / 1e6)) return undefined;
   return { pct: share.pct, covered, uncovered, firstClaim: (covered * RULES.cgtmseCover.firstClaimPct) / 100, fee, emi: e, dueMonth: e + fee.fee / 12, allInPct: i * 1200 };
 }

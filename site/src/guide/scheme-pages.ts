@@ -230,7 +230,7 @@ function msme(): RulePage {
     ['box', 'Box plant', c],
     ['mill', 'Mill, on property', { ...c, outlay: 15000000, own: 4000000, collateral: 'yes' }],
     ['plant', 'Large plant', { ...c, outlay: 120000000, own: 30000000 }]];
-  const SHORT: Record<string, string> = { mudra: 'Mudra', bankfree: 'No collateral', cgtmse: 'CGTMSE', secured: 'Collateral', pmegp: 'PMEGP' };
+  const SHORT: Record<string, string> = { mudra: 'Mudra', bankfree: 'Bank’s own', cgtmse: 'CGTMSE', secured: 'Collateral', pmegp: 'PMEGP' };
   return {
     path: '/project-report/msme-loan/',
     answer: `A project report for a bank loan shows what the project costs, who pays for it and how its cash repays the loan. Up to ${lakh(R.collateralFree.ceiling)}, no collateral is needed. Up to ${lakh(TOP.upTo)}, a CGTMSE guarantee can replace collateral. Above that, property is taken as security.`,

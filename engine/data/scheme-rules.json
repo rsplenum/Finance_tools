@@ -142,16 +142,20 @@
   },
   "termLoan": {
     "keyFacts": {
+      "sure": "verified",
+      "read": "2026-12-28",
       "from": "2024-10-01",
       "rule": "Every retail and MSME term loan comes with a Key Facts Statement giving the annual percentage rate and the repayment schedule",
       "source": "RBI/2024-25/18 DOR.STR.REC.13/13.03.00/2024-25, Key Facts Statement (KFS) for Loans & Advances, 15-04-2024, https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=12663",
-      "date": "2026-12-28"
+      "date": "2024-04-15"
     },
     "prepayment": {
+      "sure": "verified",
+      "read": "2026-12-28",
       "from": "2026-01-01",
       "rule": "A commercial bank, small finance, regional rural and local area banks aside, levies no pre-payment charge on a floating-rate business loan to an individual or a micro or small enterprise, sanctioned or renewed from that date",
       "source": "RBI/2025-26/64 DoR.MCS.REC.38/01.01.001/2025-26, Pre-payment Charges on Loans Directions, 2025, 02-07-2025, https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=12878",
-      "date": "2026-12-28"
+      "date": "2025-07-02"
     }
   }
 }

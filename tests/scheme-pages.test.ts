@@ -80,7 +80,7 @@ describe('/project-report/msme-loan/', () => {
   const P = '/project-report/msme-loan/';
   it('sends five projects to their routes, each with its EMI', () => {
     const loans = [600000, 1800000, 3000000, 11000000, 90000000];
-    expect(rows(P).map((r) => r[3])).toEqual(['Mudra', 'No collateral', 'CGTMSE', 'Collateral', 'CGTMSE']);
+    expect(rows(P).map((r) => r[3])).toEqual(['Mudra', 'Bank’s own', 'CGTMSE', 'Collateral', 'CGTMSE']);
     rows(P).forEach((r, i) => { expect(n(r[1])).toBe(loans[i]); near(n(r[2]), emi(loans[i], 10.25, 84)); });
     expect(Number(msmeProps().start.outlay) - Number(msmeProps().start.own)).toBe(3000000);
   });
