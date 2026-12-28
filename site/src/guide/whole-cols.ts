@@ -32,8 +32,10 @@ function fit(box: HTMLElement): void {
     return { pins, pin, ...share(box.clientWidth - pin, Math.max(...rest) - 0.5, rest.length) };
   };
   let m = measure();
-  // Fewer than two columns beside a roomy label: the label narrows (`.whole-label`) and gives them its room.
+  // Fewer than two columns beside the label: a roomy label (`.whole-label`) narrows first; if that is not enough, the cells'
+  // padding does. Text runs a few percent wider on another system, so a table that only just fits here needs it there.
   if (m.n < 2 && box.querySelector('.whole-label')) { box.dataset.tight = ''; m = measure(); }
+  if (m.n < 2 && heads.length - pinned > 1) { box.dataset.tight = 'cells'; m = measure(); }
   const { pins, pin, n, width } = m;
   // The few pixels the shares leave go to the label, so the last column shown ends exactly on the edge.
   const spare = Math.max(0, box.clientWidth - pin - n * width);

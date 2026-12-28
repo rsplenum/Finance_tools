@@ -175,14 +175,17 @@ for (const path of pages) {
     found.push(...await audit(page, `${path} 320 px`, { axe: false }));
     await page.setViewportSize({ width: 390, height: 844 });
     // Motion reduced still runs a 0.01 ms transition on a size change, and a script that measures inside it reads the old
-    // size: the Excel page's preview was cut only then (UX-101). So a page of measured tables is resized that way too.
+    // size: the Excel page's preview was cut only then (UX-101). So a page of measured tables is resized that way too,
+    // with its text 2% wider, as another system draws it: two tables that only just fitted here failed on GitHub's.
     if (await page.locator('[data-whole-cols]').count()) {
       await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.evaluate(() => { const s = new CSSStyleSheet(); s.replaceSync('[data-whole-cols] * { letter-spacing: 0.02em !important; }'); document.adoptedStyleSheets = [s]; });
       for (const width of [320, 390]) {
         await page.setViewportSize({ width, height: 844 });
         await page.waitForTimeout(100);
-        found.push(...await audit(page, `${path} ${width} px, motion reduced`, { axe: false }));
+        found.push(...await audit(page, `${path} ${width} px, motion reduced, wider text`, { axe: false }));
       }
+      await page.evaluate(() => { document.adoptedStyleSheets = []; });
       await page.emulateMedia({ reducedMotion: null });
     }
     if (await loadExample(page)) {
