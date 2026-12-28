@@ -10,6 +10,7 @@
  */
 import Swipe from '../../guide/Swipe.astro';
 import Base from '../../Base.astro';
+import OwnCard from '../../guide/OwnCard.astro';
 import Reviewer from '../../Reviewer.astro';
 import { HomeSliders, type Preset } from '../../answer/HomeSliders';
 import { ANSWER_RATE } from '../../../../engine/answer-home';
@@ -66,7 +67,7 @@ const head = 'py-2 pr-4 max-sm:not-first:pl-3 align-bottom font-medium whitespac
  * edge on a phone and the pinned cell carries the gutter as its own padding, opaque, above the rest (z 2): a column
  * scrolled under it is hidden behind it, never clipped against the edge ("oan", HLP2). */
 const pin = 'sticky left-0 z-[2] bg-canvas pl-4 sm:pl-0 shadow-[inset_-1px_0_0_var(--color-line)]';
-const scroller = '-mx-4 mt-4 overflow-x-auto overscroll-x-contain sm:mx-0';
+const scroller = 'mt-4 overflow-x-auto overscroll-x-contain max-sm:rounded-card max-sm:border max-sm:border-line';
 const assume = `Figures at ${b.ratePct}% over ${b.years} years, ${b.foirPct}% FOIR, no other EMI.`;
 const prose = 'mt-3 max-w-[40rem] text-ink text-pretty';
 const link = 'text-link underline underline-offset-4';
@@ -156,5 +157,7 @@ const link = 'text-link underline underline-offset-4';
       <h2 id="age-60-tenure" class="text-title font-semibold text-ink scroll-mt-24">Age {EXIT_AGE} and the tenure</h2>
       <p class={prose}>For salaried borrowers, {EXIT_AGE} is the usual retirement age, and many banks want the last EMI paid by then. Lenders differ, so the calculator never cuts the tenure: add your date of birth and it says your age at the last EMI. A shorter tenure raises the EMI and lowers the total interest; the <a href="/repayment-schedule/" class={link}>repayment schedule</a> shows each month’s interest and principal. Building a house rather than buying one? The <a href="/estimate/" class={link}>construction cost estimate</a> prices the work for a construction loan.</p>
     </section>
+
+    <div class="max-w-3xl"><OwnCard head="Your own eligibility report" text="A few answers, one step at a time: the loan your salary supports, the EMI and what a lender may question, in a PDF to take to the branch." href="/eligibility/" cta="Open the eligibility calculator" /></div>
   </div>
 </Base>

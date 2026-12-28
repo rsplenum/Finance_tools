@@ -13,6 +13,7 @@ import { reviewer, ruleData } from '../seo';
 import AnswerBox from './AnswerBox.astro';
 import RuleTables from './RuleTables.astro';
 import RuleEnd from './RuleEnd.astro';
+import OwnCard from './OwnCard.astro';
 import LapBench from './LapBench';
 import { rulePage } from './rule-pages';
 import { LAP_CASE } from './rule-cases';
@@ -46,17 +47,20 @@ const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', it
 const page = { '@context': 'https://schema.org', '@type': 'WebPage', name: g.question, url: at(pathOf(g)), inLanguage: 'en-IN', reviewedBy: reviewer(String(Astro.site)) };
 /** An answer page of Gate 2 (rule-pages.ts): its own answer box, calculator, tables and questions around the case. */
 const rule = rulePage(pathOf(g));
+const OWN_HEAD: Record<string, string> = { '/project-report/': 'Your own project report', '/cma/': 'Your own CMA data', '/eligibility/': 'Your own eligibility', '/repayment-schedule/': 'Your own repayment schedule', '/estimate/': 'Your own estimate', '/projections/': 'Your own projections' };
 const ruleSnaps = rule?.bench.table.rows.flatMap((r) => (r.snap ? [r.snap] : [])) ?? [];
 const graph = rule && ruleData(String(Astro.site), { path: rule.path, name: g.question, answer: rule.answer, hub: { name: hub.name, href: hub.path }, calc: rule.calc, faqs: rule.faqs });
 const rowClass = (k?: string) => `${k === 'total' ? 'border-t border-line font-semibold ' : ''}${k === 'mark' ? 'bg-line/40 font-semibold ' : ''}${k === 'muted' ? 'text-ink-muted' : 'text-ink'}`;
 /** A short row label (a year, a tenure) stays on one line; a long one wraps. */
-const labelClass = (k?: string, label = '') => `sticky left-0 px-3 py-2 text-left sm:px-4${label.length <= 9 ? ' whitespace-nowrap' : ''} ${k === 'mark' ? 'bg-line/40' : 'bg-canvas'} ${k === 'total' || k === 'mark' ? 'font-semibold' : 'font-normal'}`;
+const labelClass = (k?: string, label = '') => `sticky left-0 px-3 py-2 text-left sm:px-4${label.length <= 9 ? ' whitespace-nowrap' : ''} ${k === 'mark' ? 'bg-[color-mix(in_oklab,var(--line)_40%,var(--canvas))]' : 'bg-canvas'} ${k === 'total' || k === 'mark' ? 'font-semibold' : 'font-normal'}`;
 /** The list's filter (the PMEGP list): its chips sit at the top in place of the tiles, its search box above the table. */
 const filt = g.blocks.find((b) => b.filter)?.filter;
 const BENCH_HEAD = { breakeven: 'Calculate the break-even', cgtmse: 'Calculate the fee', cclimit: 'Calculate the cash credit limit', cycle: 'Calculate the cash cycle', projbs: 'Project the balance sheet', pmegp: 'Calculate the margin money', mudra: 'Find the Mudra level', pmfme: 'Calculate the PMFME grant', odop: 'Calculate the PMFME grant', msme: 'Calculate the loan and the DSCR' } as Record<string, string>;
 import EqCard from './EqCard.astro';
 import Swipe from './Swipe.astro';
 import { cellFlow } from './whole-cols';
+import { rupeeOnce } from './rupee-once';
+const blocks = g.blocks.map((b) => (b.table ? { ...b, table: rupeeOnce(b.table) } : b));
 ---
 <Base name={g.question} title={g.title} description={g.description} guide look="new">
   {(graph ? [graph] : [crumbs, page]).map((d) => <script slot="head" type="application/ld+json" set:html={JSON.stringify(d)} />)}
@@ -133,7 +137,7 @@ import { cellFlow } from './whole-cols';
       </div>
     )}
 
-    {g.blocks.map((b, bi) => (
+    {blocks.map((b, bi) => (
       <section aria-labelledby={`b${bi}`} class={`mt-14 ${b.table && b.table.head.length > 3 ? '' : 'max-w-3xl'}`}>
         <h2 id={`b${bi}`} class="text-title font-semibold text-ink">{b.head}</h2>
         {b.steps && (
@@ -196,7 +200,7 @@ import { cellFlow } from './whole-cols';
         : <SchemeCalc client:idle calc={g.calc} who={g.who.name} />}
     </section>}
 
-    {rule && <RuleEnd page={rule} />}
+    {rule ? <RuleEnd page={rule} /> : <OwnCard head={OWN_HEAD[hub.path] ?? 'Your own figures'} {...g.own} />}
 
     <section aria-labelledby="src" class="mt-14 max-w-3xl border-t border-line pt-6">
       <h2 id="src" class="text-title font-semibold text-ink">Source</h2>
@@ -205,13 +209,6 @@ import { cellFlow } from './whole-cols';
       {g.cite && <p class="mt-2 text-sm"><a href={g.cite.href} rel="noopener" class="text-ink underline underline-offset-2">{g.cite.text}</a></p>}
     </section>
 
-    {!g.bench && !rule && <section aria-labelledby="own" class="mt-12 flex flex-wrap items-center justify-between gap-4 rounded-card border border-line p-5 sm:p-6">
-      <div class="max-w-xl">
-        <h2 id="own" class="text-title font-semibold text-ink">Use your own figures</h2>
-        <p class="mt-1 text-sm text-ink-muted">{g.own.text}</p>
-      </div>
-      <a href={g.own.href} class="inline-flex min-h-11 items-center rounded-full bg-ink px-5 text-sm font-medium text-canvas">{g.own.cta}</a>
-    </section>}
 
     {others.length > 0 && (
       <nav aria-labelledby="more" class="mt-12">

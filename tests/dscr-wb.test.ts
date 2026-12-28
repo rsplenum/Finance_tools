@@ -77,10 +77,10 @@ describe('the table of years', () => {
 });
 
 describe('ISCR beside DSCR', () => {
-  it('Lakshmi Cold Storage: the table’s figures are the bench’s', () => {
-    const rows = g.iscr.compare.rows, avg = rows.find((r) => r.cells[0] === 'Average')!, low = rows.find((r) => r.cells[0] === 'Lowest year')!;
-    expect(avg.cells.slice(1)).toEqual(['3.09', '5.52']);
-    expect(low.cells.slice(1)).toEqual(['2.43 in 2028-29', '3.52 in 2027-28']);
+  it('Lakshmi Cold Storage: the averages and the lowest years', () => {
+    const p = previewOf(guideCase('iscr', overOfGuide('iscr')).s), ic = p.lender!.iscr!;
+    expect([p.average, p.lowest, p.lowestYear]).toEqual(['3.09', '2.43', '2028-29']);
+    expect([ic.average, ic.lowest, ic.lowestYear]).toEqual(['5.52', '3.52', '2027-28']);
   });
   // By hand, the three typed years: cash before interest 11,85,000, 12,38,000, 12,45,000 over interest 1,45,000, 1,18,000, 40,000:
   // 8.172, 10.492, 31.125; the average 36,68,000 ÷ 3,03,000 = 12.106; the lowest 8.17 in 2027-28.

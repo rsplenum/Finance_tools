@@ -3026,14 +3026,6 @@ html[data-account='in'] [data-account-out] { display: none !important; }
 .eq-val { white-space: nowrap; }
 .eq-sub { max-width: 16ch; margin-top: 0.125rem; font-size: 0.75rem; line-height: 1.25; }
 
-/* A table wider than its box (UX-69.4): a soft shade on the right edge while columns lie past it, gone at the end of the
-   scroll (the local cover rides with the content and hides the fixed shade once the last column is in). */
-.scroll-x-cue {
-  background:
-    linear-gradient(to left, var(--canvas) 40%, transparent) right center / 2.5rem 100% no-repeat local,
-    radial-gradient(farthest-side at 100% 50%, color-mix(in oklab, var(--ink) 18%, transparent), transparent) right center / 0.9rem 100% no-repeat scroll;
-}
-
 /* A table whose first column holds at the left while the rest scrolls sideways (UX-73.2: digits showed through behind
    "Flock size" on a phone). Separate borders, because a sticky cell in a collapsed table lets its neighbours paint over it
    in WebKit; the first cell opaque in every row state (the row tapped and a hovered row included), above the cells it
@@ -3064,18 +3056,16 @@ html[data-account='in'] [data-account-out] { display: none !important; }
   .pin-table > * > tr > :first-child { animation: pin-shade linear both; animation-timeline: scroll(nearest x); animation-range: 0px 24px; }
   @keyframes pin-shade { from { box-shadow: inset -1px 0 0 var(--line); } }
 }
-/* The industry table (IndustryWorkbench.astro): the pinned column one width, and a swipe that stops with the next column
-   whole beside it, so no column rests half under the pin (₹10,29,99,813 never reads as 0,29,99,813). The far end too: a blank tail
-   (pin-tail.ts) moves it to a column’s start, so no slice of a column shows beside the pin when swiped all the way. */
-.pin-snap { --pin-col: 7rem; scroll-snap-type: x proximity; scroll-padding-inline-start: var(--pin-col); }
-@media (pointer: coarse) { .pin-snap { scroll-snap-type: x mandatory; } }
-.pin-snap .pin-table > * > tr > :first-child { width: var(--pin-col); min-width: var(--pin-col); }
-.pin-snap .pin-table > thead > tr > th:not(:first-child) { scroll-snap-align: start; }
 /* A guide's wide table (whole-cols.ts, UX-101): the columns share the room beside the label in whole shares, so its edge
    never slices a figure, and a swipe stops with a column whole beside the label. The line above says more follow. */
 [data-whole-cols][data-wide] { scroll-snap-type: x proximity; scroll-padding-inline-start: var(--pin); }
 @media (pointer: coarse) { [data-whole-cols][data-wide] { scroll-snap-type: x mandatory; } }
 [data-whole-cols][data-wide] > table > thead > tr > th { scroll-snap-align: start; }
+/* A shade on the edge that still has columns, gone at the last one: under the figures, never over a digit (UX-102). */
+[data-whole-cols][data-wide] { --sheet: var(--canvas); background:
+  linear-gradient(to left, var(--sheet) 40%, transparent) right center / 2.5rem 100% no-repeat local,
+  linear-gradient(to left, color-mix(in oklab, var(--ink) 14%, transparent), transparent) right center / 1.25rem 100% no-repeat scroll; }
+.bg-surface [data-whole-cols][data-wide], .bg-surface[data-whole-cols][data-wide] { --sheet: var(--surface); }
 /* The sheet drawn as a spreadsheet (/dscr/excel/): its row numbers and column A stay in place, opaque over the years. */
 .sheet-cells :is(thead th, tbody th) { background-color: color-mix(in oklab, var(--canvas), var(--line) 40%); }
 .sheet-cells > * > tr > :nth-child(2) { box-shadow: inset -1px 0 0 var(--line); }
@@ -3084,10 +3074,25 @@ html[data-account='in'] [data-account-out] { display: none !important; }
 @media (width < 40rem) { html:not([data-cols-measured]) .swipe-likely { display: block; } }
 /* No transition: with motion reduced global.css gives one 0.01 ms, and the script would measure the size before it. */
 [data-whole-cols] * { transition-property: none; }
-.whole-label { display: block; width: 9.25rem; }
-[data-tight] .whole-label { width: 6.75rem; }
-[data-whole-cols][data-tight="cells"] > table > * > tr > :not(.p-0), [data-whole-cols][data-tight="cells"] > table > * > tr > .p-0 > button { padding-inline: 0.375rem; font-size: 0.8125rem; }
+.whole-label { display: block; }
+[data-tight] .whole-label { width: 10rem; }
 @media (width >= 40rem) { .whole-label { width: 12.5rem; } }
+/* On a phone (UX-102): figures 13 px, cells closed up, and nothing pinned in a table that fits. One that runs past pins its
+   label alone, in `--label` (whole-cols.ts), wrapped, opaque, with a hairline and a shade; its head lies over all of it. */
+@media (width < 40rem) {
+  [data-whole-cols] > table:not(.sheet-cells) > * > tr > :not(.p-0), [data-whole-cols] > table > * > tr > .p-0 > button { padding-inline: 0.5rem; font-size: 0.8125rem; line-height: 1.25; }
+  [data-whole-cols]:not([data-wide]):not([data-wide]) > table > * > tr > * { position: static; box-shadow: none; animation: none; }
+  [data-whole-cols][data-wide] > table:not(.sheet-cells) > * > tr > :first-child { z-index: 2; box-shadow: inset -1px 0 0 var(--line), 6px 0 8px -6px oklch(0 0 0 / 0.22); }
+  .dark [data-whole-cols][data-wide] > table:not(.sheet-cells) > * > tr > :first-child { box-shadow: inset -1px 0 0 var(--line), 6px 0 10px -6px oklch(0 0 0 / 0.6); }
+  [data-whole-cols][data-wide] > table:not(.sheet-cells) > thead > tr > :first-child { z-index: 3; }
+  [data-whole-cols][data-wide] > table:not(.sheet-cells):has(.whole-label) > * > tr > :first-child { width: var(--label, 9.25rem); max-width: var(--label, 9.25rem); white-space: normal; overflow-wrap: break-word; }
+  [data-whole-cols][data-wide] .whole-label { width: calc(var(--label, 9.25rem) - 1rem); }
+}
+[data-whole-cols][data-tight="cells"] > table > * > tr > :not(.p-0), [data-whole-cols][data-tight="cells"] > table > * > tr > .p-0 > button { padding-inline: 0.375rem; font-size: 0.8125rem; }
+[data-whole-cols][data-tight="snug"] > table > * > tr > :not(.p-0), [data-whole-cols][data-tight="snug"] > table > * > tr > .p-0 > button { padding-inline: 0.25rem; font-size: 0.8125rem; }
+[data-whole-cols][data-tight="snug"] > table > * > tr > :first-child:not(.p-0), [data-whole-cols][data-tight="snug"] > table > * > tr > .p-0 > button { padding-inline-start: 0.375rem; }
+[data-whole-cols][data-tight="snug"] > table > * > tr > :last-child { padding-inline-end: 0.375rem; }
+[data-whole-cols][data-tight="snug"] > table > thead > tr > :not(.p-0) { font-size: 0.75rem; }
 .swipe-line:has(+ [data-wide]) { display: block; }
 .swipe-touch { display: none; }
 @media (pointer: coarse), (width < 40rem) { .swipe-touch { display: inline; } .swipe-mouse { display: none; } }

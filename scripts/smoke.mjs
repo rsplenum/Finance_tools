@@ -19,6 +19,7 @@ import { launch } from './browser.mjs';
 import { readReport } from './overlap.mjs';
 import { DIST, serveDist } from './serve-dist.mjs';
 import { LEAKS } from './seo-guard.mjs';
+import { GUIDE, tableClips } from './table-clip.mjs';
 
 /** Every built page: each index.html under site/dist, as its path, and the page not found (404.html), as it is served. */
 export function pagesIn(dir = DIST) {
@@ -80,12 +81,14 @@ async function audit(page, where, { axe = true } = {}) {
       const edge = box.getBoundingClientRect().left + box.clientLeft + box.clientWidth, cells = [...(box.querySelector('thead tr')?.cells ?? [])];
       const pinned = Math.max(1, cells.filter((c) => getComputedStyle(c).position === 'sticky').length), rs = cells.slice(pinned).map((c) => c.getBoundingClientRect());
       if (rs.some((r) => r.left < edge - 1.5 && r.right > edge + 1.5)) out.push(`a column is cut at the edge of "${name(box)}"`);
-      else if (rs.filter((r) => r.right <= edge + 1.5).length < Math.min(cells.length - pinned, pinned > 1 || innerWidth < 390 ? 1 : 2)) out.push(`fewer than two columns show whole in "${name(box)}"`);
+      else if (rs.filter((r) => r.right <= edge + 1.5).length < Math.min(cells.length - pinned, innerWidth < 390 ? 1 : 2)) out.push(`fewer than two columns show whole in "${name(box)}"`);
     }
     for (const list of document.querySelectorAll('[data-tabs][role="tablist"]')) if (list.checkVisibility() && innerWidth >= 390 && list.scrollWidth > list.clientWidth + 1) out.push(`a tab's name is cut in "${name(list)}"`);
     return out;
   });
   out.push(...cut);
+  // Rahul's limits are set at 390 px (UX-102); at 320 px a table may scroll sideways, a whole column at a time (above).
+  if (GUIDE(where.split(' ')[0]) && page.viewportSize().width >= 390) out.push(...await tableClips(page));
   // The words the page draws in the browser hold no note to ourselves either (seo-guard.mjs reads the built HTML).
   const drawn = await page.evaluate(() => document.body.innerText);
   if (!where.startsWith('/cases/')) for (const re of LEAKS) { const m = drawn.match(re); if (m) out.push(`prints a note to ourselves: "${m[0]}"`); }

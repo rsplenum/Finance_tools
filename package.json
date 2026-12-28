@@ -16,6 +16,7 @@
     "walk": "node scripts/walk.mjs",
     "pay-walk": "node scripts/pay-walk.mjs",
     "paper-design": "PAPER_DESIGN=1 vitest run design/papers",
+    "clip": "node scripts/table-clip.mjs",
     "slop": "node scripts/slop.mjs",
     "thin": "node scripts/thin.mjs",
     "indexnow": "node scripts/indexnow-ping.mjs",

@@ -97,7 +97,7 @@ describe('the search, trust and privacy guard', () => {
 describe('notes to ourselves never reach a page (UX-101.1)', () => {
   const said = (t: string) => leaksIn(`<main><p>${t}</p></main>`);
   it('each note Rahul found, or could, is caught in the text', () => {
-    for (const t of ['Interest service cover (ISCR). Row ISCR (Rahul, 14-12-2026)', 'see docs/SEO-PLAN.md', 'by tradeoff 4 of the plan', 'Commonly quoted. Read 2026-12-14.', 'Commonly quoted; not checked against a published source',
+    for (const t of ['Interest service cover (ISCR). Row ISCR (Rahul, 14-12-2026)', 'see docs/SEO-PLAN.md', 'kept in docs/', 'a tradeoff of the plan', 'reconciled by the site’s own tests', 'by tradeoff 4 of the plan', 'Commonly quoted. Read 2026-12-14.', 'Commonly quoted; not checked against a published source',
       'worked again by hand in the site’s tests', "worked in the site's tests", 'noted on 28-12-2026', 'the owner’s decision, D-POL-06', 'ledger UX-101', 'from guide/rule-pages.ts']) expect(said(t), t).not.toEqual([]);
   });
   it('in a description, a label and the structured data too, and by the page’s name in the guard', () => {
@@ -107,7 +107,7 @@ describe('notes to ourselves never reach a page (UX-101.1)', () => {
     expect(seoGuardViolations(s as never).join()).toContain('/dscr/formula/: prints a note to ourselves');
   });
   it('plain banking words pass, and so does code no reader sees', () => {
-    for (const t of ['Lender norms for ISCR, DSCR, LTV, and tenure vary by bank; no single RBI rule fixes them.', 'Row 16 must read 0', 'Read the RBI circular dated 04-07-2025', 'Section 37(1) of the Income-tax Act, 2025', 'the documents a bank asks for']) expect(said(t), t).toEqual([]);
+    for (const t of ['Lender norms for ISCR, DSCR, LTV, and tenure vary by bank; no single RBI rule fixes them.', 'Row 16 must read 0', 'Read the RBI circular dated 04-07-2025', 'Section 37(1) of the Income-tax Act, 2025', 'the documents a bank asks for', 'https://www.example.org/docs/circular.pdf']) expect(said(t), t).toEqual([]);
     expect(leaksIn('<script>const a = "docs/SEO-PLAN.md"</script><style>/* UX-101 */</style>')).toEqual([]);
   });
 });

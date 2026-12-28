@@ -93,6 +93,7 @@ const RS = /\bRs\.\s?\d/;
  */
 export const IDIOM = [
   // Gate 2's slop-reader (28-12-2026): the banking term, or the thing itself, is the plainer word.
+  [/\b(?:a|the) short case\b/i, 'say a case below the benchmark'],
   [/\bhousehold sum\b/i, 'say household expenses'],
   [/\b(?:trade|business) (?:itself )?locks? up\b/i, 'say the working capital gap'],
   [/\bsuppliers carry\b/i, 'say suppliers’ credit pays for'],

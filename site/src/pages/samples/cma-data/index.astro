@@ -7,7 +7,6 @@
  * same case. This page owns the document and the way the audited statement feeds it; the Excel page owns the formulas
  * behind each total, in one line here.
  */
-import Swipe from '../../../guide/Swipe.astro';
 import Base from '../../../Base.astro';
 import FormatShowcase from '../../../guide/FormatShowcase.astro';
 import PaperPages from '../../../guide/PaperPages.astro';
@@ -19,7 +18,7 @@ import { ASSUMED_SET, TURNOVER } from '../../../../../engine/cma';
 const c = await cmaSample();
 const n = c.totals;
 // The statement's line as printed, without its figures, which the next column gives.
-const words = (text: string) => text.replace(/[\s\d.,()−-]+$/, '');
+const words = (text: string) => text.replace(/\s+[\s\d.,()−-]+$/, '');
 const NAME = 'Sample CMA data for a bank loan';
 const DESCRIPTION = `A whole sample CMA data for a bank loan, ${c.paper.pages} pages as a PDF: Forms I to VI for a steel furniture maker, with each audited figure followed from its page and line in the statement to its form.`;
 const data = answerData(String(Astro.site), '/samples/cma-data/', NAME, DESCRIPTION, { name: HUBS.samples.name, href: HUBS.samples.path }, ASSUMED_SET.split('-').reverse().join('-'));
@@ -45,12 +44,11 @@ const data = answerData(String(Astro.site), '/samples/cma-data/', NAME, DESCRIPT
     <section aria-labelledby="h-read" class="mt-16 max-w-4xl">
       <h2 id="h-read" class="text-title text-ink">From the audited statement to the forms</h2>
       <p class="mt-2 max-w-2xl text-pretty text-ink-muted">Upload the audited statement as a PDF, and the CMA page finds each head the forms need, with the page and the line it is printed on. A head made of two lines shows both. A figure goes into the forms only once it is ticked. Here are {n.traced} heads of {c.name}’s statement for {c.fy}, printed in ₹ {c.unit}, as they appear in the forms in rupees.</p>
-      <Swipe more="more columns" cols={4} />
-      <div data-whole-cols class="mt-6 overflow-x-auto rounded-xl border border-line bg-surface" tabindex="0" role="region" aria-label="Audited figures traced to the forms">
-        <table class="w-full border-collapse text-sm">
+      <div class="mt-6 overflow-hidden rounded-xl border border-line bg-surface" role="region" aria-label="Audited figures traced to the forms">
+        <table class="words-table w-full text-sm">
           <thead>
             <tr class="border-b border-line text-ink-muted">
-              <th scope="col" class="sticky left-0 z-10 bg-surface px-3 py-2 text-left align-bottom font-normal">Line in the CMA</th>
+              <th scope="col" class="px-3 py-2 text-left align-bottom font-normal">Line in the CMA</th>
               <th scope="col" class="px-3 py-2 text-left align-bottom font-normal">Printed in the statement</th>
               <th scope="col" class="px-3 py-2 text-right align-bottom font-normal whitespace-nowrap">₹ {c.unit}</th>
               <th scope="col" class="px-3 py-2 text-right align-bottom font-normal whitespace-nowrap">In the form, ₹</th>
@@ -58,17 +56,17 @@ const data = answerData(String(Astro.site), '/samples/cma-data/', NAME, DESCRIPT
           </thead>
           <tbody>
             {c.traces.map((t) => (
-              <tr class="border-b border-line last:border-b-0 align-top">
-                <th scope="row" class="sticky left-0 z-10 min-w-32 bg-surface px-3 py-3 text-left font-medium text-ink">{t.label}<span class="block font-normal text-ink-muted">{t.form}</span></th>
-                <td class="min-w-28 px-3 sm:min-w-36 py-3 text-ink">
+              <tr class="align-top">
+                <th scope="row" class="px-3 py-3 text-left font-medium text-ink sm:min-w-32">{t.label}<span class="block font-normal text-ink-muted">{t.form}</span></th>
+                <td class="px-3 py-3 text-ink sm:min-w-36">
                   {t.lines.map((l) => (
                     <span class="block text-pretty"><span class="text-ink-muted tabular-nums">Page {l.page}, line {l.line}:</span> {words(l.text)}</span>
                   ))}
                 </td>
-                <td class="px-3 py-3 text-right tabular-nums text-ink">
-                  {t.lines.map((l) => <span class="block">{l.raw}</span>)}
+                <td class="px-3 py-3 tabular-nums text-ink sm:text-right">
+                  <span class="text-ink-muted sm:hidden">₹ {c.unit}: </span>{t.lines.map((l, i) => <span class="sm:block">{i > 0 && <span class="sm:hidden"> and </span>}{l.raw}</span>)}
                 </td>
-                <td class="px-3 py-3 text-right font-semibold tabular-nums text-ink"><span data-fig>{t.cell}</span></td>
+                <td class="px-3 py-3 font-semibold tabular-nums text-ink sm:text-right"><span class="font-normal text-ink-muted sm:hidden">In the form, ₹: </span><span data-fig>{t.cell}</span></td>
               </tr>
             ))}
           </tbody>

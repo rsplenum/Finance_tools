@@ -10,10 +10,11 @@
 import type { RuleBench } from './report-guides';
 import Swipe from './Swipe.astro';
 import { cellFlow } from './whole-cols';
+import { rupeeOnce } from './rupee-once';
 
 /** `live`: a line under a heading that then shows, on a rule page whose data names the calculator by it (Gate 2). */
 interface Props { head: string; bench: RuleBench; live?: string }
-const { head, bench, live } = Astro.props;
+const { head, bench, live } = Astro.props, table = rupeeOnce(bench.table);
 ---
 <section id="bench" aria-labelledby="bench-h" class="mt-10 scroll-mt-6">
   <h2 id="bench-h" class={live ? 'text-title font-semibold text-ink' : 'sr-only'}>{head}</h2>
@@ -24,13 +25,13 @@ const { head, bench, live } = Astro.props;
 <section aria-labelledby="bench-t" class="mt-14">
   <h2 id="bench-t" class="text-title font-semibold text-ink">{bench.head}</h2>
   <p class="mt-2 max-w-3xl text-ink-muted">{bench.text}</p>
-  <Swipe more="more columns" cols={bench.table.head.length} />
+  <Swipe more="more columns" cols={table.head.length} />
   <div data-whole-cols class="mt-4 overflow-x-auto rounded-card border border-line" tabindex="0" role="region" aria-label={bench.table.caption}>
     <table class="pin-table w-full text-sm">
       <caption class="sr-only">{bench.table.caption}</caption>
-      <thead><tr class="text-ink-muted">{bench.table.head.map((h, i) => <th scope="col" class={`py-2.5 align-bottom font-normal sm:px-4 ${i ? 'px-2 text-right' : 'px-2.5 text-left'}`}>{h}</th>)}</tr></thead>
+      <thead><tr class="text-ink-muted">{table.head.map((h, i) => <th scope="col" class={`py-2.5 align-bottom font-normal sm:px-4 ${i ? 'px-2 text-right' : 'px-2.5 text-left'}`}>{h}</th>)}</tr></thead>
       <tbody>
-        {bench.table.rows.map((r) => {
+        {table.rows.map((r) => {
           const on = r.snap?.key === bench.on;
           return (
             <tr data-snap-row={r.snap?.key} data-snap={r.snap ? JSON.stringify(r.snap.set) : undefined} data-on={on || undefined}
