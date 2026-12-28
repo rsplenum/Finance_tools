@@ -297,7 +297,9 @@ function stanceOf(i: EligInput, e: Eligibility, r: EligRead, d: (typeof DATA.sta
   const buys = buysOn(i) && price !== undefined && cost0 !== undefined, c = buys && ok(i.charges) ? i.charges : 0, own0 = buys ? base.own : undefined;
   /** What the loan must be for a price, with this much own money. */
   const need = (v: number, own: number) => v + (price ? Math.round((c * v) / price) : 0) - own;
-  const target = own0 === undefined ? r.loan : Math.max(need(price!, own0), r.asked ? Math.min(r.loan, need(price!, 0)) : 0);
+  const least0 = own0 === undefined ? 0 : Math.max(0, need(price!, own0)), short = r.loan > r.eligible || (r.funding?.gap ?? 0) > 0;
+  // Enough money in hand to buy with no loan at all, or more asked than the purchase needs: the loan on the table stands.
+  const target = own0 === undefined ? r.loan : Math.max(least0, r.asked || !least0 ? Math.min(r.loan, need(price!, 0)) : 0);
   const topMost = own0 !== undefined && free('own') ? floorTo((price! * d.ownPct) / 100, ROUND) : 0;
   /** The most the income carries on a seat, holding the rise in the rate the stance holds. */
   const carries = (s: EligSeat) => { const x = { ...withSeat(i, e, s), wanted: undefined }; return Math.min(carriesAt(x), d.ratePoints ? carriesAt(x, d.ratePoints) : Infinity); };
@@ -312,12 +314,12 @@ function stanceOf(i: EligInput, e: Eligibility, r: EligRead, d: (typeof DATA.sta
   let seat: EligSeat | undefined, most = 0;
   for (const s of shapes) {
     most = top(s);
-    if (most >= target - topMost) { seat = s; break; }
+    if (most >= Math.max(least0 - topMost, own0 === undefined || r.asked && !least0 ? target : 0)) { seat = s; break; }
   }
   if (!seat) {
     seat = shapes[shapes.length - 1];
     // A co-applicant's income, the least that carries it, in whole thousands.
-    const income = e.counted ?? 0, cap = free('partner') && ages(i) && i.applicants.length < DATA.caps.partnerMost ? Math.floor((income * d.partnerPct) / 100 / DATA.caps.partnerStep) : 0;
+    const income = e.counted ?? 0, cap = short && free('partner') && ages(i) && i.applicants.length < DATA.caps.partnerMost ? Math.floor((income * d.partnerPct) / 100 / DATA.caps.partnerStep) : 0;
     const from = seat, at = (n: number): EligSeat => ({ ...from, partner: n * DATA.caps.partnerStep });
     // Never one that brings nothing: where the property is the limit an income more is no help.
     if (cap > 0 && carries(from) < capAt(from)) {
@@ -326,14 +328,15 @@ function stanceOf(i: EligInput, e: Eligibility, r: EligRead, d: (typeof DATA.sta
     }
   }
   let loan = Math.min(most, target), own = own0, v = price;
-  if (own0 !== undefined && loan < target) {
+  if (own0 !== undefined && loan < least0) {
     // The rest from more own money within its cap, then a lower price.
-    const gap = target - loan, step = eligStep(price!);
+    const gap = least0 - loan, step = eligStep(price!);
     if (gap <= topMost) { own = own0 + ceilTo(gap, 1); }
     else {
       own = own0 + topMost;
       if (free('price')) {
-        const inc = carries(seat), s0 = seat, funded = (k: number) => { const x = price! - k * step; return x <= 0 || need(x, own!) <= Math.min(inc, capAt({ ...s0, price: x })); };
+        // The way that repays the most can change with the price, so each price is the whole case again.
+        const s0 = seat, funded = (k: number) => { const x = price! - k * step; return x <= 0 || need(x, own!) <= top({ ...s0, price: x }); };
         const k = funded(0) ? 0 : leastWhole(0, Math.ceil(price! / step), funded);
         v = Math.max(0, price! - k * step);
         // On a price of nothing there is no purchase to fund: the price stays as asked and falls short.
