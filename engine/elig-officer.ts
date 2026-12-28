@@ -198,7 +198,7 @@ export function eligOfficerQueries(i: EligInput, e: Eligibility): EligQuery[] {
   const r = eligRead(i, e), out: EligQuery[] = [];
   if (!r) return out;
   const add = (q: EligQuery) => out.push(q);
-  const over = r.loan > r.eligible, sought = r.asked ? 'sought' : 'needed', ltv = r.property, ageBy = r.income - r.aged, closeUp = r.closeAll && r.closeAll.unlocks > 0 ? r.closeAll : undefined;
+  const over = r.loan > r.eligible, sought = r.asked ? 'sought' : 'needed', ltv = r.property, unaged = least(r.income, ltv), ageBy = unaged - least(r.aged, ltv), closeUp = r.closeAll && r.closeAll.unlocks > 0 ? r.closeAll : undefined;
   const name = i.loan === 'lrd' ? 'rent' : i.loan === 'pension' ? 'pension' : 'FOIR', at = e.horizon?.months ?? r.months;
   if (r.binds === 'income' && over) add({ id: 'foirCap', field: 'wanted', tone: 'stop', is: r.loan, norm: r.aged, by: r.loan - r.aged, unit: 'rupees',
     eq: `${rs(r.loan)} ${sought} against ${rs(r.aged)} by ${name}`,
@@ -209,7 +209,7 @@ export function eligOfficerQueries(i: EligInput, e: Eligibility): EligQuery[] {
     says: `Capped by the property at ${rs(ltv)}: ${e.cap.sets === 'rbi' ? `RBI allows at most ${p1(e.cap.rbi!.pct)} of the price at this size of loan` : `the lender’s margin is ${p1(e.cap.marginPct)}`}${r.aged > ltv ? `, though the income carries ${rs(r.aged)}` : ''}.`,
     question: 'Where does the rest of the price come from?' });
   if (ages(i) && ageBy > 0 && ageBy >= (r.income * Q.agePct) / 100) add({ id: 'ageCap', field: 'retireAge', tone: r.binds === 'age' && over ? 'stop' : 'ask', is: at, norm: e.horizon?.asked ?? e.horizon?.byLoan, by: ageBy, unit: 'months',
-    eq: `${rs(r.income)} − ${rs(r.aged)} = ${rs(ageBy)} less`,
+    eq: `${rs(unaged)} − ${rs(unaged - ageBy)} = ${rs(ageBy)} less`,
     says: e.horizon?.sets === 'exit' ? `Age caps the tenure at ${span(at)}, reducing eligibility by ${rs(ageBy)}.` : `An income that stops during the loan reduces eligibility by ${rs(ageBy)}.`,
     question: 'Can a younger earning co-applicant join the loan?' });
   const f = r.funding;

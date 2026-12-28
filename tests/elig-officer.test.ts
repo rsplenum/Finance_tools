@@ -264,3 +264,16 @@ describe('sums repaid at once stay as they are when the rate rises (DESK-ELIG)',
     }
   });
 });
+
+describe('age is asked about only for what it takes off the loan itself', () => {
+  const says = (price: number) => ask({ ...home(90000), asset: { value: price * L, marginPct: 20 } }).find((q) => q.id === 'ageCap');
+  it('the property already holds the loan below both: age takes nothing', () => {
+    // A home of ₹50 lakh at 20% carries ₹40 lakh; a ₹54,000 EMI carries ₹70.2 lakh over 30 years and ₹55.7 lakh over 186 months.
+    expect(says(50)).toBeUndefined();
+  });
+  it('the property stands between the two: only the part under it counts', () => {
+    const at = down(worth(54000, 8.5, 186)), q = says(80)!;
+    near(q.by, 64 * L - at); expect(q.eq).toContain('₹64,00,000 −');
+  });
+  it('the property is above both: the whole difference counts', () => { near(says(100)!.by, down(worth(54000, 8.5, 360)) - down(worth(54000, 8.5, 186))); });
+});

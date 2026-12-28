@@ -90,7 +90,9 @@ export interface Given { I: In; keep: string; title: string; lead?: string; back
 /** The home loan sliders' figures handed to the walk on the same page (SLIDE2): the event's detail. */
 export interface SliderFill { x: HomeSliderIn; dob?: string }
 
-const DESK = { pre: 'elig', answer: LAST, pages: ['notes', 'glance', 'assumed', 'report'] as ('notes' | 'glance' | 'assumed' | 'report')[] };
+const DESK = { pre: 'elig', answer: LAST };
+/** The notepad's pages. A no-cost EMI and a business sized by its DSCR have no statement, so no page of it stands empty. */
+const PAGES = { all: ['notes', 'glance', 'assumed', 'report'], bare: ['notes', 'assumed'] } as const;
 const HEAD = 'step-';
 
 export function EligibilityTool({ given }: { given?: Given } = {}) {
@@ -139,7 +141,8 @@ export function EligibilityTool({ given }: { given?: Given } = {}) {
   const stops = useMemo(() => canvasStops(steps, input, many, shows), [steps, input, many, pro, reveal]), everyStop = useMemo(() => canvasStops(steps, input, many), [steps, input, many]);
   const entry = () => stopAt(stops, undefined, untouched && !x.on && !given).id;
 
-  const desk: ReturnType<typeof useDesk<string>> = useDesk<string>({ ...DESK, steps: stops.map((z) => z.id), start: entry() }, {
+  const bare = input.loan === 'nce' || !!e?.dscr;
+  const desk: ReturnType<typeof useDesk<string>> = useDesk<string>({ ...DESK, pages: PAGES[bare ? 'bare' : 'all'], steps: stops.map((z) => z.id), start: entry() }, {
     next: () => stops[stops.findIndex((z) => z.id === desk.step) + 1]?.id,
     empty: () => openIn(cur).map((q) => ({ label: def(q).short, to: boxOf(q) })),
   });
@@ -276,7 +279,7 @@ export function EligibilityTool({ given }: { given?: Given } = {}) {
               {last && <div id="elig-answer" data-testid="elig-answer" class="max-w-[52rem] scroll-mt-24">
                 {whole && e && read && <Cockpit own={s.I as EligInput} i={input} e={e} r={read} put={use} used={used} onTrial={setTrial} asks={{ n: live.length, onReview: () => desk.review() }} />}
                 <Answer input={input} e={e} many={many} all={all} whole={whole} open={open} first={first} openQ={openQ} goTerms={() => desk.go(stops.some((z) => z.id === 'newLoan') ? 'newLoan' : stops[0].id)} edit={edit} />
-                {ready && <div class="mt-8 border-t border-line pt-6"><CoverDetails c={cover} put={putCover} /></div>}
+                {ready && !bare && <div class="mt-8 border-t border-line pt-6"><CoverDetails c={cover} put={putCover} /></div>}
               </div>}
             </section>
           </div>

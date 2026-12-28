@@ -48,7 +48,7 @@ async function walk([w, h, dark]) {
   const asked = async (p) => { await pad(p, 'notes'); return { count: (await words(p, '[data-testid="pad-count"]'))[0], ids: await p.locator('[data-testid^="pad-ask-"]').evaluateAll((l) => l.map((e) => e.dataset.testid.slice(8))) }; };
   const foir = async (p) => (await words(p, '[data-testid="elig-check-foir"]'))[0]?.match(/\d+(\.\d+)?%/)?.[0];
   const glanceFoir = async (p) => { await pad(p, 'glance'); return (await words(p, '.pad-page'))[0]?.match(/FOIR (\d+(\.\d+)?%)/)?.[1]; };
-  const tabs = async (p, name) => { for (const tab of ['glance', 'assumed', 'report', 'notes']) { await pad(p, tab); const said = (await words(p, tab === 'report' ? '[data-testid="pad"]' : '.pad-page'))[0] ?? ''; ok(said.length > 40 && !/NaN|undefined|Infinity/.test(said) && (await over(p)) <= 0, `${name}, ${tab}: empty, broken, or past the screen's edge`, said.slice(0, 80)); await shot(p, `${name}-${tab}`, tab === 'glance' && phone ? 1500 : h); } await shut(p); };
+  const tabs = async (p, name, all = ['glance', 'assumed', 'report', 'notes']) => { for (const tab of all) { await pad(p, tab); const said = (await words(p, tab === 'report' ? '[data-testid="pad"]' : '.pad-page'))[0] ?? ''; ok(said.length > 40 && !/NaN|undefined|Infinity/.test(said) && (await over(p)) <= 0, `${name}, ${tab}: empty, broken, or past the screen's edge`, said.slice(0, 80)); await shot(p, `${name}-${tab}`, tab === 'glance' && phone ? 1500 : h); } await shut(p); };
   const clean = async (p, name) => { const all = await p.evaluate(() => document.body.innerText); ok(!/Shortfall, year by year|Limits on the sliders|NaN|undefined/.test(all), `${name}: the old shell's words, or a broken figure`); };
 
   // Short of funds, as entered.
@@ -97,7 +97,8 @@ async function walk([w, h, dark]) {
     if (id === 'books') { const go = f.getByTestId(phone ? 'officer-bar' : 'elig-plan-review').first(); await go.click(); await f.waitForTimeout(500); ok(await f.locator('[data-testid^="pad-ask-"]').first().isVisible(), 'Review does not open the check'); await shot(f, 'review'); }
     await f.close();
   }
-  const n = await page('?example=nce'); await n.getByTestId('elig-answer').waitFor(); ok(!(await n.getByTestId('elig-cockpit').count()), 'a no-cost EMI has levers it cannot use'); await shot(n, 'nce-answer', phone ? 1500 : 1100); await clean(n, 'nce'); await tabs(n, 'nce'); await n.close();
+  const n = await page('?example=nce'); await n.getByTestId('elig-answer').waitFor(); ok(!(await n.getByTestId('elig-cockpit').count()), 'a no-cost EMI has levers it cannot use'); await shot(n, 'nce-answer', phone ? 1500 : 1100); await clean(n, 'nce'); await tabs(n, 'nce', ['assumed', 'notes']);
+  ok(!(await n.locator('#pad-tab-glance, #pad-tab-report').count()) && !(await n.getByText('Details for the report’s cover').count()), 'a no-cost EMI offers a report it does not have'); await n.close();
 
   // Three earners in tiers, and a home under construction, from the draft the page keeps.
   for (const [id, I] of Object.entries(KEPT)) {

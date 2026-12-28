@@ -132,7 +132,7 @@ export function AskedPlansTable({ amount, plans, pick, matters, onMatters, h3 }:
   return <section data-testid="elig-wanted-tiers" class="mt-8" aria-labelledby="elig-wanted-tiers-h">
     <h3 id="elig-wanted-tiers-h" class={h3}>Plans for the {rs(amount)} you want, by what matters most</h3>
     <div role="group" aria-labelledby="elig-wanted-tiers-h" class="mt-3 inline-flex max-w-full rounded-full bg-ink/6 p-0.5">{MATTERS.map((m) => { const on = (matters ?? 'loan') === m.v; return <button key={m.v} type="button" data-testid={`elig-matters-${m.v}`} aria-pressed={on}
-      class={`min-h-11 whitespace-nowrap rounded-full px-3 text-sm sm:px-4 sm:text-base lg:min-h-10 ${on ? 'bg-ink font-medium text-canvas' : 'text-ink hover:bg-ink/6'}`} onClick={() => onMatters(m.v)}>{m.label}</button>; })}</div>
+      class={`min-h-11 whitespace-nowrap rounded-full px-2 text-sm min-[25rem]:px-3 sm:px-4 sm:text-base lg:min-h-10 ${on ? 'bg-ink font-medium text-canvas' : 'text-ink hover:bg-ink/6'}`} onClick={() => onMatters(m.v)}>{m.label}</button>; })}</div>
     <table data-testid="elig-plans" class="mt-4 w-full text-sm">
       <thead><tr class="text-ink-muted"><th scope="col" class="py-1 text-left font-normal">Plan</th><th scope="col" class="py-1 text-right font-normal">First EMI</th><th scope="col" class="py-1 pl-3 text-right font-normal">Total interest</th></tr></thead>
       <tbody>{plans.map((x) => { const on = x.key === pick.key; return <tr key={x.key} data-aim={x.key} data-picked={on ? '' : undefined} class={`border-t border-line align-top ${on ? 'bg-ink/6' : ''}`}>
