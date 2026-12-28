@@ -4,7 +4,7 @@
  * answers until it is used. Every figure is the engine's; the page works out none.
  */
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { eligDiagnosisOf, eligFragilityOf, eligRoomTones, eligWorks, runEligSeat, type EligFragility, type EligRead, type EligRoom, type EligRun } from '../../../engine/elig-officer';
+import { eligDiagnosisOf, eligFragilityOf, eligRoomTones, eligStands, eligWorks, runEligSeat, type EligFragility, type EligRead, type EligRoom, type EligRun } from '../../../engine/elig-officer';
 import { eligStep, openLoans, type EligSeat, type EligSeatId } from '../../../engine/elig-seat';
 import type { EligInput, Eligibility } from '../../../engine/eligibility';
 import DATA from '../../../engine/data/elig-officer.json';
@@ -96,7 +96,7 @@ export function Cockpit({ own, i, e, r, put, used, asks, onTrial }: CockpitProps
   const a = arr.on === key ? arr.a : PLANNED, set = (n: EligMoved) => setArr({ on: key, a: trim(i, e, n) });
   const moved = Object.keys(a).length > 0, run = useMemo<EligRun>(() => runEligSeat(i, e, full(i, e, a)), [key, a]);
   const checks = useMemo(() => checksOf(run.input, run.read, run.e), [run]), before = useMemo(() => checksOf(i, r, e), [key]);
-  const ok = eligWorks(run), stands = r.loan <= r.eligible && (r.funding?.gap ?? 0) <= 0;
+  const ok = eligWorks(run), stands = eligStands(r);
   const [rested, setRested] = useState<{ on: EligRun; room: EligFragility }>();
   useEffect(() => { const t = setTimeout(() => run.read && setRested({ on: run, room: eligWorks(run) ? eligFragilityOf(run.input, run.read.loan) : {} }), 180); return () => clearTimeout(t); }, [run]);
 

@@ -96,6 +96,11 @@ export const IDIOM = [
   [/\btells? (?:one|the same) story\b/i, 'say the figures agree'],
   [/\bcarr(?:y|ies) much of\b/i, 'say makes up a large part of'],
   [/\brises? outlasts?\b/i, 'say the tenure becomes too long'],
+  // UX-101's reader: clipped names on the eligibility desk.
+  [/\bBalloon share\b/, 'say Balloon, % of the loan'],
+  [/\bbeyond the income\b/i, 'say above what the income supports'],
+  [/\bsupport it to the end\b/i, 'say in a later period the EMI is more than the income supports'],
+  [/\bat retirement from the benefits\b/i, 'say from the retirement benefits'],
   [/\bEMI may not take\b/i, 'say share of the rent kept back'],
   [/\bThe most kept\b/i, 'say maximum take-home kept'],
   [/\bhas no money against it\b/i, 'say is not yet funded'],

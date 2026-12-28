@@ -10,7 +10,8 @@ import { FACE_FILES } from './face-bytes';
 import { SERIF_ADVANCES, SERIF_CHARS, SERIF_GLYPHS, SERIF_METRICS } from './serif-metrics';
 import { SERIF_FILE } from './serif-bytes';
 import { textWidth, wrap } from './face';
-import { CONTENTS_NO, CONTENTS_PAGE, FOOT_SIZE, FOOT_Y, Layout, fenceOf, lay, LEFT, MUTED, NAVY, PAGE_H, PAGE_W, PAPER, SPINE, TEAL, TOP, TYPE, WIDTH, num, numbered } from './layout';
+import { markOn } from './cover-art';
+import { CONTENTS_NO, CONTENTS_PAGE, FOOT_SIZE, FOOT_Y, Layout, fenceOf, lay, LEFT, MUTED, NAVY, PAGE_H, PAGE_W, PAPER, SPINE, TEAL, TOP, TYPE, WIDTH, num, numbered, rgb as inkRgb } from './layout';
 import { ADDRESS_SIZE, LOGO_H, markBeside, nameSize } from './firm';
 import { contentsOf, furnitureOf } from './furniture';
 
@@ -34,6 +35,9 @@ function toUnicode(chars: string, glyphs: number[]): string {
     '/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def', '/CMapName /Adobe-Identity-UCS def', '/CMapType 2 def',
     '1 begincodespacerange', '<0000> <FFFF>', 'endcodespacerange', ...blocks, 'endcmap', 'CMapName currentdict /CMap defineresource pop', 'end', 'end'].join('\n');
 }
+
+/** The drawing the document's cover wears, if one was picked. */
+const coverArtOf = (doc: Doc) => doc.parts.flatMap((p) => p.blocks).flatMap((b) => (b.kind === 'cover' ? [b.art] : []))[0];
 
 /** The document as a PDF file. */
 export function pdfOf(whole: Doc, made: Date): Uint8Array<ArrayBuffer> {
@@ -122,9 +126,10 @@ export function pdfOf(whole: Doc, made: Date): Uint8Array<ArrayBuffer> {
     }
     // PAPER3: the header and footer at 10 pt in the margins, no rule under or over them.
     if (L.bare.has(i)) {
-      // Over a drawing, the band or the mark on the paper's own colour, so it reads whatever is drawn there.
-      if (L.drawn && (firm || doc.mark)) { const w = firm ? PAGE_W : textWidth(doc.mark!, 'B', 10) + 16, h = firm ? 49 : 20; at.ops.push(`q ${PAPER} ${num(firm ? 0 : LEFT + WIDTH - w + 8)} ${num(firm ? PAGE_H - h : PAGE_H - 38)} ${num(w)} ${num(h)} re f Q`); }
-      if (firm) band(at, true, head); else if (doc.mark) at.right(LEFT + WIDTH, PAGE_H - 32, doc.mark, 'B', 10);
+      // Over a drawing, the band or the mark on the paper's own colour, or a colour cover's mark on the cover's, so it reads whatever is drawn there.
+      const badge = L.drawn && !firm ? markOn(coverArtOf(doc)) : undefined;
+      if (L.drawn && (firm || doc.mark)) { const w = firm ? PAGE_W : textWidth(doc.mark!, 'B', 10) + 16, h = firm ? 49 : 20; at.ops.push(`q ${badge ? `${inkRgb(badge.ground)} rg` : PAPER} ${num(firm ? 0 : LEFT + WIDTH - w + 8)} ${num(firm ? PAGE_H - h : PAGE_H - 38)} ${num(w)} ${num(h)} re f Q`); }
+      if (firm) band(at, true, head); else if (doc.mark) at.right(LEFT + WIDTH, PAGE_H - 32, doc.mark, 'B', 10, ...(badge ? [`${inkRgb(badge.words)} rg`] : []));
       return;
     }
     if (firm) band(at, false, headOf(i));

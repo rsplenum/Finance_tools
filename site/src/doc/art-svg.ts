@@ -17,9 +17,11 @@ const KNOWN: [number, number, number, Paint][] = [
   [0x20, 0x3c, 0x50, 'ink'], [0x6f, 0x87, 0x98, 'muted'], [0xa8, 0x6b, 0x50, 'short'], [0x8f, 0x56, 0x40, 'bad'], [0xf6, 0xec, 0xe7, 'tint'],
   [0xff, 0xfe, 0xfa, 'paper'], [0xff, 0xff, 0xff, 'paper'], [217, 158, 51, 'marigold'], [26, 26, 26, 'ink'],
 ];
-/** The paper's colour, 0 to 1 a channel, by its name on the screen. */
-export function paintOf(c: number[]): Paint {
-  const [r, g, b] = (c.length === 1 ? [c[0], c[0], c[0]] : c).map((x) => Math.round(x * 255)), near = KNOWN.find((k) => Math.abs(k[0] - r) + Math.abs(k[1] - g) + Math.abs(k[2] - b) < 8);
+/** The paper's colour, 0 to 1 a channel, by its name on the screen; `own` keeps the colour the paper prints. */
+export function paintOf(c: number[], own = false): Paint {
+  const [r, g, b] = (c.length === 1 ? [c[0], c[0], c[0]] : c).map((x) => Math.round(x * 255));
+  if (own) return `#${[r, g, b].map((x) => x.toString(16).padStart(2, '0')).join('')}`;
+  const near = KNOWN.find((k) => Math.abs(k[0] - r) + Math.abs(k[1] - g) + Math.abs(k[2] - b) < 8);
   if (near) return near[3];
   const mean = (r + g + b) / 765, spread = Math.max(r, g, b) - Math.min(r, g, b);
   // A quiet blue-grey is the ink thinned; the ink itself has a mean of 0.23.
@@ -34,13 +36,16 @@ const say = (x: number) => String(Math.round(x * 100) / 100);
 export function drawnOf(f: Art): Drawn {
   const y0 = f.leaf ? PAGE_H : f.top, x0 = f.leaf ? 0 : f.x, box = f.leaf ? { w: PAGE_W, h: PAGE_H } : { w: f.w, h: Math.max(1, f.top - f.foot) };
   const items: Drawn['items'] = [], clips: Drawn['clips'] = [], words = new Map(f.marks.map((m) => [m.at, m]));
+  // A colour cover is a finished picture: its colours stand in either theme. Read by the theme, a trade's ivory near the
+  // paper's warning tint turned dark brown under dark brown words (UX-101.3).
+  const own = f.block.kind === 'cover' && f.block.art?.style === 'colour', paint1 = (c: number[]) => paintOf(c, own);
   let st: State = { fill: 'ink', stroke: 'ink', w: 1 };
   const held: State[] = [], X = (x: string) => say(+x - x0), Y = (y: string) => say(y0 - +y);
   for (let i = f.from; i < f.to; i++) {
     const m = words.get(i), op = f.ops[i];
     if (m) {
       const c = m.color.split(' ').slice(0, -1).map(Number);
-      items.push({ k: 'text', x: m.x - x0, y: y0 - m.y, t: m.t, bold: m.font === 'B', serif: m.font === 'S', size: m.size, fill: paintOf(c), end: m.end, spacing: m.spacing, halo: !!m.halo });
+      items.push({ k: 'text', x: m.x - x0, y: y0 - m.y, t: m.t, bold: m.font === 'B', serif: m.font === 'S', size: m.size, fill: paint1(c), end: m.end, spacing: m.spacing, halo: !!m.halo });
       continue;
     }
     if (/\bBT\b/.test(op)) continue;
@@ -58,8 +63,8 @@ export function drawnOf(f: Art): Drawn {
       switch (t) {
         case 'q': held.push(st); break;
         case 'Q': st = held.pop() ?? st; break;
-        case 'rg': case 'g': set({ fill: paintOf(args.map(Number)) }); break;
-        case 'RG': case 'G': set({ stroke: paintOf(args.map(Number)) }); break;
+        case 'rg': case 'g': set({ fill: paint1(args.map(Number)) }); break;
+        case 'RG': case 'G': set({ stroke: paint1(args.map(Number)) }); break;
         case 'w': set({ w: +args[0] }); break;
         case 'J': set({ cap: args[0] === '1' ? 'round' : args[0] === '2' ? 'square' : undefined }); break;
         case 'j': set({ join: args[0] === '1' ? 'round' : undefined }); break;

@@ -6,7 +6,7 @@
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { castWithTotal } from '../../../engine/cast';
-import { PENSION_KEEP, TAKE_HOME, TIERS, askedPlans, atRate, fyLabel, waysFor, wayRows, type EligInput, type Eligibility, type Question, type WayFact, type WayId } from '../../../engine/eligibility';
+import { PENSION_KEEP, TAKE_HOME, askedPlans, atRate, fyLabel, waysFor, wayRows, type EligInput, type Eligibility, type Question, type WayFact, type WayId } from '../../../engine/eligibility';
 import { checkAtRate, type checkedEligibility } from '../../../engine/eligibility-check';
 import { rs } from '../../../engine/util';
 import { BUTTON, LINK, LINK_BUTTON } from '../fields';
@@ -17,10 +17,13 @@ import { Outline } from '../worked/Outline';
 import { Stop, TellUs } from '../worked/Stop';
 import { Headline, chars } from '../worked/answer/Headline';
 import { STOP } from '../worked/stop-words';
-import { AskedPlansTable, WayList, WayPicture, emiWords, mapLine, rowName } from './Ways';
-import { ELIG_DIFFER, ELIG_LOOK, ELIG_STUCK, WAY_HOW, WAY_NAME, bulletNotes, endsLine, loanName, missingShown, whyNone, pct, repayPlan, span, tierTurn } from './words';
+import { AskedPlansTable, WayList, WayPicture } from './Ways';
+import { ELIG_DIFFER, ELIG_LOOK, ELIG_STUCK, WAY_NAME, bulletNotes, loanName, missingShown, rowName, whyNone, pct, emiWords, repayPlan, span, tierTurn } from './words';
 
-const NEED: Record<WayFact, string> = { stepPct: 'Enter the rise a year', downPct: 'Enter the fall a year', balloonPct: 'Enter the share paid at the end', lump: 'Enter the sum you will have' };
+const NEED: Record<WayFact, string> = { stepPct: 'Annual step-up', downPct: 'Annual step-down', balloonPct: 'Balloon, % of the loan', lump: 'Sum repaid at the end' };
+/** The line the ways still to be given their figure sit behind. */
+const customWords = (ids: WayId[]) => { const step = ids.includes('step'), down = ids.includes('down'), rest = ids.filter((id) => id !== 'step' && id !== 'down').map((id) => WAY_NAME[id].toLowerCase());
+  const own = step && down ? 'annual step-up or step-down EMI' : step ? 'annual step-up EMI' : down ? 'annual step-down EMI' : ''; return `Custom ${[own, ...rest].filter(Boolean).join(', ')}`; };
 // EL-29 (Rahul, 08-12-2026: proportions, spacing and panels from one system, Vercel's, in our own fonts and colours): a block
 // of the answer is titled at 20/28 px and set off by one hairline and 32 px above and below, never a box in a box.
 const H3 = 'font-display text-xl leading-7 font-semibold text-ink text-balance';
@@ -179,29 +182,18 @@ export function Answer({ input, e, many, all, whole, open, first: firstOpen, ope
 
     {!whole && e.split && <MonthWalk e={e} loan={input.loan} onTakeHome={asks('takeHome') ? () => openQ('takeHome') : undefined} />}
 
-    {/* A with B's cost line (ELIG8, EL-14): one list, a tap makes the way the answer; the headline, the picture and the
-        paper follow. Then D, the map, where there are three ways or more. */}
-
-    {/* C (ELIG8, EL-14): the answer's way drawn large, what it pays a month against the room, and against one EMI. */}
-    <section class={SEC} aria-labelledby="elig-room-h">
-      <h3 id="elig-room-h" tabIndex={-1} class={H3}>{pick ? 'Repayment of the maximum loan' : 'Repayment of the eligible loan'}<span class="font-sans text-base font-normal text-ink-muted"> · {mainRow ? rowName(mainRow) : WAY_NAME[main.id]}</span></h3>
+    {/* Every way to repay in one block (UX-101.2): two lines a way, the phases inside the one in use, the rest behind one line. */}
+    <section class="cock-repay" aria-labelledby="elig-ways-h">
+      <h3 id="elig-ways-h" tabIndex={-1} class={H3}>{pick ? 'Repayment options for the maximum loan' : 'Repayment options'}</h3>
+      <WayList rows={rows} onPick={pickWay} plan={repayPlan(main, e, many, 'page')} />
       {main.retire && <p data-testid="elig-retire-line" class="mt-1 text-sm text-ink text-pretty">At retirement, month {main.retire.month}, {rs(main.retire.balance)} is left. Repaid then: {rs(main.retire.prepaid)}{main.retire.lump > 0 ? ` = ${rs(main.retire.fromBenefits)} from the retirement benefits + ${rs(main.retire.lump)}, the commuted pension’s lump sum` : ' from the retirement benefits'}{input.benefits ? (main.retire.byBenefits ? ', all they allow' : '') : ', so check they cover it'}; then {rs(main.tiers[1].first)} a month from the pension.</p>}
       {bulletNotes(main, e).map((t) => <p key={t} data-testid="elig-bullets-note" class="mt-1 text-sm text-bad text-pretty">{t}.</p>)}
-      <div class="mt-4">{mainRow && <WayPicture r={mainRow} rows={rows} plan={repayPlan(main, e, many, 'page')} />}</div>
+      <details class="cock-fold" data-testid="elig-ways-more"><summary><span>{needs.length ? `+ ${customWords(needs)}` : 'EMI over the years'}</span></summary>
+        <div class="cock-fold-in">
+          {needs.length > 0 && <div class="mb-5 flex flex-wrap gap-2">{needs.map((id) => { const need = e.needs[id]; return <button key={id} type="button" data-way={id} data-testid="elig-way-need" class={BUTTON} onClick={() => need && openQ(need)}>{NEED[need!]}</button>; })}</div>}
+          {mainRow && <WayPicture r={mainRow} />}
+        </div></details>
     </section>
-    {(rows.length > 1 || needs.length > 0) && <section class={SEC} aria-labelledby="elig-ways-h">
-      <h3 id="elig-ways-h" class={H3}>Repayment options</h3>
-      <p class="mt-1 text-sm text-ink-muted text-pretty">Tap one to use it{input.repay === undefined && e.counts ? `; till then, tiers when they add ${TIERS.mainFromPct}% or more` : ''}.</p>
-      {rows.length > 1 && <WayList rows={rows} onPick={pickWay} note={(x) => (x.id === 'ends' && e.ends ? endsLine(e) : undefined)} />}
-      {needs.length > 0 && <ul class="mt-3 grid gap-2 sm:grid-cols-2">{needs.map((id) => { const need = e.needs[id]; return <li key={id} data-way={id}><button type="button" data-testid="elig-way-need" onClick={() => need && openQ(need)}
-        class="flex h-full w-full flex-col items-start justify-start rounded-card border border-dashed border-line bg-field px-4 py-3 text-left hover:bg-ink/6 focus-visible:outline-2 focus-visible:outline-focus">
-        <span class="block font-medium text-ink">{WAY_NAME[id]}</span>
-        <span class="mt-1 block text-sm text-ink-muted text-pretty">{WAY_HOW[id]}.</span>
-        <span class="mt-2 block text-sm font-medium text-link"><span aria-hidden="true">+ </span>{need ? NEED[need] : ''}</span></button></li>; })}</ul>}
-      {/* The loan against its interest was drawn three ways, bars, cards and a scatter (UX-32 §4, POL4): the list above
-          draws each way; its one line of what to weigh stays, the scatter goes. */}
-      {rows.length > 2 && <p data-testid="elig-map-line" class="mt-3 text-sm text-ink text-pretty">{mapLine(rows)}</p>}
-    </section>}
 
     {!whole && r0 !== undefined && r !== undefined && <section data-testid="elig-rate-card" class={SEC} aria-labelledby="elig-rate-h">
       <h3 id="elig-rate-h" class={H3}>Maximum {loan} if the rate moves</h3>

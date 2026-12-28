@@ -21,7 +21,7 @@ function briefOf(q: EligQuery): string {
     case 'gap': return `${by} of the purchase is unfunded`;
     case 'ownCap': return 'Own money is below the margin';
     case 'emis': return `Existing EMIs reduce the loan by ${by}`;
-    case 'rateRise': return q.norm !== undefined && q.is > q.norm ? 'A rate rise takes the FOIR past the norm' : 'A rate rise makes the tenure too long';
+    case 'rateRise': return q.norm !== undefined && q.is > q.norm ? 'A 1% rate rise takes the FOIR past the norm' : 'A 1% rate rise puts the EMI above what the income supports';
     case 'variable': return 'Variable pay is a large part of the income';
     case 'rent': return 'Rent needs written proof';
     case 'selfIncome': return 'ITRs must support the income';

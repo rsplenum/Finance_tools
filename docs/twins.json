@@ -2663,14 +2663,14 @@
           "where": "project report: the notepad’s flip and the phone’s sheet"
         },
         {
-          "file": "site/src/desk/flight.ts",
+          "file": "site/src/desk/cover-turn.ts",
           "kind": "shared",
-          "where": "project report: the grains that carry a picked cover to the page, none under reduced motion"
+          "where": "the desk kit: the whole cover dissolves into the one picked, none under reduced motion"
         },
         {
           "file": "site/src/report/pages.ts",
           "kind": "shared",
-          "where": "project report: the notepad’s report waits for the grains to land before it is made again"
+          "where": "project report: the notepad’s report waits for the cover’s turn to end before it is made again"
         },
         {
           "file": "site/src/desk/Cockpit.tsx",

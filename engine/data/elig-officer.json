@@ -21,10 +21,10 @@
       "sure": "illustrative", "date": "2026-12-27", "source": "The hold is Rahul's brief (+100 bps); no new earner, no new money and no loan closed, so that safety rests on nothing still to be arranged" },
     { "id": "balanced", "label": "Balanced", "says": "Takes the longest tenure the age allows, then closes up to two existing loans, then adds some own money or a co-applicant's income, and lowers the budget last. The EMI still fits with the rate half a point higher.",
       "closeMost": 2, "ownPct": 5, "partnerPct": 40, "ratePoints": 0.5, "loan": "keep",
-      "sure": "illustrative", "date": "2026-12-27", "source": "The levers and their order are Rahul's brief; own money up to 5% of the price and a co-applicant's income up to 40% of the income counted are placeholders until Rahul sets them" },
+      "sure": "illustrative", "date": "2026-12-27", "source": "The levers and their order are Rahul's brief; own money up to 5% of the price and a co-applicant's income up to 40% of the income counted are stretch placeholders Rahul approved on 28-12-2026, until read in a lender's published policy" },
     { "id": "aggressive", "label": "Aggressive", "says": "The largest loan the income and the property allow, over the longest tenure, with nothing kept back for a rise in the interest rate.",
       "closeMost": 9, "ownPct": 10, "partnerPct": 50, "ratePoints": 0, "loan": "most",
-      "sure": "illustrative", "date": "2026-12-27", "source": "Rahul's brief: the bank's upper FOIR and tenure norm, tagged with its rate-hike fragility. Own money up to 10% of the price and a co-applicant's income up to 50% of the income counted are placeholders until Rahul sets them" }
+      "sure": "illustrative", "date": "2026-12-27", "source": "Rahul's brief: the bank's upper FOIR and tenure norm, tagged with its rate-hike fragility. Own money up to 10% of the price and a co-applicant's income up to 50% of the income counted are stretch placeholders Rahul approved on 28-12-2026, until read in a lender's published policy" }
   ],
   "diagnosis": { "sharePct": 25, "sure": "illustrative", "date": "2026-12-27", "source": "The share the DSCR's diagnosis uses (dscr-officer.json)", "why": "Decides which second cause is named beside the main one; it decides no verdict" },
   "breaks": { "rateUpTo": 10, "date": "2026-12-27", "sure": "illustrative", "source": "A search's end: a rise of 10 points or more is said as such", "why": "Bounds the search for the rate at which the EMI stops fitting" },

@@ -2,10 +2,12 @@
  * from the engine: the income kept, the EMI factor, RBI's bands, the purchase's sum. */
 import { describe, expect, it } from 'vitest';
 import type { EligInput } from '../engine/eligibility';
-import { capOf } from '../engine/eligibility';
+import { capOf, eligibility, wayRows } from '../engine/eligibility';
 import { carriesAt, runElig } from '../engine/elig-seat';
 import { eligDocuments } from '../engine/elig-documents';
-import { eligDiagnosisOf, eligFragilityOf, eligMakeItWork, eligOfficerQueries, eligRead, ownCeiling } from '../engine/elig-officer';
+import { eligDiagnosisOf, eligFragilityOf, eligMakeItWork, eligOfficerQueries, eligRead, ownCeiling, tenure } from '../engine/elig-officer';
+import { rs } from '../engine/util';
+import { rateLine } from '../site/src/eligibility/glance';
 
 const L = 100000;
 /** A salaried applicant of 44 (retires at 60): ₹net a month in hand after tax, no loan running. */
@@ -107,7 +109,42 @@ describe('the floating rate', () => {
     // Today's EMI kept at the higher rate: count the months until the balance clears.
     let b = 45 * L, n = 0; while (b > 0 && n < 2000) { b = b * (1 + 9.5 / 1200) - r.emi; n++; }
     expect(r.stress[1].months).toBe(n); expect(r.stress[1].pastAge).toBe(n > 186);
-    expect(ask(i).some((q) => q.id === 'rateRise')).toBe(true);
+    // 45 lakh at 9.5% over 186 months: 46,307 of 90,000 is 51.5%, inside 60%, so outlasting retirement alone is no query.
+    expect(ask(i).some((q) => q.id === 'rateRise')).toBe(false);
+  });
+
+  // Rahul, 28-12-2026 (UX-101.1): a query only when the raised EMI, with the tenure held to retirement, is past the norm.
+  // The month's payment by a route of its own: halve until 186 months of it clear the loan.
+  const pays = (p: number, pct: number, n: number) => { let lo = 0, hi = p; for (let k = 0; k < 100; k++) { const m = (lo + hi) / 2; let b = p; for (let j = 0; j < n; j++) b = b * (1 + pct / 1200) - m; if (b > 0) lo = m; else hi = m; } return hi; };
+  const wide = { asset: { value: 200 * L, marginPct: 25 } };
+  const rise = (i: EligInput) => ask(i).find((q) => q.id === 'rateRise');
+  it('48 lakh at 51.7%: +1% makes the EMI ₹49,395, 54.9%, so no query; At a glance says it', () => {
+    const i = home(90000, { ...wide, wanted: 48 * L }), r = read(i);
+    expect([r.instalments, r.emi]).toEqual([186, 46515]);
+    expect(Math.ceil(pays(48 * L, 9.5, 186))).toBe(49395);
+    expect(r.stress[1].emi).toBe(49395);
+    expect([r.foir.toFixed(1), r.stress[1].foir.toFixed(1), r.stress[1].pastAge, r.stress[1].breaks]).toEqual(['51.7', '54.9', true, false]);
+    expect(rise(i)).toBeUndefined();
+    expect(JSON.stringify(rateLine(i, r))).toContain('At 9.5% (+1%), the tenure cannot extend past retirement: the EMI rises by ₹2,880 to ₹49,395 (FOIR 54.9%, within 60%).');
+  });
+  it('54.3 lakh at 58.5%: +1% breaches 60%, so the query fires and says both ways out', () => {
+    const i = home(90000, { ...wide, wanted: 54.3 * L }), r = read(i), now = pays(54.3 * L, 8.5, 186), up = pays(54.3 * L, 9.5, 186);
+    expect((now / 900).toFixed(1)).toBe('58.5'); expect((up / 900).toFixed(1)).toBe('62.1');
+    expect(r.stress[1].breaks).toBe(true);
+    let b = 54.3 * L, n = 0; while (b > 0) { b = b * (1 + 9.5 / 1200) - r.emi; n++; }
+    expect([n, tenure(n)]).toEqual([216, '18 yrs']);
+    expect(rise(i)!.says).toContain(`At 9.5% (+1%), keeping today’s ${rs(r.emi)} EMI would stretch the tenure to 18 yrs (past retirement), while keeping 15y 6m raises the EMI to ${rs(r.stress[1].emi)} (FOIR 62.1% > 60%).`);
+    expect(rateLine(i, r)).toEqual([]);
+  });
+  it('a rise only +2 points breaches is no query, nor one a longer tenure still inside retirement can take', () => {
+    // 51.5 lakh: 55.4% today, 58.9% at +1, 62.4% at +2.
+    const two = home(90000, { ...wide, wanted: 51.5 * L }), t = read(two);
+    expect([pays(51.5 * L, 9.5, 186) < 54000, pays(51.5 * L, 10.5, 186) > 54000]).toEqual([true, true]);
+    expect([t.stress[1].fits, t.stress[2].fits, rise(two)]).toEqual([true, false, undefined]);
+    // 43 lakh over 10 years: 59.2% today, 61.8% at +1; over 186 months at 9.5% it is 49.2%, so the lender extends it.
+    const ten = home(90000, { ...wide, years: 10, wanted: 43 * L }), x = read(ten);
+    expect([pays(43 * L, 9.5, 120) > 54000, pays(43 * L, 9.5, 186) < 54000]).toEqual([true, true]);
+    expect([x.stress[1].fits, x.stress[1].breaks, rise(ten)]).toEqual([false, false, undefined]);
   });
 });
 
@@ -291,4 +328,27 @@ describe('age is asked about only for what it takes off the loan itself', () => 
     near(q.by, 64 * L - at); expect(q.eq).toContain('₹64,00,000 −');
   });
   it('the property is above both: the whole difference counts', () => { near(says(100)!.by, down(worth(54000, 8.5, 360)) - down(worth(54000, 8.5, 186))); });
+});
+
+// Rahul, 28-12-2026 (UX-101.2): his three rows on the home short of funds, as entered; one way recommended, and only one.
+describe('repayment options', () => {
+  const gap: EligInput = { ...home(90000), anyRunning: true, today: '2026-12-28', applicants: [{ dob: '1982-05-10', retireAge: 60, incomes: [{ kind: 'salary', amount: 90000 }], itr: { tax: 0, other: 0 } }],
+    loans: [{ type: 'Vehicle', emi: 18000, ends: '2030-06', who: 1, pays: 'all', balance: 6 * L } as never], own: 12 * L, charges: 420000 };
+  it('one EMI, stepped at the car loan’s end and equal principal, each worked again by hand', () => {
+    const rows = wayRows(eligibility(gap)), by = (id: string) => rows.find((r) => r.id === id)!, n = 185, i = 8.5 / 1200;
+    // 60% of 90,000 is 54,000: 36,000 while the car's 18,000 runs (to June 2030), 54,000 after it.
+    near(by('emi').way.largest, down(worth(36000, 8.5, by('emi').way.months)));
+    expect(by('emi').way.months).toBeGreaterThanOrEqual(n);
+    const step = by('ends').way, [a, b] = step.tiers; let left = step.largest;
+    for (let k = 1; k <= step.months; k++) left = left * (1 + i) - (k < b.from ? a.first : b.first);
+    expect(Math.abs(left)).toBeLessThan(step.months * 4);
+    expect([a.first <= 36000, b.first <= 54000]).toEqual([true, true]);
+    // Equal principal: the first instalment, principal and a month's interest, is the largest and must fit 36,000.
+    const eq = by('principal').way; near(eq.largest, down(36000 / (1 / eq.months + i)));
+    expect(rows.map((r) => r.recommended ?? false)).toEqual(rows.map((r) => r.id === 'ends'));
+    expect(by('ends').vs!.loan / by('emi').way.largest).toBeGreaterThan(0.1);
+  });
+  it('recommends none where no stepped way adds a tenth', () => {
+    expect(wayRows(eligibility(home(90000))).some((r) => r.recommended)).toBe(false);
+  });
 });

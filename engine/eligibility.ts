@@ -2374,6 +2374,8 @@ export function questions(i: EligInput): Step[] {
  */
 export interface WayRow {
   key: string; id: WayId; pick: number | WayId; way: Way; main: boolean;
+  /** The one way worth asking a lender for: it adds the data's share or more to the one-EMI loan. */
+  recommended?: boolean;
   repaid: number;
   vs?: { loan: number; interest: number; repaid: number; months: number };
   beaten: string[];
@@ -2387,8 +2389,14 @@ export function wayRows(e: Eligibility): WayRow[] {
     else add(id, id, id, e.ways[id]);
   }
   const one = e.ways.emi, main = e.main ? e.ways[e.main] : undefined;
+  // The one way recommended (UX-101.2): a stepped one that adds the data's share or more to the one-EMI loan; both do, the
+  // step at a running loan's end only when it adds that share again to the tiers by exit age.
+  const adds = (r?: { way: Way }) => !!one && !!r && r.way.largest - one.largest >= (one.largest * TIERS.mainFromPct) / 100;
+  const ends = rows.find((r) => r.id === 'ends'), byAge = rows.filter((r) => r.id === 'tiered').at(-1);
+  const best = adds(ends) && (e.ends?.recommended || !adds(byAge)) ? ends : adds(byAge) ? byAge : undefined;
   return rows.map((r) => ({
     ...r,
+    ...(r === best ? { recommended: true } : {}),
     main: !!main && r.id === e.main && (r.id !== 'tiered' || r.way.tiers.length === main.tiers.length),
     ...(one && r.id !== 'emi' ? { vs: { loan: r.way.largest - one.largest, interest: r.way.interest - one.interest, repaid: r.repaid - (one.largest + one.interest), months: r.way.months - one.months } } : {}),
     beaten: rows.filter((o) => o !== r && o.way.largest >= r.way.largest && o.way.interest <= r.way.interest

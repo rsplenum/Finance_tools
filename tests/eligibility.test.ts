@@ -723,10 +723,10 @@ describe('ELIG1 paper', async () => {
     for (const r of wayRows(checkedEligibility(T3))) if (r.vs) expect(t).toContain(`| ${sign(r.vs.loan)} | ${sign(r.vs.interest)}`);
     expect(onlyEngine({ ...T3, repay: 2 })).toContain('Two tiers by exit age (selected by the applicant)');
     expect(onlyEngine({ ...T3, repay: 1 })).toContain('One EMI (selected by the applicant)');
-    const ends = 'Tiers at a running loan\u2019s end support';
+    const ends = 'With an EMI that steps up when a running loan ends, the maximum eligible loan is';
     expect(onlyEngine(F5)).not.toContain(ends);
     const picked = onlyEngine({ ...F5, repay: 'ends' });
-    for (const f of [ends + ' ₹81,98,000: ₹6,20,000 more than tiers by exit age', 'Tiers at a running loan\u2019s end (selected by the applicant)']) expect(picked).toContain(f);
+    for (const f of [ends + ' ₹81,98,000: ₹6,20,000 (', 'Stepped at loan end (selected by the applicant)']) expect(picked).toContain(f);
   });
 
   it('is marked provisional while a fact is missing', () => {

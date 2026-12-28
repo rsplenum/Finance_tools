@@ -6,7 +6,8 @@
  * (`eligibility-check.ts`). It opens empty.
  */
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { eligRead } from '../../../engine/elig-officer';
+import { eligRead, eligStands } from '../../../engine/elig-officer';
+import { viability } from '../desk/gate';
 import { questions, loanRule, type EligInput, type Question } from '../../../engine/eligibility';
 import { checkedEligibility } from '../../../engine/eligibility-check';
 import { fromLink, walkFrom, type HomeSliderIn } from '../../../engine/home-sliders';
@@ -36,6 +37,9 @@ import { eligAsks, eligNotes } from './officer-notes';
 import { LAST, boxOf, canvasStops, leftAt, openIn, whyOf } from './steps';
 import { W, loanName, whyNone } from './words';
 
+/** While the case fails a benchmark, in the words of the three desks. */
+const GATE = { shut: 'The statement opens once the loan meets every benchmark.', meets: 'These changes meet the benchmarks. Use them to open the statement.' };
+
 type In = Omit<EligInput, 'today'> & { today?: string };
 interface S { I: In; skipped: string[] }
 const blank = (): S => ({ I: { applicants: [] }, skipped: [] });
@@ -56,7 +60,7 @@ const SAMPLES: Record<string, () => In> = {
     incomes: [{ kind: 'business', verifiable: true, continuous: true, amount: 1200000, depreciation: 0 }], itr: { tax: 0 } }], anyRunning: true,
   loans: [{ emi: 21248, ends: '2029-04', pays: 'all', inBooks: true, amount: 1000000, balance: 545324, opened: '2024-04' }], letting: false, asset: { value: 50000000, marginPct: 20 }, ratePct: 8.5 }),
   // Short of the home it wants by more than the buyer has: income, own money and a car loan all in play.
-  gap: () => ({ loan: 'home', purpose: 'resale', today: TODAY, joint: false, applicants: [{ dob: '1982-05-10', retireAge: 60, itr: { tax: 0, other: 0 }, incomes: [{ kind: 'salary', amount: 90000 }] }], anyRunning: true,
+  gap: () => ({ loan: 'home', purpose: 'resale', today: TODAY, joint: false, applicants: [{ dob: '1982-05-10', retireAge: 60, itr: { tax: 0, other: 0 }, incomes: [{ kind: 'salary', amount: 90000, hasVariable: false, hasBonus: false }] }], anyRunning: true,
   loans: [{ type: 'Vehicle', emi: 18000, ends: '2030-06', who: 1, pays: 'all', balance: 600000 }], letting: false, asset: { value: 6000000, marginPct: 20 }, own: 1200000, charges: 420000, ratePct: 8.5 }),
   lease: () => ({ loan: 'lrd', today: TODAY, applicants: [], lease: { rent: 500000, taxes: 600000, monthsLeft: 120 }, asset: { value: 600000000, marginPct: 40 }, ratePct: 9.5 }),
   nce: () => ({ loan: 'nce', today: TODAY, applicants: [], noCost: { price: 60000, months: 6, card: true, fee: 199 }, ratePct: 15 }),
@@ -221,6 +225,9 @@ export function EligibilityTool({ given }: { given?: Given } = {}) {
   const glance = useMemo(() => (made && e ? eligGlance(input, e) : undefined), [made]);
   const tryGlance = useMemo(() => (trial ? eligGlance(trial.i, trial.e) : undefined), [trial]);
 
+  // While the loan or the purchase fails a benchmark, the page keeps to why and what mends it, as the three desks (UX-96.1, UX-101.4).
+  const { gated } = viability({ stands: !!read && eligStands(read), figures: whole, bought: false });
+
   const kpis = [
     { id: 'loan-type', label: 'Loan', value: input.loan ? loanRule(input.loan).label : undefined },
     { id: 'rate', label: 'Rate', value: input.ratePct !== undefined ? `${input.ratePct}%` : undefined },
@@ -229,7 +236,7 @@ export function EligibilityTool({ given }: { given?: Given } = {}) {
   ];
   const figure = !e?.check.ok ? undefined : input.loan === 'nce' ? (e.noCost ? `No-cost EMI ${rs(e.noCost.emi)} a month` : undefined) : main ? `${open || e.provisional ? 'So far, m' : 'M'}aximum ${loan} ${rs(main.largest)}` : undefined;
   const pane = desk.pane({
-    queries: live, parts, left: open, figures: ready, stuck: whyNone(input, e),
+    queries: live, parts, left: open, figures: ready, stuck: whyNone(input, e), gate: gated ? (trial?.ok ? GATE.meets : GATE.shut) : undefined,
     ...(figure ? { verdict: figure } : {}), ...(trial ? { preview: { ...(tryGlance ? { glance: tryGlance } : {}) } } : {}),
     toNext: () => { if (first) openQ(first); else desk.go(LAST); },
     known: { kpis },
@@ -278,13 +285,13 @@ export function EligibilityTool({ given }: { given?: Given } = {}) {
               <p data-testid="elig-spoken" aria-live="polite" class="sr-only">{last ? figure : ''}</p>
               {last && <div id="elig-answer" data-testid="elig-answer" class="max-w-[52rem] scroll-mt-24">
                 {whole && e && read && <Cockpit own={s.I as EligInput} i={input} e={e} r={read} put={use} used={used} onTrial={setTrial} asks={{ n: live.length, onReview: () => desk.review() }} />}
-                <Answer input={input} e={e} many={many} all={all} whole={whole} open={open} first={first} openQ={openQ} goTerms={() => desk.go(stops.some((z) => z.id === 'newLoan') ? 'newLoan' : stops[0].id)} edit={edit} />
-                {ready && !bare && <div class="mt-8 border-t border-line pt-6"><CoverDetails c={cover} put={putCover} /></div>}
+                {!gated && <Answer input={input} e={e} many={many} all={all} whole={whole} open={open} first={first} openQ={openQ} goTerms={() => desk.go(stops.some((z) => z.id === 'newLoan') ? 'newLoan' : stops[0].id)} edit={edit} />}
+                {ready && !bare && !gated && <div class="mt-8 border-t border-line pt-6"><CoverDetails c={cover} put={putCover} /></div>}
               </div>}
             </section>
           </div>
           <DeskFoot pre="elig" desk={desk} next={stops[at + 1]?.id} back={stops[at - 1]?.id}>
-            {last && made && <button type="button" data-testid="elig-peek" data-flow-report="" class={BUTTON} onClick={() => desk.openReport()}>See the report</button>}
+            {last && made && !gated && <button type="button" data-testid="elig-peek" data-flow-report="" class={BUTTON} onClick={() => desk.openReport()}>See the report</button>}
           </DeskFoot>
         </RequiredBox.Provider>
       </ModuleShell>

@@ -80,11 +80,11 @@ export type WordInk = Ink | 'muted';
  * from the page's top, as the marks are. The PDF and the page set the same lines at the same places. */
 export interface Word { t: string; x: number; y: number; size: number; font: Font; ink: WordInk; spacing?: number }
 
-interface Inks { kicker: WordInk; rule: Ink; title: WordInk; sub: WordInk; line: WordInk; key: WordInk; value: WordInk }
+interface Inks { ground: Ink; kicker: WordInk; rule: Ink; title: WordInk; sub: WordInk; line: WordInk; key: WordInk; value: WordInk }
 /** Where a composition sets the words: a column, from its top down for the name, from its foot up for the facts. */
 interface Frame { x: number; w: number; top: number; bottom: number; inks: Inks }
 /** The words set: each line, the room each takes (`slots`, stacked, never overlapping), where each fact's mark goes. */
-interface Laid { words: Word[]; slots: Box[]; bullets: { x: number; y: number }[]; rows: { y: number; h: number }[]; mark?: Box }
+interface Laid { words: Word[]; slots: Box[]; bullets: { x: number; y: number }[]; rows: { y: number; h: number }[]; mark?: Box; inks: Inks }
 
 /** Ascent of the face, a share of its size: a line's top to its baseline (layout.ts and the page's spans alike). */
 export const ASCENT = 0.87;
@@ -112,8 +112,8 @@ function setWords(c: CoverWords, f: Frame): Laid {
   let mark: Box | undefined;
   if (c.mark) {
     mark = { x, y: f.bottom - markH, w, h: markH };
-    words.push({ t: c.mark.title, x: x + 12, y: mark.y + 10, size: 11, font: 'B', ink: '#1f2937' });
-    markLines.forEach((t, i) => words.push({ t, x: x + 12, y: mark!.y + 25 + i * 13, size: 10, font: 'R', ink: '#1f2937' }));
+    words.push({ t: c.mark.title, x: x + 12, y: mark.y + 10, size: 11, font: 'B', ink: inks.title });
+    markLines.forEach((t, i) => words.push({ t, x: x + 12, y: mark!.y + 25 + i * 13, size: 10, font: 'R', ink: inks.value }));
     slots.push({ x: x - 8, y: mark.y - 8, w: w + 16, h: markH + 16 });
   }
   // The name and what it does, from the top: a long name steps its title down until it clears the facts by 36 pt.
@@ -134,7 +134,7 @@ function setWords(c: CoverWords, f: Frame): Laid {
   block(wrap(c.title, 'B', size, w), size, 'B', inks.title, pitch(size));
   if (sub.length) { y += 6; block(sub, 15, 'R', inks.sub, 20); }
   if (lines.length) { y += 16; block(lines, 11, 'R', inks.line, 16); }
-  return { words, slots, bullets, rows, mark };
+  return { words, slots, bullets, rows, mark, inks };
 }
 
 /** Whether a mark of radius `r` at (x, y) would touch any line of the words. */
@@ -143,10 +143,10 @@ const near = (slots: Box[], x: number, y: number, r: number) => slots.some((b) =
 /** The ground under each line of the words, over a large drawing: the drawing stops at the words, as a stencil. */
 const strips = (p: Pen, s: Laid, ground: Ink) => { for (const b of s.slots) p.rect(b.x, b.y, b.w, b.h).fill(ground); };
 
-/** Each fact led by one of the trade's marks; the notice, if any, on its own paper. */
+/** Each fact led by one of the trade's marks; the notice, if any, in a box ruled in the cover's own colours, on its ground. */
 function lead(p: Pen, s: Laid, kit: Kit, m: Motif[]) {
   s.bullets.forEach((b, i) => put(kit, m[i % m.length], b.x, b.y, 13));
-  if (s.mark) { const { x, y, w, h } = s.mark; p.rect(x, y, w, h).fill('#FFF5DB'); p.rect(x, y, w, h).strokePt('#D99E33', 0.8); }
+  if (s.mark) { const { x, y, w, h } = s.mark; p.rect(x, y, w, h).fill(s.inks.ground); p.rect(x, y, w, h).strokePt(s.inks.rule, 0.8); }
 }
 
 /** The kicker's short rule. */
@@ -167,12 +167,11 @@ const put = (k: Kit, m: Motif, x: number, y: number, size: number, rot = 0) => {
 
 type Compose = (p: Pen, pal: Palette, m: Motif[], c: CoverWords) => Word[];
 
-/** On a ground of the trade's deepest colour: light words. */
-const onDeep = (pal: Palette): Inks => ({ kicker: pal.pale, rule: pal.accent, title: '#FFFFFF', sub: pal.pale, line: '#FFFFFF', key: pal.soft, value: '#FFFFFF' });
-/** On the trade's palest tint: its deep colour and a fixed grey, the same in either theme. */
-const onPale = (pal: Palette): Inks => ({ kicker: pal.deep, rule: pal.accent, title: pal.deep, sub: '#4B5563', line: '#1F2937', key: '#4B5563', value: '#1F2937' });
+/** On a ground of the trade's deepest colour: words in its palest tint, an ivory on the browns. Every colour cover is this one
+ * (UX-101.3): dark artwork, light words, the same on the screen in either theme and on the paper. */
+const onDeep = (pal: Palette): Inks => ({ ground: pal.deep, kicker: pal.pale, rule: pal.accent, title: pal.pale, sub: pal.pale, line: pal.pale, key: pal.soft, value: pal.pale });
 /** On paper: ink, the paper's grey, and the navy of the plain cover. */
-const onWhite = (rule: Ink, kicker: WordInk = 'ink'): Inks => ({ kicker, rule, title: 'ink', sub: 'muted', line: 'ink', key: 'muted', value: 'ink' });
+const onWhite = (rule: Ink, kicker: WordInk = 'ink'): Inks => ({ ground: 'paper', kicker, rule, title: 'ink', sub: 'muted', line: 'ink', key: 'muted', value: 'ink' });
 
 /** Rows of motifs over the whole page, every other row set half a cell along; none drawn where it would touch the words. */
 function lattice(p: Pen, m: Motif[], cell: number, share: number, s: Laid, kit: (i: number, j: number, every: number) => Kit, from = 0) {
@@ -256,14 +255,14 @@ const hero: Record<CoverStyle, Compose> = {
 const band: Record<CoverStyle, Compose> = {
   colour(p, pal, m, c) {
     const cw = p.pick([150, 166, 182]), n = p.pick([4, 5]), pitch = H / n, size = Math.min(cw * 0.64, pitch * 0.6), lit = p.int(0, n - 1);
-    const f: Frame = { x: cw + 44, w: W - cw - 44 - 40, top: 112, bottom: H - 56, inks: onPale(pal) }, s = setWords(c, f);
-    p.rect(0, 0, W, H).fill(pal.pale);
-    lattice(p, m, 56, 0.42, s, () => new Kit(p, 'mono', pal, pal.pale, pal.soft));
-    p.rect(0, 0, cw, H).fill(pal.deep);
+    const f: Frame = { x: cw + 44, w: W - cw - 44 - 40, top: 112, bottom: H - 56, inks: onDeep(pal) }, s = setWords(c, f);
+    p.rect(0, 0, W, H).fill(pal.deep);
+    lattice(p, m, 56, 0.42, s, () => new Kit(p, 'mono', pal, pal.deep, pal.tone));
+    p.rect(0, 0, cw, H).fill(pal.tone);
     p.rect(cw, 0, 6, H).fill(pal.accent);
-    for (let i = 0; i < n; i++) put(new Kit(p, 'mono', pal, pal.deep, i === lit ? pal.accent : pal.tone), m[i % m.length], cw / 2, pitch * (i + 0.5), size);
+    for (let i = 0; i < n; i++) put(new Kit(p, 'mono', pal, pal.tone, i === lit ? pal.accent : pal.deep), m[i % m.length], cw / 2, pitch * (i + 0.5), size);
     for (const b of s.bullets) p.M(cw + 6, b.y).L(b.x - 10, b.y).strokePt(pal.tone, 0.75);
-    rule(p, f); lead(p, s, new Kit(p, 'colour', pal, pal.pale), m);
+    rule(p, f); lead(p, s, new Kit(p, 'mono', pal, pal.deep, pal.soft), m);
     return s.words;
   },
   line(p, pal, m, c) {
@@ -397,6 +396,14 @@ export function coverPlan(trade: Trade, style: CoverStyle, c: CoverWords): Plan 
 /** The cover's drawing on the page. */
 export const coverArt = (trade: Trade, style: CoverStyle, c: CoverWords): Item[] => coverPlan(trade, style, c).items;
 
+/** The running mark on a colour cover ("Worked example: sample"): the cover's own ground and its light words, for the screen
+ * and the PDF alike, never a white label on the artwork (UX-101.3). None on the line and plain covers: the paper is their ground. */
+export const markOn = (art: { trade: Trade; style: CoverStyle } | undefined): { ground: string; words: string } | undefined => {
+  if (art?.style !== 'colour') return undefined;
+  const { deep, pale } = (KITS[art.trade] ?? KITS.general).pal;
+  return { ground: deep, words: pale };
+};
+
 /** Every ink a drawing uses: for the tests (the line cover is ink and paper alone). */
 export const inksOf = (items: Item[]): Set<Ink> => new Set(items.flatMap((i) => ('clip' in i ? [...inksOf(i.items)] : [i.fill, i.stroke].filter((x): x is Ink => !!x))));
 /** Every shape, clips opened. */
@@ -407,26 +414,4 @@ export function rgba(ink: Ink, token: (t: Exclude<Ink, `#${string}`>) => [number
   if (!ink.startsWith('#')) return token(ink as Exclude<Ink, `#${string}`>);
   const h = ink.slice(1), v = (i: number) => parseInt(h.slice(i, i + 2), 16) / 255;
   return [v(0), v(2), v(4), h.length >= 8 ? v(6) : 1];
-}
-
-/** The drawing on a canvas whose top left is the page's (`ox`, `oy`) at `scale` pixels a point. */
-export function paintArt(ctx: CanvasRenderingContext2D, items: Item[], scale: number, ox: number, oy: number, token: (t: Exclude<Ink, `#${string}`>) => string) {
-  const css = (i: Ink) => (i.startsWith('#') ? i : token(i as Exclude<Ink, `#${string}`>));
-  const path = (d: Cmd[]) => {
-    ctx.beginPath();
-    for (const c of d) {
-      if (c[0] === 'M') ctx.moveTo((c[1] - ox) * scale, (c[2] - oy) * scale);
-      else if (c[0] === 'L') ctx.lineTo((c[1] - ox) * scale, (c[2] - oy) * scale);
-      else if (c[0] === 'C') ctx.bezierCurveTo((c[1] - ox) * scale, (c[2] - oy) * scale, (c[3] - ox) * scale, (c[4] - oy) * scale, (c[5] - ox) * scale, (c[6] - oy) * scale);
-      else ctx.closePath();
-    }
-  };
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  for (const i of items) {
-    if ('clip' in i) { ctx.save(); path(i.clip); ctx.clip(); paintArt(ctx, i.items, scale, ox, oy, token); ctx.restore(); continue; }
-    path(i.d);
-    if (i.fill) { ctx.fillStyle = css(i.fill); ctx.fill(); }
-    if (i.stroke && i.w) { ctx.strokeStyle = css(i.stroke); ctx.lineWidth = i.w * scale; ctx.stroke(); }
-  }
 }

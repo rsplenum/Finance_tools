@@ -178,7 +178,7 @@
 .cock-repay { margin-top: 1.5rem; }
 /* A way to repay (UX-96.7, UX-97.2): its own row of two lines, the name with the payment, then the interest over the loan with met or
  * missed; no wider than the two read together, and 8 px from the next. */
-.cock-ways { display: grid; gap: 0.5rem; max-width: 27rem; margin-top: 0.625rem; }
+.cock-ways { display: grid; gap: 0.5rem; max-width: 40rem; margin-top: 0.625rem; }
 .cock-way { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.25rem 1rem; align-items: baseline; padding: 0.75rem 0.875rem; border-radius: 12px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); text-align: left; font-size: 0.8125rem; line-height: 1.4; color: var(--ink); }
 .cock-way > :nth-child(2n) { justify-self: end; text-align: right; }
 .cock-way:hover { box-shadow: inset 0 0 0 1px var(--ink-muted); }
@@ -188,6 +188,11 @@
 .cock-pay { font-size: 0.9375rem; font-weight: 650; white-space: nowrap; }
 .cock-int { font-size: 0.78125rem; color: var(--ink-muted); white-space: nowrap; }
 .cock-int > .num { color: var(--ink); }
+/* A way's quiet lines run the width of its card (UX-101.2): its phases when in use, a sum paid at once, a balance that rises. */
+.cock-way > .way-note { grid-column: 1 / -1; justify-self: start; text-align: left; font-size: 0.78125rem; line-height: 1.45; color: var(--ink-muted); text-wrap: pretty; }
+.cock-way > .way-note.text-bad { color: var(--bad); }
+.way-best { padding: 0.0625rem 0.5rem; border-radius: 999px; background: var(--good-tint); color: var(--good); font-size: 0.71875rem; font-weight: 600; white-space: nowrap; }
+.way-vs { font-size: 0.8125rem; font-weight: 500; color: var(--ink-muted); }
 .cock-pass { font-weight: 600; white-space: nowrap; }
 
 .cockpit :is(button, summary, .cock-compare):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }

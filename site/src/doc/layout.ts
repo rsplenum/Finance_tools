@@ -32,7 +32,7 @@ export const TOP_BARE = PAGE_H - 17 * MM;
  * each block as wide as it holds.
  */
 export const TYPE = { label: 10, body: 11, key: 15, title: 24, chapter: 18, cover: 28 } as const;
-const rgb = (h: string) => [1, 3, 5].map((k) => num(parseInt(h.slice(k, k + 2), 16) / 255)).join(' ');
+export const rgb = (h: string) => [1, 3, 5].map((k) => num(parseInt(h.slice(k, k + 2), 16) / 255)).join(' ');
 export const INK = `${rgb('#203c50')} rg`, MUTED = `${rgb('#6f8798')} rg`, SHORT = `${rgb('#a86b50')} rg`;
 /** The chapters' numbers and the benchmark's tick: steel blue, as the labels (once teal). */
 export const TEAL = MUTED;

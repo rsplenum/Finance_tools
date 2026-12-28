@@ -45,7 +45,7 @@ export const said = (id: EligSeatId, v: number | undefined): string =>
   v === undefined ? '—' : id === 'months' ? termWords(v) : id === 'close' ? loans(v) : id === 'partner' && !v ? 'None' : rupees(v);
 /** "60 → 84m", "₹40 L → ₹60 L": a move as the trial line writes it. */
 const briefly = (id: EligSeatId, was: number | undefined, now: number) =>
-  id === 'months' ? `${was} → ${now}m` : id === 'close' ? String(now) : id === 'partner' && !was ? `+${brief(now)}/mo` : was === undefined ? brief(now) : `${brief(was)} → ${brief(now)}`;
+  id === 'months' ? `${was} → ${now}m` : id === 'close' ? `${was ?? 0} → ${now}` : id === 'partner' && !was ? `+${brief(now)}/mo` : was === undefined ? brief(now) : `${brief(was)} → ${brief(now)}`;
 
 /** What the reader set, a row a slider. */
 export function movesOf(i: EligInput, e: Eligibility, a: EligMoved): Moved[] {

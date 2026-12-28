@@ -6,7 +6,7 @@
  * the part by its figures and its `side`). Every figure is `eligRead`'s, none is worked here; a fact not given is not named.
  */
 import type { EligInput, Eligibility } from '../../../engine/eligibility';
-import { eligRead, type Ceiling, type EligRead, type Funding } from '../../../engine/elig-officer';
+import { eligRead, outlasts, type Ceiling, type EligRead, type Funding } from '../../../engine/elig-officer';
 import { rs } from '../../../engine/util';
 import type { Block, Cell, Chart, Part, Row } from '../doc/doc';
 import { inShort } from '../doc/doc';
@@ -79,6 +79,13 @@ export const rateText = (s: EligRead['stress'][number]) => `${rateOf(s.ratePct)}
 
 /** The most the property lets the loan be of its value, by whichever of the margin and RBI's ceiling sets it. */
 const ltvNorm = (cap: NonNullable<Eligibility['cap']>) => share(cap.sets === 'rbi' && cap.rbi ? cap.rbi.pct : 100 - cap.marginPct);
+/** What the first rise in the rate does to a loan already at the longest tenure (UX-101.1): said here, calmly, and a query only when
+ * the raised EMI is over the norm. Nothing for tiers, or where today's EMI still repays it in time. */
+export function rateLine(i: EligInput, r: EligRead): Block[] {
+  const s = r.stress[1];
+  if (!s || r.stepped || !s.pastAge || !r.exit || s.breaks || !s.fits) return [];
+  return [{ kind: 'text', text: `At ${rateOf(s.ratePct)} (+${s.points}%), the tenure cannot extend past ${outlasts(i)}: the EMI rises by ${rs(s.emi - r.emi)} to ${rs(s.emi)} (${ratioName(i)} ${share(s.foir)}, within ${share(r.norm)}).` }];
+}
 /** Page 2 of the paper and the notepad's own At a glance; none while the officer has no reading of the case. */
 export function eligGlance(i: EligInput, e: Eligibility): Part | undefined {
   const r = eligRead(i, e);
@@ -105,6 +112,7 @@ export function eligGlance(i: EligInput, e: Eligibility): Part | undefined {
       { kind: 'heading', text: 'Rise in the interest rate' },
       { kind: 'table', table: { columns: [{ label: 'Interest rate' }, { label: r.stepped ? 'First EMI (₹)' : 'EMI (₹)' }, { label: name }], rows: stress } },
     ] },
+    ...rateLine(i, r),
     ...(r.closeAll && r.closeAll.unlocks > 0 ? [{ kind: 'facts' as const, lines: [[['Eligible loan with the existing loans closed', `${rs(r.closeAll.eligible)}, an increase of ${rs(r.closeAll.unlocks)}`] as [string, string]]] }] : []),
     ...incomeChart(i, e),
     ...(r.funding ? fundingChart(i, r, r.funding) : []),

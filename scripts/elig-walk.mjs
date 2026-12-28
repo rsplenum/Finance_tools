@@ -9,13 +9,16 @@
  *   5. Review opens the very check. Nothing typed: Continue names the empty boxes; Enter moves on to the next box.
  *   6. A loan repaid in tiers says "First EMI", never one EMI; no page repeats the old shell (a year-by-year table, slider limits).
  *   7. The bar names the largest sum that stops the case and Review opens that very card; At a glance holds every chart of the report's page.
- *   8. The four pages of the notepad open on every example with no error and nothing past the screen's edge.
+ *   8. While the purchase misses a benchmark: no way to the report, no repayment options, no cover details. After Aggressive is
+ *      used: no query on a rate rise the income can take, one block of repayment options, and the cover turns whole (UX-101).
+ *   9. The four pages of the notepad open on every example with no error and nothing past the screen's edge.
  * Usage: `npm run build && node scripts/elig-walk.mjs` (under a minute). `SHOTS=<folder>` keeps the pictures.
  */
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { launch } from './browser.mjs';
 import { serveDist } from './serve-dist.mjs';
+import { coverTurn } from './cover-turn.mjs';
 
 const { BASE, server } = await serveDist(), browser = await launch(), SHOTS = process.env.SHOTS;
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
@@ -26,6 +29,7 @@ const salary = (dob, amount) => ({ dob, retireAge: 60, itr: { tax: 0, other: 0 }
 const flat = { loan: 'home', today: DAY, anyRunning: false, letting: false, asset: { value: 50000000, marginPct: 20 }, ratePct: 8.5 };
 const KEPT = {
   three: { ...flat, purpose: 'ready', joint: true, applicants: [salary('1991-05-10', 50000), salary('1986-05-10', 50000), salary('1975-05-10', 50000)] },
+  stepped: { ...flat, purpose: 'resale', joint: false, anyRunning: true, applicants: [salary('1982-05-10', 90000)], loans: [{ type: 'Vehicle', emi: 18000, ends: `${new Date().getFullYear() + 4}-06`, who: 1, pays: 'all', balance: 600000 }], asset: { value: 6000000, marginPct: 20 }, own: 2800000, charges: 420000 },
   building: { ...flat, purpose: 'under-construction', joint: false, applicants: [salary('1986-05-10', 100000)], build: { months: 24, moratorium: true, interest: 'paid' } },
 };
 
@@ -48,7 +52,10 @@ async function walk([w, h, dark]) {
   const asked = async (p) => { await pad(p, 'notes'); return { count: (await words(p, '[data-testid="pad-count"]'))[0], ids: await p.locator('[data-testid^="pad-ask-"]').evaluateAll((l) => l.map((e) => e.dataset.testid.slice(8))) }; };
   const foir = async (p) => (await words(p, '[data-testid="elig-check-foir"]'))[0]?.match(/\d+(\.\d+)?%/)?.[0];
   const glanceFoir = async (p) => { await pad(p, 'glance'); return (await words(p, '.pad-page'))[0]?.match(/FOIR (\d+(\.\d+)?%)/)?.[1]; };
-  const tabs = async (p, name, all = ['glance', 'assumed', 'report', 'notes']) => { for (const tab of all) { await pad(p, tab); const said = (await words(p, tab === 'report' ? '[data-testid="pad"]' : '.pad-page'))[0] ?? ''; ok(said.length > 40 && !/NaN|undefined|Infinity/.test(said) && (await over(p)) <= 0, `${name}, ${tab}: empty, broken, or past the screen's edge`, said.slice(0, 80)); await shot(p, `${name}-${tab}`, tab === 'glance' && phone ? 1500 : h); } await shut(p); };
+  const tabs = async (p, name, all = ['glance', 'assumed', 'report', 'notes']) => { for (const tab of all) {
+    // A purchase that misses a benchmark keeps the report shut, and the pad says why.
+    if (tab === 'report' && (await p.locator('#pad-tab-report').getAttribute('aria-disabled')) === 'true') { ok(await p.locator('#pad-gate').filter({ visible: true }).count() > 0, `${name}: the report is shut and nothing says why`); continue; }
+    await pad(p, tab); const said = (await words(p, tab === 'report' ? '[data-testid="pad"]' : '.pad-page'))[0] ?? ''; ok(said.length > 40 && !/NaN|undefined|Infinity/.test(said) && (await over(p)) <= 0, `${name}, ${tab}: empty, broken, or past the screen's edge`, said.slice(0, 80)); await shot(p, `${name}-${tab}`, tab === 'glance' && phone ? 1500 : h); } await shut(p); };
   const clean = async (p, name) => { const all = await p.evaluate(() => document.body.innerText); ok(!/Shortfall, year by year|Limits on the sliders|NaN|undefined/.test(all), `${name}: the old shell's words, or a broken figure`); };
 
   // Short of funds, as entered.
@@ -57,6 +64,11 @@ async function walk([w, h, dark]) {
   await shot(p, 'gap-notes'); ok(!!was && (await glanceFoir(p)) === was, 'At a glance and the cockpit differ as entered', [was]); await shot(p, 'gap-glance', phone ? 1500 : 1150); await shut(p);
   ok(/short/.test((await words(p, '[data-testid="elig-diagnosis"]'))[0] ?? ''), 'no sentence says what holds the loan down'); await clean(p, 'gap');
   await pills(p, 'as entered', 6); await shot(p, 'gap-cockpit', phone ? 1700 : 1500, '[data-testid="elig-cockpit"]');
+
+  // Short of funds, nothing to repay or hand over yet; every lever an arrangement moves is on its line (UX-101.4).
+  const HELD = ['[data-testid="elig-peek"]', '[data-testid="elig-ways"]', '.cock-repay', '[data-testid="elig-needed"]'], shows = async (q) => { const out = []; for (const x of HELD) if (await q.locator(x).filter({ visible: true }).count()) out.push(x); if (await q.getByText('Details for the report’s cover').filter({ visible: true }).count()) out.push('cover details'); return out; };
+  ok(!(await shows(p)).length, 'short of funds, the page still offers', await shows(p));
+  if (phone) { const s = await p.evaluate(() => { const b = document.querySelector('[data-testid="elig-bar-answer"]'), r = b.getBoundingClientRect(), l = b.closest('ol, ul, nav').getBoundingClientRect(); return { right: r.right, edge: Math.min(l.right, innerWidth) }; }); ok(s.right <= s.edge - 8, 'the Answer step is cut at the edge', s); }
 
   // The largest sum short leads: the purchase, over what the property alone takes off.
   if (phone) { ok(/unfunded/.test((await words(p, '[data-testid="officer-bar"]'))[0] ?? ''), 'the bar does not name the funding gap', await words(p, '[data-testid="officer-bar"]')); await p.getByTestId('officer-bar').first().click(); await p.waitForTimeout(400); }
@@ -83,6 +95,17 @@ async function walk([w, h, dark]) {
   await stance(p, good); const took = await foir(p); await p.getByTestId('elig-plan-use').click(); await settled(p); ok((await foir(p)) === took, 'Use does not write the arrangement', [took, await foir(p)]);
   ok(!(await p.locator('[data-testid="elig-plan-use"], [data-testid="elig-plan-back"], [data-testid="elig-undo"]').count()), 'Use asks a second time'); await shot(p, 'used', phone ? 2100 : 1700, '[data-testid="elig-cockpit"]');
 
+  // Aggressive, used: 48 lakh stands a 1% rise inside 60%, so the bar raises no query on it; the paper's parts are now on the page.
+  const v = await open('gap'); await stance(v, 'aggressive'); const line = (await words(v, '.cock-trial')).join(' '); ok(/Own money ₹12 L → ₹16.2 L/.test(line) && !/\d more/.test(line), 'the trial hides a lever', line);
+  await v.getByTestId('elig-plan-use').click(); await settled(v); const now = await asked(v); ok(!now.ids.includes('rateRise'), 'a rate rise the income can take is still a query', now); await shot(v, 'aggressive-notes'); await shut(v);
+  if (phone) ok(!/rate rise/i.test((await words(v, '[data-testid="officer-bar"]'))[0] ?? ''), 'the bar still warns of the rate rise');
+  await pad(v, 'glance'); ok(/the EMI rises by ₹[\d,]+ to ₹[\d,]+ \(FOIR [\d.]+%, within 60%\)/.test((await words(v, '.pad-page'))[0] ?? ''), 'At a glance does not say what a rate rise does'); await shut(v);
+  ok((await v.locator('.cock-repay').count()) === 1 && (await v.getByRole('heading', { name: /^Repayment/ }).filter({ visible: true }).count()) === 1, 'repayment is not one block'); ok((await shows(v)).includes('cover details'), 'the cover’s details do not come back'); await shot(v, 'aggressive-repay', phone ? 1500 : 1300, '.cock-repay'); await v.close();
+
+  // The cover, with motion allowed.
+  const alive = await browser.newContext({ viewport: { width: w, height: h }, colorScheme: theme, deviceScaleFactor: SHOTS ? 2 : 1 }), m = await page('?example=gap', alive); await settled(m); await stance(m, 'aggressive'); await m.getByTestId('elig-plan-use').click(); await settled(m); await pad(m, 'report'); await m.waitForTimeout(500);
+  await coverTurn(m, ok, (name) => shot(m, name)); await alive.close();
+
   // Every lever kept.
   const chips = await p.locator('.cock-chip').count(); await p.evaluate(() => document.querySelectorAll('.cock-locks').forEach((d) => { d.open = true; }));
   for (const b of await p.locator('.cock-chip').all()) await b.click(); await p.waitForTimeout(300);
@@ -107,6 +130,8 @@ async function walk([w, h, dark]) {
     await k.reload(); await k.waitForTimeout(600); const on = k.getByRole('button', { name: 'Carry on' }).first(); if (await on.isVisible().catch(() => false)) await on.click();
     await k.waitForTimeout(500); await k.getByTestId('elig-bar-answer').first().click({ force: true }); await settled(k); await clean(k, id); await shot(k, `${id}-answer`, phone ? 2600 : 2200);
     if (id === 'three') { await pad(k, 'glance'); ok(/First EMI/.test((await words(k, '.pad-page'))[0]), 'three earners in tiers: At a glance does not say First EMI'); }
+    if (id === 'stepped') { const rows = await words(k, '.cock-way'); ok(rows.length === 3 && /Recommended/.test(rows[1]) && /from m\d+/.test(rows[1]) && rows.filter((x) => /Recommended/.test(x)).length === 1, 'the three ways to repay, one recommended', rows); await shot(k, 'stepped-repay', phone ? 1500 : 1300, '.cock-repay');
+      await k.locator('.cock-way').nth(1).click(); await settled(k); ok((await k.getByTestId('elig-tiers').count()) === 1, 'the picked way does not say its phases'); await shot(k, 'stepped-picked', phone ? 1500 : 1300, '.cock-repay'); }
     await tabs(k, id); await c.close();
   }
 

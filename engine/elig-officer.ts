@@ -20,6 +20,24 @@ export const span = (m: number) => {
   return [y ? `${y} year${y === 1 ? '' : 's'}` : '', r ? `${r} month${r === 1 ? '' : 's'}` : ''].filter(Boolean).join(' ') || 'no time';
 };
 
+/** The case stands: the loan is within what the income, the property and the age allow, and the purchase is funded in full. */
+export const eligStands = (r: EligRead) => r.loan <= r.eligible && (r.funding?.gap ?? 0) <= 0;
+/** Months in short, as a tenure is written beside an EMI: 15y 6m, 18 yrs, 9m. */
+export const tenure = (m: number) => { const y = Math.floor(m / 12), r = Math.round(m % 12); return y && r ? `${y}y ${r}m` : y ? `${y} yr${y === 1 ? '' : 's'}` : `${r}m`; };
+/** What today's EMI would outlast, by whose income repays the loan. */
+export const outlasts = (i: EligInput) => (i.loan === 'lrd' ? 'the end of the lease' : i.loan === 'pension' ? 'the age limit' : 'retirement');
+
+/** The rise that the loan cannot take, said as the two ways to meet it, neither of which works (UX-101.1). */
+function rateRiseSays(i: EligInput, r: EligRead, s: StressRow): string {
+  const at = `At ${p1(s.ratePct)} (+${s.points}%)`, first = r.stepped ? 'first ' : '';
+  // Tiers can fail in a later tier while the first instalment is inside the norm: the reading is then the loan that still fits.
+  const over = s.foir > r.norm ? ` (${i.loan === 'lrd' ? 'EMI to net rent' : 'FOIR'} ${p1(s.foir)} > ${p1(r.norm)})` : ', and in a later period the EMI is more than the income supports';
+  const raised = `${tenure(r.instalments)} raises the ${first}EMI to ${rs(s.emi)}${over}`;
+  const held = r.stepped ? `${at}, keeping ${raised}.` : s.months === undefined ? `${at}, today’s ${rs(r.emi)} EMI would no longer cover the interest, while keeping ${raised}.`
+    : s.pastAge && r.exit ? `${at}, keeping today’s ${rs(r.emi)} EMI would stretch the tenure to ${tenure(s.months)} (past ${outlasts(i)}), while keeping ${raised}.` : `${at}, keeping ${raised}.`;
+  return `${held} A loan of ${rs(s.largest)} still fits.`;
+}
+
 // ---- The ceilings ----
 
 export type CeilingId = 'income' | 'property' | 'age' | 'own';
@@ -28,7 +46,10 @@ export interface Closure { k: number; who: number; emi: number; balance?: number
 export interface StressRow { points: number; ratePct: number; emi: number; foir: number; largest: number; fits: boolean;
   /** Months from the loan's start at this rate with today's EMI held; none when that EMI no longer covers the interest,
    * or when the instalments are not one EMI (`stepped`), where nothing is said of it. */
-  months?: number; pastAge: boolean }
+  months?: number; pastAge: boolean;
+  /** The rise leaves the loan unserviceable: today's EMI would run past the age limit, and an EMI that repays it within
+   * that limit is over the most the income carries. A tenure that can still be extended, or an EMI that still fits, is not this. */
+  breaks: boolean }
 export interface Funding {
   price: number; charges?: number; cost: number;
   loan: number; own: number;
@@ -164,18 +185,21 @@ function readOf(i: EligInput, e: Eligibility): EligRead | undefined {
   const limit = e.horizon?.byExit ?? Infinity;
   const stress = [0, ...Q.ratePoints].map((points): StressRow => {
     const largest = points ? least(carriesAt(i, points), property) : eligible, r = (ratePct + points) / 1200;
-    const fits = loan <= least(points ? carriesAt(i, points) : aged), row = { points, ratePct: ratePct + points, largest, fits };
+    const fits = loan <= least(points ? carriesAt(i, points) : aged);
+    // A shorter tenure than the age allows can be extended to that limit before the loan stops being serviceable.
+    const longer = () => limit < Infinity && at.months < limit && loan <= carriesAt({ ...i, years: limit / 12 }, points);
+    const row = { points, ratePct: ratePct + points, largest, fits };
     // Interest added till possession grows with the rate; paid till then, the loan stands as lent.
     const g = Math.abs(at.grown - 1) < 1e-4 || ratePct <= 0 ? 1 : Math.pow(at.grown, Math.log(1 + r) / Math.log(1 + ratePct / 1200));
     if (at.stepped) {
       // The sums repaid at once stay as they are; every instalment is raised in one proportion, so that together they repay the loan at the new rate.
       const emi = points ? Math.ceil((at.emi * (loan * g - worthOfSums(at.sums, r))) / worthOfRuns(at.runs, r) - 1e-9) : at.emi, inc = at.foir > 0 && Number.isFinite(at.foir) ? (emi - at.emi) / at.income * 100 : 0;
-      return { ...row, emi, foir: at.foir + inc, pastAge: false };
+      return { ...row, emi, foir: at.foir + inc, pastAge: false, breaks: points > 0 && !fits };
     }
     const b = points ? repaid({ ...i, ratePct: ratePct + points }, loan, true) ?? at : at;
     // n = −ln(1 − P r ÷ E) ÷ ln(1 + r): the months today's EMI takes at the new rate, after any wait for possession.
     const left = r > 0 ? 1 - (loan * g * r) / at.emi : 1, months = !points ? at.months : left > 0 ? at.months - at.instalments + Math.ceil(r > 0 ? -Math.log(left) / Math.log(1 + r) - 1e-9 : loan / at.emi) : undefined;
-    return { ...row, emi: b.emi, foir: b.foir, ...(months !== undefined ? { months } : {}), pastAge: months === undefined || months > limit };
+    return { ...row, emi: b.emi, foir: b.foir, ...(months !== undefined ? { months } : {}), pastAge: months === undefined || months > limit, breaks: points > 0 && !fits && (limit === Infinity || months === undefined || months > limit) && !longer() };
   });
   return { ceilings, eligible, binds, income, aged, ...(property !== undefined ? { property } : {}), ...(ownCap !== undefined ? { ownCap } : {}), loan, asked, emi: at.emi, months: at.months, instalments: at.instalments, interest: at.interest, foir: at.foir, norm: at.norm, ...(at.stepped ? { stepped: true as const } : {}),
     ...(e.cap ? { ltv: (loan / e.cap.cost) * 100 } : {}), ratePct, ...(e.longest !== undefined ? { longest: e.longest } : {}), exit: e.horizon?.sets === 'exit',
@@ -226,11 +250,12 @@ export function eligOfficerQueries(i: EligInput, e: Eligibility): EligQuery[] {
       says: `Closing ${rs(c.emi)} a month in existing EMIs adds ${rs(c.unlocks)} of loan eligibility${c.property ? ', up to what the property allows' : ''}. ${c.balance !== undefined ? `Closing them takes ${rs(c.balance)}.` : 'Enter the loan balances to see what closing them needs.'}`,
       question: 'Can these loans be closed before the application?' });
   }
-  const s1 = r.stress.find((s) => s.points > 0 && (!s.fits || s.pastAge)), room = r.stress[0].fits;
-  if (s1 && room && r.loan <= r.eligible) add({ id: 'rateRise', field: 'rate', tone: 'ask', is: s1.foir, norm: r.norm, by: s1.emi - r.emi, unit: 'percent',
+  // Only the first rise, and only when it leaves the loan unserviceable (UX-101.1): at the longest tenure the age allows, any
+  // loan outlasts it if the EMI is held, so that alone is no query; At a glance carries it.
+  const s1 = r.stress[1];
+  if (s1?.breaks && r.stress[0].fits && r.loan <= r.eligible) add({ id: 'rateRise', field: 'rate', tone: 'ask', is: s1.foir, norm: r.norm, by: s1.emi - r.emi, unit: 'percent',
     eq: `${p1(r.ratePct)} + ${s1.points} = ${p1(s1.ratePct)}, ${r.stepped ? 'first ' : ''}EMI ${rs(s1.emi)}`,
-    says: [!s1.fits ? `With the rate ${s1.points} point${s1.points > 1 ? 's' : ''} higher the ${r.stepped ? 'first ' : ''}EMI takes the FOIR to ${p1(s1.foir)}, over the limit of ${p1(r.norm)}; a loan of ${rs(s1.largest)} still fits.` : '',
-      s1.pastAge ? (s1.months === undefined ? 'Today’s EMI would no longer cover the interest.' : `At today’s EMI the loan would run ${span(s1.months)}, longer than the ${span(e.horizon?.byExit ?? r.months)} for which the income lasts.`) : ''].filter(Boolean).join(' '),
+    says: rateRiseSays(i, r, s1),
     question: 'If the rate rises, will the EMI rise or part of the loan be repaid?' });
   // The quality of the income, from the lines the engine counted.
   const total = e.lines.reduce((s, l) => s + (l.from <= 1 && !l.out ? l.counted : 0), 0);
@@ -331,7 +356,7 @@ export function runEligSeat(i: EligInput, e: Eligibility, s: EligSeat): EligRun 
   return { input, e: x, ...(read ? { read } : {}) };
 }
 /** Nothing falls short: the loan is within every ceiling and the purchase is funded. */
-export const eligWorks = (run: EligRun) => !!run.read && run.read.loan <= run.read.eligible && (run.read.funding?.gap ?? 0) <= 0;
+export const eligWorks = (run: EligRun) => !!run.read && eligStands(run.read);
 
 function stanceOf(i: EligInput, e: Eligibility, r: EligRead, d: (typeof DATA.stances)[number], ask: EligMakeAsk): EligStance {
   const free = (id: EligSeatId) => !ask.locked?.includes(id), base = seatOf(i, e, r.loan), price = base.price, cost0 = assetCost(i);

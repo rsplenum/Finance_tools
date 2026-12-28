@@ -116,6 +116,13 @@ async function loadExample(page) {
 /** The project report's notepad (PR-23): on a phone its bar opens it; each of its four pages is audited, the Report page last, where the download is. */
 async function openPad(page, where) {
   const bar = page.getByTestId('officer-bar'), out = [];
+  // A case that misses a benchmark holds its report back (UX-101.4): a plan is used first, as its owner would, and the report must then open.
+  const shut = page.locator('[data-testid="pad-tab-report"][aria-disabled="true"]');
+  if (await shut.count()) {
+    await page.locator('[data-testid*="-stance-"]:visible:not([disabled])').first().click(); await page.waitForTimeout(500);
+    await page.locator('[data-testid$="-plan-use"]:visible').first().click(); await page.waitForTimeout(900);
+    if (await shut.count()) { out.push(`${where}: the report stays shut once a plan is used`); return out; }
+  }
   if (await bar.isVisible().catch(() => false)) await bar.click();
   for (const tab of ['notes', 'glance', 'assumed', 'report']) {
     const t = page.getByTestId(`pad-tab-${tab}`);
