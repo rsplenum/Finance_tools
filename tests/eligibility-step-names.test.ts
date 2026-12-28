@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { questions, type EligInput } from '../engine/eligibility';
-import { stopsOf } from '../site/src/eligibility/Wizard';
+import { canvasStops } from '../site/src/eligibility/steps';
 import { missingWord } from '../site/src/eligibility/words';
 
 const base = (loan: string): EligInput => ({
@@ -14,15 +14,15 @@ const base = (loan: string): EligInput => ({
 } as EligInput);
 
 describe('the cost step is named for what is bought', () => {
-  for (const [loan, title, ask] of [['vehicle', 'The vehicle', 'Vehicle details'], ['consumer', 'The purchase', 'Purchase details']] as const) {
+  for (const [loan, title, ask] of [['vehicle', 'The vehicle', 'The vehicle'], ['consumer', 'The purchase', 'The purchase']] as const) {
     it(loan, () => {
-      const I = base(loan), s = stopsOf(questions(I), I, 1).find((x) => x.id === 'property');
+      const I = base(loan), s = canvasStops(questions(I), I, 1).find((x) => x.id === 'property');
       expect(s?.title).toBe(title);
       expect(s?.ask).toBe(ask);
     });
   }
   it('no word of a property for a vehicle', () => {
-    const I = base('vehicle'), s = stopsOf(questions(I), I, 1);
+    const I = base('vehicle'), s = canvasStops(questions(I), I, 1);
     expect(s.map((x) => `${x.title} ${x.ask}`).join(' ')).not.toMatch(/propert/i);
     expect(missingWord('value', 'vehicle')).toBe('The vehicle’s price');
   });

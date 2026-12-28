@@ -3,6 +3,9 @@
  * (tests/paper-words.test.ts): the six samples on home, each DSCR example as it is and in four variants (CAST2's), the
  * project report at each level, and the projections for cases P and Q (tests/proj-cases.ts).
  */
+import { checkedEligibility } from '../engine/eligibility-check';
+import { eligibilityDoc } from '../site/src/eligibility/document';
+import { ELIG_CASES } from './elig-cases';
 import type { Doc } from '../site/src/doc/doc';
 import { samples } from '../site/src/home/samples';
 import { statementDoc } from '../site/src/dscr/document';
@@ -56,6 +59,8 @@ export const papers = (): [string, Doc][] => {
     const s = structuredClone(e.make('2026-11').s);
     if (f(s)) out.push([`dscr ${e.case.id} ${v}`, statementDoc(s, previewOf(s), TODAY)]);
   }
+  // The eligibility read by the credit officer (DESK-ELIG): short of money, money to spare, a self-employed loan, personal, rent.
+  for (const [k, i] of Object.entries(ELIG_CASES)) out.push([`eligibility ${k}`, eligibilityDoc(i, checkedEligibility(i), TODAY)]);
   for (const level of LEVEL_DEFS.map((l) => l.id)) { const s = { ...reportExample(), level }; out.push([`report ${level}`, reportDoc(s, reportPreview(s), TODAY)]); }
   for (const [id, s] of [['P', P], ['Q', Q]] as const) out.push([`projections ${id}`, projDoc(s, projPreview(s), TODAY)]);
   // The estimate with its plan's annex (PLAN1), on the Pune flat.

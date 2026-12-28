@@ -18,7 +18,7 @@
 .sheet[data-leaf]::before { display: none; }
 .sheet[data-leaf] > .sh-in { padding: 0; }
 .sheet[data-leaf] .sh-run { position: absolute; z-index: 1; inset: calc(26 * var(--pt)) var(--pad) auto; margin: 0; }
-.sheet[data-leaf] .sh-run strong { background: var(--sh-paper); padding: 0.2em 0.6em; }
+.sheet[data-leaf] .sh-run strong { background: var(--sh-badge, var(--sh-paper)); padding: 0.2em 0.6em; color: var(--sh-badge-ink, var(--sh-ink)); }
 .sh-body .sh-art.sh-leaf { display: block; width: 100%; height: auto; margin: 0; }
 .sh-serif, .sh-no, .sh-heading, .sheet .sh-in :is(h3, h4) { font-family: 'AG Sheet Serif', 'AG Serif', Georgia, serif; font-weight: 400; letter-spacing: 0; }
 .sh-muted { color: var(--sh-muted); }

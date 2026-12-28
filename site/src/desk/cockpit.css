@@ -123,6 +123,8 @@
 /* A ratio a line (UX-96.7): its name, the figure, the benchmark to step; two columns, and on a phone the benchmark goes under. */
 .cock-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--line); }
 .cock-grid > li { display: grid; grid-template-columns: minmax(0, 1fr) auto 5.75rem; align-items: center; column-gap: 0.375rem; min-width: 0; min-height: 1.8125rem; padding: 0 0.125rem 0 0.75rem; background: var(--surface); }
+/* An odd last ratio takes the whole line, so no empty cell is left beside it. */
+.cock-grid > li:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .cock-ratio { font-size: 0.78125rem; line-height: 1.2; color: var(--ink-muted); }
 .cock-value { display: flex; align-items: baseline; gap: 0.25em; font-size: 0.9375rem; font-weight: 650; line-height: 1.25; white-space: nowrap; }
 .cock-value > span[aria-hidden] { font-size: 0.8125rem; }
@@ -149,7 +151,7 @@
 
 /* The cushion: three figures in one strip, a thin one in colour with its word. */
 .cock-cushion { margin-top: 1.5rem; }
-.cock-cushion dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; margin-top: 0.5rem; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--line); }
+.cock-cushion dl { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 1px; margin-top: 0.5rem; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--line); }
 .cock-cushion dl > div { padding: 0.625rem 0.75rem; background: var(--surface); }
 .cock-cushion dt { font-size: 0.75rem; line-height: 1.3; color: var(--ink-muted); }
 .cock-cushion dd { margin: 0; font-size: 1.125rem; font-weight: 650; line-height: 1.35; color: var(--ink); }
@@ -176,7 +178,7 @@
 .cock-repay { margin-top: 1.5rem; }
 /* A way to repay (UX-96.7, UX-97.2): its own row of two lines, the name with the payment, then the interest over the loan with met or
  * missed; no wider than the two read together, and 8 px from the next. */
-.cock-ways { display: grid; gap: 0.5rem; max-width: 27rem; margin-top: 0.625rem; }
+.cock-ways { display: grid; gap: 0.5rem; max-width: 40rem; margin-top: 0.625rem; }
 .cock-way { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.25rem 1rem; align-items: baseline; padding: 0.75rem 0.875rem; border-radius: 12px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); text-align: left; font-size: 0.8125rem; line-height: 1.4; color: var(--ink); }
 .cock-way > :nth-child(2n) { justify-self: end; text-align: right; }
 .cock-way:hover { box-shadow: inset 0 0 0 1px var(--ink-muted); }
@@ -186,6 +188,11 @@
 .cock-pay { font-size: 0.9375rem; font-weight: 650; white-space: nowrap; }
 .cock-int { font-size: 0.78125rem; color: var(--ink-muted); white-space: nowrap; }
 .cock-int > .num { color: var(--ink); }
+/* A way's quiet lines run the width of its card (UX-104.2): its phases when in use, a sum paid at once, a balance that rises. */
+.cock-way > .way-note { grid-column: 1 / -1; justify-self: start; text-align: left; font-size: 0.78125rem; line-height: 1.45; color: var(--ink-muted); text-wrap: pretty; }
+.cock-way > .way-note.text-bad { color: var(--bad); }
+.way-best { padding: 0.0625rem 0.5rem; border-radius: 999px; background: var(--good-tint); color: var(--good); font-size: 0.71875rem; font-weight: 600; white-space: nowrap; }
+.way-vs { font-size: 0.8125rem; font-weight: 500; color: var(--ink-muted); }
 .cock-pass { font-weight: 600; white-space: nowrap; }
 
 .cockpit :is(button, summary, .cock-compare):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }

@@ -140,6 +140,13 @@ async function loadExample(page) {
 /** The project report's notepad (PR-23): on a phone its bar opens it; each of its four pages is audited, the Report page last, where the download is. */
 async function openPad(page, where) {
   const bar = page.getByTestId('officer-bar'), out = [];
+  // A case that misses a benchmark holds its report back (UX-104.4): a plan is used first, as its owner would, and the report must then open.
+  const shut = page.locator('[data-testid="pad-tab-report"][aria-disabled="true"]');
+  if (await shut.count()) {
+    await page.locator('[data-testid*="-stance-"]:visible:not([disabled])').first().click(); await page.waitForTimeout(500);
+    await page.locator('[data-testid$="-plan-use"]:visible').first().click(); await page.waitForTimeout(900);
+    if (await shut.count()) { out.push(`${where}: the report stays shut once a plan is used`); return out; }
+  }
   if (await bar.isVisible().catch(() => false)) await bar.click();
   for (const tab of ['notes', 'glance', 'assumed', 'report']) {
     const t = page.getByTestId(`pad-tab-${tab}`);
@@ -200,7 +207,7 @@ for (const path of pages) {
       await page.setViewportSize({ width: 390, height: 844 });
       // A worked case is a whole case: its paper can be taken at once, as a PDF, an Excel and a Word copy.
       found.push(...await openPad(page, `${path} 390 px`));
-      const format = page.locator('[data-testid="rep-format"], [data-testid="cma-format"], [data-testid="dscr-format"]').first();
+      const format = page.locator('[data-testid="rep-format"], [data-testid="cma-format"], [data-testid="dscr-format"], [data-testid="elig-format"]').first();
       for (const [kind, head] of Object.entries(KINDS)) {
         if (await format.isVisible().catch(() => false)) await format.selectOption(kind);
         const button = page.locator(`[data-testid$="download-${kind}"]`).first();

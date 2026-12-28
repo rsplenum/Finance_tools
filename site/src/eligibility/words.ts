@@ -1,5 +1,5 @@
 /** The eligibility's words (ELIG1): plain, for a borrower on a phone. Figures come only from the engine. */
-import { COMMUTATION, EXIT, FUTURE_HAIRCUT, FUTURE_RENT, OLD_PENSION, TAKE_HOME, TIERS, buildsOn, fyLabel, holdOf, lastFyEnd, loanRule, type CountedLine, type AskedPlan, type Grows, type ItrShare, type SalaryParts, type ProfitParts, type EligInput, type Eligibility, type Missing, type Way, type WayId, type WayRow } from '../../../engine/eligibility';
+import { affordOf, COMMUTATION, EXIT, FUTURE_HAIRCUT, FUTURE_RENT, OLD_PENSION, TAKE_HOME, TIERS, buildsOn, fyLabel, holdOf, lastFyEnd, loanRule, type CountedLine, type AskedPlan, type Grows, type ItrShare, type SalaryParts, type ProfitParts, type EligInput, type Eligibility, type Missing, type Way, type WayId, type WayRow } from '../../../engine/eligibility';
 import { lakhCrore, rs } from '../../../engine/util';
 import { figureIn, inScale, scaleOf } from '../money';
 import type { Cell, Column } from '../doc/doc';
@@ -89,24 +89,13 @@ export const pickedName = (e: Eligibility) => (e.main === 'emi' ? 'one EMI' : e.
 export const WAY_NAME: Record<WayId, string> = {
   emi: 'One EMI',
   tiered: 'Tiers by exit age',
-  ends: 'Tiers at a running loan’s end',
+  ends: 'Stepped at loan end',
   retire: 'Part repaid at retirement',
   principal: 'Equal principal',
   step: 'Step-up EMI',
   down: 'Step-down EMI',
   balloon: 'Balloon at the end',
   bullet: 'Interest only',
-};
-export const WAY_HOW: Record<WayId, string> = {
-  emi: 'The same EMI every month, set by the month with the lowest surplus',
-  tiered: 'The EMI changes only when an applicant’s income stops: each tier pays the most its lowest month can carry',
-  ends: 'As tiers by exit age, and the EMI also rises when a running loan ends and its EMI is freed',
-  retire: 'One EMI from the salary to retirement; then a share of the balance repaid from the retirement benefits, and a smaller EMI from the pension to the end',
-  principal: 'The same principal every month and the interest on the balance: the instalment falls each month',
-  step: 'The EMI rises each year, by as much as the income is taken to rise',
-  down: 'The EMI falls each year, the largest first',
-  balloon: 'A share of the loan paid with the last EMI, so each EMI is smaller',
-  bullet: 'Only the interest each month, and the whole loan repaid at the end from a sum due then',
 };
 
 export const pct = (n: number, d = 1) => `${Number.isInteger(n) ? n : n.toFixed(d)}%`;
@@ -203,6 +192,19 @@ export function nothingLine(e: Eligibility, v: Voice = 'paper'): string {
 /** Every question answered, and still no figure (EDGE1): said where the loan would show, never a wait. */
 export const ELIG_STUCK = 'Every question is answered, yet the loan could not be calculated. Your answers are kept: check the new loan’s tenure and rate (a common mistake is entering months as years), then try again.';
 
+/** The two workings differ (EDGE1): nearly always an amount far out of scale, so the entries to look at are named. */
+export const ELIG_DIFFER = 'We calculate every figure twice, and this time the two did not agree.';
+export const ELIG_LOOK = 'Check for an amount far too small or too large, or a tenure typed in months instead of years.';
+/** Why no loan shows, on the page and in the case notes; nothing while the answer stands or an answer is still to give. */
+export function whyNone(i: EligInput, e: (Eligibility & { check: { ok: boolean } }) | undefined): string | undefined {
+  if (!e || e.dscr || e.missing.length) return undefined;
+  if (!e.check.ok) return `${ELIG_DIFFER} ${ELIG_LOOK}`;
+  if (e.main || i.loan === 'nce') return undefined;
+  const keeps = (e.counted ?? 0) - (e.keep ?? 0) - (e.running ?? 0);
+  return e.noRoom ? (affordOf(i) < keeps ? `An EMI of ${rs(i.afford!)} a month, the most you can afford, is too small for a loan.` : noRoomLine(e, 'page'))
+    : e.noTenure ? noTenureLine(e) : e.nothingCounts ? nothingLine(e, 'page') : e.noIncome ? NO_INCOME_LINE : ELIG_STUCK;
+}
+
 /** Where each tier starts: by exit age, or also where a running loan ends (EL-9). */
 export const tierWhere = (w: Way) => (w.id === 'ends' ? 'an applicant’s income stops or a running loan ends' : 'each applicant’s income stops');
 
@@ -213,6 +215,8 @@ export const tierWhere = (w: Way) => (w.id === 'ends' ? 'an applicant’s income
 export interface PlanStep {
   kind: 'hold' | 'emi' | 'lump';
   from: number; to: number;
+  /** Why the payment is what it is, in a few words, under the way in use on the page. */
+  brief?: string;
   /** The tier it is in (an EMI's), from 0. */
   tier?: number;
   /** The interest a month till possession, the EMI (its first), or the lump sum. */
@@ -242,8 +246,8 @@ export function repayPlan(w: Way, e: Eligibility, many: number, v: Voice = 'pape
   const out: PlanStep[] = [];
   if (e.hold > 0) {
     const a = paid(1) ?? 0, b = paid(e.hold) ?? 0, added = w.schedule.added > 0;
-    out.push(added ? { kind: 'hold', from: 1, to: e.hold, pay: 'No EMI', note: 'Till possession: the interest is added to the loan.' }
-      : { kind: 'hold', from: 1, to: e.hold, amount: a, pay: `${Math.abs(a - b) < 0.5 ? rs(a) : `${rs(a)} to ${rs(b)}`} a month`, note: 'Till possession: the interest only, no EMI.' });
+    out.push(added ? { kind: 'hold', from: 1, to: e.hold, pay: 'No EMI', note: 'Till possession: the interest is added to the loan.', brief: 'no EMI till possession; the interest is added to the loan' }
+      : { kind: 'hold', from: 1, to: e.hold, amount: a, pay: `${Math.abs(a - b) < 0.5 ? rs(a) : `${rs(a)} to ${rs(b)}`} a month`, note: 'Till possession: the interest only, no EMI.', brief: 'the interest only, till possession' });
   }
   // Lump sums: each bullet (ELIG7), the part repaid at retirement, a balloon or the sum repaid at the end.
   const end = w.tiers[w.tiers.length - 1]?.to ?? 0, endSum = w.balloon || w.lump;
@@ -264,9 +268,10 @@ export function repayPlan(w: Way, e: Eligibility, many: number, v: Voice = 'pape
       const ended = j === 0 && k > 0 && t.running < w.tiers[k - 1].running ? '; a running loan has ended' : '';
       const allows = Math.abs(first - t.room) < 1 ? 'The whole income supports it' : `The income supports up to ${rs(t.room)}`;
       const lastWords = flat && last !== undefined && Math.abs(last - first) >= 0.5 ? ` The last EMI is ${rs(last)}.` : '';
-      out.push({ kind: 'emi', from, to, tier: k, amount: first,
+      const by = paidFrom(e, from, t.who, many, v);
+      out.push({ kind: 'emi', from, to, tier: k, amount: first, brief: ended ? 'running loan ended' : t.running > 0 ? `running EMI of ${rs(t.running)} continues` : `from ${by}`,
         pay: flat || last === undefined ? `${rs(first)} a month` : `${rs(first)} a month, ${last < first ? 'falling' : 'rising'} to ${rs(last)}`,
-        note: `${span(to - from + 1)}, from ${paidFrom(e, from, t.who, many, v)}${ended}. ${allows}.${lastWords}` });
+        note: `${span(to - from + 1)}, from ${by}${ended}. ${allows}.${lastWords}` });
       for (const l of lumps.filter((l) => l.month === to)) out.push({ kind: 'lump', from: l.month, to: l.month, amount: l.amount, pay: `${rs(l.amount)} at once`, note: l.note });
     });
   });
@@ -278,8 +283,8 @@ export function repayPlan(w: Way, e: Eligibility, many: number, v: Voice = 'pape
 export function endsLine(e: Eligibility): string | undefined {
   const x = e.ends, en = e.ways.ends;
   if (!x || !en) return undefined;
-  const freed = x.freed.length ? `, as ${x.freed.map((f, k) => `${rs(f.emi)}${k ? '' : ' of running EMI'} frees from month ${f.month}`).join(' and ')}` : '';
-  return `Tiers at a running loan’s end support ${rs(en.largest)}: ${rs(x.more)} more than ${x.against === 'tiered' ? 'tiers by exit age' : 'one EMI'}, ${pct(x.morePct)}, for ${interestWords(x.moreInterest)}${freed}. ${x.recommended ? `${TIERS.endsFromPct}% or more, so we recommend them: ask a lender for tiers that step up as that EMI ends` : `Under ${TIERS.endsFromPct}%, so an option only, not recommended`}.`;
+  const freed = x.freed.length ? ` ${x.freed.map((f, k) => `${rs(f.emi)}${k ? '' : ' of running EMI'} ends from month ${f.month}`).join(' and ')}.` : '';
+  return `With an EMI that steps up when a running loan ends, the maximum loan is ${rs(en.largest)}: ${rs(x.more)} (${pct(x.morePct)}) more than with ${x.against === 'tiered' ? 'tiers by exit age' : 'one EMI'}, for ${interestWords(x.moreInterest)}.${freed} ${x.recommended ? `The gain is ${TIERS.endsFromPct}% or more, so we recommend it: ask a lender for an EMI that steps up when the running loan ends` : `The gain is under ${TIERS.endsFromPct}%, so it is an option only, not recommended`}.`;
 }
 
 /** Every working line, the page's and the paper's alike: each figure the engine's, worded. */
@@ -433,21 +438,10 @@ export function booksYear(i: EligInput): number | undefined {
 /** The ways to repay in words (ELIG8), for the page (Ways.tsx) and the paper alike. */
 export const REPAY_COUNT = ['', 'One EMI', 'Two tiers', 'Three tiers', 'Four tiers'];
 export const rowName = (r: WayRow) => (r.id === 'tiered' && r.key.startsWith('tiered-') ? `${REPAY_COUNT[r.way.tiers.length] ?? `${r.way.tiers.length} tiers`} by exit age` : WAY_NAME[r.id]);
-// A difference in lakh or crore to two places, zeros kept, as the cards beside it (POL3).
-const lakh = (n: number) => inScale(Math.abs(n), scaleOf(Math.abs(n)));
-
 /** The EMI in words: one figure, first to last, or the EMI then the pension's. */
 export const emiWords = (w: Way) => (w.retire ? `${rs(w.first)}, then ${rs(w.tiers[1].first)}`
   : w.last === w.first || w.id === 'emi' || w.id === 'balloon' || w.id === 'bullet' ? rs(w.first)
   : w.tiers.length > 1 && (w.id === 'tiered' || w.id === 'ends') ? w.tiers.map((t) => rs(t.first)).join(', then ') : `${rs(w.first)} to ${rs(w.last)}`);
-
-/** B's cost line, against one EMI: what more (or less) loan a way gives, for what more (or less) interest. */
-export function costLine(r: WayRow): string {
-  if (!r.vs) return r.id === 'emi' ? 'The others are measured against this one' : '';
-  const { loan, interest } = r.vs;
-  if (Math.abs(loan) < 1000 && Math.abs(interest) < 1000) return 'The same as one EMI';
-  return `${lakh(loan)} ${loan >= 0 ? 'more' : 'less'} loan for ${lakh(interest)} ${interest >= 0 ? 'more' : 'less'} interest`;
-}
 
 /**
  * The paper's two columns of costLine (REP1, say it once; INK1b): what more loan and what more interest each way gives

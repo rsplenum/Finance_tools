@@ -4,7 +4,7 @@
  * of bars, and tables whose rows continue on the next page with their header, and whose columns split into further
  * tables when there are too many for the width. Pure: drawing operators in memory, no DOM.
  */
-import { bound, freeParts, once, wordsOnArt, shortOnTiles, type Block, type Chart, type Cover, type Doc, type Drawing, type Limits, type Part, type Row, type Table, type Test, type TierDrawing, signed, tierScale, tightInKey } from './doc';
+import { bound, freeParts, once, wordsOnArt, shortOnTiles, type Block, type Chart, type Cover, type Doc, type Drawing, type Limits, type Part, type Row, type Table, type Test, type TierDrawing, signed, tierScale, tightInKey, noteOf } from './doc';
 import { glyphs, pt, textWidth, wrap, type Font, atTableFloor, TABLE_FLOOR as FINE } from './face';
 import { ASCENT, coverPlan, type Cmd, type Ink, type Item, type WordInk } from './cover-art';
 import { glanceMarks, glanceRoom, type Tone } from './glance';
@@ -32,7 +32,7 @@ export const TOP_BARE = PAGE_H - 17 * MM;
  * each block as wide as it holds.
  */
 export const TYPE = { label: 10, body: 11, key: 15, title: 24, chapter: 18, cover: 28 } as const;
-const rgb = (h: string) => [1, 3, 5].map((k) => num(parseInt(h.slice(k, k + 2), 16) / 255)).join(' ');
+export const rgb = (h: string) => [1, 3, 5].map((k) => num(parseInt(h.slice(k, k + 2), 16) / 255)).join(' ');
 export const INK = `${rgb('#203c50')} rg`, MUTED = `${rgb('#6f8798')} rg`, SHORT = `${rgb('#a86b50')} rg`;
 /** The chapters' numbers and the benchmark's tick: steel blue, as the labels (once teal). */
 export const TEAL = MUTED;
@@ -757,8 +757,10 @@ function measureSized(t: Table, width: number, own: boolean, air: number): Retur
   if (t.fine) return measureAt(t, width, FINE, own, air);
   const at = measureAt(t, width, LABEL, own, air);
   // Seven years that split at 10 pt stay one table at 9 pt, inside the brief's print floor: the reader reads a year across one row.
-  if (at.groups.length < 2) return at;
-  for (const size of SMALLER) { const m = measureAt(t, width, size, own, air); if (m.groups.length < 2) return m; }
+  // So does a table of words whose figures at their widest leave no room (DESK-ELIG: a crore and three tiers ran past the margin).
+  const holds = (m: typeof at) => m.groups.length < 2 && m.keyW + sum(m.colW) <= width + 0.01;
+  if (holds(at)) return at;
+  for (const size of SMALLER) { const m = measureAt(t, width, size, own, air); if (holds(m)) return m; }
   return at;
 }
 /** Set while a paper of the compact grammar is laid out (D-DOC-41): its statements' rows stand close. */
@@ -1098,6 +1100,7 @@ function tableAt(L: Layout, table: Table) {
 
 const BAR_A = INK, BAR_B = `${rgb('#a9b8c3')} rg`, MARIGOLD = `${STEEL} RG`, WARN = SHORT, WARN_TINT = `${rgb('#f6ece7')} rg`;
 /** The drawn column: 40 mm at least and 85 at most, after a gutter of 6 mm; the measure's room goes to it first (PR-35). */
+const BAR_ROW = LABEL * 1.35 + 1.5 * MM; // a row's height in `grid`, so a rule drawn row by row runs unbroken
 const TRACK = 40 * MM, DRAW_MOST = 85 * MM, DRAW_GAP = 6 * MM;
 const scaleTop = (vals: number[], level: number) => Math.ceil(Math.max(level * 1.6, ...vals.filter(Number.isFinite)) * 2) / 2;
 /** The least room between the nought's figure and the benchmark's on a ratio's scale. */
@@ -1124,7 +1127,8 @@ export function levelAxis(values: number[], level: number, track: number, zero: 
 
 type Col = { head: string; right: boolean; w: number; swatch?: string };
 type Line = { t: string; f: Font; c: string };
-type GridRow = { cells: Line[][]; group?: string; draw?: (x: number, mid: number) => void };
+/** `reach` is how far a rule drawn row by row goes each side of the bar's middle: to the next row, or on a phone's folded row the bar's own line, so it never crosses the figures above it. */
+type GridRow = { cells: Line[][]; group?: string; draw?: (x: number, mid: number, reach: number) => void };
 
 /** The columns' widths: each as wide as its head and cells, a gutter before all but the first. */
 function widths(cols: Omit<Col, 'w'>[], rows: GridRow[]): Col[] {
@@ -1174,7 +1178,7 @@ function grid(L: Layout, title: string, unit: string, cols: Col[], rows: GridRow
       const y = top - LABEL - n * lh + 1.5;
       if (cols[k].right) L.right(xs[k] + cols[k].w, y, l.t, l.f, LABEL, l.c); else L.text(xs[k] + (k ? GUTTER : 0), y, l.t, l.f, LABEL, l.c);
     }));
-    r.draw?.(dx, fold ? L.y - h + pad + lh / 2 : top - lh / 2 + 1);
+    r.draw?.(dx, fold ? L.y - h + pad + lh / 2 : top - lh / 2 + 1, fold ? lh / 2 : BAR_ROW / 2);
     L.y -= h;
     if (i < rows.length - 1 && !rows[i + 1].group) L.hair(L.x, end, L.y, 0.5, FAINT);
   });
@@ -1188,7 +1192,7 @@ function chartWidth(c: Chart): number {
   return sum(cols.map((x) => x.w)) + (rows.some((r) => r.draw) ? DRAW_GAP + TRACK : 0) + (notes ? notes + DRAW_GAP : 0);
 }
 
-/** A chart as columns and rows: 'cover' and 'level' a dot a row against the benchmark; two amounts a row as two thin bars. */
+/** A chart as columns and rows: 'cover' and 'level' a dot a row against the benchmark; 'bars' one bar a row; two amounts a row as two thin bars. */
 function chartGrid(c: Chart, L?: Layout, DRAW = TRACK): { cols: Col[]; rows: GridRow[]; scale?: (x: number, base: number) => void; notes?: number } {
   const push = (op: string) => L?.ops.push(op);
   const labelCell = (r: Chart['rows'][number], tone: string): Line[] => [
@@ -1223,6 +1227,27 @@ function chartGrid(c: Chart, L?: Layout, DRAW = TRACK): { cols: Col[]; rows: Gri
       L?.right(x + DRAW, base, tp, 'R', LABEL, MUTED);
     };
     return { cols: widths(heads.map((h, i) => ({ head: h, right: i > 0 })), rows), rows, scale };
+  }
+  if (c.kind === 'bars') {
+    // One bar a row from nought, or from where the bar before ended (a waterfall); the level a rule across every row.
+    let run = 0, top = 0;
+    for (const r of c.rows) { top = Math.max(top, r.values[0]); run = r.step === 'up' ? run + r.values[0] : r.step === 'down' ? run - r.values[0] : 0; top = Math.max(top, run); }
+    const most = Math.max(1, c.level ?? 0, top), at = (v: number) => (Math.max(0, v) / most) * DRAW, falls = c.rows.some((r) => r.step);
+    run = 0;
+    const rows: GridRow[] = c.rows.flatMap((r, i) => {
+      const v = r.values[0], end = r.step === 'up' ? run + v : r.step === 'down' ? run - v : v, from = r.step ? Math.min(run, end) : 0, to = r.step ? Math.max(run, end) : v;
+      const f: Font = r.tight ? 'B' : 'R', tone = r.part ? MUTED : INK;
+      run = end;
+      return [...group(r, i), { cells: [[{ t: [r.label, noteOf(c, r)].filter(Boolean).join(', '), f, c: tone }], [{ t: r.texts[0], f, c: tone }]], draw: (x: number, mid: number, reach: number) => {
+        push(`${r.tight && falls ? SHORT : r.part || r.step === 'down' || (!falls && !r.tight) ? BAR_B : BAR_A} ${num(x + at(from))} ${num(mid - 4)} ${num(Math.max(1, at(to) - at(from)))} 8 re f`);
+        if (c.level !== undefined) push(`${asStroke(SHORT)} 1 w ${num(x + at(c.level))} ${num(mid - reach)} m ${num(x + at(c.level))} ${num(mid + reach)} l S`);
+      } }];
+    });
+    const scale = c.level === undefined || !c.levelName ? undefined : (x: number, base: number) => {
+      const w = textWidth(c.levelName!, 'R', LABEL);
+      L?.text(Math.min(Math.max(x, x + at(c.level!) - w / 2), x + DRAW - w), base, c.levelName!, 'R', LABEL, SHORT);
+    };
+    return { cols: widths([{ head: '', right: false }, { head: c.names[0], right: true }], rows), rows, ...(scale ? { scale } : {}) };
   }
   const most = Math.max(1, ...c.rows.flatMap((r) => r.values)), notes = c.rows.some((r) => r.note);
   const rows: GridRow[] = c.rows.flatMap((r, i) => {
@@ -1319,7 +1344,7 @@ function chart(L: Layout, c: Chart) {
     rows = rows.map((r) => {
       if (r.group) return r;
       const row = c.rows[k++], draw = r.draw;
-      return { ...r, draw: (x: number, mid: number) => { draw?.(x, mid); if (row.note) L.right(x + DRAW + DRAW_GAP + nw, mid - 3.5, row.note, 'R', LABEL, MUTED); } };
+      return { ...r, draw: (x: number, mid: number, reach: number) => { draw?.(x, mid, reach); if (row.note) L.right(x + DRAW + DRAW_GAP + nw, mid - 3.5, row.note, 'R', LABEL, MUTED); } };
     });
   }
   grid(L, c.title, c.unit, g.cols, rows, g.scale, g.notes ? g.notes + DRAW_GAP : 0, DRAW, fold);
@@ -1482,12 +1507,14 @@ export function lay(doc: Doc) {
     const tail = doc.compact ? closing(doc, first) : undefined;
     // Balanced tail pages (D-DOC-41): the page a declaration closes on never stands under half full while the page
     // before it is full. That page's foot is lifted and the lines under it run over: first so the two pages stand even,
-    // then by only what brings the last to half. Kept where both stand at least half full and no page is added.
+    // then by only what brings the last to half. Kept where both stand at least half full and no page is added. Too few
+    // lines for two halves: a stub is still brought to a quarter, the page before it kept half full.
     if (tail && tail.page > 1 && tail.from < tail.page && tail.fills[tail.page] < 0.5) {
       const { page, inks, room } = tail, slack = inks[page - 1] - BOTTOM;
-      for (const by of [slack + (inks[page] - inks[page - 1]) / 2, slack + (0.5 - tail.fills[page]) * room + LH]) {
+      const tries: [number, number][] = [[slack + (inks[page] - inks[page - 1]) / 2, 0.5], [slack + (0.5 - tail.fills[page]) * room + LH, 0.5], ...(tail.fills[page] < 0.25 ? [[slack + (0.25 - tail.fills[page]) * room + LH, 0.25] as [number, number]] : [])];
+      for (const [by, least] of tries) {
         const again = layOut(doc, { page: page - 1, by }, snug), now = closing(doc, again);
-        if (now && again.L.pages.length === first.L.pages.length && now.page === page && now.fills[page] >= 0.5 && now.fills[page - 1] >= 0.5) return again;
+        if (now && again.L.pages.length === first.L.pages.length && now.page === page && now.fills[page] >= least && now.fills[page - 1] >= 0.5) return again;
       }
     }
     return first;
@@ -1596,7 +1623,9 @@ function layOut(doc: Doc, lift?: { page: number; by: number }, snug?: Map<number
           here.runsOn = L.runsOn;
           here.y = here.low = here.foot + (L.y - L.foot);
           if (open) block(here, open, next, entries);
-          units(here, opening, entries, !!open && open.kind === 'title', own[1 + opening.length]);
+          // The place to sign takes the table before it along, so where it follows at once it is part of what is laid.
+          const signs = own[1 + opening.length]?.kind === 'signature';
+          units(here, signs ? own.slice(1, 2 + opening.length) : opening, entries, !!open && open.kind === 'title', own[1 + opening.length + (signs ? 1 : 0)]);
           if (here.pages.length > 1) L.newPage();
         }
       }

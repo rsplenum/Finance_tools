@@ -141,6 +141,15 @@ interface EligInput {
    * top of the EMIs, each at retirement, with the last EMI or in a month; the EMI is worked again on the balance after each. */
   anyBullets?: boolean;
   bullets?: Bullet[];
+  /** DESK-ELIG (Rahul's brief, 27-12-2026): the applicants' own money in hand for the purchase, and the stamp duty, registration
+   * and other charges on it. Both optional and never assumed: they show whether the whole purchase is funded, and move no loan
+   * but that of a home small enough for RBI to let the charges count (`RBI_LTV.chargesUpTo`). */
+  own?: number;
+  charges?: number;
+  /** Never asked: the case worked as if no income ever stopped with age (`ageless`), or with only a share of every income
+   * counted (`incomePct`, a percent), so the credit officer can say what the age costs and how far the income may fall. */
+  ageless?: true;
+  incomePct?: number;
 }
 
 type LoanKind = 'home' | 'mortgage' | 'property' | 'lrd' | 'vehicle' | 'personal' | 'consumer' | 'pension' | 'nce';

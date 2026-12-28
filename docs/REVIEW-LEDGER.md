@@ -31,6 +31,17 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-104 (28-12-2026), Rahul's review of PR #707: loan eligibility on a 390 px phone, five bugs.** "Hold off merging PR #707 … both of your open choices are approved … fix these 5 concrete bugs caught on my 390 px phone walkthrough (applying shared fixes in `site/src/desk/` / `site/src/doc/` so Project Report, CMA, and DSCR inherit them cleanly too)".
+
+| # | In Rahul's words | Seen before | Answer | Skill | State |
+|---|---|---|---|---|---|
+| 1 | "ANY loan at max retirement tenure mathematically extends past retirement if you freeze the EMI and add `+1%`, this triggers an unfixable false alarm" | | The query fires only when the +1% EMI, tenure held to retirement, is past the FOIR norm; it then gives both ways out with their figures. A rise that fits is one line under At a glance. Rahul's note has ₹49,365 for the raised EMI; two workings give ₹49,395 (54.9%), and the page shows that (D-POL-99) | money-maths-checks | done |
+| 2 | "two stacked sections … sprawl across ~2.5 mobile screens, and cards … repeat the exact same numbers twice" | UX-96.7, 97.2, 99.2g (repeat, on this tool) | One block, "Repayment options": the loan, its EMI and the interest on each row; "Recommended" on one; the phases as a note inside the picked row; the yearly step-up and step-down behind one line | show-dont-tell | done |
+| 3a | "splashes particles ONLY across the top ~20% strip … leaving the bottom 80% frozen on the old cover before hard-snapping" | UX-96.1, UX-100.1f (repeat: the grains were drawn by script, which the report's remaking stops) | The grains are gone; the whole cover dissolves into the next in 0.4 s, drawn by the browser itself. `scripts/cover-turn.mjs` stops it halfway and measures it, in the eligibility and report walks. Every tool on the desk | smooth-flow | done |
+| 3b | "dark maroon/brown text over a dark brown background (almost unreadable) … a harsh white pill" | | Words on a Colour cover are ivory in both themes and in the files; the sample badge takes the cover's own ground (D-UX-462). Every tool, every trade | lender-documents | done |
+| 4 | "Hide See the report, Repayment options, and Details for the report's cover while the target purchase fails benchmarks … Delete the redundant Shortfall against each benchmark accordion … Show all key levers clearly in the Previewing bar" | UX-96.1 (the gate), UX-100.2 (the shortfall) | Eligibility takes the desk's gate; the Report tab says why it is shut. The trial line names every lever on all four tools. The accordion is gone where a sentence says the shortfall (eligibility, DSCR); the project report and CMA keep it only while a benchmark is missed, since nothing else there gives the rupees `scripts/smoke.mjs` uses a plan on a held-back example and checks that the report then opens | smooth-flow | done |
+| 5 | "the rightmost pill (`Answer`) in the horizontal step bar clips to `Answe`" | | The shared step bar keeps 16 px after its last step and scrolls again once the fonts are in. All tools. The same fault on the cover’s list of trades (“Building materia”) is fixed: Remove stands under it on a phone | walk-and-space | done |
+
 **UX-103 (28-12-2026), Rahul’s phone walk of `/project-report/specimen/`.** The 50 issued papers stay byte for byte (compared with main); nothing in `video/`, payment or the Worker.
 
 | # | In Rahul's words | Seen before | Answer | Skill | State |
