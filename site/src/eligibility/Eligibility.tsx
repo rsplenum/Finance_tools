@@ -215,7 +215,7 @@ export function EligibilityTool({ given }: { given?: Given } = {}) {
   const [cover, putCover] = useEligCover();
   const trade: Trade = input.loan === 'vehicle' ? 'auto' : input.loan === 'home' || input.loan === 'mortgage' || input.loan === 'property' ? 'building' : 'general';
   const make = (today: string) => (ready && e ? eligDoc(input, e, today, cover, trade) : undefined);
-  const made = usePadDoc(() => make(input.today!), [input, e, cover], { ready, example: x.on, wait: last ? 120 : 600 });
+  const made = usePadDoc(() => make(today), [input, e, cover, today], { ready, example: x.on, wait: last ? 120 : 600 });
   const pages = useMemo(() => (made ? reportPages(made.doc, true) : undefined), [made]);
   // Page 2 of the paper whole, every chart in the paper's order: the ceilings, the income and how the purchase is funded.
   const glance = useMemo(() => (made && e ? eligGlance(input, e) : undefined), [made]);
