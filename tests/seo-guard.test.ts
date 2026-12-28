@@ -3,7 +3,7 @@
  * clean site and fails the one fault it is for, by name.
  */
 import { describe, expect, it } from 'vitest';
-import { CREDENTIAL, dataProblems, leaksIn, seoGuardViolations } from '../scripts/seo-guard.mjs';
+import { blanksIn, CREDENTIAL, dataProblems, leaksIn, seoGuardViolations } from '../scripts/seo-guard.mjs';
 import { MAKER, POSTAL_ADDRESS } from '../site/src/site';
 
 const SITE = 'https://arthaganit.com';
@@ -109,5 +109,20 @@ describe('notes to ourselves never reach a page (UX-101.1)', () => {
   it('plain banking words pass, and so does code no reader sees', () => {
     for (const t of ['Lender norms for ISCR, DSCR, LTV, and tenure vary by bank; no single RBI rule fixes them.', 'Row 16 must read 0', 'Read the RBI circular dated 04-07-2025', 'Section 37(1) of the Income-tax Act, 2025', 'the documents a bank asks for', 'https://www.example.org/docs/circular.pdf']) expect(said(t), t).toEqual([]);
     expect(leaksIn('<script>const a = "docs/SEO-PLAN.md"</script><style>/* UX-101 */</style>')).toEqual([]);
+  });
+});
+
+describe('no page prints an empty answer or a stand-in place (UX-103)', () => {
+  const cell = (t: string) => blanksIn(`<main><table><tbody><tr><td>${t}</td></tr></tbody></table></main>`);
+  it('each form Rahul saw, or could, is caught', () => {
+    for (const t of ['""', '“”', '&quot;&quot;', '″', '<span>Responsibility: </span>″', '<span>Responsibility: </span>""', 'Basis of cost: “ ”', 'The shed at Example nagar', 'EXAMPLE NAGAR, Indore', 'Example Street, Pune']) expect(cell(t), t).not.toEqual([]);
+    expect(blanksIn('<div>Basis of cost: ""</div>')).toEqual(['""']);
+    expect(blanksIn('<meta name="description" content="A laundry at Example nagar">')).toEqual(['Example nagar']);
+    const s = clean(); s.pages[2].html = s.pages[2].html.replace('<h1>', '<p>″</p><h1>');
+    expect(seoGuardViolations(s as never).join()).toContain('/dscr/formula/: prints an empty answer');
+  });
+  it('quoted words, an inch mark, a dash, an empty cell and plain words pass', () => {
+    for (const t of ['Farida Shaikh', '', '–', 'a slab 5″', 'the line “Repayments”', '“<em>net profit</em>” and “tax”', 'In the example the street is wide', 'the published example, Nagar taluka']) expect(cell(t), t).toEqual([]);
+    expect(blanksIn('<input value="" alt=""><script>const a = "";</script>')).toEqual([]);
   });
 });

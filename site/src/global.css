@@ -3070,7 +3070,7 @@ html[data-account='in'] [data-account-out] { display: none !important; }
 .sheet-cells :is(thead th, tbody th) { background-color: color-mix(in oklab, var(--canvas), var(--line) 40%); }
 .sheet-cells > * > tr > :nth-child(2) { box-shadow: inset -1px 0 0 var(--line); }
 .swipe-line { display: none; margin-top: 0.75rem; text-align: end; font-size: 0.8125rem; line-height: 1.25rem; color: var(--ink-muted); }
-.swipe-line + [data-wide] { margin-top: 0.375rem; }
+.swipe-line + [data-wide], .swipe-line + div:has(> [data-wide]) { margin-top: 0.375rem; }
 @media (width < 40rem) { html:not([data-cols-measured]) .swipe-likely { display: block; } }
 /* No transition: with motion reduced global.css gives one 0.01 ms, and the script would measure the size before it. */
 [data-whole-cols] * { transition-property: none; }
@@ -3093,7 +3093,18 @@ html[data-account='in'] [data-account-out] { display: none !important; }
 [data-whole-cols][data-tight="snug"] > table > * > tr > :first-child:not(.p-0), [data-whole-cols][data-tight="snug"] > table > * > tr > .p-0 > button { padding-inline-start: 0.375rem; }
 [data-whole-cols][data-tight="snug"] > table > * > tr > :last-child { padding-inline-end: 0.375rem; }
 [data-whole-cols][data-tight="snug"] > table > thead > tr > :not(.p-0) { font-size: 0.75rem; }
-.swipe-line:has(+ [data-wide]) { display: block; }
+.swipe-line:has(+ [data-wide], + div > [data-wide]) { display: block; }
+/* A long table's heads, held under the top bar while it is on screen (pin-head.ts, UX-103): a copy laid over the real head,
+   opaque, on the sheet's own colour. */
+.head-strip { position: sticky; z-index: 5; overflow: hidden; background-color: var(--canvas); border-bottom: 1px solid var(--ink-muted); font-weight: 600; user-select: none; }
+.head-strip > div { display: flex; height: 100%; }
+.head-strip > div > * { flex: none; box-sizing: border-box; }
+.head-strip > div > [data-held] { position: sticky; left: 0; z-index: 1; background-color: var(--canvas); box-shadow: inset -1px 0 0 var(--line); }
+@media print { .head-strip { display: none; } }
+/* The way back to the contents on a long page (UX-103): on a phone it lay over the last digits of every table. With a script it
+   shows only while the reader scrolls up, looking for the way back, and for a moment after; the keyboard always finds it. */
+[data-back-up='away'] > a:not(:focus-visible) { opacity: 0; pointer-events: none; }
+[data-back-up] > a { transition: opacity 0.2s; }
 .swipe-touch { display: none; }
 @media (pointer: coarse), (width < 40rem) { .swipe-touch { display: inline; } .swipe-mouse { display: none; } }
 /* Four sheets or more on a phone (FormatShowcase): the tabs wrap, every name whole, instead of a strip cut at the edge. */

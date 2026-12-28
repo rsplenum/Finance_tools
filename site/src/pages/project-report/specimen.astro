@@ -62,11 +62,27 @@ const COPIES = CASES.flatMap(({ id, doc, c }) => [
     <OwnCard head="Your own project report" text="Answer a few questions about the business, and the same chapters and statements are written from your own figures." href="/project-report/" cta="Open the project report" />
     <script>
       import { wholeCols } from '../../guide/whole-cols';
+      import { pinHeads } from '../../guide/pin-head';
       wholeCols();
+      pinHeads();
+      // The way back to the contents shows while the reader scrolls up, and for a moment after (UX-103).
+      const back = document.querySelector<HTMLElement>('[data-back-up]');
+      if (back) {
+        let last = scrollY, gone = 0;
+        back.dataset.backUp = 'away';
+        addEventListener('scroll', () => {
+          const y = scrollY, up = y < last - 4, down = y > last + 4;
+          if (!up && !down) return;
+          last = y;
+          clearTimeout(gone);
+          back.dataset.backUp = up ? 'here' : 'away';
+          if (up) gone = window.setTimeout(() => { back.dataset.backUp = 'away'; }, 1800);
+        }, { passive: true });
+      }
       document.documentElement.dataset.colsMeasured = '';
     </script>
     {/* RC-9: six full copies run long on a phone; the way back to the contents stays in reach, a link with no script.
         Sticky at the end of the copies, not fixed, so it stops above the footer and never covers its links. */}
-    <div class="pointer-events-none sticky bottom-4 z-10 mt-8 flex justify-end"><a href="#contents" class="pointer-events-auto inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border border-line bg-canvas text-sm font-medium text-ink shadow-paper hover:bg-surface sm:px-4"><span aria-hidden="true">↑</span><span class="sr-only sm:not-sr-only">Contents</span></a></div>
+    <div data-back-up class="pointer-events-none sticky bottom-2 sm:bottom-4 z-10 mt-8 flex justify-end"><a href="#contents" class="pointer-events-auto inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border border-line bg-canvas text-sm font-medium text-ink shadow-paper hover:bg-surface sm:px-4"><span aria-hidden="true">↑</span><span class="sr-only sm:not-sr-only">Contents</span></a></div>
   </div>
 </Base>

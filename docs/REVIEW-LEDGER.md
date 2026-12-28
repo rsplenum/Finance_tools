@@ -31,6 +31,14 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-103 (28-12-2026), Rahul’s phone walk of `/project-report/specimen/`.** The 50 issued papers stay byte for byte (compared with main); nothing in `video/`, payment or the Worker.
+
+| # | In Rahul's words | Seen before | Answer | Skill | State |
+|---|---|---|---|---|---|
+| UX-103.1 | "Eliminate Empty `""` Strings & "Example nagar" Across All Specimens (and Guard Against Recurrence)" | No | No answer was blank: `″`, the ditto a paper prints under a repeated cell, read as empty quotes on a screen, in 13 cells of the three samples. The page now says each in full (`web` in `ComposeInput`); the laundry stands at Sanwer Road Industrial Area, Indore; `blanksIn` in `scripts/seo-guard.mjs` reads every built page | `no-slop` | In review |
+| UX-103.2 | "Stop the Floating `↑` Back-to-Top Button From Covering Right-Aligned Table Numbers on Mobile" | No | It shows only while the reader scrolls up and for 1.8 seconds after, at every width; the keyboard always finds it | `smooth-flow` | In review |
+| UX-103.3 | "Make Specimen Ratio Summary Tables Readable on Mobile" | UX-102 | The years stay under the top bar on every table of eight rows or more (`pin-head.ts`); a ratio's cell holds its name and how it reads, its meaning folds under the table; a year marked ↓ lines up with the rest | `show-dont-tell` | In review |
+
 **UX-102 (28-12-2026), Rahul’s phone walk of the live `/dscr/gross-and-net/`: the shared mobile tables, across every SEO guide.** "Fix the root shared components across ALL SEO guide pages (not just one page)". Lines that do not bend: the 50 issued bank papers byte for byte; nothing in `video/`, payment or the Worker. GitHub's slower machine with wider text then found two more: the specimen's 108 tables were measured one at a time and froze a slow phone for 11 seconds (now measured together, 1.4 seconds at a quarter of the speed), and the projected balance sheet's four columns ran 9 px over (now whole with text 8% wider).
 
 | # | In Rahul's words | Seen before | Answer | Skill | State |
