@@ -17,7 +17,7 @@ const xml = (t: string) => t.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g
 
 /** The chart's size in points: its title and key, then two bars a year (one a row on a level chart); the cover chart's
  *  columns stand in one height. */
-export const chartSize = (c: Chart, width: number) => ({ w: width, h: c.kind === 'cover' ? 250 : c.kind === 'level' ? Math.max(110, 48 + c.rows.length * 14) : 74 + c.rows.length * 30 });
+export const chartSize = (c: Chart, width: number) => ({ w: width, h: c.kind === 'cover' ? 250 : c.kind === 'level' ? Math.max(110, 48 + c.rows.length * 14) : c.kind === 'bars' ? Math.max(90, 40 + c.rows.length * 20) : 74 + c.rows.length * 30 });
 
 const lower = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
 /** A level chart's benchmark as its title says it ("benchmark 1.25"): the level most of its rows are read against. */
@@ -38,10 +38,10 @@ const axisLabel = (c: Chart, r: Chart['rows'][number]) => {
  *  closing balance, the break-even share: UX-80.6), and on a level chart the benchmark its bars are read against. */
 export const officeTitle = (c: Chart) => {
   const unit = c.unit.replace(/;[^;]*\bbeside each year\b[^;]*$/, '');
-  return `${c.title} (${unit}${c.kind === 'level' && levelOf(c) ? `; ${lower(levelOf(c))}` : ''})`;
+  return `${c.title} (${unit}${c.kind === 'level' && levelOf(c) ? `; ${lower(levelOf(c))}` : c.kind === 'bars' && c.levelName ? `; ${lower(c.levelName)}` : ''})`;
 };
 /** What a screen reader hears for the Office chart: its title, then each row's figures. */
-export const officeAlt = (c: Chart) => `${officeTitle(c)}. ${c.rows.map((r) => (c.kind === 'level' ? `${axisLabel(c, r)}: ${r.texts[0]}` : `${r.label}: ${c.names[0]} ${r.texts[0]}, ${c.names[1]} ${r.texts[1]}`)).join('; ')}.`;
+export const officeAlt = (c: Chart) => `${officeTitle(c)}. ${c.rows.map((r) => (c.kind === 'level' || c.kind === 'bars' ? `${axisLabel(c, r)}: ${r.texts[0]}` : `${r.label}: ${c.names[0]} ${r.texts[0]}, ${c.names[1]} ${r.texts[1]}`)).join('; ')}.`;
 /** Points to EMU, DrawingML's unit. */
 export const emu = (pt: number) => Math.round(pt * 12700);
 
@@ -57,7 +57,7 @@ export function chartXml(c: Chart): string {
   const scale = c.scale ?? 1, decimals = c.decimals ?? 0, n = c.rows.length;
   const format = decimals ? `#,##0.${'0'.repeat(decimals)}` : '#,##0';
   // The cover chart (point 5): each year's DSCR beside its year, the due inside the cash's open box, only the cash's figure shown.
-  const cover = c.kind === 'cover', single = c.kind === 'level';
+  const cover = c.kind === 'cover', single = c.kind === 'level' || c.kind === 'bars';
   const labels = `<c:ptCount val="${n}"/>${c.rows.map((r, i) => `<c:pt idx="${i}"><c:v>${xml(axisLabel(c, r))}</c:v></c:pt>`).join('')}`;
   const values = (k: 0 | 1) => `<c:formatCode>${xml(format)}</c:formatCode><c:ptCount val="${n}"/>`
     + c.rows.map((r, i) => `<c:pt idx="${i}"><c:v>${Number((r.values[k] / scale).toFixed(10))}</c:v></c:pt>`).join('');

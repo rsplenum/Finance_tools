@@ -3,16 +3,23 @@
  * (doc/doc.ts). It words the engine's figures and works out none (rule 12): the largest loan and the limits on it, each
  * tier's months, EMI and whose income pays it (one head row), the loan's ways side by side, what we asked, each income and
  * what counts of it, the room month by month, and every working line, the page's own (`working` in words.ts).
+ * DESK-ELIG: where the credit officer has a reading of the case (`eligRead`) the paper takes the DSCR statement's front: a
+ * cover with the contents, Eligibility at a glance (glance.ts), then numbered chapters, last the documents to submit. A
+ * no-cost EMI, a loan sized on its DSCR and a provisional case have none, and keep the paper they had.
  */
 import { briefed } from '../doc/brief';
 import { issued, preparedLine } from '../doc/voice';
+import { PROOFS_NOTE } from '../doc/doc';
 import { dmy } from '../dates';
-import type { Block, Cell, Doc, Part } from '../doc/doc';
+import type { Block, Cell, Doc, Part, Row } from '../doc/doc';
 import { inShort } from '../doc/doc';
 import { SITE_NAME } from '../site';
 import { lakhCrore, rs } from '../../../engine/util';
-import { ELIG_DATA, WAYS, WAY_RULES, askedPlans, loanRule, questions, wayRows, type EligInput, type Eligibility, type Way } from '../../../engine/eligibility';
+import { eligDocuments } from '../../../engine/elig-documents';
+import { eligRead, type EligRead } from '../../../engine/elig-officer';
+import { ELIG_DATA, WAYS, WAY_RULES, askedPlans, loanRule, questions, wayRows, purposeRule, type EligInput, type Eligibility, type Way } from '../../../engine/eligibility';
 import { D, applicantsOf, shown, stepName } from './ask';
+import { CHARGES, GAP, OWN, SPARE, amount, eligGlance, fundedBy, loanWord, priceName, rateOf, rateText, ratioName, share } from './glance';
 import { PLAN_NAME, planLine, growsShort, growsWords, vsEmiWords, bulletNotes, repayPlan, missingWord, NO_INCOME_LINE, nothingLine, PER, WAY_HOW, booksYear, interestWords, WAY_NAME, lineWhy, noRoomLine, noTenureLine, pct, span, whose, working, endsLine, tierWhere, costColumns, emiWords, mapLine, rowName } from './words';
 
 /** The fact each way asks, from the data. */
@@ -62,11 +69,14 @@ function askedPlansBlocks(i: EligInput, e: Eligibility): Block[] {
 }
 
 /** The limits on the loan, each a row, the one that holds it named: what the income carries, what the property allows, what is wanted. */
-function limits(i: EligInput, e: Eligibility, main: Way): Block[] {
-  const cap = e.cap, byIncome = e.limit === 'property' ? e.carries : main.largest;
-  const rows = [
-    ...(byIncome !== undefined ? [{ cells: [{ text: 'Eligibility on income' }, money(byIncome), { text: e.limit === 'property' ? '' : 'Sets the limit' }] }] : []),
-    ...(cap ? [{ cells: [{ text: `Loan-to-value ceiling: ${cap.sets === 'rbi' && cap.rbi ? `RBI’s ${cap.rbi.pct}%` : `${100 - cap.marginPct}%`} of ${rs(cap.cost)}` }, money(cap.amount), { text: e.limit === 'property' ? 'Sets the limit' : '' }] }] : []),
+function limits(i: EligInput, e: Eligibility, main: Way, r?: EligRead): Block[] {
+  const cap = e.cap, byIncome = r ? r.income : e.limit === 'property' ? e.carries : main.largest, binds = r?.binds ?? (e.limit === 'property' ? 'property' : 'income');
+  const least = r && r.ceilings.filter((c) => c.id !== 'own').length > 1;
+  const rows: Row[] = [
+    ...(byIncome !== undefined ? [{ cells: [{ text: 'Eligibility on income' }, money(byIncome), { text: binds === 'income' ? 'Sets the limit' : '' }] }] : []),
+    ...(cap ? [{ cells: [{ text: `Loan-to-value ceiling: ${cap.sets === 'rbi' && cap.rbi ? `RBI’s ${cap.rbi.pct}%` : `${100 - cap.marginPct}%`} of ${rs(cap.cost)}` }, money(cap.amount), { text: binds === 'property' ? 'Sets the limit' : '' }] }] : []),
+    ...(r && r.ceilings.some((c) => c.id === 'age') ? [{ cells: [{ text: 'Eligibility on income to the age at maturity' }, money(r.aged), { text: binds === 'age' ? 'Sets the limit' : '' }] }] : []),
+    ...(r && least ? [{ kind: 'total' as const, cells: [{ text: 'Maximum eligible loan (lowest of the above)' }, money(r.eligible), { text: '' }] }] : []),
     ...(e.wanted ? [{ cells: [{ text: 'Loan sought' }, money(e.wanted.amount), { text: e.wanted.fits ? 'Within eligibility' : 'Exceeds eligibility' }] }] : []),
   ];
   return rows.length > 1 ? [{ kind: 'heading', text: 'Limits on the loan amount' }, { kind: 'table', table: { columns: [{ label: 'Basis', wrap: 44 }, { label: 'Amount' }, { label: '' }], rows } }] : [];
@@ -79,16 +89,96 @@ function asked(i: EligInput, today: string): string[][] {
     const d = D(q, look, today);
     // A figure for a named year ("…, FY 2025-26") is that year's: its "a year" said again on each would be noise (REP1).
     const said = shown(d, d.get());
-    return [k ? '' : stepName(st, many), d.short, /\bFY \d{4}-\d{2}$/.test(d.short) ? said.replace(/ a year$/, '') : said];
+    return [k ? '' : stepName(st, many), q.id === 'own' ? OWN : d.short, /\bFY \d{4}-\d{2}$/.test(d.short) ? said.replace(/ a year$/, '') : said];
   }));
 }
 
-function eligibilityDocWhole(i: EligInput, e: Eligibility, today: string): Doc | undefined {
+/** The income of the first month to the surplus the EMI is worked on, a line a step (the FOIR's own working). */
+function foirWorking(i: EligInput, e: Eligibility, r: EligRead): Block[] {
+  if (e.counted === undefined || e.keep === undefined || e.room === undefined) return [];
+  const rent = i.loan === 'lrd';
+  return [{ kind: 'heading', text: rent ? 'Rent available for the EMI' : 'Income available for the EMI (FOIR)' }, { kind: 'table', table: { columns: [{ label: 'Particulars' }, { label: 'Monthly' }], rows: [
+    { cells: [{ text: rent ? 'Net rent counted' : 'Net income counted' }, money(e.counted)] },
+    { cells: [{ text: `Less: retained${rent ? '' : ' for living expenses'} (${ratioName(i)} norm ${share(r.norm)})` }, money(e.keep)] },
+    ...(e.running ? [{ cells: [{ text: 'Less: existing EMIs' }, money(e.running)] }] : []),
+    { kind: 'total', cells: [{ text: 'Surplus available for the EMI' }, money(e.room)] },
+  ] } }];
+}
+
+/** What a home's price allows, by the lender's margin and by RBI's ceiling for the size of loan: the lower of the two. */
+function ltvWorking(i: EligInput, e: Eligibility): Block[] {
+  const c = e.cap;
+  if (!c?.rbi) return [];
+  return [{ kind: 'heading', text: 'Loan permitted on the property (LTV)' }, { kind: 'table', table: { columns: [{ label: 'Particulars' }, { label: 'Amount' }], rows: [
+    { cells: [{ text: `At a margin of ${pct(c.marginPct)} on ${rs(c.cost)}` }, money(c.byMargin)] },
+    { cells: [{ text: `By RBI’s ceiling of ${pct(c.rbi.pct)} for this size of loan` }, money(c.rbi.amount)] },
+    { kind: 'total', cells: [{ text: 'Loan permitted on the property (lowest of the above)' }, money(c.amount)] },
+  ] } }];
+}
+
+/** Each existing loan closed before the sanction: its EMI, what closing takes, and the loan the freed EMI then supports. */
+function closureBlocks(i: EligInput, r: EligRead): Block[] {
+  if (!r.closures.length) return [];
+  const paid = r.closures.some((c) => c.balance !== undefined), all = r.closeAll;
+  const cells = (name: string, c: { emi: number; balance?: number; eligible: number; unlocks: number }): Cell[] => [{ text: name }, amount(c.emi), ...(paid ? [c.balance === undefined ? { text: 'Not furnished' } : amount(c.balance)] : []), amount(c.eligible), amount(c.unlocks)];
+  const typed = r.closures.map((c) => i.loans?.[c.k]?.type), twice = (t?: string) => typed.filter((x) => x === t).length > 1;
+  return [
+    { kind: 'text', text: `The maximum eligible loan is ${rs(r.eligible)} with the existing EMIs running. An EMI closed before the sanction adds to the surplus available.` },
+    { kind: 'table', table: { unit: 'Amount in rupees', columns: [{ label: 'Loan closed' }, { label: 'EMI (monthly)' }, ...(paid ? [{ label: 'Balance to be repaid' }] : []), { label: 'Eligible loan after closure' }, { label: 'Increase' }], rows: [
+      ...r.closures.map((c, k) => ({ cells: cells(`${typed[k] ? `${typed[k]} loan` : 'Existing loan'}${twice(typed[k]) ? ` ${k + 1}` : ''}`, c) })),
+      ...(all && r.closures.length > 1 ? [{ kind: 'total' as const, cells: cells('All existing loans', all) }] : []),
+    ] } },
+    ...(all?.property ? [{ kind: 'text' as const, small: true, text: 'After closure of every existing loan, the value of the property sets the limit.' }] : []),
+  ];
+}
+
+/** The rate at present and after each rise: the EMI, its share of the income, the loan then eligible, and the time to
+ * repay when the present EMI is held. */
+function stressBlocks(i: EligInput, r: EligRead): Block[] {
+  const limit = i.loan === 'lrd' ? 'lease' : 'age limit';
+  return [
+    { kind: 'text', text: `Readings on the ${loanWord(r).toLowerCase()} of ${rs(r.loan)}, over ${span(r.months)}.` },
+    { kind: 'table', table: { columns: [{ label: 'Interest rate' }, { label: 'EMI' }, { label: `${ratioName(i)} (norm ${share(r.norm)})` }, { label: 'Maximum eligible loan' }, { label: 'Tenure with the EMI held', wrap: 30 }], rows: r.stress.map((s) => ({ cells: [
+      { text: rateText(s) }, money(s.emi), { text: share(s.foir), ...(Number.isFinite(s.foir) ? { figure: { value: s.foir, kind: 'ratio' as const, decimals: 1 } } : {}) }, money(s.largest),
+      { text: s.months === undefined ? 'EMI does not cover the interest' : `${span(s.months)}${s.points && s.pastAge ? `, beyond the ${limit}` : ''}` },
+    ] })) } },
+  ];
+}
+
+/** The cost and what meets it, each side to its total, the two totals the same figure. */
+function fundingBlocks(i: EligInput, r: EligRead): Block[] {
+  const f = r.funding;
+  if (!f) return [];
+  const row = (text: string, n: number): Row => ({ cells: [{ text }, money(n)] });
+  return [
+    { kind: 'table', table: { columns: [{ label: 'Particulars' }, { label: 'Amount' }], rows: [
+      { kind: 'head', cells: [{ text: 'Cost' }] }, row(priceName(i), f.price), ...(f.charges ? [row(CHARGES, f.charges)] : []), { ...row('Total cost to be financed', f.cost), kind: 'total' },
+      { kind: 'head', cells: [{ text: 'Means of finance' }] }, row(fundedBy(r, f), f.loan), row(OWN, f.own), ...(f.spare > 0 ? [row(`Less: ${SPARE.replace(/^./, (c) => c.toLowerCase())}`, f.spare)] : []), ...(f.gap > 0 ? [row(GAP, f.gap)] : []),
+      { ...row('Total means of finance', f.cost), kind: 'total' },
+    ] } },
+    ...(r.ownCap !== undefined && r.ownCap < r.loan && f.gap > 0 ? [{ kind: 'text' as const, text: `The borrower’s contribution of ${rs(f.own)}${f.charges ? ', after the charges,' : ''} supports a loan of ${rs(r.ownCap)} at the margin required.` }] : []),
+  ];
+}
+
+/** The last chapter: the documents each fact of the case calls for, then the signature. */
+function papersBlocks(i: EligInput, e: Eligibility, name: string): Block[] {
+  return [
+    { kind: 'table', table: { columns: [{ label: 'Document', wrap: 40 }, { label: 'Purpose', wrap: 40 }],
+      rows: eligDocuments(i, e).groups.flatMap((g): Row[] => [{ kind: 'head', cells: [{ text: g.title }] }, ...g.rows.map((r) => ({ cells: [{ text: r.what }, { text: r.why }] }))]) } },
+    { kind: 'signature', lines: ['The particulars above are furnished by the applicant; the computation is based on them.', `For ${name || 'the applicant'}`, '', 'Signature', 'Date:', 'Place:'] },
+  ];
+}
+
+/** What is typed for the cover: whose paper it is, the lender it goes to and who prepared it. All optional. */
+export interface EligCover { name?: string; address?: string; bank?: string; by?: string }
+
+function eligibilityDocWhole(i: EligInput, e: Eligibility, today: string, on: EligCover = {}): Doc | undefined {
   if (e.counted === undefined) return undefined;
   const loan = i.loan ? loanRule(i.loan).label : 'Loan', name = loan.toLowerCase(), many = i.applicants.length;
   // ELIG15: a plan picked under "what matters most" leads page 1, as it leads the page; the largest loan stays beside it.
   const plans = askedPlans(e, i.matters), pk = plans && plans.plans.length > 1 && i.matters && i.matters !== 'loan' ? plans.pick : undefined;
   const main = e.main ? e.ways[e.main] : undefined, one = e.ways.emi, tiers = e.ways.tiered, rows = main ? wayRows(e).filter((r) => r.id !== 'ends' || r.main) : [], cost = costColumns(rows);
+  const r = eligRead(i, e), glance = eligGlance(i, e);
   const head: Part = { name: 'Eligibility', blocks: [
     { kind: 'title', text: `${loan}: eligibility on income`, sub: `Prepared on ${dmy(today)}${many > 1 ? ` for ${many} applicants` : ''}` },
     ...(e.missing.length ? [{ kind: 'box' as const, title: 'Provisional: particulars awaited', items: e.missing.map((m) => missingWord(m, i.loan)) }] : []),
@@ -102,7 +192,8 @@ function eligibilityDocWhole(i: EligInput, e: Eligibility, today: string): Doc |
       ...(e.room !== undefined ? [{ label: 'Surplus available for the EMI (monthly)', value: rs(e.room), note: `after ${rs(e.keep!)} retained${e.running ? ` and existing EMIs of ${rs(e.running)}` : ''}` }] : []),
     ] },
     ...(e.nothingCounts ? [{ kind: 'text' as const, text: nothingLine(e) }] : e.noIncome ? [{ kind: 'text' as const, text: NO_INCOME_LINE }] : e.noTenure ? [{ kind: 'text' as const, text: noTenureLine(e) }] : !main && e.noRoom ? [{ kind: 'text' as const, text: noRoomLine(e) }] : []),
-    ...(main ? limits(i, e, main) : []),
+    ...(r ? [...foirWorking(i, e, r), ...ltvWorking(i, e)] : []),
+    ...(main ? limits(i, e, main, r) : []),
     ...(main ? [{ kind: 'heading' as const, text: 'Repayment plan' }, tierTable(main, e, many)] : []),
     ...(main?.grows ? [{ kind: 'text' as const, text: `${growsWords(main.grows)}.` }] : []),
     ...(main?.retire ? [{ kind: 'text' as const, text: `At retirement, month ${main.retire.month}, the balance is ${rs(main.retire.balance)}. Repayable then: ${rs(main.retire.prepaid)}${main.retire.lump > 0 ? ` = ${rs(main.retire.fromBenefits)} from the retirement benefits + ${rs(main.retire.lump)}, the lump sum of the pension commuted` : ' from the retirement benefits'}${i.benefits ? '' : ', provided the gratuity, provident fund and leave encashment expected are sufficient to cover it'}; the EMI is then reset on the balance, ${rs(main.tiers[1].first)} a month from the pension, to month ${main.tiers[1].to}.` }] : []),
@@ -157,10 +248,43 @@ function eligibilityDocWhole(i: EligInput, e: Eligibility, today: string): Doc |
     { kind: 'heading', text: 'Particulars stated by the applicant' },
     { kind: 'table', table: { columns: [{ label: 'Section', wrap: 20 }, { label: 'Particular', wrap: 34 }, { label: 'As stated', wrap: 34 }], rows: answered.map((c) => ({ cells: c.map((text) => ({ text })) })) } },
   ] } : undefined;
+  if (r && glance) return officerDoc(i, e, r, glance, { head, answers, income }, loan, today, on);
   return {
     title: `${loan} eligibility`, header: `${loan} eligibility`, ...(e.provisional ? { mark: 'Provisional' } : {}),
     footer: preparedLine(today),
     creator: SITE_NAME, parts: answers ? [head, answers, income] : [head, income],
+  };
+}
+
+/** The paper with its front and its numbered chapters (DESK-ELIG, the DSCR statement's order): only what the case holds is a chapter. */
+function officerDoc(i: EligInput, e: Eligibility, r: EligRead, glance: Part, own: { head: Part; answers?: Part; income: Part }, loan: string, today: string, on: EligCover): Doc {
+  const ok = (x?: string) => (x ?? '').trim().replace(/\s+/g, ' '), name = ok(on.name) || i.applicants.map((a) => ok(a.name)).filter(Boolean).join(' and '), by = ok(on.by), title = `${loan} eligibility`;
+  const cover: Block[] = [
+    { kind: 'cover', kicker: 'Loan eligibility statement', title: name || title, sub: `${name ? `${loan}, assessed` : 'Assessed'} on ${i.loan === 'lrd' ? 'the net rent' : i.loan === 'pension' ? 'the pension' : 'income'}${e.cap ? ' and the value of the property' : ''}`, lines: on.bank && ok(on.bank) ? [`Lender: ${ok(on.bank)}`] : [], facts: [],
+      figures: [...(r.loan !== r.eligible ? [{ label: loanWord(r), value: rs(r.loan) }] : []), { label: 'Maximum eligible loan', value: rs(r.eligible) }, { label: r.loan !== r.eligible ? `EMI on ${loanWord(r).toLowerCase()}` : 'EMI (monthly)', value: rs(r.emi) }],
+      meta: [['Terms', `${span(r.months)} at ${rateOf(r.ratePct)} a year`], ...(i.loan === 'home' && i.purpose ? [['Purpose', purposeRule(i.purpose).label] as [string, string]] : []),
+        ...(ok(on.address) ? [['Address', ok(on.address)] as [string, string]] : []), ...(by ? [['Prepared by', by] as [string, string]] : []), ['Prepared on', dmy(today)]],
+      contents: 'Contents', notes: [] },
+    { kind: 'contents', title: 'Contents', again: true },
+  ];
+  // The part names are the page's own (its rows are found by them); each chapter's number follows from what is printed.
+  const past = (p?: Part) => (p ? p.blocks.slice(1) : []), chapters: [string, string, Block[]][] = [
+    ['Eligibility', 'Eligibility computation', past(own.head)],
+    ['Existing loans', 'Existing loans closed before sanction', closureBlocks(i, r)],
+    ['Rate stress', 'Rise in the interest rate', stressBlocks(i, r)],
+    ['Funding', 'Cost and means of finance', fundingBlocks(i, r)],
+    ['Income', 'Income and basis of computation', own.income.blocks],
+    ['Asked', 'Particulars stated by the applicant', past(own.answers)],
+    ['Documents to submit', eligDocuments(i, e).title, papersBlocks(i, e, name)],
+  ];
+  const printed = chapters.filter(([, , b]) => b.length);
+  return {
+    title: `${title}${name ? `, ${name}` : ''}`, header: `${title}${name ? ` · ${name}` : ''}`, footer: preparedLine(today),
+    workbookNote: `Each cell holds the exact figure, shown in whole rupees. ${PROOFS_NOTE}`, ...(by || name ? { author: by || name } : {}), creator: SITE_NAME, compact: true,
+    parts: [{ name: 'Cover', blocks: cover }, glance, ...printed.map(([part, t, blocks], k): Part => {
+      const text = `${k + 1}. ${t}`;
+      return { name: part, section: text, ...(k ? { flow: true } : {}), ...(k === printed.length - 1 ? { ends: true } : {}), blocks: [{ kind: 'title', text, small: true }, ...blocks] };
+    })],
   };
 }
 

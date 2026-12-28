@@ -21,9 +21,10 @@ export interface Ref { row: number; col?: number }
  * the engine's figure kept beside it as the cell's value. `terms`: cells added (sign 1) and taken away (-1), a total from
  * its lines; `ratio`: one cell over another (`pct`, times 100). With `of`, a check: that cell less the terms or the
  * ratio, rounded to `places`, nil where the table adds up. Never an input, never a projection; the PDF and Word copies
- * print the figure and know nothing of it.
+ * print the figure and know nothing of it. `least`: only in a check, the lowest of the lines over it (DESK-ELIG: an
+ * eligible loan is the lowest of its ceilings).
  */
-export interface Proof { terms?: (Ref & { sign: 1 | -1 })[]; ratio?: { top: Ref; bottom: Ref; pct?: true }; of?: Ref; places?: number }
+export interface Proof { least?: Ref[]; terms?: (Ref & { sign: 1 | -1 })[]; ratio?: { top: Ref; bottom: Ref; pct?: true }; of?: Ref; places?: number }
 export interface Cell { text: string; figure?: Figure; proof?: Proof }
 /** `head` names a group of rows, a dark hairline under it; `total` and `ratio` rows are in bold under a light one (INK1). */
 export type RowKind = 'head' | 'total' | 'ratio';
@@ -57,8 +58,11 @@ export interface Chart {
    * 'level': a ratio a row against the level looked for (DSCR-D, SPEC4's "Repayment capacity"): `values` and `texts` are the
    * ratio and its level ("Usual level 1.25"). The PDF draws one bar a row, the level as a rule across it and the figure in
    * a column of its own; the Word and Excel charts draw the ratio alone, one bar a row, the level said in the title (UX-80.2).
+   * 'bars' (DESK-ELIG): one amount a row (`values[0]`) as one bar from nought, `level` a rule across every row, named with
+   * its figure in `levelName` over the bars; a row's `step` makes it a waterfall: 'up' starts where the bar before ended,
+   * 'down' comes off it. The Word and Excel charts draw one bar a row, the level said in the title.
    */
-  kind?: 'level' | 'cover';
+  kind?: 'level' | 'cover' | 'bars';
   /**
    * 'cover' (Rahul, 22-11-2026, point 5): a year's cash (`values[0]`) and what is due (`values[1]`) on one scale, the due
    * drawn inside the cash from nought, the row's ratio (`ratio`) at its end, and where the cash must reach for `level` (the
@@ -69,7 +73,7 @@ export interface Chart {
   scale?: number; decimals?: number;
   /** `part`: a part year (F-1 point 7), its ratio set muted. `out`: a year the benchmark is not tested on ("not counted"):
    *  its ratio muted, no dot, and no say in the scale (UX-77.3). */
-  rows: { label: string; values: [number, number]; texts: [string, string]; tight?: boolean; note?: string; ratio?: string; part?: boolean; out?: boolean;
+  rows: { label: string; values: [number, number]; texts: [string, string]; tight?: boolean; note?: string; ratio?: string; part?: boolean; out?: boolean; step?: 'up' | 'down';
     /** The kind of year, said once above the first row of its kind (FLOW1), never in every row. */
     group?: string }[];
 }
@@ -405,7 +409,7 @@ export function docText(d: Doc): string {
     else if (b.kind === 'pairs') out.push(...b.pairs.map(([k, v]) => `${k}: ${v}`));
     else if (b.kind === 'facts') out.push(...b.lines.flat().map(([k, v]) => `${k}: ${v}`));
     else if (b.kind === 'figures') out.push(...b.items.map((f) => `${f.label}: ${f.value}${f.level ? ` ${f.level}` : ''}${f.note ? ` ${f.note}` : ''}`));
-    else if (b.kind === 'chart') out.push(b.chart.title, b.chart.unit, b.chart.names.join(' | '), ...b.chart.rows.flatMap((r, i) => [...(r.group && r.group !== b.chart.rows[i - 1]?.group ? [r.group] : []), `${r.label}${noteOf(b.chart, r) ? ` (${noteOf(b.chart, r)})` : ''}: ${r.texts.join(' | ')}${r.ratio ? ` | DSCR ${r.ratio}` : ''}`]));
+    else if (b.kind === 'chart') out.push(b.chart.title, b.chart.unit, b.chart.names.filter(Boolean).join(' | '), ...(b.chart.kind === 'bars' && b.chart.levelName ? [b.chart.levelName] : []), ...b.chart.rows.flatMap((r, i) => [...(r.group && r.group !== b.chart.rows[i - 1]?.group ? [r.group] : []), `${r.label}${noteOf(b.chart, r) ? ` (${noteOf(b.chart, r)})` : ''}: ${r.texts.filter((t, k) => t || !k).join(' | ')}${r.ratio ? ` | DSCR ${r.ratio}` : ''}`]));
     else if (b.kind === 'tests') out.push(b.title, (b.rows ? rowsKey(b) : testsKey(b)) ?? '', ...b.items.map((t) => `${t.label}${t.sub ? ` (${t.sub})` : ''}: ${t.value} ${t.target}${t.ok ? '' : ` ${t.word}`}`), b.said ?? '');
     else if (b.kind === 'limits') out.push(b.limits.title, b.limits.unit, ...b.limits.rows.map((r) => `${r.label}: ${r.text}${r.sets && b.limits.rows.length > 1 ? ` (${b.limits.setsName})` : ''}`), b.limits.marker?.text ?? '');
     else if (b.kind === 'box') out.push(b.title, ...b.items);

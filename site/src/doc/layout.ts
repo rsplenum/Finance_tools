@@ -4,7 +4,7 @@
  * of bars, and tables whose rows continue on the next page with their header, and whose columns split into further
  * tables when there are too many for the width. Pure: drawing operators in memory, no DOM.
  */
-import { bound, freeParts, once, wordsOnArt, shortOnTiles, type Block, type Chart, type Cover, type Doc, type Drawing, type Limits, type Part, type Row, type Table, type Test, type TierDrawing, signed, tierScale, tightInKey } from './doc';
+import { bound, freeParts, once, wordsOnArt, shortOnTiles, type Block, type Chart, type Cover, type Doc, type Drawing, type Limits, type Part, type Row, type Table, type Test, type TierDrawing, signed, tierScale, tightInKey, noteOf } from './doc';
 import { glyphs, pt, textWidth, wrap, type Font, atTableFloor, TABLE_FLOOR as FINE } from './face';
 import { ASCENT, coverPlan, type Cmd, type Ink, type Item, type WordInk } from './cover-art';
 import { glanceMarks, glanceRoom, type Tone } from './glance';
@@ -1098,6 +1098,7 @@ function tableAt(L: Layout, table: Table) {
 
 const BAR_A = INK, BAR_B = `${rgb('#a9b8c3')} rg`, MARIGOLD = `${STEEL} RG`, WARN = SHORT, WARN_TINT = `${rgb('#f6ece7')} rg`;
 /** The drawn column: 40 mm at least and 85 at most, after a gutter of 6 mm; the measure's room goes to it first (PR-35). */
+const BAR_ROW = LABEL * 1.35 + 1.5 * MM; // a row's height in `grid`, so a rule drawn row by row runs unbroken
 const TRACK = 40 * MM, DRAW_MOST = 85 * MM, DRAW_GAP = 6 * MM;
 const scaleTop = (vals: number[], level: number) => Math.ceil(Math.max(level * 1.6, ...vals.filter(Number.isFinite)) * 2) / 2;
 /** The least room between the nought's figure and the benchmark's on a ratio's scale. */
@@ -1188,7 +1189,7 @@ function chartWidth(c: Chart): number {
   return sum(cols.map((x) => x.w)) + (rows.some((r) => r.draw) ? DRAW_GAP + TRACK : 0) + (notes ? notes + DRAW_GAP : 0);
 }
 
-/** A chart as columns and rows: 'cover' and 'level' a dot a row against the benchmark; two amounts a row as two thin bars. */
+/** A chart as columns and rows: 'cover' and 'level' a dot a row against the benchmark; 'bars' one bar a row; two amounts a row as two thin bars. */
 function chartGrid(c: Chart, L?: Layout, DRAW = TRACK): { cols: Col[]; rows: GridRow[]; scale?: (x: number, base: number) => void; notes?: number } {
   const push = (op: string) => L?.ops.push(op);
   const labelCell = (r: Chart['rows'][number], tone: string): Line[] => [
@@ -1223,6 +1224,27 @@ function chartGrid(c: Chart, L?: Layout, DRAW = TRACK): { cols: Col[]; rows: Gri
       L?.right(x + DRAW, base, tp, 'R', LABEL, MUTED);
     };
     return { cols: widths(heads.map((h, i) => ({ head: h, right: i > 0 })), rows), rows, scale };
+  }
+  if (c.kind === 'bars') {
+    // One bar a row from nought, or from where the bar before ended (a waterfall); the level a rule across every row.
+    let run = 0, top = 0;
+    for (const r of c.rows) { top = Math.max(top, r.values[0]); run = r.step === 'up' ? run + r.values[0] : r.step === 'down' ? run - r.values[0] : 0; top = Math.max(top, run); }
+    const most = Math.max(1, c.level ?? 0, top), at = (v: number) => (Math.max(0, v) / most) * DRAW, falls = c.rows.some((r) => r.step);
+    run = 0;
+    const rows: GridRow[] = c.rows.flatMap((r, i) => {
+      const v = r.values[0], end = r.step === 'up' ? run + v : r.step === 'down' ? run - v : v, from = r.step ? Math.min(run, end) : 0, to = r.step ? Math.max(run, end) : v;
+      const f: Font = r.tight ? 'B' : 'R', tone = r.part ? MUTED : INK;
+      run = end;
+      return [...group(r, i), { cells: [[{ t: [r.label, noteOf(c, r)].filter(Boolean).join(', '), f, c: tone }], [{ t: r.texts[0], f, c: tone }]], draw: (x: number, mid: number) => {
+        push(`${r.tight && falls ? SHORT : r.part || r.step === 'down' || (!falls && !r.tight) ? BAR_B : BAR_A} ${num(x + at(from))} ${num(mid - 4)} ${num(Math.max(1, at(to) - at(from)))} 8 re f`);
+        if (c.level !== undefined) push(`${asStroke(SHORT)} 1 w ${num(x + at(c.level))} ${num(mid - BAR_ROW / 2)} m ${num(x + at(c.level))} ${num(mid + BAR_ROW / 2)} l S`);
+      } }];
+    });
+    const scale = c.level === undefined || !c.levelName ? undefined : (x: number, base: number) => {
+      const w = textWidth(c.levelName!, 'R', LABEL);
+      L?.text(Math.min(Math.max(x, x + at(c.level!) - w / 2), x + DRAW - w), base, c.levelName!, 'R', LABEL, SHORT);
+    };
+    return { cols: widths([{ head: '', right: false }, { head: c.names[0], right: true }], rows), rows, ...(scale ? { scale } : {}) };
   }
   const most = Math.max(1, ...c.rows.flatMap((r) => r.values)), notes = c.rows.some((r) => r.note);
   const rows: GridRow[] = c.rows.flatMap((r, i) => {
