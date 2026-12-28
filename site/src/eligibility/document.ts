@@ -20,7 +20,7 @@ import { eligRead, type EligRead } from '../../../engine/elig-officer';
 import { ELIG_DATA, WAYS, WAY_RULES, askedPlans, loanRule, questions, wayRows, purposeRule, type EligInput, type Eligibility, type Way } from '../../../engine/eligibility';
 import { D, applicantsOf, shown, stepName } from './ask';
 import { CHARGES, GAP, OWN, SPARE, amount, eligGlance, emiName, fundedBy, loanWord, priceName, rateOf, rateText, ratioName, share } from './glance';
-import { PLAN_NAME, planLine, growsShort, growsWords, vsEmiWords, bulletNotes, repayPlan, missingWord, NO_INCOME_LINE, nothingLine, PER, WAY_HOW, booksYear, interestWords, WAY_NAME, lineWhy, noRoomLine, noTenureLine, pct, span, whose, working, endsLine, tierWhere, costColumns, emiWords, mapLine, rowName } from './words';
+import { PLAN_NAME, planLine, growsShort, growsWords, vsEmiWords, bulletNotes, repayPlan, missingWord, NO_INCOME_LINE, nothingLine, PER, booksYear, interestWords, WAY_NAME, lineWhy, noRoomLine, noTenureLine, pct, span, whose, working, endsLine, tierWhere, costColumns, emiWords, mapLine, rowName } from './words';
 
 /** The fact each way asks, from the data. */
 const ASKS = Object.fromEntries(WAY_RULES.map((w) => [w.id, w.asks ?? undefined])) as Partial<Record<string, keyof EligInput>>;
@@ -219,7 +219,7 @@ function eligibilityDocWhole(i: EligInput, e: Eligibility, today: string, on: El
         columns: [{ label: 'Option', wrap: 30 }, { label: 'Maximum eligible loan' }, { label: 'EMI', wrap: 44 }, { label: 'Instalments' }, { label: 'Total interest' }, { label: 'Total repayment' }, ...cost.heads],
         rows: [...rows.map((r) => ({ cells: [{ text: `${rowName(r)}${r.main ? ` (selected${e.chosen ? ' by the applicant' : ''})` : ''}${r.way.grows && !r.main ? `. ${growsShort(r.way.grows)}` : ''}` }, money(r.way.largest),
           { text: emiWords(r.way) }, { text: String(r.way.instalments), figure: { value: r.way.instalments, kind: 'count', decimals: 0 } }, money(r.way.interest), money(r.repaid), ...cost.cells(r)] as Cell[] })),
-          ...missingWays(i, e).map((id) => ({ cells: [{ text: WAY_NAME[id] }, { text: id === 'step' || id === 'down' ? 'No surplus at that change' : 'No additional eligibility' }, { text: WAY_HOW[id] }, ...Array.from({ length: 5 }, () => ({ text: '' }))] as Cell[] }))],
+          ...missingWays(i, e).map((id) => ({ cells: [{ text: WAY_NAME[id] }, { text: '' }, { text: id === 'step' || id === 'down' ? 'No surplus at that change' : 'No additional eligibility' }, ...Array.from({ length: 5 }, () => ({ text: '' }))] as Cell[] }))],
       } },
       ...(rows.length > 2 ? [{ kind: 'text' as const, text: mapLine(rows) }] : [])] : []),
     ...(e.wanted ? [{ kind: 'text' as const, text: e.wanted.fits

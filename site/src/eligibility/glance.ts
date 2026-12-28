@@ -25,7 +25,7 @@ export const loanWord = (r: EligRead) => (r.asked ? 'Loan sought' : r.loan === r
 
 const CEILING: Record<Ceiling['id'], (i: EligInput) => string> = {
   income: (i) => (i.loan === 'lrd' ? 'Net rent' : i.loan === 'pension' ? 'Pension (FOIR)' : 'Income (FOIR)'),
-  property: () => 'Property (LTV)', age: () => 'Age at maturity', own: () => 'Borrower’s contribution',
+  property: () => 'Property (LTV)', age: () => 'Age at maturity', own: () => 'Loan the contribution supports',
 };
 /** The instalment, named: the first of several where the repayment rises or falls in steps. */
 export const emiName = (r: EligRead) => (r.stepped ? 'First EMI (monthly)' : 'EMI (monthly)');
@@ -35,7 +35,8 @@ export const ceilingName = (i: EligInput, c: Ceiling) => CEILING[c.id](i);
 export function ceilingsChart(i: EligInput, r: EligRead): Block[] {
   if (r.ceilings.length < 2 && r.loan === r.eligible) return [];
   const c: Chart = { title: 'Loan ceilings compared', unit: '', names: ['Ceiling', ''], tightName: 'sets the limit', kind: 'bars',
-    rows: r.ceilings.map((x) => ({ label: ceilingName(i, x), values: [x.amount, 0], texts: ['', ''], ...(x.id === r.binds ? { tight: true } : {}) })) };
+    // What the borrower's money supports is no limit on eligibility (the shortfall is funded apart), so it stands under a head of its own.
+    rows: r.ceilings.map((x) => ({ ...(r.ownCap !== undefined ? { group: x.id === 'own' ? 'Funds of the borrower' : 'Limits on the loan' } : {}), label: ceilingName(i, x), values: [x.amount, 0], texts: ['', ''], ...(x.id === r.binds ? { tight: true } : {}) })) };
   const ruled = r.loan !== r.eligible, s = chartScale([...r.ceilings.map((x) => x.amount), ...(ruled ? [r.loan] : [])]);
   return [{ kind: 'chart', chart: bare(inShort(c, '', ruled ? { values: [r.loan], note: () => '' } : undefined), ruled ? { level: r.loan, levelName: `${loanWord(r)} ${chartAmount(r.loan, s)}` } : {}) }];
 }
