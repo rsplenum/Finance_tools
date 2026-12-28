@@ -12,7 +12,15 @@
 import Base from '../../Base.astro';
 import Reviewer from '../../Reviewer.astro';
 import CaseStrip from '../../guide/CaseStrip.astro';
-import { reviewer } from '../../seo';
+import { reviewer, ruleData } from '../../seo';
+import AnswerBox from '../../guide/AnswerBox.astro';
+import RuleWorkbench from '../../guide/RuleWorkbench.astro';
+import RuleTables from '../../guide/RuleTables.astro';
+import RuleEnd from '../../guide/RuleEnd.astro';
+import IscrBench from '../../guide/IscrBench';
+import NetBench from '../../guide/NetBench';
+import { rulePage, ASSUMED_TAX, ISCR_NORM, LEVEL } from '../../guide/rule-pages';
+import { ISCR_CASE, NET_CASE } from '../../guide/rule-cases';
 import AdSlot from '../../AdSlot.astro';
 import DscrBench from '../../guide/DscrBench';
 import { dscrGuides, BENCHMARKS, type Guide } from '../../guide/dscr-guides';
@@ -25,7 +33,7 @@ export function getStaticPaths() {
 }
 const { g } = Astro.props as { g: Guide };
 /** The other questions, and the Excel page (a format page of its own, pages/dscr/excel/). */
-const others = [...dscrGuides().filter((o) => o.slug !== g.slug).map((o) => ({ href: `/dscr/${o.slug}/`, name: o.question })), { href: '/dscr/excel/', name: 'How to calculate DSCR in Excel' }];
+const others = [...dscrGuides().filter((o) => o.slug !== g.slug).map((o) => ({ href: `/dscr/${o.slug}/`, name: o.question })), { href: '/dscr/excel/', name: 'DSCR calculator in Excel' }];
 const at = (path: string) => new URL(path, Astro.site).href;
 const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
   { '@type': 'ListItem', position: 1, name: SITE_NAME, item: at('/') },
@@ -38,13 +46,15 @@ const [y, m] = GUIDE_MONTH.split('-').map(Number);
 const drawn = new Date(Date.UTC(y, m - 1, 1)).toLocaleString('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 const bold = (k?: string) => k === 'head' || k === 'total' || k === 'ratio';
 const rowClass = (k?: string) => `${k === 'total' || k === 'ratio' ? 'border-t border-line ' : ''}${bold(k) ? 'font-semibold ' : ''}${k === 'muted' ? 'text-ink-muted' : 'text-ink'}`;
-const ISCR = DSCR.lender.iscr;
+/** An answer page of Gate 2 (rule-pages.ts): its own calculator, tables and questions, then the case over its whole loan. */
+const rule = rulePage(`/dscr/${g.slug}/`);
+const snaps = rule?.bench.table.rows.flatMap((r) => (r.snap ? [r.snap] : [])) ?? [];
+const graph = rule && ruleData(String(Astro.site), { path: rule.path, name: g.question, answer: rule.answer, hub: { name: 'DSCR statement', href: '/dscr/' }, calc: rule.calc, faqs: rule.faqs });
 const benchId = g.slug as Parameters<typeof DscrBench>[0]['id'];
 const labelClass = (k?: string) => `sticky left-0 bg-canvas px-4 py-2 text-left ${bold(k) ? 'font-semibold' : 'font-normal'}`;
 ---
 <Base name={g.question} title={g.title} description={g.description} guide look="new">
-  <script slot="head" type="application/ld+json" set:html={JSON.stringify(crumbs)} />
-  <script slot="head" type="application/ld+json" set:html={JSON.stringify(page)} />
+  {(graph ? [graph] : [crumbs, page]).map((d) => <script slot="head" type="application/ld+json" set:html={JSON.stringify(d)} />)}
   <article data-guide-page class="mx-auto max-w-[64rem] px-4 pt-8 pb-20 sm:px-8 sm:pt-12">
     <nav aria-label="Breadcrumb">
       <ol class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-muted">
@@ -59,17 +69,26 @@ const labelClass = (k?: string) => `sticky left-0 bg-canvas px-4 py-2 text-left 
     <div class="mt-8 max-w-2xl">
       <h1 class="text-section text-ink">{g.question}</h1>
       <Reviewer />
-      <p data-answer class="mt-4 text-lead text-ink-muted">{g.capsule}</p>
+      {rule ? <AnswerBox text={rule.answer} /> : <p data-answer class="mt-4 text-lead text-ink-muted">{g.capsule}</p>}
     </div>
 
-    <section id="bench" aria-labelledby="bench-h" class="mt-10 scroll-mt-6">
+    {rule ? (
+      <>
+        <RuleWorkbench head={rule.calc} live={rule.live} bench={rule.bench}>
+          {g.slug === 'iscr'
+            ? <IscrBench client:idle start={ISCR_CASE} who="a manufacturing unit" rows={snaps} norm={ISCR_NORM} level={LEVEL} tax={ASSUMED_TAX} go={rule.next} />
+            : <NetBench client:idle start={NET_CASE} who="a partnership firm" rows={snaps} level={LEVEL} go={rule.next} />}
+        </RuleWorkbench>
+        <RuleTables tables={rule.tables} />
+      </>
+    ) : <section id="bench" aria-labelledby="bench-h" class="mt-10 scroll-mt-6">
       <h2 id="bench-h" class="sr-only">{g.who.name}, worked live</h2>
       <DscrBench client:idle id={benchId} who={g.who.name} cta={g.bench.cta} profitLabel={g.bench.profitLabel} />
-    </section>
+    </section>}
 
     <div class="mt-12"><CaseStrip name={g.who.name} line={g.who.line} facts={g.facts} /></div>
 
-    <section aria-labelledby="years" class="mt-14">
+    {!rule && <><section aria-labelledby="years" class="mt-14">
       <h2 id="years" class="text-title font-semibold text-ink">Over more or fewer years</h2>
       <p class="mt-2 max-w-3xl text-ink-muted">{g.years.note} Choose a row to set the calculator to it.</p>
       <div class="mt-4 w-fit max-w-full overflow-x-auto rounded-card border border-line" tabindex="0" role="region" aria-label={g.years.caption}>
@@ -108,15 +127,18 @@ const labelClass = (k?: string) => `sticky left-0 bg-canvas px-4 py-2 text-left 
       </div>
     </section>
 
+    </>}
+
     {[{ t: g.statement, id: 'statement' }].map(({ t, id }) => (
       <section aria-labelledby={id} class="mt-14">
-        <h2 id={id} class="text-title font-semibold text-ink">{t.caption}</h2>
+        <h2 id={id} class="text-title font-semibold text-ink">{t.caption.split('. ')[0].replace(/\.$/, '')}</h2>
+        {t.caption.includes('. ') && <p class="mt-2 text-ink-muted">{t.caption.slice(t.caption.indexOf('. ') + 2)}</p>}
         <div class="mt-4 overflow-x-auto rounded-card border border-line" tabindex="0" role="region" aria-label={t.caption}>
-          <table class="w-full min-w-max text-sm">
+          <table class="pin-table w-full min-w-max text-sm">
             <thead><tr class="border-b border-line text-ink-muted">{t.head.map((h, i) => <th scope="col" class={`px-4 py-2.5 font-normal ${i ? 'text-right' : 'text-left'}`}>{h}</th>)}</tr></thead>
             <tbody>
               {t.rows.map((r) => (
-                <tr class={rowClass(r.kind)}>{r.cells.map((c, i) => i ? <td class="px-4 py-2 text-right tabular-nums">{c}</td> : <th scope="row" class={labelClass(r.kind)}>{c}</th>)}</tr>
+                <tr class={rowClass(r.kind)}>{r.cells.map((c, i) => i ? <td class="px-4 py-2 text-right tabular-nums">{c}</td> : <th scope="row" class={labelClass(r.kind)}><span class="block w-32 sm:w-auto">{c}</span></th>)}{r.cells.length < t.head.length && <td colspan={t.head.length - r.cells.length}></td>}</tr>
               ))}
             </tbody>
           </table>
@@ -149,13 +171,15 @@ const labelClass = (k?: string) => `sticky left-0 bg-canvas px-4 py-2 text-left 
       </section>
     ))}
 
+    {rule && <RuleEnd page={rule} />}
+
     <section aria-labelledby="src" class="mt-14 max-w-3xl border-t border-line pt-6">
       <h2 id="src" class="text-title font-semibold text-ink">Source</h2>
       <p data-source class="mt-3 text-sm text-ink-muted">{g.who.name}’s loan is drawn in {drawn} and worked by the DSCR statement’s engine; every figure on this page is the engine’s, and each is worked again by hand in the site’s tests.</p>
-      {g.slug === 'benchmark' || g.slug === 'average-or-lowest' || g.slug === 'iscr' ? (
+      {rule && <p class="mt-3 text-sm text-ink-muted">{rule.source}</p>}
+      {g.slug === 'benchmark' || g.slug === 'average-or-lowest' ? (
         <ul class="mt-3 space-y-1 text-sm text-ink-muted">
-          {g.slug !== 'iscr' && BENCHMARKS.map((b) => <li><span class="text-ink">{b.what}: {b.value}.</span> {b.source}. Read {b.date}{b.sure === 'illustrative' ? ', illustrative' : ''}.</li>)}
-          {g.slug === 'iscr' && <li><span class="text-ink">{ISCR.label}.</span> {ISCR.source}. Read {ISCR.date}.</li>}
+          {BENCHMARKS.map((b) => <li><span class="text-ink">{b.what}: {b.value}.</span> {b.source}. Read {b.date}{b.sure === 'illustrative' ? ', illustrative' : ''}.</li>)}
         </ul>
       ) : null}
     </section>

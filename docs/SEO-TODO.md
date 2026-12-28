@@ -36,6 +36,11 @@ Size, effort, model: M, high, Opus for each page row unless it says otherwise.
    - [x] `/methodology/` (SEO10): every rule's data file with its source and date, generated from `engine/data/`, and how each figure is worked twice.
    - [x] The two homepage hero typos ("sanction a loan", "in a few minutes"; 19-12-2026, #655).
 
+### Gate 1C and Gate 2: AI answers and the pages with the most impressions (Rahul, 28-12-2026)
+
+G1C. [x] `robots.txt` names each search and AI crawler; `npm run indexnow` sends the sitemap's addresses to IndexNow (`-- --dry-run` sends nothing); `npm run seo-guard` reads every page's structured data against its visible words and stops `nosnippet`.
+G2. [x] Five pages to one pattern (answer box, calculator, tables, bank queries, the full tool), all in static HTML: `/dscr/iscr/`, `/cma/working-capital/`, `/eligibility/loan-against-property/`, `/dscr/gross-and-net/`, `/dscr/excel/`. Words and tables: `site/src/guide/rule-pages.ts`; sums: `engine/cover.ts`, `engine/lap.ts`, `engine/wc-limit.ts`; draft PR for Rahul's review. Open: a published source for the ISCR range and the LAP LTV and tenure (`engine/data/norms.json`, unverified).
+
 ### Stage 1: Batch 1, the CA's money pages (7 pages, weeks 1 to 3)
 
 5. [x] A3 `/cma/excel/`: the six forms and the ratios of case K (Kiran Steel Furniture, the CMA tool's own example; Asha Traders has no balance sheet) as tabbed static tables worked by the engine at build, the formula behind each total with the case's figures, the limit by the turnover method drawn to scale, the CMA page's own `.xlsx` (numbers only, D-DOC-21), the CMA tool and the audited-PDF reader (20-12-2026).
@@ -93,7 +98,7 @@ Size, effort, model: M, high, Opus for each page row unless it says otherwise.
 - **SEO5** weekly: a dated `docs/seo/gsc-<date>.md` from the Performance exports. S, low, Sonnet.
 - **SEO24** monthly: the same eight questions to ChatGPT, Perplexity, Gemini and Claude; who is named, which sources. S, low, Sonnet; skill seo-ai-visibility.
 - **P1d** checkout live: now step 3 of the commercial gate above (row in `docs/TODO.md`).
-- **Ride-alongs inside each row:** share cards from the page's case; `lastmod` from git, IndexNow; links between guides from each case's facts; question-led sections under `<h2 data-qa>` (12 words or fewer, in an `.astro` file, D-UX-452), never FAQPage markup.
+- **Ride-alongs inside each row:** share cards from the page's case; `lastmod` from git, IndexNow; links between guides from each case's facts; question-led sections under `<h2 data-qa>` (12 words or fewer, in an `.astro` file, D-UX-452); `FAQPage` data only with a visible question block that matches it word for word (D-BIZ-85).
 
 ## Parked (after 31 March 2027)
 
@@ -124,7 +129,7 @@ Once:
 
 ## Not to do
 
-- `FAQPage` markup or FAQ blocks under the tools (D-BIZ-65). Question-led sections in the page are fine: on a guide page a short `<h2 data-qa>` question may head one (D-UX-452); elsewhere the heading names the topic (D-UX-445).
+- FAQ blocks under the tools (D-BIZ-65); on a guide page they are allowed with matching `FAQPage` data (D-BIZ-85). Question-led sections in the page are fine: on a guide page a short `<h2 data-qa>` question may head one (D-UX-452); elsewhere the heading names the topic (D-UX-445).
 - Amount or salary clones of a calculator (D-BIZ-72); per-bank pages; new addresses for live pages.
 - "No AI-hallucinated math" or any trust line beside a result.
 - Cloudflare Web Analytics or GA4: counting stays ours, in D1, with no cookie.

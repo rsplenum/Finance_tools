@@ -1,0 +1,33 @@
+---
+/**
+ * A rule page's reference tables (Gate 2): the norms lenders commonly quote and the case worked line by line, both in the
+ * page's HTML before any script. Words wrap and figures do not. On a phone a table of words stacks, each row under its
+ * name with the column's name beside each entry; a table of figures keeps its first column in place.
+ */
+import type { RuleTable } from './rule-pages';
+interface Props { tables: RuleTable[] }
+const { tables } = Astro.props;
+---
+{tables.map((t) => (
+  <section aria-labelledby={t.id} class="mt-14">
+    <h2 id={t.id} class="text-title font-semibold text-ink">{t.head}</h2>
+    {t.text && <p class="mt-2 max-w-3xl text-ink-muted">{t.text}</p>}
+    <div class="mt-4 w-fit max-w-full overflow-x-auto rounded-card border border-line" tabindex="0" role="region" aria-label={t.caption}>
+      <table class={`${t.words ? 'words-table' : 'pin-table'} text-sm`}>
+        <caption class="sr-only">{t.caption}</caption>
+        <thead><tr class="border-b border-line text-ink-muted">{t.cols.map((h, i) => <th scope="col" class={`px-2.5 py-2.5 font-normal first:pl-4 last:pr-4 sm:px-4 ${i && !t.words ? 'text-right' : 'text-left'}`}>{h}</th>)}</tr></thead>
+        <tbody>
+          {t.rows.map((r) => (
+            <tr class={`${r.kind === 'total' ? 'border-t border-line font-semibold' : ''} text-ink`}>
+              {r.cells.map((c, i) => i
+                ? <td data-fig={r.kind === 'total' || undefined} class={`px-2.5 py-2 align-top tabular-nums last:pr-4 sm:px-4 ${t.words ? 'sm:min-w-40 text-left' : 'whitespace-nowrap text-right'}`}>{t.words && <span class="text-ink-muted sm:hidden">{t.cols[i]}: </span>}{c}</td>
+                : <th scope="row" class={`max-w-56 py-2 pr-2.5 pl-4 text-left sm:min-w-32 sm:px-4 align-top ${r.kind === 'total' ? 'font-semibold' : t.words ? 'max-sm:font-semibold sm:whitespace-nowrap sm:font-normal' : 'font-normal'}`}>{c}</th>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    {t.note && <p class="mt-3 max-w-3xl text-sm text-ink-muted">{t.note}</p>}
+    {t.see && <p class="mt-3 text-sm"><a href={t.see.href} class="text-link underline underline-offset-2">{t.see.text}</a></p>}
+  </section>
+))}

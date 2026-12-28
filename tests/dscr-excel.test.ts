@@ -97,7 +97,7 @@ describe('/dscr/excel/: Ravi Auto Spares, the DSCR page’s own case', () => {
       else expect(got, `${sheet.cols[j]}${r.n} ${x.formula}`).toBe(printed);
       checked++;
     });
-    expect(checked).toBe(11 + 4 * 6 + 6 + 2); // the totals of rows 2 to 12, four rows worked year by year, the DSCRs, the average and the lowest
+    expect(checked).toBe(11 + 4 * 6 + 6 + 2 + 7); // the totals of rows 2 to 12, four rows worked year by year, the DSCRs, the average, the lowest and the check row
   });
 
   it('every figure of the three tables agrees with the second route', () => {

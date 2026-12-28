@@ -469,12 +469,12 @@
         {
           "file": "site/src/pages/dscr/excel/index.astro",
           "kind": "copy",
-          "where": "DSCR calculation in Excel (B1-4): the same bars a year, and the profit, cash available and debt service as static tables a column a year (CoverBars.astro)"
+          "where": "DSCR calculator in Excel (B1-4): the same bars a year, and the profit, cash available and debt service as static tables a column a year (CoverBars.astro)"
         },
         {
           "file": "site/src/guide/dscr-excel.ts",
           "kind": "shared",
-          "where": "DSCR calculation in Excel (B1-4): the bars and the three tables read from the DSCR statement’s own lines, year by year"
+          "where": "DSCR calculator in Excel (B1-4): the bars and the three tables read from the DSCR statement’s own lines, year by year"
         },
         {
           "file": "site/src/guide/BsBench.tsx",
@@ -496,10 +496,6 @@
         {
           "file": "site/src/guide/report-guides.ts",
           "why": "the scheme guides (SEO2b+) name a case’s lowest year and its average in words and an equation; no year cards or chart"
-        },
-        {
-          "file": "site/src/seo/catalog.ts",
-          "why": "a page’s one-line description in the catalog names its year by year in words; no cards or chart"
         },
         {
           "file": "site/src/pages/samples/index.astro",
@@ -1535,6 +1531,16 @@
           "file": "site/src/guide/BsBench.tsx",
           "kind": "shared",
           "where": "the projected balance sheet workbench: stock days, debtor days and capital brought in, closed (MoreOptions)"
+        },
+        {
+          "file": "site/src/guide/IscrBench.tsx",
+          "kind": "shared",
+          "where": "/dscr/iscr/’s workbench: the tax rate, closed (MoreOptions)"
+        },
+        {
+          "file": "site/src/guide/LapBench.tsx",
+          "kind": "shared",
+          "where": "/eligibility/loan-against-property/’s workbench: the lender’s LTV and FOIR, closed (MoreOptions)"
         }
       ],
       "skip": [
@@ -2397,7 +2403,7 @@
         {
           "file": "site/src/pages/dscr/excel/index.astro",
           "kind": "copy",
-          "where": "DSCR calculation in Excel (B1-4): the h2 over the years’ cash, the formulas, the sheet and the average, on the format page’s sizes"
+          "where": "DSCR calculator in Excel (B1-4): the h2 over the years’ cash, the formulas, the sheet and the average, on the format page’s sizes"
         },
         {
           "file": "site/src/guide/PaperPages.astro",
@@ -2460,6 +2466,21 @@
           "file": "site/src/doc/Sheets.tsx",
           "kind": "shared",
           "where": "every tool's report on screen: the paper's own titles, chapters and section heads, as the PDF prints them (UX-100)"
+        },
+        {
+          "file": "site/src/guide/Faq.astro",
+          "kind": "shared",
+          "where": "the bank queries on the five Gate 2 pages: one h2, each question a dt, never a heading"
+        },
+        {
+          "file": "site/src/guide/RuleEnd.astro",
+          "kind": "shared",
+          "where": "the Gate 2 rule pages: the h2 over the way into the full tool"
+        },
+        {
+          "file": "site/src/guide/RuleTables.astro",
+          "kind": "shared",
+          "where": "the Gate 2 rule pages: an h2 over each table and over the formulas"
         }
       ],
       "skip": [
@@ -2996,6 +3017,21 @@
           "file": "site/src/doc/voice.ts",
           "kind": "shared",
           "where": "the papers’ print-time words (D-UX-455): the provisional box’s lines in the third person"
+        },
+        {
+          "file": "site/src/guide/IscrBench.tsx",
+          "kind": "copy",
+          "where": "the ISCR workbench: the figures still needed before either ratio shows"
+        },
+        {
+          "file": "site/src/guide/LapBench.tsx",
+          "kind": "copy",
+          "where": "the loan against property workbench: the figures still needed before the EMI and the limits show"
+        },
+        {
+          "file": "site/src/guide/NetBench.tsx",
+          "kind": "copy",
+          "where": "the gross and net workbench: the figures still needed before the ratios show"
         }
       ]
     },
@@ -4256,6 +4292,11 @@
           "kind": "shared",
           "where": "the home loan answer pages (SEO15): the tax on a salary, nil under the rebate, worked by both routes",
           "at": "taxOn, taxSteps"
+        },
+        {
+          "file": "engine/cover.ts",
+          "kind": "shared",
+          "where": "ISCR and DSCR of one year (/dscr/iscr/): tax at the stated flat rate through taxOn"
         }
       ]
     },
@@ -5435,6 +5476,26 @@
           "file": "site/src/guide/bs-projected.ts",
           "kind": "shared",
           "where": "/projections/balance-sheet-for-bank-loan/’s bench: five growth rates, each row the same engine call its tap makes"
+        },
+        {
+          "file": "site/src/guide/IscrBench.tsx",
+          "kind": "shared",
+          "where": "/dscr/iscr/: both ratios beside the year’s cash, interest and principal, five principal repayments to tap"
+        },
+        {
+          "file": "site/src/guide/LapBench.tsx",
+          "kind": "shared",
+          "where": "/eligibility/loan-against-property/: the EMI, the interest, and the property’s limit beside the income’s, five tenures to tap"
+        },
+        {
+          "file": "site/src/guide/NetBench.tsx",
+          "kind": "shared",
+          "where": "/dscr/gross-and-net/: each deduction switched on or off between the gross and the net ratio, a row a deduction to tap"
+        },
+        {
+          "file": "site/src/guide/rule-pages.ts",
+          "kind": "shared",
+          "where": "the four Gate 2 rule pages’ tables, each row the same engine call its tap makes"
         }
       ]
     },

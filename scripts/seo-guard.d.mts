@@ -2,4 +2,5 @@
 export const CREDENTIAL: RegExp;
 export const REAL_FIRMS: RegExp;
 export interface GuardEntry { path: string; parent: string; index: boolean; status: string; archetype: string; refTable?: boolean }
+export function dataProblems(html: string): string[];
 export function seoGuardViolations(input: { pages: { path: string; html: string }[]; entries: GuardEntry[]; site: string; address: string; sitemap: string[] }): string[];

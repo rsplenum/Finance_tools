@@ -20,6 +20,9 @@ describe('thin-page check', () => {
     expect(run(guide('Pooja', { calc: '<div data-calc><p>Change any figure.</p><input value=""></div>' }))[0]).toMatch(/does not open filled/);
     expect(run(guide('Pooja', { calc: '<div data-calc><input value="1"></div>' }))[0]).toMatch(/not marked as the example/);
     expect(run(guide('Pooja', { calc: '' }))[0]).toMatch(/no calculator/);
+    const live = (box: string) => run(guide('Pooja', { calc: `<p data-live>Change any figure. Both update live.</p><div data-calc><p>${box}</p><input value="1"></div>` })).join();
+    expect(live('The example: Pooja.')).toBe('');
+    expect(live('Pooja.')).toMatch(/not marked as the example/);
     expect(run(guide('Pooja', { calc: '<div data-calc><p>Change any figure.</p><input value="1"><input value="" data-blank-rule></div>' }))).toEqual([]);
   });
   it('takes a format page\'s file and tool button in place of a calculator (Archetype 3), and fails either missing', () => {

@@ -202,9 +202,9 @@ function propertyGuide(): Guide {
   if (Math.abs(year / 12 - f.counted) > 0.5) throw new Error('The loan against property guide’s income is not the engine’s');
   return {
     slug: 'loan-against-property', hub: 'eligibility',
-    question: 'Loan against property: eligibility and EMI, worked on one shop owner',
-    title: 'Loan against property EMI calculator: eligibility on the profit and on the property',
-    description: 'A loan against property for a hardware shop owner with ₹24 lakh of profit and a ₹1.2 crore property: the income counted, the loan it supports, the property’s limit, and the loan over 5, 10 or 15 years.',
+    question: 'Loan against property EMI, interest rate and eligibility calculator',
+    title: 'Loan Against Property EMI, Interest Rate & Eligibility Calculator',
+    description: 'Loan against property calculator: the EMI, total interest and maximum loan at your interest rate and tenure, with the property limit and the income limit.',
     lead: `A shop owner with a profit of ${rs(c.profit)} a year could repay a loan of ${rs(f.carries)} over ${c.years} years at ${c.ratePct}%. The lender finances only ${100 - c.marginPct}% of the property’s value, so a property worth ${rs(c.value)} limits the loan to ${rs(f.largest)}, at an EMI of ${rs(f.emi)}.`,
     notes: [],
     who: { name: 'Bhatia Hardware', line: `A proprietor aged ${c.age} borrowing against a fully owned shop for the family’s needs, assessed on last year’s income tax return.` },
@@ -230,14 +230,14 @@ function propertyGuide(): Guide {
         { name: 'After tax', op: '−', terms: [`profit and depreciation ${rs(c.profit + c.depreciation)}`, `tax ${rs(c.tax)}`], result: rs(year) },
         { name: 'Monthly income', op: '÷', terms: [rs(year), '12'], result: rs(f.counted) },
       ], text: [`Depreciation is a book expense with no cash outflow, so it is added back to the profit. The tax on the return is cash paid out, so it is deducted.`] },
-      { head: 'What the income repays', equations: [
+      { head: 'Income limit after household expenses', equations: [
         { name: 'Surplus for the new EMI', op: '−', terms: [`income ${rs(f.counted)}`, `kept for the household ${rs(f.keep)}`, `existing EMIs ${rs(f.running)}`], result: rs(f.room) },
-      ], text: [`On income above ${lakh(TAKE_HOME.upToYear)} a year, the owner keeps ${rs(TAKE_HOME.aboveMonth)} a month for household expenses, and the rest is available for EMIs. ${rs(f.room)} a month for ${f.months} months at ${c.ratePct}% repays ${rs(f.carries)}, rounded down to the nearest ₹${inr(ROUND_TO)}.`] },
-      { head: 'The property’s limit', equations: [
+      ], text: [`Some lenders set aside a sum for the household in place of a share of income, and the eligibility calculator works this way. On income above ${lakh(TAKE_HOME.upToYear)} a year, the owner keeps ${rs(TAKE_HOME.aboveMonth)} a month for household expenses, and the rest is available for EMIs. ${rs(f.room)} a month for ${f.months} months at ${c.ratePct}% repays ${rs(f.carries)}, rounded down to the nearest ₹${inr(ROUND_TO)}.`] },
+      { head: 'Property limit', equations: [
         { name: 'Limit', op: '×', terms: [`value ${rs(c.value)}`, `${100 - c.marginPct}%`], result: rs(f.cap) },
         { name: 'Share of income on EMIs', op: '÷', terms: [`EMIs ${rs(f.emi + f.running)}`, `income ${rs(f.counted)}`], result: pct(f.foirPct) },
       ], text: [`The lender keeps a ${c.marginPct}% margin on the property, so the loan is the lower of ${rs(f.carries)} and ${rs(f.cap)}. With the property setting the limit, the EMI on ${rs(f.largest)} is ${rs(f.emi)}, which is ${rs(f.room - f.emi)} below the surplus.`] },
-      { head: 'Over 5, 10 or 15 years', table: { caption: `The loan by tenure; the property’s limit is ${rs(f.cap)} at each`, head: ['Tenure (years)', 'Loan', 'EMI'], rows: tenures.map(({ y, f: t }): Row => ({
+      { head: 'Loan amount over 5, 10 and 15 years', table: { caption: `The loan by tenure; the property limit is ${rs(f.cap)} at each`, head: ['Tenure (years)', 'Loan', 'EMI'], rows: tenures.map(({ y, f: t }): Row => ({
         cells: [String(y), rs(t.largest), rs(t.emi)], ...(y === c.years ? { kind: 'mark' as const } : {}),
       })) }, text: [`Over ${tenures[0].y} years the income sets the loan; from ${tenures[1].y} years the property does, and a longer tenure only lowers the EMI.`] },
     ],

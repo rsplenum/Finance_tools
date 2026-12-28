@@ -22,6 +22,8 @@ import { ratioText } from '../dscr/model';
 import type { Doc } from '../doc/doc';
 import type { FormatShowcase, PreviewTable } from './format-showcase';
 import { RAVI, GUIDE_MONTH } from './cases';
+import type { Faq } from '../seo';
+import type { RuleTable } from './rule-pages';
 
 export const XLSX_FILE = 'dscr-statement-ravi-auto-spares.xlsx';
 export const XLSX_HREF = `/dscr/excel/${XLSX_FILE}`;
@@ -44,6 +46,8 @@ export interface DscrExcel {
   /** Whether every part year scores above the average, so the page may say they lift it. */
   partsLift: boolean;
   showcase: FormatShowcase; formulas: { sheet: string; items: Formula[] }[]; cover: CoverYear[]; sheet: Sheet;
+  /** The sheet's formulas in one table, with the lowest year's figure beside each, and the questions under the page (Gate 2). */
+  answer: string; keys: RuleTable; faqs: Faq[];
   doc: Doc; sheets: string[]; file: string;
 }
 
@@ -134,7 +138,39 @@ export function dscrExcel(): DscrExcel {
     { n: 13, cells: [{ value: 'DSCR (A ÷ B)', head: true }, ...dscr.values.map((x, j) => ({ value: x, formula: `=${cols[j + 1]}9/${cols[j + 1]}12` })), { value: '' }] },
     { n: 14, cells: [{ value: 'Average DSCR', head: true }, { value: total(dscr), formula: `=${T}9/${T}12` }] },
     { n: 15, cells: [{ value: 'Lowest year', head: true }, { value: dscr.values[i], formula: `=MIN(B13:${L}13)` }] },
+    // The cash worked a second way: the profit before interest and depreciation, less the tax, is the cash available again.
+    { n: 16, cells: [{ value: 'Check (must be 0)', head: true }, ...[...years.map((_, j) => j), -1].map((j) => {
+      const at = (l: Line) => num(j < 0 ? total(l) : l.values[j]), x = j < 0 ? T : cols[j + 1], off = at(A) - (at(pbdit) - at(tax));
+      if (off !== 0) throw new Error(`/dscr/excel/: the check of column ${x} is ${off}, not 0`);
+      return { value: '0', formula: `=${x}9-${x}2+${x}7` };
+    })] },
   ] };
+
+  const X = cols[i + 1], cell = (n: number, k = i + 1) => { const r = sheet.rows.find((y) => y.n === n)?.cells[k]; if (!r?.formula) throw new Error(`/dscr/excel/: row ${n} has no formula`); return r as { value: string; formula: string }; };
+  const key = (name: string, n: number, says: string, k?: number) => { const r = cell(n, k); return { cells: [name, r.formula, says, n < 13 ? rs(r.value) : r.value], kind: n === 13 ? 'total' as const : undefined }; };
+  const keys: RuleTable = {
+    id: 'formulas', head: 'The DSCR formulas in Excel', caption: `The Excel formulas of a DSCR sheet, with the figures of ${fy}`, words: true,
+    text: `One column a year; these are column ${X}, ${fy}, the year with the lowest DSCR. The rows are those of the full sheet further down.`,
+    cols: ['Line', 'Excel formula', 'Calculation', 'Result'],
+    rows: [
+      key('Cash available', 9, 'Profit after tax, depreciation and the interest on both loans'),
+      key('Debt service', 12, 'Principal and interest due on both loans'),
+      key('DSCR', 13, 'Cash available ÷ debt service'),
+      key('Check', 16, 'Cash available calculated a second way, as operating profit less tax. Any figure but 0 marks a mistake'),
+      key('Average DSCR', 14, 'Total cash ÷ total debt service, over every year of the loan', 1),
+      key('Lowest DSCR', 15, 'The smallest of the yearly ratios', 1),
+    ],
+  };
+  // Which instalments of the new loan fall in that year: the first year is a part year (RAVI's loan, drawn in GUIDE_MONTH).
+  const months = Number(RAVI.years) * 12, first = 12 - ((Number(GUIDE_MONTH.slice(5)) + 8) % 12), from = first + (i - 1) * 12 + 1;
+  if (i < 1 || from + 11 > months) throw new Error('/dscr/excel/: the lowest year is not a full year of instalments');
+  const faqs: Faq[] = [
+    { q: 'What is the formula for DSCR in Excel?', a: `With the cash available in row 9 and the debt service in row 12, type ${cell(13).formula} under the year. For the average over the loan, divide the totals: ${cell(14, 1).formula}.` },
+    { q: 'How do I check a DSCR sheet for mistakes?', a: `Calculate the cash available a second way. Operating profit less tax gives the same cash, so ${cell(16).formula} shows 0 while the rows above it agree.` },
+    { q: 'Which Excel function gives a year’s loan interest?', a: `CUMIPMT, and CUMPRINC for the principal. =-CUMIPMT(${RAVI.rate}%/12,${months},${Number(num(RAVI.amount.replace(/\s*L$/, '')) * 100000)},${from},${from + 11},0) adds the interest in instalments ${from} to ${from + 11}: ₹${intNew.values[i]} in ${fy}. Excel returns it as a negative, so the minus sign turns it round.` },
+    { q: 'Do banks accept a DSCR calculated in Excel?', a: 'Practice differs, so ask the branch. A workbook with its formulas in place lets the credit officer trace each total. Send it along with the signed statement as a PDF.' },
+  ];
+  const answer = 'DSCR in Excel is one division: the cash available for loan repayment in a year, divided by that year’s principal and interest. Cash available is profit after tax with depreciation and interest added back. Give each year a column, divide the totals for the average, and add a check row that must read 0.';
 
   const doc = markExample(statementDoc(c.s, p, `${GUIDE_MONTH}-01`, caseOf(c, p))!);
   const sheets = doc.parts.map((x) => x.name);
@@ -171,7 +207,7 @@ export function dscrExcel(): DscrExcel {
     totals: { average: total(dscr), lowest: dscr.values[i], lowestFy: fy, mean: ratioText(t.mean), cashTotal: rs(total(A)), serviceTotal: rs(total(B)), ...(without ? { without } : {}) },
     parts: Object.entries(p.partYears ?? {}).map(([y, text]) => ({ fy: y, text, dscr: dscr.values[years.indexOf(y)] })),
     partsLift: Object.keys(p.partYears ?? {}).every((y) => (dscr.n?.[years.indexOf(y)] ?? 0) > (dscr.total?.n ?? Infinity)),
-    showcase, formulas, cover, sheet, doc, sheets, file,
+    showcase, formulas, cover, sheet, answer, keys, faqs, doc, sheets, file,
   };
   return memo;
 }

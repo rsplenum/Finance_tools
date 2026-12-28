@@ -89,7 +89,10 @@ export function thinViolations(pages) {
     else {
       const boxes = [...calc.matchAll(/<input\b[^>]*>/gi)].map((m) => m[0]).filter((b) => !/\bdata-blank-rule\b/.test(b)); // a blank that stands for a stated rule, said under the box
       if (!boxes.length || boxes.some((b) => !/\bvalue="[^"]+"/.test(b))) out.push(`${path}: the calculator does not open filled with the case's figures`);
-      if (!/change any figure/i.test(text(calc.slice(0, 2000)))) out.push(`${path}: the calculator is not marked as the example ("Change any figure")`);
+      // Said in the box, or in the line under the calculator's own heading (`data-live`), never in both; the box always says whose case it is.
+      const live = html.match(/<p\b[^>]*\bdata-live\b[^>]*>([\s\S]*?)<\/p>/i)?.[1] ?? '';
+      const box = text(calc.slice(0, 2000));
+      if (!/change any figure/i.test(box) && !(/the example:/i.test(box) && /change any figure/i.test(text(live)))) out.push(`${path}: the calculator is not marked as the example ("Change any figure")`);
     }
     const source = html.match(/<p\b[^>]*\bdata-source\b[^>]*>([\s\S]*?)<\/p>/i)?.[1];
     if (!source || !/\b20\d\d\b/.test(text(source))) out.push(`${path}: no source with a date (data-source)`);

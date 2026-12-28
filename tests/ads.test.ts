@@ -69,7 +69,11 @@ describe('indexing (A7)', () => {
     expect(noindex).toEqual(['https://:project.pages.dev/*', 'https://:version.:project.pages.dev/*']);
     expect(rules.find((r) => r.match === '/*')?.headers).toEqual(['X-Content-Type-Options: nosniff', 'Referrer-Policy: strict-origin-when-cross-origin']);
   });
-  it('lets every crawler in, the AdSense crawler too, shutting only Cloudflare\'s own /cdn-cgi/ paths', () => {
-    expect(readFileSync('site/sitemap.mjs', 'utf8')).toContain('`User-agent: *\\nAllow: /\\nDisallow: /cdn-cgi/\\n\\nSitemap: ${site}/sitemap.xml\\n`');
+  it('lets every crawler in, the AdSense crawler too, shutting only the Worker\'s /api/ and Cloudflare\'s /cdn-cgi/ paths', () => {
+    // A plain file since Gate 1C (28-12-2026). The AdSense crawler has no group of its own, so the `*` group is its rule.
+    const robots = readFileSync('site/public/robots.txt', 'utf8');
+    expect(robots.startsWith('User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /cdn-cgi/\n')).toBe(true);
+    expect(robots).not.toMatch(/Mediapartners/);
+    expect([...new Set(robots.match(/^Disallow:.*$/gm))]).toEqual(['Disallow: /api/', 'Disallow: /cdn-cgi/']);
   });
 });

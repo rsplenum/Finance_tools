@@ -86,7 +86,7 @@ function CaseBench({ id, who, cta, profitLabel }: { id: DscrGuideId; who: string
           <Slider id="db-years" label="Loan tenure" shown={`${years} ${years === 1 ? 'year' : 'years'}`} spoken={`${years} years`} value={years} min={1} max={20} set={(n) => put('years')(String(Math.round(n)))} />
           <Typed id="db-profit" label={profitLabel} value={o.profit} set={put('profit')} bad={money(o.profit) === undefined}
             hint={plan ? 'The first year’s, from the plan.' : 'From the latest audited accounts.'} />
-          <MoreOptions what="how fast the profit grows" class="mt-2">
+          <MoreOptions what="how fast the profit grows" class="-mt-px">
             <Typed id="db-growth" label="Profit grows" value={o.growth} set={put('growth')} unit="% a year" bad={rate(o.growth) === undefined} hint="Each year after the first." />
           </MoreOptions>
         </Controls>

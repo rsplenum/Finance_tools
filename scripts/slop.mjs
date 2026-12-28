@@ -92,6 +92,18 @@ const RS = /\bRs\.\s?\d/;
  * pass. Sealed packing ("sealed and coded") and a signature and seal are a trade's own words and pass.
  */
 export const IDIOM = [
+  // Gate 2's slop-reader (28-12-2026): the banking term, or the thing itself, is the plainer word.
+  [/\bhousehold sum\b/i, 'say household expenses'],
+  [/\b(?:trade|business) (?:itself )?locks? up\b/i, 'say the working capital gap'],
+  [/\bsuppliers carry\b/i, 'say suppliers’ credit pays for'],
+  [/\bbooks are read\b/i, 'say the lender examines the balance sheet'],
+  [/\blooks comfortable\b/i, 'give the ratio and the level'],
+  [/\bstop the calculator\b/i, 'say load that step'],
+  [/\btap an item off\b/i, 'say switch off a deduction'],
+  [/\bwhat the loans take\b/i, 'say principal and interest due'],
+  [/\bwhat the income repays\b/i, 'say the income limit'],
+  [/\bcash (?:short for|left after) the loan\b/i, 'say instalments, not the loan'],
+  [/\bhousehold lives on it\b/i, 'say the owner takes it home'],
   // UX-99's slop-reader (27-12-2026): each reads as something else, or says less than it means.
   [/\bany slip misses\b/i, 'say any drop misses a benchmark'],
   [/\binstalments fall too fast\b/i, 'say each year’s instalments are too high'],
@@ -111,7 +123,7 @@ export const IDIOM = [
   [/\ba name and some words\b/i, 'say a name and text'],
   [/\bHow far (each|it) can slip\b/i, 'say Sensitivity'],
   // VOICE1-SITE Batch 4 slop-reader (24-12-2026): folk stand-ins left on the policies, the scheme guides and the industry workbenches.
-  [/\bOwner’s margin\b/, 'say Margin money'],
+  [/\bowner[’']s margin\b/i, 'say margin money'],
   [/\brate and the years\b/i, 'say the rate and the tenure'],
   [/\bpayment’s days end\b/i, 'say the payment’s validity ends'],
   [/\bsave in the cases\b/i, 'say except in the cases'],
@@ -548,8 +560,8 @@ export const scriptStrings = (js) => {
  * …HEAD, and a data file's heading fields; through a ternary, an `||`, an array or a function that returns one.
  * @param {string} js @returns {string[]}
  */
-export const scriptQuestions = (js, { ts = false } = {}) => {
-  const ast = parse(js, { sourceType: 'unambiguous', errorRecovery: true, allowReturnOutsideFunction: true, plugins: ts ? ['jsx', 'typescript'] : ['jsx'] });
+export const scriptQuestions = (js, { ts = false, jsx = true } = {}) => {
+  const ast = parse(js, { sourceType: 'unambiguous', errorRecovery: true, allowReturnOutsideFunction: true, plugins: [...(jsx ? ['jsx'] : []), ...(ts ? ['typescript'] : [])] });
   const out = [];
   const keyOf = (k) => k?.name ?? k?.value ?? '';
   const jsonWalk = (v, head) => {
@@ -566,6 +578,12 @@ export const scriptQuestions = (js, { ts = false } = {}) => {
         const t = n.quasis.map((q) => q.value.cooked ?? q.value.raw).join('x');
         if (head && QUESTION.test(t) && /\s/.test(t.trim())) out.push(t);
         visit(n.expressions, false); return;
+      }
+      // A page's common questions, `{ q, a }` and nothing else, are a reader's own words with their answer (Rahul, 28-12-2026).
+      case 'ObjectExpression': {
+        const pair = n.properties.length === 2 && ['a', 'q'].every((k) => n.properties.some((p) => keyOf(p.key) === k));
+        for (const p of n.properties) if (pair && p.value) visit(p.value, false); else visit(p, false);
+        return;
       }
       case 'ObjectProperty': visit(n.key, false); visit(n.value, HEAD_KEY.test(keyOf(n.key))); return;
       case 'ObjectMethod': visit(n.body, HEAD_KEY.test(keyOf(n.key))); return;
@@ -630,7 +648,7 @@ export function sourceQuestions(files) {
   for (const { file, text } of files) {
     if (!SOURCE.test(file) || /\.(?:mdx?|astro)$/.test(file)) continue;
     let heads = [];
-    try { heads = scriptQuestions(file.endsWith('.json') ? `(${text})` : text, { ts: true }); } catch { continue; }
+    try { heads = scriptQuestions(file.endsWith('.json') ? `(${text})` : text, { ts: true, jsx: !file.endsWith('.ts') }); } catch { continue; }
     for (const h of new Set(heads)) v.push(`${file}: label or heading "${cut(h)}" is a question: name the thing ("Annual bonus", "Number of past years", "Ownership of a home") (D-UX-446, skill no-slop)`);
   }
   return v;

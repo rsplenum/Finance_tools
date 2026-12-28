@@ -1,25 +1,32 @@
 /**
- * The cash cycle workbench (/cma/working-capital/, RuleWorkbench.astro, row 6a): the year's sales, the cost of sales and
- * the three days on the default path; growth, the sanctioned limit and the debtors past the lender's age limit under one
- * closed More options. Beside them the cycle drawn on one day axis (stock then debtors above, suppliers' credit below, the
+ * The working capital limit workbench (/cma/working-capital/, RuleWorkbench.astro, row 6a; the two limits since Gate 2):
+ * the year's sales, the cost of sales and the three days on the default path; the owner's net working capital, growth, the
+ * sanctioned limit and the debtors past the lender's age limit under one closed More options. Beside them the limit by the
+ * turnover method and by the second method, each with its margin and the current ratio it leaves (engine/wc-limit.ts), then
+ * the cycle drawn on one day axis (stock then debtors above, suppliers' credit below, the
  * stretch the business funds itself between), the cash tied up from the three balances, the extra cash growth needs, and
  * drawing power against the limit: every figure engine/cash-cycle.ts's. A row of the table under it sets the case; the
- * address carries any change, and the button carries the sales and the three days into the projections (carry.ts).
+ * address carries any change, and the button carries the sales into the CMA's first question (site/src/cma/carry.ts).
  */
 import { useState } from 'preact/hooks';
 import { cashCycle, cycleGrowth, drawingPower, DP_RULES } from '../../../engine/cash-cycle';
 import { inr } from '../../../engine/util';
 import { MoreOptions } from '../fields';
-import { projHref } from '../projections/carry';
+import { cmaHref } from '../cma/carry';
+import { CC_RULES } from '../../../engine/guide-schemes';
+import { wcLimit } from '../../../engine/wc-limit';
+import { ratio } from '../worked/Mend';
 import type { Calc } from './report-guides';
 import { read, num, rs } from './calc-parts';
-import { Bench, Controls, Typed, Headline, Sum, Go, useSnap, useQuery } from './workbench';
+import { Bench, Controls, Typed, Headline, Figures, Sum, Go, useSnap, useQuery } from './workbench';
+import { MethodBar } from './bars';
 import { dayWords } from './wc-cycle';
 
 type C = Extract<Calc, { kind: 'cycle' }>;
-interface S { sales: string; cost: string; stock: string; debtors: string; creditors: string; growth: string; limit: string; old: string }
-const KEYS = ['sales', 'cost', 'stock', 'debtors', 'creditors', 'growth', 'limit', 'old'] as const;
-const MONEY = new Set<keyof S>(['sales', 'limit', 'old']);
+interface S { sales: string; cost: string; stock: string; debtors: string; creditors: string; growth: string; limit: string; old: string; nwc: string }
+const KEYS = ['sales', 'cost', 'stock', 'debtors', 'creditors', 'growth', 'limit', 'old', 'nwc'] as const;
+const MONEY = new Set<keyof S>(['sales', 'limit', 'old', 'nwc']);
+const T = CC_RULES.turnover, M = CC_RULES.second, CR = 100 / (100 - M.marginPct);
 const whole = (n: number) => rs(Math.round(n));
 const AGE = DP_RULES.debtorAgeDays;
 const OWN = 'repeating-linear-gradient(135deg,transparent 0 5px,color-mix(in srgb,var(--color-ink) 18%,transparent) 5px 6px)';
@@ -74,23 +81,23 @@ function DrawBar({ power, limit }: { power: number; limit: number }) {
 
 export default function CycleBench({ calc: c, who, rows, go }: { calc: C; who: string; rows: { key: string; set: Record<string, number | string> }[]; go: { cta: string } }) {
   const start: S = { sales: inr(c.sales), cost: String(c.costPct), stock: String(c.stockDays), debtors: String(c.debtorDays), creditors: String(c.creditorDays),
-    growth: String(c.growthPct), limit: inr(c.limit), old: inr(c.oldDebtors) };
+    growth: String(c.growthPct), limit: inr(c.limit), old: inr(c.oldDebtors), nwc: '' };
   const [s, setS] = useState<S>(start);
   const put = (k: keyof S) => (v: string) => setS((o) => ({ ...o, [k]: v }));
   const changed = KEYS.some((k) => s[k] !== start[k]);
 
   const sales = read(s.sales), cost = num(s.cost), sd = num(s.stock), dd = num(s.debtors), cd = num(s.creditors);
-  const growth = num(s.growth), limit = read(s.limit), old = read(s.old);
-  const missing = [sales === undefined && 'the sales in a year', cost === undefined && 'the cost of sales', sd === undefined && 'the stock days',
-    dd === undefined && 'the debtor days', cd === undefined && 'the creditor days'].filter(Boolean) as string[];
+  const growth = num(s.growth), limit = read(s.limit), old = read(s.old), nwc = s.nwc.trim() ? read(s.nwc) : 0;
+  const missing = [sales === undefined && 'the projected sales', cost === undefined && 'the cost of sales', sd === undefined && 'the stock days',
+    dd === undefined && 'the debtor days', cd === undefined && 'the creditor days', nwc === undefined && 'the net working capital'].filter(Boolean) as string[];
   const x = missing.length ? undefined : { sales: sales!, costPct: cost!, stockDays: sd!, debtorDays: dd!, creditorDays: cd! };
-  const cy = x && cashCycle(x);
+  const cy = x && cashCycle(x), w = x && wcLimit(x, nwc!);
   const g = x && cy && growth !== undefined && growth > 0 ? cycleGrowth(x, growth) : undefined;
   const dpNeeds = [limit === undefined && 'the sanctioned limit', old === undefined && `the debtors past ${AGE} days`].filter(Boolean) as string[];
   const dp = cy && !dpNeeds.length ? drawingPower({ stock: cy.stock, creditors: cy.creditors, debtors: cy.debtors, oldDebtors: old!, limit: limit! }) : undefined;
 
   const of = (set: Record<string, number | string>): S => ({ ...s, sales: inr(Number(set.sales)), cost: String(set.costPct), stock: String(set.stockDays), debtors: String(set.debtorDays),
-    creditors: String(set.creditorDays), limit: inr(Number(set.limit)), old: inr(Number(set.oldDebtors)) });
+    creditors: String(set.creditorDays), limit: inr(Number(set.limit)), old: inr(Number(set.oldDebtors)), nwc: '' });
   const on = rows.find((r) => { const y = of(r.set); return KEYS.every((k) => y[k] === s[k]); })?.key;
   useSnap(on, (set) => setS(of(set)));
   const query = changed ? new URLSearchParams(KEYS.map((k) => [k, s[k].replace(/,/g, '')])).toString() : '';
@@ -107,14 +114,16 @@ export default function CycleBench({ calc: c, who, rows, go }: { calc: C; who: s
   const frees = !!cy && cy.tied < 0;
   return (
     <Bench>
-      <Controls who={who} changed={changed} reset={() => setS(start)}>
-        <Typed id="cy-sales" label="Sales in a year" value={s.sales} set={put('sales')} bad={sales === undefined} />
+      <Controls told who={who} changed={changed} reset={() => setS(start)}>
+        <Typed id="cy-sales" label="Projected annual sales" value={s.sales} set={put('sales')} bad={sales === undefined} />
         <Typed id="cy-cost" label="Cost of sales" unit="% of sales" value={s.cost} set={put('cost')} bad={cost === undefined}
           hint="What the goods sold cost the business: purchases and making, without its profit." />
         <Typed id="cy-stock" label="Stock days" unit="days" value={s.stock} set={put('stock')} bad={sd === undefined} hint="How long stock waits before it sells." />
         <Typed id="cy-debtors" label="Debtor days" unit="days" value={s.debtors} set={put('debtors')} bad={dd === undefined} hint="How long customers take to pay. Nil for a business paid in cash." />
         <Typed id="cy-creditors" label="Creditor days" unit="days" value={s.creditors} set={put('creditors')} bad={cd === undefined} hint="How long the business takes to pay its suppliers, counted on the cost of sales." />
-        <MoreOptions what="growth, and drawing power against the limit" class="mt-2">
+        <MoreOptions what="the owner’s funds, growth and drawing power" class="-mt-px">
+          <Typed id="cy-nwc" label="Net working capital in hand" value={s.nwc} set={put('nwc')} bad={nwc === undefined} blank
+            hint="The owner’s own funds already in the business. Left blank, the whole margin money is still to be brought." />
           <Typed id="cy-growth" label="Growth in sales" unit="%" value={s.growth} set={put('growth')} hint="Leave blank to skip the extra cash that growth needs." />
           <Typed id="cy-limit" label="Sanctioned cash credit limit" value={s.limit} set={put('limit')} bad={limit === undefined} />
           <Typed id="cy-old" label={`Debtors past ${AGE} days`} value={s.old} set={put('old')} bad={old === undefined} hint="Bills unpaid longer than this; the lender leaves them out of drawing power. Type 0 for none." />
@@ -124,8 +133,22 @@ export default function CycleBench({ calc: c, who, rows, go }: { calc: C; who: s
       <div aria-live="polite" class="min-w-0 lg:sticky lg:top-6">
         {missing.length ? <p class="text-ink">Still needed: {missing.join(', ')}. Type the sales as 2.4 Cr or 2,40,00,000, the cost as a share of sales such as 80, and each number of days such as 45.</p>
           : !cy ? <p class="text-ink">Not calculated: the sales must be above nil, the cost of sales at most 100% and no number of days below nil. Check those figures.</p> : <>
-          <Headline label={frees ? 'Cash freed by supplier credit' : 'Cash tied up in trade'} value={whole(Math.abs(cy.tied))} tone="plain"
-            badge={cy.days < 0 ? `Customers pay ${dayWords(-cy.days)} before suppliers are paid` : `${dayWords(cy.days)} cash cycle`} />
+          {w && <>
+            <Headline label={w.aboveLine ? 'Working capital limit, second method' : 'Working capital limit, turnover method'} value={whole((w.aboveLine ? w.second : w.turnover).limit)} tone="plain"
+              badge={`Margin money ${whole((w.aboveLine ? w.second : w.turnover).margin)}`} />
+            <MethodBar title={`Turnover method: ${T.needPct}% of sales`} base={w.turnover.need} limit={w.turnover.limit} own={w.turnover.need - w.turnover.limit} nwc={w.turnover.nwc} short={nwc ? w.turnover.short : 0} scale={Math.max(w.turnover.need, w.second.gap, 1)}
+              note={w.aboveLine ? `Not used: the limit is above ${whole(T.maxLimit)}` : undefined} />
+            <MethodBar title="Second method (MPBF): stock and debtors, less creditors" base={Math.max(0, w.second.gap)} limit={w.second.limit} own={Math.max(0, w.second.gap) - w.second.limit} nwc={w.second.nwc} short={nwc ? Math.min(w.second.short, Math.max(0, w.second.gap)) : 0} scale={Math.max(w.turnover.need, w.second.gap, 1)} />
+            <Figures items={[['Margin money, second method', whole(w.second.margin)], ['Current ratio, turnover method', w.ratio.turnover === undefined ? 'No current liabilities' : ratio(w.ratio.turnover, CR)], ['Current ratio, second method', w.ratio.second === undefined ? 'No current liabilities' : ratio(w.ratio.second)]]} />
+            <p class="mt-2 text-sm text-ink-muted">Each current ratio is with the limit fully drawn. The second method is built to leave at least {CR.toFixed(2)}.</p>
+            {!w.aboveLine && w.overGap > 0 && w.second.gap > 0 && <p class="mt-2 text-sm text-ink">The turnover limit is {whole(w.overGap)} more than the working capital gap, because {T.needPct}% of sales assumes a cycle of about three months.</p>}
+            <Go href={cmaHref(sales)} cta={changed ? 'Open the CMA data with these sales' : go.cta} />
+          </>}
+
+          <div class="mt-8 border-t border-line pt-6">
+            <p class="flex flex-wrap items-baseline justify-between gap-x-4"><span class="text-ink-muted">{frees ? 'Cash freed by supplier credit' : 'Cash tied up in trade'}</span><span data-fig class="text-lg font-semibold text-ink tabular-nums">{whole(Math.abs(cy.tied))}</span></p>
+            <p class="text-sm text-ink-muted">{cy.days < 0 ? `Customers pay ${dayWords(-cy.days)} before suppliers are paid` : `${dayWords(cy.days)} cash cycle`}</p>
+          </div>
           <Timeline stock={x!.stockDays} debtors={x!.debtorDays} creditors={x!.creditorDays} tiedUp={cy.tied > 0} />
           {frees
             ? <Sum name="Cash freed" op="−" terms={[{ label: 'Creditors', value: whole(cy.creditors) }, { label: 'Stock', value: whole(cy.stock) }, { label: 'Debtors', value: whole(cy.debtors) }]} result={whole(-cy.tied)} />
@@ -149,9 +172,6 @@ export default function CycleBench({ calc: c, who, rows, go }: { calc: C; who: s
               </p>
             </>}
           </div>
-
-          <Go href={projHref(x!)} cta={changed ? 'Open the projections with these figures' : go.cta} />
-          <p class="mt-2 text-sm text-ink-muted">The projections take the sales and the three days; there, creditor days are counted on purchases of materials.</p>
         </>}
       </div>
     </Bench>

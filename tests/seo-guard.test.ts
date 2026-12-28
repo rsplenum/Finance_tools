@@ -3,7 +3,7 @@
  * clean site and fails the one fault it is for, by name.
  */
 import { describe, expect, it } from 'vitest';
-import { CREDENTIAL, seoGuardViolations } from '../scripts/seo-guard.mjs';
+import { CREDENTIAL, dataProblems, seoGuardViolations } from '../scripts/seo-guard.mjs';
 import { MAKER, POSTAL_ADDRESS } from '../site/src/site';
 
 const SITE = 'https://arthaganit.com';
@@ -26,6 +26,32 @@ const clean = () => ({
 });
 const run = (change: (s: ReturnType<typeof clean>) => void) => { const s = clean(); change(s); return seoGuardViolations(s); };
 const swap = (s: ReturnType<typeof clean>, path: string, body: string) => { s.pages = s.pages.map((p) => (p.path === path ? page(path, body) : p)); };
+
+describe('structured data and snippets (e)', () => {
+  const graph = [{ '@type': 'WebPage', name: 'ISCR', description: 'Interest & more.' }, { '@type': 'BreadcrumbList', itemListElement: [{ name: 'Home' }] },
+    { '@type': 'WebApplication', name: 'ISCR calculator' }, { '@type': 'FAQPage', mainEntity: [{ name: 'Q one?', acceptedAnswer: { text: 'Type =B9/B12 here.' } }] }];
+  const built = (body: string, g: unknown[] = graph, head = '') => `<head>${head}<script type="application/ld+json">${JSON.stringify({ '@graph': g })}</script></head><body>${body}</body>`;
+  const BODY = '<a>Home</a><h1>ISCR</h1><p>Interest &amp; more.</p><h2>ISCR calculator</h2><dt>Q one?</dt><dd>Type <span>=B9/B12</span> here.</dd>';
+  it('passes a page that shows every word it marks up', () => expect(dataProblems(built(BODY))).toEqual([]));
+  it('fails each string that is in the data alone', () => {
+    for (const [gone, what] of [['Q one?', 'question'], ['=B9/B12', 'answer'], ['ISCR calculator', 'calculator'], ['Interest &amp; more.', 'description'], ['Home', 'breadcrumb']]) {
+      expect(dataProblems(built(BODY.replace(gone, ''))).join(), gone).toMatch(new RegExp(`says a ${what} the page does not show`));
+    }
+    // A word held only in a script, or in an island's props, is not shown.
+    expect(dataProblems(built(BODY.replace('<dt>Q one?</dt>', '<astro-island props="a > Q one?"></astro-island><script>Q one?</script>')))).toHaveLength(1);
+  });
+  it('fails data that does not parse, and an FAQPage with no question', () => {
+    expect(dataProblems('<script type="application/ld+json">{oops</script>')[0]).toMatch(/does not parse/);
+    expect(dataProblems(built(BODY, [{ '@type': 'FAQPage', mainEntity: [] }]))).toEqual(['an FAQPage with no question']);
+  });
+  it('fails a page that holds its text back from search', () => {
+    expect(dataProblems('<meta name="robots" content="nosnippet">')).toHaveLength(1);
+    expect(dataProblems('<p data-nosnippet>x</p>')).toHaveLength(1);
+    expect(dataProblems('<meta name="robots" content="max-snippet:50">')).toHaveLength(1);
+    expect(dataProblems('<meta name="robots" content="max-snippet:-1, noindex">')).toEqual([]);
+    expect(run((s) => { s.pages[2].html = s.pages[2].html.replace('<h2>', '<h2 data-nosnippet>'); })[0]).toMatch(/^\/dscr\/formula\/: keeps its text/);
+  });
+});
 
 describe('the search, trust and privacy guard', () => {
   it('passes a clean site, the credential on /about/ and the address on /contact/', () => {

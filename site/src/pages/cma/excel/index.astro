@@ -88,7 +88,7 @@ const data = answerData(String(Astro.site), '/cma/excel/', NAME, DESCRIPTION, { 
 
     <section aria-labelledby="h-formulas" class="mt-16 max-w-3xl">
       <h2 id="h-formulas" class="text-title text-ink">The formulas, with this case’s figures</h2>
-      <p class="mt-2 max-w-2xl text-pretty text-ink-muted">The workbook holds values only. Each total’s formula, with {c.name}’s figures for {p.fy}:</p>
+      <p class="mt-2 max-w-2xl text-pretty text-ink-muted">The workbook holds each figure as a number, with check formulas beside its totals. Each total’s formula, with {c.name}’s figures for {p.fy}:</p>
       {formulas.map((g) => (
         <div class="mt-8">
           <h3 class="text-base font-semibold text-ink">{g.form}</h3>

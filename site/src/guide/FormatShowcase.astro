@@ -8,10 +8,12 @@
  * that uses it. The first column of a sheet stays in place as the figures scroll under it on a phone.
  */
 import Reviewer from '../Reviewer.astro';
+import AnswerBox from './AnswerBox.astro';
 import type { FormatShowcase } from './format-showcase';
 
-interface Props { hub: { name: string; path: string }; head: string; lead: string; showcase: FormatShowcase; previewHead: string }
-const { hub, head, lead, showcase, previewHead } = Astro.props;
+/** `boxed`: the lead as the answer box of a Gate 2 page; the `first` slot stands between it and the preview. */
+interface Props { boxed?: boolean; hub: { name: string; path: string }; head: string; lead: string; showcase: FormatShowcase; previewHead: string }
+const { boxed, hub, head, lead, showcase, previewHead } = Astro.props;
 const { preview, download, generator } = showcase;
 const tabbed = preview.length > 1;
 ---
@@ -29,13 +31,15 @@ const tabbed = preview.length > 1;
   <header class="mt-6 max-w-2xl">
     <h1 class="text-section text-balance text-ink">{head}</h1>
     <Reviewer />
-    <p data-answer class="mt-4 text-lead text-pretty text-ink-muted">{lead}</p>
+    {boxed ? <AnswerBox text={lead} /> : <p data-answer class="mt-4 text-lead text-pretty text-ink-muted">{lead}</p>}
     <div class="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2">
       <a data-download href={download.href} download class="inline-flex min-h-11 items-center rounded-full bg-ink px-5 text-sm font-medium text-canvas hover:opacity-90">{download.label}</a>
       {download.watermark && <span class="text-sm text-ink-muted">{download.watermark}</span>}
     </div>
     {download.note && <p class="mt-2 max-w-xl text-sm text-ink-muted">{download.note}</p>}
   </header>
+
+  <slot name="first" />
 
   <section aria-labelledby="h-preview" class="mt-14">
     <h2 id="h-preview" class="text-title text-ink">{previewHead}</h2>

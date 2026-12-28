@@ -10,6 +10,9 @@
  *     declares a reference table (`refTable` in the register) with no table rows in the HTML before any script runs;
  *  d. an indexed live page its hub (the register's `parent`) does not link with a plain href, or whose hub is unlisted;
  *     and a sitemap.xml that is not exactly the register's indexed live pages.
+ *  e. structured data that does not parse, or a page with questions marked up (FAQPage) whose name, answer, calculator or
+ *     any question or answer is not in its text before any script runs, word for word (Rahul, 28-12-2026); and a page that
+ *     holds back its text from search: `nosnippet`, `data-nosnippet` or a `max-snippet` other than -1.
  * `seoGuardViolations` is pure, for tests/seo-guard.test.ts. The fix is on the page or in the register, never here.
  */
 import { readFile, readdir } from 'node:fs/promises';
@@ -29,6 +32,35 @@ const visible = (h) => stripB64(h.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, '
 /** The HTML a crawler reads before any script: scripts and their data removed. */
 const staticHtml = (h) => h.replace(/<script\b[\s\S]*?<\/script>/gi, ' ');
 
+const ENTITY = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+const decode = (s) => s.replace(/&(?:#x([0-9a-f]+)|#(\d+)|([a-z]+));/gi, (m, x, d, n) => (x ? String.fromCodePoint(parseInt(x, 16)) : d ? String.fromCodePoint(Number(d)) : ENTITY[n.toLowerCase()] ?? m));
+const flat = (s) => s.replace(/\s+/g, ' ').trim();
+/** A page's own words before any script, a tag leaving no space (a formula is set in spans); a quoted attribute may hold a ">". */
+const said = (h) => flat(decode(h.replace(/<!--[\s\S]*?-->/g, '').replace(/<(script|style|template)\b[\s\S]*?<\/\1>/gi, '').replace(/<(?:"[^"]*"|'[^']*'|[^'">])*>/g, '')));
+
+/** What a page's structured data and its robots marks get wrong (rule e). */
+export function dataProblems(html) {
+  const out = [];
+  const data = [...html.matchAll(/<script\b[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/gi)].flatMap((m) => {
+    try { const d = JSON.parse(m[1]); return (Array.isArray(d) ? d : [d]).flatMap((x) => x['@graph'] ?? [x]); } catch (e) { out.push(`structured data that does not parse (${e.message})`); return []; }
+  });
+  const faq = data.find((d) => d['@type'] === 'FAQPage');
+  if (faq) {
+    const text = said(html), needs = (what, s) => { if (!s || !text.includes(flat(s))) out.push(`its structured data says a ${what} the page does not show: "${String(s).slice(0, 80)}"`); };
+    for (const d of data) {
+      if (d['@type'] === 'WebPage') { needs('name', d.name); needs('description', d.description); }
+      if (d['@type'] === 'WebApplication') needs('calculator', d.name);
+      if (d['@type'] === 'BreadcrumbList') for (const i of d.itemListElement) needs('breadcrumb', i.name);
+    }
+    if (!faq.mainEntity?.length) out.push('an FAQPage with no question');
+    for (const q of faq.mainEntity ?? []) { needs('question', q.name); needs('answer', q.acceptedAnswer?.text); }
+  }
+  const tags = [...html.matchAll(/<meta\b[^>]*name="(?:robots|googlebot|bingbot)"[^>]*>/gi)].map((m) => m[0]).join(' ');
+  if (/nosnippet/i.test(tags) || /<[a-z][^>]*\sdata-nosnippet/i.test(html)) out.push('keeps its text out of search results (nosnippet)');
+  if (/max-snippet\s*:\s*(?!-1\b)/i.test(tags)) out.push('limits the text search may quote (max-snippet)');
+  return out;
+}
+
 /**
  * pages: { path, html }[] of every built page and text file (paths as `/dscr/` or `/llms.txt`); entries: the register;
  * site: the address with no trailing slash; address: the postal address; sitemap: the paths sitemap.xml lists.
@@ -44,6 +76,7 @@ export function seoGuardViolations({ pages, entries, site, address, sitemap }) {
     if (REAL_FIRMS.test(raw)) out.push(`${path}: names a real firm ("${raw.match(REAL_FIRMS)[0]}"): use a fictional one, as Asha Traders or Kiran Packaging`);
     if (street && path !== '/contact/' && raw.includes(street)) out.push(`${path}: prints the postal address, which belongs on /contact/ alone`);
     const bank = words.match(BANK);
+    if (path.endsWith('.html') || path.endsWith('/')) for (const p of dataProblems(html)) out.push(`${path}: ${p}`);
     if (bank) out.push(`${path}: names a bank ("${bank[0]}"): write "a bank" or "the lender"`);
   }
   const live = entries.filter((e) => e.status === 'live');
