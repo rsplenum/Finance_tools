@@ -65,7 +65,7 @@ const SAMPLES: Record<string, () => In> = {
 const CASES: ExampleLibrary = [
   { id: 'tiers', group: 'Home loans', name: 'two applicants, a home of ₹5 crore', line: 'Two applicants of 50 and 60 buying a home of ₹5 crore: the loan in tiers as the elder retires', hints: {} },
   { id: 'salaried', group: 'Home loans', name: 'a salaried buyer', line: 'A salaried buyer of a resale flat of ₹80 lakh', hints: {} },
-  { id: 'gap', group: 'Home loans', name: 'a home short of funds', line: 'A salaried buyer with a car loan, short of the loan a home of ₹60 lakh needs', hints: {} },
+  { id: 'gap', group: 'Home loans', name: 'a home short of funds', line: 'A salaried buyer with a car loan who cannot borrow enough for a ₹60 lakh home', hints: {} },
   { id: 'pension', group: 'Home loans', name: 'a government employee near retirement', line: 'A government employee near retirement, with a pension to come, buying a home of ₹2 crore', hints: {} },
   { id: 'books', group: 'Home loans', name: 'a business with a running loan', line: 'A business owner with a loan running, buying a home of ₹5 crore', hints: {} },
   { id: 'lease', group: 'Other loans', name: 'a lease rental', line: 'A loan against the rent of a let property of ₹60 crore', hints: {} },

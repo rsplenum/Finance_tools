@@ -125,7 +125,7 @@ function closureBlocks(i: EligInput, r: EligRead): Block[] {
   const cells = (name: string, c: { emi: number; balance?: number; eligible: number; unlocks: number }): Cell[] => [{ text: name }, amount(c.emi), ...(paid ? [c.balance === undefined ? { text: 'Not furnished' } : amount(c.balance)] : []), amount(c.eligible), amount(c.unlocks)];
   const typed = r.closures.map((c) => i.loans?.[c.k]?.type), twice = (t?: string) => typed.filter((x) => x === t).length > 1;
   return [
-    { kind: 'text', text: `The maximum eligible loan is ${rs(r.eligible)} with the existing EMIs running. An EMI closed before the sanction adds to the surplus available.` },
+    { kind: 'text', text: `The maximum eligible loan is ${rs(r.eligible)} with the existing EMIs running. Closure of an existing loan before sanction increases the surplus available for the EMI.` },
     { kind: 'table', table: { unit: 'Amount in rupees', columns: [{ label: 'Loan closed' }, { label: 'EMI (monthly)' }, ...(paid ? [{ label: 'Balance to be repaid' }] : []), { label: 'Eligible loan after closure' }, { label: 'Increase' }], rows: [
       ...r.closures.map((c, k) => ({ cells: cells(`${typed[k] ? `${typed[k]} loan` : 'Existing loan'}${twice(typed[k]) ? ` ${k + 1}` : ''}`, c) })),
       ...(all && r.closures.length > 1 ? [{ kind: 'total' as const, cells: cells('All existing loans', all) }] : []),
@@ -139,10 +139,10 @@ function closureBlocks(i: EligInput, r: EligRead): Block[] {
 function stressBlocks(i: EligInput, r: EligRead): Block[] {
   const limit = i.loan === 'lrd' ? 'lease' : 'age limit';
   return [
-    { kind: 'text', text: `Readings on the ${loanWord(r).toLowerCase()} of ${rs(r.loan)}, over ${span(r.instalments)}${r.stepped ? ', every instalment raised in one proportion' : ''}.` },
-    { kind: 'table', table: { columns: [{ label: 'Interest rate' }, { label: r.stepped ? 'First EMI' : 'EMI' }, { label: `${ratioName(i)} (norm ${share(r.norm)})` }, { label: 'Maximum eligible loan' }, ...(r.stepped ? [] : [{ label: r.months > r.instalments ? 'Tenure with the EMI held, moratorium included' : 'Tenure with the EMI held', wrap: 30 }])], rows: r.stress.map((s) => ({ cells: [
+    { kind: 'text', text: `Computed on the ${loanWord(r).toLowerCase()} of ${rs(r.loan)}, repayable over ${span(r.instalments)}${r.stepped ? ', all instalments increased in the same proportion' : ''}.` },
+    { kind: 'table', table: { columns: [{ label: 'Interest rate' }, { label: r.stepped ? 'First EMI' : 'EMI' }, { label: `${ratioName(i)} (norm ${share(r.norm)})` }, { label: 'Maximum eligible loan' }, ...(r.stepped ? [] : [{ label: r.months > r.instalments ? 'Tenure at the present EMI, moratorium included' : 'Tenure at the present EMI', wrap: 30 }])], rows: r.stress.map((s) => ({ cells: [
       { text: rateText(s) }, money(s.emi), { text: share(s.foir), ...(Number.isFinite(s.foir) ? { figure: { value: s.foir, kind: 'ratio' as const, decimals: 1 } } : {}) }, money(s.largest),
-      ...(r.stepped ? [] : [{ text: s.months === undefined ? 'EMI does not cover the interest' : `${span(s.months)}${s.points && s.pastAge ? `, beyond the ${limit}` : ''}` }]),
+      ...(r.stepped ? [] : [{ text: s.months === undefined ? 'EMI does not cover interest' : `${span(s.months)}${s.points && s.pastAge ? `, beyond the ${limit}` : ''}` }]),
     ] })) } },
   ];
 }
@@ -158,7 +158,7 @@ function fundingBlocks(i: EligInput, r: EligRead): Block[] {
       { kind: 'head', cells: [{ text: 'Means of finance' }] }, row(fundedBy(r, f), f.loan), row(OWN, f.own), ...(f.spare > 0 ? [row(`Less: ${SPARE.replace(/^./, (c) => c.toLowerCase())}`, f.spare)] : []), ...(f.gap > 0 ? [row(GAP, f.gap)] : []),
       { ...row('Total means of finance', f.cost), kind: 'total' },
     ] } },
-    ...(r.ownCap !== undefined && r.ownCap < r.loan && f.gap > 0 ? [{ kind: 'text' as const, text: `The borrower’s contribution of ${rs(f.own)}${f.charges ? ', after the charges,' : ''} supports a loan of ${rs(r.ownCap)} at the margin required.` }] : []),
+    ...(r.ownCap !== undefined && r.ownCap < r.loan && f.gap > 0 ? [{ kind: 'text' as const, text: `${f.charges ? 'Net of charges, the' : 'The'} borrower’s contribution of ${rs(f.own)} supports a loan of ${rs(r.ownCap)} at the required margin.` }] : []),
   ];
 }
 
@@ -236,7 +236,7 @@ function eligibilityDocWhole(i: EligInput, e: Eligibility, today: string, on: El
       rows: e.lines.map((l) => ({ cells: [...(many > 1 ? [{ text: String(l.who) }] : []), { text: sourced(i, l) }, { text: `${rs(l.amount)} ${PER[l.period]}`, figure: { value: l.amount, kind: 'amount' as const, decimals: 0 } },
         money(l.monthly), money(l.counted), { text: lineWhy(l, booksYear(i)) }] })) } },
     // ELIG23 point 4: a tick only adds this line; an income counts the same without it.
-    ...e.lines.filter((l) => l.vouched?.length).map((l) => ({ kind: 'text' as const, small: true, text: `${many > 1 ? `Applicant ${l.who}` : 'The applicant'} states that ${sourced(i, l)} is ${l.vouched!.join(' and ')}.` })),
+    ...e.lines.filter((l) => l.vouched?.length).map((l) => ({ kind: 'text' as const, small: true, text: `${many > 1 ? `Applicant ${l.who}` : 'The applicant'} states that ${sourced(i, l).replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())} is ${l.vouched!.join(' and ')}.` })),
     ...(e.stretches.length ? [{ kind: 'heading' as const, text: 'Surplus available for the EMI, month-wise' }, { kind: 'table' as const, table: {
       columns: [{ label: 'Months' }, { label: 'Net income' }, { label: 'Retained' }, ...(owes ? [{ label: 'Existing EMIs' }] : []), { label: 'Surplus' }, ...(many > 1 ? [{ label: 'Applicants counted', wrap: 24 }] : [])],
       rows: e.stretches.map((x) => ({ cells: [{ text: `${Math.max(x.from, e.hold + 1)} to ${x.to}` }, money(x.income), money(x.keep), ...(owes ? [money(x.running)] : []), money(x.room), ...(many > 1 ? [{ text: whose(x.who, many) }] : [])] })),

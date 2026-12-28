@@ -16,7 +16,7 @@
     "why": "The loan and the price move in round steps: the power of ten under them divided by `stepOfLoan`, never under ₹`stepLeast`. A co-applicant's income moves in ₹`partnerStep`; no arrangement goes past `partnerMost` applicants."
   },
   "stances": [
-    { "id": "conservative", "label": "Conservative", "says": "Uses only the income, the money and the loans as they stand, and lowers the loan or the property budget until the EMI still fits with the interest rate 1 point higher.",
+    { "id": "conservative", "label": "Conservative", "says": "Uses only the income, the money and the loans as they stand, and lowers the loan or the property budget until the EMI fits even with the interest rate 1 point higher.",
       "closeMost": 0, "ownPct": 0, "partnerPct": 0, "ratePoints": 1, "loan": "keep",
       "sure": "illustrative", "date": "2026-12-27", "source": "The hold is Rahul's brief (+100 bps); no new earner, no new money and no loan closed, so that safety rests on nothing still to be arranged" },
     { "id": "balanced", "label": "Balanced", "says": "Takes the longest tenure the age allows, then closes up to two existing loans, then adds some own money or a co-applicant's income, and lowers the budget last. The EMI still fits with the rate half a point higher.",

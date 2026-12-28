@@ -32,11 +32,13 @@ export function checksOf(i: EligInput, r: EligRead | undefined, e: Eligibility):
   return [
     row('foir', ratioName(i), share(r.foir), share(r.norm), r.loan <= r.aged, r.loan - r.aged, 'the income carries'),
     ...(most !== undefined && r.ltv !== undefined ? [row('ltv', 'LTV', share(r.ltv), share(most), r.loan <= r.property!, r.loan - r.property!, 'the property allows')] : []),
-    ...(f ? [{ ...row('gap', 'Funding gap', brief(Math.round(f.gap)), '₹0', f.gap <= 0, f.gap, ''), ...(f.gap > 0 ? { short: `${rupees(Math.round(f.gap))} of the price and charges has no money against it.` } : {}) }] : []),
+    ...(f ? [{ ...row('gap', 'Funding gap', brief(Math.round(f.gap)), '₹0', f.gap <= 0, f.gap, ''), ...(f.gap > 0 ? { short: `${rupees(Math.round(f.gap))} of the price and charges is not yet funded.` } : {}) }] : []),
   ];
 }
 
 /** Every slider the case has, where it stands and how far it goes: the tenure never past the age, the loan never past the price. */
+/** An income a month under a lakh reads in thousands: "₹0.6 lakh" would hide the thousands the slider moves by. */
+const monthFig = (n: number) => (n < 1e5 ? { n: `₹${n / 1000}`, unit: 'thousand' } : lakhFig(n));
 function leversOf(i: EligInput, e: Eligibility, r: EligRead, a: EligMoved, held: Set<string>, put: (k: EligMoved) => void): DeskLever[] {
   const at = full(i, e, PLANNED), now = full(i, e, a), up = (n: number, by: number) => Math.ceil(n / by) * by;
   const lever = (id: EligSeatId, step: number, min: number, max: number, fig: DeskLever['m']['fig']): DeskLever => { const value = now[id] ?? 0; return {
@@ -50,7 +52,7 @@ function leversOf(i: EligInput, e: Eligibility, r: EligRead, a: EligMoved, held:
     ...(at.price !== undefined ? [cash('price', eligStep(at.price), up(at.price / 2, eligStep(at.price)), up(at.price * 1.25, eligStep(at.price)))] : []),
     lever('months', 1, Math.min(12, at.months), e.longest ?? at.months, { n: String(now.months), unit: 'months' }),
     ...(open ? [lever('close', 1, 0, open, { n: String(now.close), unit: `of ${open}` })] : []),
-    ...(earns && i.applicants.length < DATA.caps.partnerMost ? [cash('partner', DATA.caps.partnerStep, 0, up(Math.max(income, 1e5), 1e4))] : []),
+    ...(earns && i.applicants.length < DATA.caps.partnerMost ? [lever('partner', DATA.caps.partnerStep, 0, up(Math.max(income, 1e5), 1e4), monthFig(now.partner))] : []),
     ...(at.own !== undefined && at.price !== undefined ? [cash('own', eligStep(Math.max(at.own, at.price)), 0, up(at.price + (i.charges ?? 0), eligStep(at.price)))] : []),
   ];
 }

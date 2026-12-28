@@ -314,7 +314,7 @@ export function D(q: Question, I: EligInput, today: string): Def {
     }
     case 'plot': return money('The plot’s price', 'Plot’s price', () => I.asset?.plot, (v) => { I.asset = { ...I.asset, plot: v as number }; });
     case 'margin': return num(paysDown(I.loan) ? 'Your down payment' : 'Your margin', paysDown(I.loan) ? 'Down payment' : 'Margin', () => I.asset?.marginPct, (v) => { I.asset = { ...I.asset, marginPct: v as number }; }, '%', 'The share of the cost you pay; the lender lends the rest');
-    case 'charges': return { ...money('Stamp duty, registration and other charges', 'Stamp duty and charges', () => I.charges, (v) => { I.charges = v as number; }, undefined, 'Paid on top of the price; a loan above ₹10 lakh does not cover them'), skip: 'left out', blank: 'Left blank: left out of the cost, and said so.' };
+    case 'charges': return { ...money('Stamp duty, registration and other charges', 'Stamp duty and charges', () => I.charges, (v) => { I.charges = v as number; }, undefined, 'Paid on top of the price; a loan above ₹10 lakh does not cover them'), skip: 'left out', blank: 'Left blank: not counted in the cost, and the report says so.' };
     case 'own': return { ...money('Your own money for this purchase', 'Own money', () => I.own, (v) => { I.own = v as number; }, undefined, 'Savings and what you have already paid the seller'), skip: 'not known', blank: 'Left blank: the money you must bring is worked out for you.' };
     // Rahul, 06-12-2026: "must suggest maximum if nothing entered": the longest the engine allows, named, and taken when skipped.
     case 'years': {

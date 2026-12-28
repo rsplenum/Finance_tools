@@ -46,7 +46,7 @@ Stances and the cushion need a search and a shock in that tool's own engine (`en
 
 - **CMA** (done; the adapter to copy: `cma/desk.tsx`, `cma/Cockpit.tsx`, `cma/officer-notes.ts`): `stopsOf(way)` in `cma/heads.ts`; blanks from `gapsOf`; viability from `cmaLv.stands`.
 - **DSCR** (done; `dscr/desk.tsx`, `dscr/Cockpit.tsx`, `dscr/officer-notes.ts`): `dscr/steps.ts`; a slider moves a seat (`engine/dscr-seat.ts`), the case as entered with only what was moved laid over it.
-- **Eligibility** (done; `eligibility/desk.tsx`, `eligibility/Cockpit.tsx`, `eligibility/officer-notes.ts`): the engine's `questions(input)`, so the steps change with the answers. A slider moves a seat (`engine/elig-seat.ts`). The no-cost EMI, and a business sized on its DSCR, have no income ceiling, so they keep the notes, the assumptions and the report with no cockpit.
+- **Eligibility** (done; `eligibility/desk.tsx`, `eligibility/Cockpit.tsx`, `eligibility/officer-notes.ts`): the engine's `questions(input)`, so the steps change with the answers. A slider moves a seat (`engine/elig-seat.ts`). The no-cost EMI, and a business sized on its DSCR, have no income ceiling, so they show the notes and the assumptions alone, with no glance, report or cockpit.
 - **Projections**: `FRONT`, the books, growth, the loans, the result (`Projections.tsx`).
 - **Estimate**: `Worked.tsx` heads. Never call the tool, a page or a document an architect (rule 21).
 - **Schedule**: `RepaySchedule.tsx`: kind, loan, long, instalments, own, answer.

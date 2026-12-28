@@ -15,16 +15,16 @@ export type EligAsked = OfficerAsked<string, EligQueryId>;
 function briefOf(q: EligQuery): string {
   const by = short(Math.ceil(Math.abs(q.by ?? 0)));
   switch (q.id) {
-    case 'foirCap': return `The income carries ${by} less`;
-    case 'ltvCap': return `The property allows ${by} less`;
+    case 'foirCap': return `Income allows ${by} less than needed`;
+    case 'ltvCap': return `Property allows ${by} less than needed`;
     case 'ageCap': return `Age reduces the loan by ${by}`;
     case 'gap': return `${by} of the purchase is unfunded`;
     case 'ownCap': return 'Own money is below the margin';
-    case 'emis': return `Existing EMIs cost ${by} of loan`;
-    case 'rateRise': return 'A rate rise strains the EMI';
-    case 'variable': return 'Variable pay carries much of the loan';
+    case 'emis': return `Existing EMIs reduce the loan by ${by}`;
+    case 'rateRise': return q.norm !== undefined && q.is > q.norm ? 'A rate rise takes the FOIR past the norm' : 'A rate rise makes the tenure too long';
+    case 'variable': return 'Variable pay is a large part of the income';
     case 'rent': return 'Rent needs written proof';
-    case 'selfIncome': return 'Own income rests on the ITRs';
+    case 'selfIncome': return 'ITRs must support the income';
     case 'selfAge': return `The loan runs past the age of ${q.norm}`;
     case 'retire': return 'Retirement age not entered';
   }

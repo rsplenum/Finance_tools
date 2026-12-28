@@ -92,6 +92,14 @@ const RS = /\bRs\.\s?\d/;
  * pass. Sealed packing ("sealed and coded") and a signature and seal are a trade's own words and pass.
  */
 export const IDIOM = [
+  // DESK-ELIG's slop-reader (28-12-2026): the income "carries", a rise "outlasts", papers "tell one story".
+  [/\btells? (?:one|the same) story\b/i, 'say the figures agree'],
+  [/\bcarr(?:y|ies) much of\b/i, 'say makes up a large part of'],
+  [/\brises? outlasts?\b/i, 'say the tenure becomes too long'],
+  [/\bEMI may not take\b/i, 'say share of the rent kept back'],
+  [/\bThe most kept\b/i, 'say maximum take-home kept'],
+  [/\bhas no money against it\b/i, 'say is not yet funded'],
+  [/\bReadings on the\b/, 'say computed on the'],
   // UX-99's slop-reader (27-12-2026): each reads as something else, or says less than it means.
   [/\bany slip misses\b/i, 'say any drop misses a benchmark'],
   [/\binstalments fall too fast\b/i, 'say each year’s instalments are too high'],

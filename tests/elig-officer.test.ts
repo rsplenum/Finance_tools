@@ -86,7 +86,7 @@ describe('existing EMIs', () => {
     expect(r.closeAll).toMatchObject({ emi: 18000, balance: 6 * L, property: false });
     const tight = read(withLoan(home(90000), 18000));
     expect(tight.closeAll).toMatchObject({ eligible: 48 * L, unlocks: 48 * L - tight.eligible, property: true });
-    expect(ask(withLoan(home(90000), 18000)).find((q) => q.id === 'emis')!.says).toContain('The balance to pay off is not given');
+    expect(ask(withLoan(home(90000), 18000)).find((q) => q.id === 'emis')!.says).toContain('Enter the loan balances to see what closing them needs');
   });
   it('are never named where none is given', () => {
     const q = ask(home(60000, { own: 12 * L }));
@@ -118,6 +118,21 @@ describe('the quality of the income', () => {
     expect(ids('rent', 20000)).toContain('rent');
     expect(ids('business', 900000)).toContain('selfIncome');
     expect(ask(home(90000)).some((q) => ['variable', 'rent', 'selfIncome', 'selfAge', 'retire'].includes(q.id))).toBe(false);
+  });
+});
+
+describe('why it falls short', () => {
+  it('age and the income: the income is named too where the age alone leaves part of it unexplained', () => {
+    // ₹90,000 a month carries ₹54,000: over 30 years without the age limit, over 186 months with it.
+    const i = home(90000, { wanted: 90 * L, asset: { value: 200 * L, marginPct: 20 } }), d = eligDiagnosisOf(i, runElig(i))!, r = read(i);
+    near(r.income, worth(54000, 8.5, 360)); near(r.eligible, worth(54000, 8.5, 186));
+    expect(d.short).toBe(90 * L - r.eligible);
+    expect(d.drivers).toEqual(['income', 'age']);
+    expect(d.says).toContain(`supports ₹${r.income.toLocaleString('en-IN')} at most, and the age`);
+  });
+  it('the age alone where it explains the whole of it', () => {
+    const i = home(90000, { wanted: 60 * L, asset: { value: 200 * L, marginPct: 20 } });
+    expect(eligDiagnosisOf(i, runElig(i))!.drivers).toEqual(['age']);
   });
 });
 

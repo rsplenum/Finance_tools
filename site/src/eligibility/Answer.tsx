@@ -20,7 +20,7 @@ import { STOP } from '../worked/stop-words';
 import { AskedPlansTable, WayList, WayPicture, emiWords, mapLine, rowName } from './Ways';
 import { ELIG_STUCK, NO_INCOME_LINE, WAY_HOW, WAY_NAME, bulletNotes, endsLine, loanName, missingShown, noRoomLine, noTenureLine, nothingLine, pct, repayPlan, span, tierTurn } from './words';
 
-const NEED: Record<WayFact, string> = { stepPct: 'Give the rise a year', downPct: 'Give the fall a year', balloonPct: 'Give the share paid at the end', lump: 'Give the sum you will have' };
+const NEED: Record<WayFact, string> = { stepPct: 'Enter the rise a year', downPct: 'Enter the fall a year', balloonPct: 'Enter the share paid at the end', lump: 'Enter the sum you will have' };
 // EL-29 (Rahul, 08-12-2026: proportions, spacing and panels from one system, Vercel's, in our own fonts and colours): a block
 // of the answer is titled at 20/28 px and set off by one hairline and 32 px above and below, never a box in a box.
 const H3 = 'font-display text-xl leading-7 font-semibold text-ink text-balance';
@@ -48,8 +48,8 @@ function MonthWalk({ e, loan, onTakeHome }: { e: Eligibility; loan?: string; onT
   const s = e.split!;
   const kept = s.keepBy === 'own' ? 'As you set it'
     : s.keepBy === 'pct' ? `${TAKE_HOME.pct}% of the income counted, under ${rs(TAKE_HOME.upToYear)} a year`
-    : s.keepBy === 'most' ? `The most kept, over ${rs(TAKE_HOME.upToYear)} a year`
-    : s.keepBy === 'pension' ? PENSION_KEEP.shown : 'The rent’s share the EMI may not take';
+    : s.keepBy === 'most' ? `Maximum take-home kept, for income over ${rs(TAKE_HOME.upToYear)} a year`
+    : s.keepBy === 'pension' ? PENSION_KEEP.shown : 'Share of the rent kept back';
   const rows: [string, number, string, string?][] = [
     ['In-hand income', s.income, 'bg-ink/10'],
     [loan === 'lrd' ? 'Less the rent kept back' : 'Less your take-home', s.keep, 'bg-ink/25', kept],
@@ -171,7 +171,7 @@ export function Answer({ input, e, many, all, whole, open, first: firstOpen, ope
         : ` The ${rs(e.wanted.amount)} you want needs an EMI of ${rs(e.wanted.emi)}: ${rs(e.wanted.incomeNeeded)} a month of income counted, ${rs(e.wanted.more)} more than now.${e.wanted.overCap ? ' It is over the property’s limit too.' : ''}`)}
 </p></>}
     {/* Short of the loan wanted with a figure still provisional: the questions whose answers can close the gap. */}
-    {gap.length > 0 && <div data-testid="elig-gap" class="mt-6"><p class="text-sm font-medium text-ink">What could support the {rs(e.wanted!.amount)}</p>
+    {gap.length > 0 && <div data-testid="elig-gap" class="mt-6"><p class="text-sm font-medium text-ink">Ways to reach {rs(e.wanted!.amount)}</p>
       <ul class="mt-2 flex flex-wrap gap-2">{gap.map((g) => <li key={g.id}><button type="button" data-testid={`elig-gap-${g.id}`} class={BUTTON} onClick={g.go}>{g.label}</button></li>)}</ul></div>}
     {/* The loan wanted in the tiers, the schedule's presets (UX-22.10): the lowest first EMI and the least interest. */}
     {plans && plans.plans.length > 1 && <AskedPlansTable amount={e.wanted!.amount} plans={plans.plans} pick={plans.pick} matters={input.matters} onMatters={(m) => edit((I) => { I.matters = m; })} h3={H3} />}
@@ -191,7 +191,7 @@ export function Answer({ input, e, many, all, whole, open, first: firstOpen, ope
     </section>
     {(rows.length > 1 || needs.length > 0) && <section class={SEC} aria-labelledby="elig-ways-h">
       <h3 id="elig-ways-h" class={H3}>Repayment options</h3>
-      <p class="mt-1 text-sm text-ink-muted text-pretty">Tap one to make it the answer{input.repay === undefined && e.counts ? `; till then, tiers when they add ${TIERS.mainFromPct}% or more` : ''}.</p>
+      <p class="mt-1 text-sm text-ink-muted text-pretty">Tap one to use it{input.repay === undefined && e.counts ? `; till then, tiers when they add ${TIERS.mainFromPct}% or more` : ''}.</p>
       {rows.length > 1 && <WayList rows={rows} onPick={pickWay} note={(x) => (x.id === 'ends' && e.ends ? endsLine(e) : undefined)} />}
       {needs.length > 0 && <ul class="mt-3 grid gap-2 sm:grid-cols-2">{needs.map((id) => { const need = e.needs[id]; return <li key={id} data-way={id}><button type="button" data-testid="elig-way-need" onClick={() => need && openQ(need)}
         class="flex h-full w-full flex-col items-start justify-start rounded-card border border-dashed border-line bg-field px-4 py-3 text-left hover:bg-ink/6 focus-visible:outline-2 focus-visible:outline-focus">
@@ -242,7 +242,7 @@ export function Answer({ input, e, many, all, whole, open, first: firstOpen, ope
 function NoCost({ e, chips }: { e: Eligibility; chips?: ComponentChildren }) {
   const n = e.noCost;
   if (!n || n.cost === undefined) return <div data-testid="elig-nce"><p class="text-sm text-ink-muted">No-cost EMI</p>
-    <p class="mt-2 font-display text-xl text-ink text-balance">{n ? `${rs(n.emi)} a month for ${n.months} months. Its real cost shows once the rest is in.` : 'It shows once the price and the months are in.'}</p>{chips}</div>;
+    <p class="mt-2 font-display text-xl text-ink text-balance">{n ? `${rs(n.emi)} a month for ${n.months} months. Its real cost shows once the rest is in.` : 'The real cost shows once the price and the months are entered.'}</p>{chips}</div>;
   return <div data-testid="elig-nce">
     <p class="text-sm text-ink-muted">No-cost EMI</p>
     <p data-testid="elig-nce-emi" class="mt-1 text-figure leading-none text-ink num">{rs(n.emi)}<span class="text-base text-ink-muted"> a month</span></p>

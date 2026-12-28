@@ -104,7 +104,7 @@ describe('the home purchase short of money, by hand', () => {
   });
   it('prints them, in the PDF, the Word copy and the workbook', async () => {
     const pdf = flat((await pdfPages(pdfOf(c.doc, DAY))).join('\n')), word = (await docxLines(docxOf(c.doc, DAY))).lines.join('\n');
-    for (const t of ['Shortfall to be arranged', 'Total means of finance', 'Eligible loan after closure', 'Tenure with the EMI held']) for (const [k, x] of [['pdf', pdf], ['word', word]]) expect(x.includes(t), `${k}: ${t}`).toBe(true);
+    for (const t of ['Shortfall to be arranged', 'Total means of finance', 'Eligible loan after closure', 'Tenure at the present EMI']) for (const [k, x] of [['pdf', pdf], ['word', word]]) expect(x.includes(t), `${k}: ${t}`).toBe(true);
     for (const n of [r.funding!.cost, r.funding!.gap, 4800000, r.closeAll!.unlocks]) for (const x of [pdf, word]) expect(x).toContain(inr(n));
     // The charts keep their names in the Word copy, for a reader who cannot see them.
     const drawn = (await zipPart(docxOf(c.doc, DAY), 'word/document.xml'))!;
@@ -137,7 +137,7 @@ describe('an instalment that changes, and a paper with no reading', () => {
     const c = build(TIERS), r = eligRead(c.i, c.e)!;
     expect(r.stepped).toBe(true);
     expect(c.text).toContain('First EMI (monthly)');
-    expect(c.text).not.toContain('Tenure with the EMI held');
+    expect(c.text).not.toContain('Tenure at the present EMI');
     expect(Math.round(r.foir * 10)).toBeLessThanOrEqual(Math.round(r.norm * 10));
   });
   it('while a fact is awaited the paper is as it was: provisional, with no glance', () => {

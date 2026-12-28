@@ -54,7 +54,7 @@ export function canvasStops(steps: Step[], input: EligInput, many: number, shows
     if (qs.length || id === 'loan') out.push({ id, kind: 'boxes', title, ask, why, qs, steps: [st.id] });
     if (aim && (id === 'purpose' || (id === 'loan' && input.loan !== 'home' && input.loan !== undefined))) {
       const afford: Question = { id: 'afford', step: 'newLoan', answered: (input.afford ?? 0) > 0, optional: true };
-      out.push({ id: 'mind', kind: 'boxes', title: 'In mind', ask: 'The loan you have in mind', why: 'All three can stay blank: the answer then shows the maximum loan and tenure.', qs: [...mind, afford], steps: ['newLoan'] });
+      out.push({ id: 'mind', kind: 'boxes', title: 'Loan wanted', ask: 'The loan you have in mind', why: 'All three can stay blank: the answer then shows the maximum loan and tenure.', qs: [...mind, afford], steps: ['newLoan'] });
     }
   }
   out.push({ id: LAST, kind: 'answer', title: 'Answer', ask: 'Loan eligibility', qs: [], steps: [] });
@@ -64,11 +64,11 @@ const TITLES: Record<string, (i: EligInput) => [string, string, string?]> = {
   loan: () => ['Loan', 'The loan and its use'],
   purpose: () => ['The home', 'The kind of home'],
   who: () => ['Who applies', 'Applicants', 'Applying with someone lets their income count too.'],
-  running: () => ['EMIs now', 'Existing EMIs', 'Each existing loan, with the month it ends.'],
+  running: () => ['Existing EMIs', 'Existing EMIs', 'Each existing loan, with the month it ends.'],
   price: (i) => (i.loan === 'vehicle' ? ['The vehicle', 'The vehicle'] : ['The purchase', 'The purchase']),
   lease: () => ['The lease', 'The lease'],
   property: (i) => (i.loan === 'vehicle' ? ['The vehicle', 'The vehicle'] : i.loan === 'consumer' ? ['The purchase', 'The purchase'] : ['The property', 'The property']),
-  newLoan: () => ['Interest, tenure', 'Interest and tenure'],
+  newLoan: () => ['Interest and tenure', 'Interest and tenure'],
   ways: () => ['Repayment', 'Repayment options', 'Leave any of these blank: the report still shows each repayment option.'],
 };
 
@@ -93,7 +93,7 @@ export function whyOf(s: Stop, i: EligInput): string | undefined {
   if (s.id === 'mind') return 'The tenure sets the EMI: more months make each EMI smaller and the total interest larger.';
   if (s.id === 'property' && (i.loan === 'home' || i.loan === undefined)) return `LTV (loan to value) is the most a lender may lend against the home. ${RBI_LTV.why}. The rest of the price, and the stamp duty, come from your own money.`;
   if (s.id === 'property' || s.id === 'price') return 'The lender lends a part of the value and expects the rest, the margin, from you.';
-  if (s.id === 'newLoan') return 'A home loan’s rate usually floats with the RBI’s repo rate, so the EMI or the tenure moves when the repo rate does.';
+  if (s.id === 'newLoan' && (i.loan === 'home' || i.loan === undefined)) return 'A home loan’s rate usually floats with the RBI’s repo rate, so the EMI or the tenure moves when the repo rate does.';
   if (s.id === 'running') return 'Every EMI you already pay leaves less room for the new one. A loan closed before applying frees its whole EMI.';
   return undefined;
 }

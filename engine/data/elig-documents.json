@@ -40,7 +40,7 @@
             "years": 2
           },
           "what": "Form 16, with the income-tax return, for the last {years} years",
-          "why": "Salary and tax deducted, as counted"
+          "why": "Salary counted, and tax deducted at source"
         },
         {
           "id": "payslips",
@@ -94,7 +94,7 @@
             "years": 3
           },
           "what": "Income-tax returns with computation of income for the last {years} years",
-          "why": "Business or professional income as reported for tax"
+          "why": "Business or professional income as returned for income tax"
         },
         {
           "id": "accounts",
@@ -106,7 +106,7 @@
             "years": 3
           },
           "what": "Balance sheet and profit and loss account for the last {years} years, audited or certified by a chartered accountant",
-          "why": "Profit before the owner’s tax, and borrowings in the books"
+          "why": "Profit before tax, and borrowings as per the books of account"
         },
         {
           "id": "businessBank",
@@ -118,7 +118,7 @@
             "months": 12
           },
           "what": "Statements of the business’s and the applicant’s bank accounts for the last {months} months",
-          "why": "Receipts that support the returns"
+          "why": "Bank credits supporting the returns"
         },
         {
           "id": "gst",
@@ -127,7 +127,7 @@
             "self"
           ],
           "what": "GST returns, where registered, and the Udyam registration certificate",
-          "why": "Turnover, and the activity carried on"
+          "why": "Turnover and nature of business"
         }
       ]
     },
@@ -214,7 +214,7 @@
             "property"
           ],
           "what": "Approved building plan, with the occupancy or completion certificate where issued",
-          "why": "Construction as sanctioned"
+          "why": "Construction as per the sanctioned plan"
         },
         {
           "id": "ec",
@@ -222,8 +222,8 @@
           "when": [
             "property"
           ],
-          "what": "Encumbrance certificate for the period the lender asks",
-          "why": "No earlier charge on the property"
+          "what": "Encumbrance certificate for the period required by the lender",
+          "why": "No prior charge on the property"
         },
         {
           "id": "estimate",
@@ -259,7 +259,7 @@
     },
     {
       "id": "identity",
-      "title": "Identity and own funds",
+      "title": "Identity and borrower’s contribution",
       "rows": [
         {
           "id": "kyc",
@@ -274,7 +274,7 @@
             "own"
           ],
           "what": "Bank statements or deposit receipts showing the borrower’s contribution",
-          "why": "Own funds of {own} towards the purchase"
+          "why": "Borrower’s contribution of {own} towards the purchase"
         },
         {
           "id": "worth",

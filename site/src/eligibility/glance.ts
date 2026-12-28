@@ -25,7 +25,7 @@ export const loanWord = (r: EligRead) => (r.asked ? 'Loan sought' : r.loan === r
 
 const CEILING: Record<Ceiling['id'], (i: EligInput) => string> = {
   income: (i) => (i.loan === 'lrd' ? 'Net rent' : i.loan === 'pension' ? 'Pension (FOIR)' : 'Income (FOIR)'),
-  property: () => 'Property (LTV)', age: () => 'Age at maturity', own: () => 'Loan the contribution supports',
+  property: () => 'Property (LTV)', age: () => 'Age at maturity', own: () => 'Loan supported by contribution',
 };
 /** The instalment, named: the first of several where the repayment rises or falls in steps. */
 export const emiName = (r: EligRead) => (r.stepped ? 'First EMI (monthly)' : 'EMI (monthly)');
@@ -47,7 +47,7 @@ const bare = (c: Chart, more: Partial<Chart> = {}): Chart => ({ ...c, ...more, r
 export function incomeChart(i: EligInput, e: Eligibility): Block[] {
   if (e.counted === undefined || e.keep === undefined || e.room === undefined || e.room <= 0) return [];
   const row = (label: string, v: number, more: Partial<Chart['rows'][number]> = {}): Chart['rows'][number] => ({ label, values: [v, 0], texts: [amount(v).text, ''], ...more }), rent = i.loan === 'lrd';
-  return [{ kind: 'chart', chart: { title: rent ? 'Monthly rent to the surplus for the EMI' : 'Monthly income to the surplus for the EMI', unit: 'Rupees', names: ['Monthly', ''], tightName: '', kind: 'bars', rows: [
+  return [{ kind: 'chart', chart: { title: rent ? 'Surplus available for the EMI, from the monthly rent' : 'Surplus available for the EMI, from the monthly income', unit: 'Rupees', names: ['Monthly', ''], tightName: '', kind: 'bars', rows: [
     row(rent ? 'Net rent counted' : 'Net income counted', e.counted, { step: 'up' }), row(rent ? 'Less: retained from the rent' : 'Less: retained for living expenses', e.keep, { step: 'down' }),
     ...(e.running ? [row('Less: existing EMIs', e.running, { step: 'down' })] : []), row('Surplus available for the EMI', e.room),
   ] } }];
