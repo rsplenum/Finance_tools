@@ -1,0 +1,12 @@
+---
+/** How every guide ends: one card into the full tool, right above Source, so a reader who has finished the worked example starts from there and never scrolls back to the top (Rahul, 28-12-2026, UX-102.6). */
+interface Props { head: string; text: string; href: string; cta: string }
+const { head, text, href, cta } = Astro.props;
+---
+<section data-own-card aria-labelledby="own" class="mt-12 flex flex-wrap items-center justify-between gap-4 rounded-card border border-line p-5 sm:p-6">
+  <div class="max-w-xl">
+    <h2 id="own" class="text-title font-semibold text-ink">{head}</h2>
+    <p class="mt-1 text-sm text-ink-muted">{text}</p>
+  </div>
+  <a href={href} data-tool-button class="inline-flex min-h-11 items-center rounded-full bg-ink px-5 text-sm font-medium text-canvas">{cta}</a>
+</section>

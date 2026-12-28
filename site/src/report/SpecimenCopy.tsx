@@ -66,15 +66,19 @@ function Table({ b: given, marked }: { b: Extract<Block, { kind: 'table' | 'pict
   const label = [b.no, ...(b.title ?? []).map((p) => (p.t === 'br' ? ' ' : p.s))].filter(Boolean).join(' ');
   // A column of figures (every cell a figure, a dash or empty) is set right and kept on one line; a column of words wraps.
   const figs = (b.rows[0]?.cells ?? b.head).map((_, i) => i > 0 && b.rows.every((w) => (w.cells[i] ?? []).every((p) => p.t === 'fig' || p.t === 'br' || !/[^\s—–-]/.test(p.s))));
+  // Two columns of words or more beside the label: on a phone each row stands as a block, its column's name before each entry.
+  const words = b.head.length > 2 && figs.filter((f) => !f).length > 2;
+  const long = (c: Cell) => c.map((p) => (p.t === 'br' ? ' ' : p.s)).join('').length > 14;
   const cell = (c: Cell, i: number, head: boolean, kind?: string) => {
-    const cls = `px-2 py-1 align-top ${figs[i] ? 'text-right figure whitespace-nowrap' : 'text-left'} ${kind === 'total' ? 'border-t border-on-paper/40 font-semibold' : ''} ${kind === 'mark' ? 'italic' : ''}`;
-    return head || kind === 'head' ? <th scope="col" class={`${cls} font-semibold`}>{<Spans s={c} marked={marked} />}</th> : <td class={cls}><Spans s={i === 0 && signs ? sign(c) : c} marked={marked} /></td>;
+    const cls = `px-2 py-1 align-top ${i ? '' : 'bg-paper '}${figs[i] ? 'text-right figure whitespace-nowrap' : 'text-left'} ${kind === 'total' ? 'border-t border-on-paper/40 font-semibold' : ''} ${kind === 'mark' ? 'italic' : ''}`;
+    return head || kind === 'head' ? <th scope="col" class={`${cls} font-semibold max-sm:whitespace-normal`}>{<Spans s={c} marked={marked} />}</th> : <td class={cls}>{words && i > 0 && hasText(c) && <span class="text-paper-muted sm:hidden">{b.head[i]?.map((p) => (p.t === 'br' ? ' ' : p.s)).join('')}: </span>}{i === 0 && !words && long(c) ? <span class="whole-label"><Spans s={signs ? sign(c) : c} marked={marked} /></span> : <Spans s={i === 0 && signs ? sign(c) : c} marked={marked} />}</td>;
   };
   return (
     <div class="space-y-2">
       {hasText(b.title) && <p class="font-semibold text-on-paper">{b.no && <><span class="mr-2 text-paper-muted">{b.no}</span>{' '}</>}<Spans s={b.title} marked={marked} /></p>}
-      <div class="overflow-x-auto" tabindex={0} role="region" aria-label={label || 'Table'}>
-        <table class="min-w-full border-collapse text-sm">
+      {!words && <p data-swipe class={`swipe-line${figs.length > 4 ? ' swipe-likely' : ''}`} aria-hidden="true"><span class="swipe-touch">Swipe</span><span class="swipe-mouse">Scroll</span> for {/^20\d\d/.test(b.head[1]?.[0]?.t === 'br' ? '' : b.head[1]?.[0]?.s ?? '') ? 'more years' : 'more columns'} →</p>}
+      <div data-whole-cols={words ? undefined : ''} class="overflow-x-auto" tabindex={0} role="region" aria-label={label || 'Table'}>
+        <table class={`min-w-full text-sm ${words ? 'words-table' : 'pin-table'}`}>
           {b.head.length > 0 && <thead class="border-b border-on-paper/40"><tr>{b.head.map((c, i) => cell(c, i, true))}</tr></thead>}
           <tbody>{b.rows.map((w) => <tr>{w.cells.map((c, i) => cell(c, i, false, w.kind))}</tr>)}</tbody>
         </table>
@@ -127,7 +131,7 @@ export function Blocks({ blocks, marked, topFirst }: { blocks: Block[]; marked: 
 /** `id`: the copy's anchor, which names each chapter's (`${id}-ch-${no}`) for the page's linked contents (RC-9). */
 export function SpecimenCopy({ c, marked, id }: { c: Composed; marked: boolean; id: string }) {
   return (
-    <div class="paper shadow-paper space-y-10 rounded-sm p-6 sm:p-10">
+    <div class="paper shadow-paper space-y-10 rounded-sm p-4 sm:p-10">
       <section class="space-y-5"><Blocks blocks={c.cover} marked={marked} topFirst /></section>
       <section class="space-y-5 border-t border-on-paper/30 pt-8"><Blocks blocks={c.summary} marked={marked} topFirst /></section>
       {c.chapters.map((h) => (

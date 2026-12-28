@@ -1,15 +1,10 @@
 ---
 /** How a rule page ends (Gate 2): its questions, then the way into the full builder. */
 import Faq from './Faq.astro';
+import OwnCard from './OwnCard.astro';
 import type { RulePage } from './rule-pages';
 interface Props { page: RulePage }
 const { page } = Astro.props;
 ---
 <Faq faqs={page.faqs} />
-<section aria-labelledby="own" class="mt-12 flex flex-wrap items-center justify-between gap-4 rounded-card border border-line p-5 sm:p-6">
-  <div class="max-w-xl">
-    <h2 id="own" class="text-title font-semibold text-ink">{page.next.head}</h2>
-    <p class="mt-1 text-sm text-ink-muted">{page.next.text}</p>
-  </div>
-  <a href={page.next.href} data-tool-button class="inline-flex min-h-11 items-center rounded-full bg-ink px-5 text-sm font-medium text-canvas">{page.next.cta}</a>
-</section>
+<OwnCard {...page.next} />

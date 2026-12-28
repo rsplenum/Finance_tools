@@ -6,6 +6,7 @@
  * alone (D-BIZ-35): it is drawn only on the dev server (`npm run dev`, /project-report/specimen/), never in the build, so
  * it is on no preview and not on the site. Static: built once from site/src/report/specimen.ts, the words the compiler writes.
  */
+import OwnCard from '../../guide/OwnCard.astro';
 import Base from '../../Base.astro';
 import Reviewer from '../../Reviewer.astro';
 import { SpecimenCopy } from '../../report/SpecimenCopy';
@@ -58,6 +59,12 @@ const COPIES = CASES.flatMap(({ id, doc, c }) => [
         <SpecimenCopy c={c} marked={marked} id={anchor} />
       </section>
     ))}
+    <OwnCard head="Your own project report" text="Answer a few questions about the business, and the same chapters and statements are written from your own figures." href="/project-report/" cta="Open the project report" />
+    <script>
+      import { wholeCols } from '../../guide/whole-cols';
+      wholeCols();
+      document.documentElement.dataset.colsMeasured = '';
+    </script>
     {/* RC-9: six full copies run long on a phone; the way back to the contents stays in reach, a link with no script.
         Sticky at the end of the copies, not fixed, so it stops above the footer and never covers its links. */}
     <div class="pointer-events-none sticky bottom-4 z-10 mt-8 flex justify-end"><a href="#contents" class="pointer-events-auto inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border border-line bg-canvas text-sm font-medium text-ink shadow-paper hover:bg-surface sm:px-4"><span aria-hidden="true">↑</span><span class="sr-only sm:not-sr-only">Contents</span></a></div>

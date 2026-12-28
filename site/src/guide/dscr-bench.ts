@@ -122,7 +122,7 @@ export interface YearsTable { head: string[]; rows: SnapRow[]; note: string }
 /** What a row misses, in the engine's figures: the lowest year, or the average as it reads without a last part year. */
 function missOf(p: Preview): string {
   const miss = (p.verdict?.rows ?? []).filter((r) => !r.ok).map((r) => (r.id === 'minimum' ? 'lowest year' : r.without && r.value >= r.target ? `average (${r.without.text} without ${r.without.fy})` : 'average'));
-  return cap(miss.join(' and '));
+  return miss.length === 2 && miss.join() === 'lowest year,average' || miss.join() === 'average,lowest year' ? 'Both' : cap(miss.join(' and '));
 }
 /** Five ways to repay the case's loan, the case's own in the middle where it can be, each worked by the engine. Each word
  * is said once (DESIGN.md, "Say it once"): the unit and a lowest year shared by every row go in the head, and only a row
@@ -139,16 +139,8 @@ export function yearsTable(id: DscrGuideId, name: string): YearsTable {
     cells: [String(y), instalment(p).value.replace(/ a month$/, ''), p.average, oneFy ? p.lowest : `${p.lowest} in ${p.lowestYear}`, ...(misses ? [missOf(p)] : [])] }));
   const each = instalment(runs[0]?.p ?? ({} as Preview)).label;
   return {
-    head: ['Loan tenure (years)', `${each} a month`, 'Average DSCR', oneFy ? `Lowest year, ${oneFy}` : 'Lowest year', ...(misses ? ['Benchmark missed'] : [])],
+    head: ['Tenure (years)', `${each} a month`, 'Average DSCR', oneFy ? `Lowest, ${oneFy}` : 'Lowest year', ...(misses ? ['Benchmark missed'] : [])],
     rows, note: misses ? `Where nothing is missed, ${name} meets both benchmarks, ${AVERAGE_TEXT} on average and ${LEVEL_TEXT} in the lowest year.` : `${name} meets both benchmarks on every row.`,
   };
-}
-
-/** The case's DSCR and ISCR, average and lowest year, for the comparison table: the engine's, on the worked case. */
-export function coverOf(id: DscrGuideId): { dscr: { average: string; lowest: string }; iscr: { average: string; lowest: string } } {
-  const p = previewOf(guideCase(id, overOfGuide(id)).s);
-  if (!whole(p) || !p.lender?.iscr) throw new Error(`guide case ${id} has no cover`);
-  const ic = p.lender.iscr;
-  return { dscr: { average: p.average, lowest: `${p.lowest} in ${p.lowestYear}` }, iscr: { average: ic.average, lowest: `${ic.lowest} in ${ic.lowestYear}` } };
 }
 

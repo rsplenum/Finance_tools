@@ -373,7 +373,7 @@ function msmeGuide(): Guide {
     carry: 'msme',
     bench: schemeBench('msme', { head: 'A smaller or larger loan', on: '30,00,000', caption: 'Shree Box Works with each term loan',
       text: `The same plant with the bank lending more or less of its cost. The partners bring in what the bank does not lend. A larger loan raises the instalment, and its interest before sales adds a little to the cost. Tap a row to try it above.`,
-      cols: ['Term loan', 'Partners’ margin money', 'Monthly instalment', 'Lowest DSCR'],
+      cols: ['Term loan', 'Margin money', 'Monthly instalment', 'Lowest DSCR'],
       rows: ['20,00,000', '25,00,000', '30,00,000', '35,00,000', '40,00,000'].map((loan) => ({
         key: loan, set: { loan },
         cells: (e, p) => [rs(p.finance.termLoan), `${rs(p.finance.promoter)} (${pct(p.finance.promoterPct)})`, rs(p.firstInstalment), ratio(e.lowest?.dscr)],

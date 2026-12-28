@@ -211,9 +211,9 @@ describe('house idioms (SLOP3, O20) and the Worker (O21)', () => {
   });
   it('finds Gate 2’s house idioms, and passes the plain words in their place', () => {
     const said = (t: string) => run('/x/', `<p>${t}</p>`).join();
-    for (const s of ['The household sum over ten years.', 'More than the trade itself locks up.', 'Its suppliers carry the rest of that.', 'Any case where the books are read closely.', 'The firm looks comfortable at two.', 'Tap a row to stop the calculator there.',
+    for (const s of ['The household sum over ten years.', 'What would bring a short case up to them.', 'More than the trade itself locks up.', 'Its suppliers carry the rest of that.', 'Any case where the books are read closely.', 'The firm looks comfortable at two.', 'Tap a row to stop the calculator there.',
       'Change any figure, or tap an item off.', 'Cash over what the loans take that year.', 'Above what the income repays by a lakh.', 'Cash left after the loan is shown.', 'The household lives on it every month.', 'Less the owner’s margin on the stock.']) expect(said(s), s).toMatch(/house idiom/);
-    for (const s of ['Income limit after household expenses.', 'More than the working capital gap.', 'Suppliers’ credit pays for the rest.', 'Cash left after instalments is shown.', 'Less the margin money on the stock.']) expect(said(s), s).not.toMatch(/house idiom/);
+    for (const s of ['Income limit after household expenses.', 'Where one is missed, it shows a change that would meet it.', 'More than the working capital gap.', 'Suppliers’ credit pays for the rest.', 'Cash left after instalments is shown.', 'Less the margin money on the stock.']) expect(said(s), s).not.toMatch(/house idiom/);
   });
   it('finds the rest of the house idioms (SLOP4), on a page and in a script', () => {
     for (const s of ['Repayment period after the holiday', 'Costs that move with sales, as % of sales', 'fixed costs ÷ contribution share', 'Work the break-even', 'Work the PMFME grant', 'Work the loan and the DSCR', 'CMA questions, each worked on a case', 'Leaving it out errs low.', 'On the careful side: costs rise', 'Every benchmark met, but funds to find in 2028-29.',

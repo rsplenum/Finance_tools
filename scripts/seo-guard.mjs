@@ -71,8 +71,8 @@ export function dataProblems(html) {
  * the comments; a page says where a figure comes from in plain banking words (site/src/guide/source-words.ts).
  */
 export const LEAKS = [
-  /\bdocs\/[\w.-]+/i, /\b[\w/-]+\.(?:md|tsx?|mjs|astro)\b/, /\btradeoff \d/i, /\bRow [A-Z]{2,}\w*\b/, /\bRead 20\d\d-/, /\bD-[A-Z]+-\d+\b/, /\bUX-\d+\b/,
-  /not (?:yet )?checked against (?:a|any) (?:published|primary) source/i, /\bin the site[’'`]s (?:own )?tests\b/i, /\bnoted on \d\d-\d\d-20\d\d/i, /\bRahul[’']s brief\b/i,
+  /(?<![\w./-])docs\/[\w.-]*/i, /\b[\w/-]+\.(?:md|tsx?|mjs|astro)\b/, /\btradeoffs?\b/i, /\bRow [A-Z]{2,}\w*\b/, /\bRead 20\d\d-/, /\bD-[A-Z]+-\d+\b/, /\bUX-\d+\b/,
+  /not (?:yet )?checked against (?:a|any) (?:published|primary) source/i, /\bsite[’'`]s (?:own )?tests\b/i, /\bnoted on \d\d-\d\d-20\d\d/i, /\bRahul[’']s brief\b/i,
 ];
 /** What a page says to a reader or a search engine: its text, the words in its attributes and its structured data. */
 const told = (h) => [visible(h), ...[...h.matchAll(/\s(?:content|title|alt|aria-label|placeholder)="([^"]*)"/g)].map((m) => m[1]), ...[...h.matchAll(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)].map((m) => m[1])].join(' \n ').replace(/&#39;/g, "'");

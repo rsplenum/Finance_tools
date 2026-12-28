@@ -13,7 +13,7 @@ import { POOJA, LAKSHMI, GUIDE_MONTH } from './cases';
 import type { YearIn } from '../../../engine/guide';
 import { inr } from '../../../engine/util';
 import DSCR from '../../../engine/data/dscr.json';
-import { equationOf, withDef, benchView, yearsTable, coverOf, LEVEL_TEXT, AVERAGE_TEXT, type Equation, type Fact, type SnapRow } from './dscr-bench';
+import { equationOf, withDef, benchView, yearsTable, LEVEL_TEXT, AVERAGE_TEXT, type Equation, type Fact, type SnapRow } from './dscr-bench';
 import { overOfGuide, profitIsPlan, runningOf, type DscrGuideId } from '../dscr/carry';
 
 export type { Fact, Equation, SnapRow };
@@ -24,6 +24,8 @@ export interface Calc { start: YearIn; fy: string; show: ('dscr' | 'net' | 'iscr
 /** The workbench's table: rows that set the bench, the case's own row marked. */
 export interface SnapTable { caption: string; head: string[]; rows: SnapRow[]; on: string; note: string }
 export interface Guide {
+  /** The closing card's line (OwnCard.astro); blank on a rule page, which has its own. */
+  own: string;
   slug: string; question: string; title: string; description: string;
   /** The plain cash logic, in 40 to 60 words, before any formula or case (the SEO page standard, rule 2). */
   capsule: string;
@@ -33,7 +35,7 @@ export interface Guide {
   /** The bench's four figures on the worked case, as the page draws them before any script. */
   answer: Fact[];
   bench: { profitLabel?: string; cta: string };
-  years: SnapTable; compare: Table;
+  years: SnapTable;
   statement: Table; equation: Equation; blocks: Block[]; calc: Calc;
 }
 
@@ -253,30 +255,25 @@ const CAPSULE: Record<string, string> = {
   iscr: rulePage('/dscr/iscr/')!.answer,
   'project-report': 'A new business has no audited years, so a lender works out its repayment from the plan: the first year’s profit before interest, depreciation and tax, and how fast it should grow. Tax follows the kind of borrower. The statement goes into the project report, where the lowest full year counts for more than any part year.',
 };
-
-/** ISCR beside DSCR, on this page's own case: what each counts, and the two figures the engine gives for it. */
-function compareOf(name: string, c: { dscr: { average: string; lowest: string }; iscr: { average: string; lowest: string } }): Table {
-  return { caption: `ISCR and DSCR for ${name}`, head: ['', 'DSCR', 'ISCR'], rows: [
-    { cells: ['Cash in the ratio', 'Profit after tax, depreciation and term-loan interest', 'Profit after tax, depreciation and all interest'] },
-    { cells: ['Divided by', 'Interest and principal on term loans', 'Interest alone, on every borrowing'] },
-    { cells: ['Months of interest only', 'Not counted, as no instalment is due', 'Counted from the first month'] },
-    { cells: ['Average', c.dscr.average, c.iscr.average], kind: 'total' },
-    { cells: ['Lowest year', c.dscr.lowest, c.iscr.lowest], kind: 'total' },
-  ] };
-}
-
 const CTA = 'Open in the DSCR statement';
-type Made = Omit<Guide, 'capsule' | 'answer' | 'bench' | 'years' | 'compare'>;
+/** The closing card's line: what each page's reader does next in the statement. The rule pages have their own. */
+const OWN: Record<string, string> = {
+  formula: 'Enter the profit, depreciation and new loan. The statement calculates this formula for every year, after tax and with your existing loans.',
+  benchmark: 'The statement tests every year of the loan against both benchmarks. Where one is missed, it shows a change that would meet it.',
+  'average-or-lowest': 'Enter your profit and loan to get the DSCR of each year, the average over the loan term and the lowest year, in PDF, Excel and Word.',
+  'term-loan': 'Add the cash credit limit and each existing term loan. The statement shows how the interest on each is treated.',
+  'project-report': 'For a new business, enter the first year’s profit, its yearly growth and the loan. You get the DSCR of every year, ready to attach to the project report.',
+};
+type Made = Omit<Guide, 'own' | 'capsule' | 'answer' | 'bench' | 'years'>;
 /** The bench, its table and the comparison for a guide whose case is run whole by the engine. */
 function dressed(x: Made): Guide {
   const id = x.slug as DscrGuideId, v = benchView(id, overOfGuide(id));
   if ('need' in v) throw new Error(`guide ${id}: ${v.need}`);
   const t = yearsTable(id, x.who.name), first = t.rows[0]?.key, last = t.rows[t.rows.length - 1]?.key;
   return {
-    ...x, capsule: CAPSULE[id], answer: v.cells,
+    ...x, own: OWN[id] ?? '', capsule: CAPSULE[id], answer: v.cells,
     bench: { profitLabel: profitIsPlan(id) ? 'First year’s profit before interest, depreciation and tax' : `Profit before tax, ${runningOf(id)?.fy ?? ''}`, cta: CTA },
     years: { caption: `${x.who.name}, the same loan over ${first} to ${last} years`, head: t.head, rows: t.rows, note: t.note, on: overOfGuide(id).years },
-    compare: compareOf(x.who.name, coverOf(id)),
   };
 }
 const MAKERS: (() => Made)[] = [formula, benchmark, averageOrLowest, grossAndNet, termLoan, iscr, projectReport];

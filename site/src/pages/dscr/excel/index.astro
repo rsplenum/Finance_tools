@@ -59,14 +59,14 @@ const data = ruleData(String(Astro.site), { path: '/dscr/excel/', name: NAME, an
       <Swipe more={`columns C to ${c.sheet.cols.at(-1)}`} cols={c.sheet.cols.length + 1} />
       <div data-whole-cols class="mt-4 overflow-x-auto rounded-card border border-line" tabindex="0" role="region" aria-label="The sheet, with the formula in each cell">
         <table class="sheet-cells w-full font-mono text-xs">
-          <thead><tr class="border-b border-line bg-line/40 text-ink-muted"><th scope="col" class="sticky left-0 z-2 min-w-8 px-1 py-1.5 sm:min-w-10 sm:px-2"><span class="sr-only">Row</span></th>{c.sheet.cols.map((x, i) => <th scope="col" class:list={['px-2 py-1.5 font-normal', !i && 'sticky left-8 z-2 sm:left-10']}>{x}</th>)}</tr></thead>
+          <thead><tr class="border-b border-line bg-line/40 text-ink-muted"><th scope="col" class="sticky left-0 z-3 min-w-7 px-1 py-1.5 sm:min-w-10 sm:px-2"><span class="sr-only">Row</span></th>{c.sheet.cols.map((x, i) => <th scope="col" class:list={['px-2 py-1.5 font-normal', !i && 'sticky left-7 z-3 sm:left-10']}>{x}</th>)}</tr></thead>
           <tbody>
             {c.sheet.rows.map((r) => (
               <tr class="border-b border-line last:border-0">
-                <th scope="row" class="sticky left-0 z-1 px-1 py-1.5 text-center sm:px-2 font-normal text-ink-muted">{r.n}</th>
+                <th scope="row" class="sticky left-0 z-2 px-1 py-1.5 text-center sm:px-2 font-normal text-ink-muted">{r.n}</th>
                 {r.cells.map((x, i) => (
-                  <td class:list={['px-2 py-1.5 text-ink', x.head && 'font-semibold', i === 0 ? 'sticky left-8 z-1 bg-canvas text-left sm:left-10' : 'whitespace-nowrap text-right']}>
-                    {i === 0 ? <span class="block w-24 min-[360px]:w-36 sm:w-48">{x.value}</span> : x.value}{x.formula && <span class="block text-ink-muted">{x.formula}</span>}
+                  <td class:list={['px-2 py-1.5 text-ink', x.head && 'font-semibold', i === 0 ? 'sticky left-7 z-2 bg-canvas text-left sm:left-10' : 'whitespace-nowrap text-right']}>
+                    {i === 0 ? <span class="block w-20 min-[375px]:w-26 leading-tight break-words sm:w-48 sm:leading-normal">{x.value}</span> : x.value}{x.formula && <span class="block text-ink-muted max-sm:text-[0.6875rem] max-sm:whitespace-normal">{x.formula.split(/(?=[+−-])/).map((f) => <>{f}<wbr/></>)}</span>}
                   </td>
                 ))}
               </tr>
