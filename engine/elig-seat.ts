@@ -35,16 +35,18 @@ export const priceOf = (i: EligInput): number | undefined => {
 export const openLoans = (e: Eligibility): LoanView[] =>
   (e.loans ?? []).filter((l) => (l.counted ?? 0) > 0 && (l.monthsLeft === undefined || l.monthsLeft > 0)).sort((a, b) => (b.counted ?? 0) - (a.counted ?? 0) || a.k - b.k);
 
+/** Whose loan: people are counted from 1, and a loan that names no one is the first applicant's (as the engine reads it). */
+const whose = (l: { who?: number }) => (ok(l.who) && l.who >= 1 ? l.who : 1);
 /** The case with these loans (their places in `loans`) closed. */
 export function withClosed(i: EligInput, ks: readonly number[]): EligInput {
   if (!ks.length || !i.loans) return i;
-  const loans = i.loans.filter((_, k) => !ks.includes(k)), who = new Set(loans.map((l) => l.who ?? 0));
+  const loans = i.loans.filter((_, k) => !ks.includes(k)), who = new Set(loans.map(whose));
   return { ...i, loans, ...(loans.length ? {} : { anyRunning: false }),
-    applicants: i.applicants.map((a, w) => (i.loans!.some((l) => (l.who ?? 0) === w) && !who.has(w) ? { ...a, noLoans: true } : a)) };
+    applicants: i.applicants.map((a, k) => (i.loans!.some((l) => whose(l) === k + 1) && !who.has(k + 1) ? { ...a, noLoans: true } : a)) };
 }
 /** The co-applicant tried: the first applicant's age, an income in hand that stops when the first applicant's does. */
 function partnerOf(i: EligInput, e: Eligibility, monthly: number): Applicant {
-  const a = i.applicants[0], exits = e.lines.filter((l) => l.who === 0 && ok(l.exitAge)).map((l) => l.exitAge!);
+  const a = i.applicants[0], exits = e.lines.filter((l) => l.who === 1 && ok(l.exitAge)).map((l) => l.exitAge!);
   return { ...(a.dob ? { dob: a.dob } : { age: a.age }), noRetire: true, noLoans: true, itr: { tax: 0 },
     incomes: [{ kind: 'other', amount: monthly * 12, verifiable: true, continuous: true, all3: true, ...(exits.length ? { exitAge: Math.max(...exits) } : {}) }] };
 }
