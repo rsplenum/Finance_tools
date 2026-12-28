@@ -1,0 +1,27 @@
+{
+  "title": "Commonly quoted lender norms",
+  "date": "2026-12-28",
+  "sure": "illustrative",
+  "reviewBy": "2027-06-28",
+  "status": "Levels commonly quoted in Indian lending for the interest cover and for a loan against property, as Rahul gave them for the answer pages on 28-12-2026. None is a rule of RBI's and none is one lender's: each lender sets its own by borrower, sector and property, so a page prints them as commonly quoted and never as a pass mark.",
+  "source": "Rahul's brief for the answer pages, 28-12-2026",
+  "iscr": {
+    "sure": "illustrative",
+    "date": "2026-12-28",
+    "from": 2,
+    "to": 2.5,
+    "what": "Interest service cover commonly looked for, by lender and sector",
+    "why": "Lenders commonly look for an ISCR of about 2.0 to 2.5 times, and the level moves with the lender and the sector",
+    "source": "Rahul's brief for the answer pages, 28-12-2026; not checked against a published source. Each lender sets its own"
+  },
+  "lap": {
+    "sure": "illustrative",
+    "date": "2026-12-28",
+    "ltvFrom": 60,
+    "ltvTo": 70,
+    "years": 15,
+    "what": "Loan against property: the loan as a share of the property's market value, and the longest tenure commonly offered",
+    "why": "Lenders commonly finance 60% to 70% of a property's market value, over up to 15 years",
+    "source": "Rahul's brief for the answer pages, 28-12-2026; not checked against a published source. Each lender sets its own by the property's kind, title and place"
+  }
+}

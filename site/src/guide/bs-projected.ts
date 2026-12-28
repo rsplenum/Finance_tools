@@ -14,6 +14,7 @@ import type { ProjInput, ProjLevers } from '../../../engine/projections';
 import { inr } from '../../../engine/util';
 import { RBI_WC } from './rbi';
 import type { Guide, Row, Term } from './report-guides';
+import { WORKED } from './source-words';
 
 const rs = (n: number) => `₹${inr(Math.round(n))}`;
 /** A figure that may be below nil, said as one. */
@@ -123,7 +124,7 @@ export function bsProjectedGuide(): Guide {
       caption: `Sales, bank borrowing, cash and the balance sheet total in ${z.fy}, by sales growth`,
       head: ['Sales growth each year', `Sales ${z.fy}`, `Bank borrowing ${z.fy}`, `Cash ${z.fy}`, `Balance sheet total ${z.fy}`], rows: bsRows(),
     } },
-    source: `Each year follows the projections’ rules: no new fixed assets, depreciation at the books’ own rate, the term loan repaid at the books’ yearly instalment, drawings at the books’ share of profit. Tax at a proprietor’s slabs: section 202 of the Income-tax Act, 2025, as amended by the Finance Act, 2026. Bank borrowing at the turnover method’s limit: ${RBI_WC.name}, ${RBI_WC.turnover}; read ${RBI_WC.read}. Each figure is the engine’s, worked again by hand in the site’s tests.`,
+    source: `Each year follows the projections’ rules: no new fixed assets, depreciation at the books’ own rate, the term loan repaid at the books’ yearly instalment, drawings at the books’ share of profit. Tax at a proprietor’s slabs: section 202 of the Income-tax Act, 2025, as amended by the Finance Act, 2026. Bank borrowing at the turnover method’s limit: ${RBI_WC.name}, ${RBI_WC.turnover}; read ${RBI_WC.read}. ${WORKED}`,
     cite: { text: RBI_WC.link, href: RBI_WC.href },
     own: { text: 'To go on with a business’s own books, open the projections. They take last year’s balance sheet and profit, build three years ahead, and check each ratio against its benchmark.',
       href: '/projections/?example=meera-steels', cta: 'Open the projections on this case' },

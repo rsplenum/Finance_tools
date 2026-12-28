@@ -18,11 +18,11 @@ export function Bench({ children }: { children: ComponentChildren }) {
   return <div class="grid items-start gap-8 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:gap-12">{children}</div>;
 }
 
-/** The controls' panel: `data-calc` for scripts/thin.mjs, the case it opened on, and the way back to it. */
-export function Controls({ who, changed, reset, children }: { who: string; changed: boolean; reset: () => void; children: ComponentChildren }) {
+/** The controls' panel: `data-calc` for scripts/thin.mjs, the case it opened on, and the way back to it. `told`: the page's own line already says any figure can change. */
+export function Controls({ who, changed, told, reset, children }: { who: string; changed: boolean; told?: boolean; reset: () => void; children: ComponentChildren }) {
   return (
     <div data-calc class="rounded-xl border border-line bg-surface px-5 pt-2 pb-4">
-      <p class="pt-3 text-sm text-ink-muted">{changed ? `Your figures, in place of ${who}’s.` : `The example: ${who}. Change any figure.`}</p>
+      <p class="pt-3 text-sm text-ink-muted">{changed ? `Your figures, in place of ${who}’s.` : `The example: ${who}.${told ? '' : ' Change any figure.'}`}</p>
       {children}
       {changed && <button type="button" data-reset class={`${LINK_BUTTON} mt-3`} onClick={reset}>Reset to example</button>}
     </div>

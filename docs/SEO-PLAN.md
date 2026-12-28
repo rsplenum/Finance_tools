@@ -73,7 +73,7 @@ Thirteen of the new top 15 are built. The unbuilt pages that score highest are t
 
 ## Questions on the page, without FAQ rich results
 
-- `FAQPage` markup and FAQ blocks under the tools stay retired (D-BIZ-65): Google no longer shows them, and they read as filler. Chasing FAQ rich results is not a goal.
+- FAQ blocks under the tools stay retired (D-BIZ-65). A guide page may carry a short block of the bank queries people type, with `FAQPage` data that says word for word what the page shows (D-BIZ-85, 28-12-2026): it is there for AI answers and assistants, not for Google's old FAQ results. `npm run seo-guard` fails a page whose data says anything the reader cannot see.
 - **Standard on every guide page:** a 40 to 60 word answer capsule in static HTML at the top, the real money and credit logic in plain words before any formula or fictional case, and static `<h2>` sections each answering one question. This is what Google's passage ranking and AI Mode quote; it is page content, not markup.
 - **Allowed and encouraged:** short question-led HTML sections, each with its anchor (`#ltv-limits`, `#foir-and-emis`, `#gross-and-net`): the section answers one question a searcher types, in its first two sentences, from the page's own figures. Google ranks passages and AI Overviews quote them. No schema is added; they are part of the page, not a list at its foot.
 - **The H2 names the topic as a report does** ("LTV limits by loan size", "FOIR and your other EMIs"), as D-UX-445 asks. **On a guide page alone, a short question may head a section** (D-UX-452, 20-12-2026): `<h2 data-qa>`, 12 words or fewer, in the `.astro` file, its answer in the first two sentences from the page's own figures. `npm run slop` fails any other question heading.

@@ -9,7 +9,13 @@
  */
 import Base from '../Base.astro';
 import Reviewer from '../Reviewer.astro';
-import { reviewer } from '../seo';
+import { reviewer, ruleData } from '../seo';
+import AnswerBox from './AnswerBox.astro';
+import RuleTables from './RuleTables.astro';
+import RuleEnd from './RuleEnd.astro';
+import LapBench from './LapBench';
+import { rulePage } from './rule-pages';
+import { LAP_CASE } from './rule-cases';
 import AdSlot from '../AdSlot.astro';
 import SchemeCalc from './SchemeCalc';
 import LoanCalc from './LoanCalc';
@@ -38,6 +44,10 @@ const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', it
 ] };
 /** The page and its reviewer by name (D-BIZ-71); the credential is on About alone. */
 const page = { '@context': 'https://schema.org', '@type': 'WebPage', name: g.question, url: at(pathOf(g)), inLanguage: 'en-IN', reviewedBy: reviewer(String(Astro.site)) };
+/** An answer page of Gate 2 (rule-pages.ts): its own answer box, calculator, tables and questions around the case. */
+const rule = rulePage(pathOf(g));
+const ruleSnaps = rule?.bench.table.rows.flatMap((r) => (r.snap ? [r.snap] : [])) ?? [];
+const graph = rule && ruleData(String(Astro.site), { path: rule.path, name: g.question, answer: rule.answer, hub: { name: hub.name, href: hub.path }, calc: rule.calc, faqs: rule.faqs });
 const rowClass = (k?: string) => `${k === 'total' ? 'border-t border-line font-semibold ' : ''}${k === 'mark' ? 'bg-line/40 font-semibold ' : ''}${k === 'muted' ? 'text-ink-muted' : 'text-ink'}`;
 /** A short row label (a year, a tenure) stays on one line; a long one wraps. */
 const labelClass = (k?: string, label = '') => `sticky left-0 px-3 py-2 text-left sm:px-4${label.length <= 9 ? ' whitespace-nowrap' : ''} ${k === 'mark' ? 'bg-line/40' : 'bg-canvas'} ${k === 'total' || k === 'mark' ? 'font-semibold' : 'font-normal'}`;
@@ -45,10 +55,11 @@ const labelClass = (k?: string, label = '') => `sticky left-0 px-3 py-2 text-lef
 const filt = g.blocks.find((b) => b.filter)?.filter;
 const BENCH_HEAD = { breakeven: 'Calculate the break-even', cgtmse: 'Calculate the fee', cclimit: 'Calculate the cash credit limit', cycle: 'Calculate the cash cycle', projbs: 'Project the balance sheet', pmegp: 'Calculate the margin money', mudra: 'Find the Mudra level', pmfme: 'Calculate the PMFME grant', odop: 'Calculate the PMFME grant', msme: 'Calculate the loan and the DSCR' } as Record<string, string>;
 import EqCard from './EqCard.astro';
+import Swipe from './Swipe.astro';
+import { cellFlow } from './whole-cols';
 ---
 <Base name={g.question} title={g.title} description={g.description} guide look="new">
-  <script slot="head" type="application/ld+json" set:html={JSON.stringify(crumbs)} />
-  <script slot="head" type="application/ld+json" set:html={JSON.stringify(page)} />
+  {(graph ? [graph] : [crumbs, page]).map((d) => <script slot="head" type="application/ld+json" set:html={JSON.stringify(d)} />)}
   <article data-guide-page class="mx-auto max-w-[64rem] px-4 pt-8 pb-20 sm:px-8 sm:pt-12">
     <nav aria-label="Breadcrumb">
       <ol class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-muted">
@@ -61,11 +72,11 @@ import EqCard from './EqCard.astro';
     </nav>
 
     <header class="mt-8 max-w-2xl">
-      <p class="kicker text-ink-muted">Worked example</p>
-      <h1 class="mt-3 text-section text-ink">{g.question}</h1>
+      {!rule && <p class="kicker text-ink-muted">Worked example</p>}
+      <h1 class={`${rule ? '' : 'mt-3 '}text-section text-ink`}>{g.question}</h1>
       <Reviewer />
       {g.scheme && <p class="mt-4 text-lead text-ink">{g.scheme}</p>}
-      <p data-answer class={g.scheme ? 'mt-3 text-ink-muted' : 'mt-4 text-lead text-ink-muted'}>{g.lead}</p>
+      {rule ? <AnswerBox text={rule.answer} /> : <p data-answer class={g.scheme ? 'mt-3 text-ink-muted' : 'mt-4 text-lead text-ink-muted'}>{g.lead}</p>}
     </header>
 
     {g.notes.length > 0 && (
@@ -74,7 +85,16 @@ import EqCard from './EqCard.astro';
       </aside>
     )}
 
-    {g.bench ? (
+    {rule ? (
+      <>
+        <RuleWorkbench head={rule.calc} live={rule.live} bench={rule.bench}>
+          {g.calc.kind === 'cycle' ? <CycleBench client:idle calc={g.calc} who={g.who.name} rows={ruleSnaps} go={rule.next} />
+            : <LapBench client:idle start={LAP_CASE} who={g.who.name} rows={ruleSnaps} go={rule.next} />}
+        </RuleWorkbench>
+        <RuleTables tables={rule.tables} />
+        <div class="mt-14"><CaseStrip name={g.who.name} line={g.who.line} facts={g.facts} /></div>
+      </>
+    ) : g.bench ? (
       <>
         <RuleWorkbench head={BENCH_HEAD[g.carry ?? g.calc.kind] ?? g.question} bench={g.bench}>
           {g.carry ? <SchemeBench client:idle id={g.carry} who={g.who.name} rows={g.bench.table.rows.flatMap((r) => (r.snap ? [r.snap] : []))} go={{ cta: g.own.cta }} />
@@ -153,13 +173,14 @@ import EqCard from './EqCard.astro';
           </div>
         )}
         {b.table && (
-          <div id={b.filter ? 'filtered' : undefined} class="mt-4 overflow-x-auto rounded-card border border-line" tabindex="0" role="region" aria-label={b.table.caption}>
+          <Swipe more={/^20\d\d/.test(b.table.head[1]) ? 'more years' : 'more columns'} cols={b.table.head.length} />
+          <div id={b.filter ? 'filtered' : undefined} data-whole-cols class="mt-4 overflow-x-auto rounded-card border border-line" tabindex="0" role="region" aria-label={b.table.caption}>
             <table class="w-full text-sm">
               <caption class="sr-only">{b.table.caption}</caption>
-              <thead><tr class="border-b border-line text-ink-muted">{b.table.head.map((h, i) => <th scope="col" class={`px-3 py-2.5 font-normal sm:px-4 ${i ? 'text-right' : 'text-left'}`}>{h || <span class="sr-only">Head</span>}</th>)}</tr></thead>
+              <thead><tr class="border-b border-line text-ink-muted">{b.table.head.map((h, i) => <th scope="col" class={`py-2.5 align-bottom font-normal sm:px-4 ${i ? 'px-2.5 text-right' : 'sticky left-0 z-1 bg-canvas px-3 text-left'}`}>{h || <span class="sr-only">Head</span>}</th>)}</tr></thead>
               <tbody>
                 {b.table.rows.map((r) => (
-                  <tr data-tag={r.tag} class={rowClass(r.kind)}>{r.cells.map((c, i) => i ? <td class="whitespace-nowrap px-3 py-2 text-right tabular-nums sm:px-4">{c}</td> : <th scope="row" class={labelClass(r.kind, c)}>{r.href ? <a href={r.href} class="text-link underline underline-offset-2">{c}</a> : c}</th>)}</tr>
+                  <tr data-tag={r.tag} class={rowClass(r.kind)}>{r.cells.map((c, i) => i ? <td class={`${cellFlow(c)} px-2.5 py-2 text-right tabular-nums sm:px-4`}>{c}</td> : <th scope="row" class={labelClass(r.kind, c)}>{r.href ? <a href={r.href} class="text-link underline underline-offset-2">{c}</a> : c}</th>)}</tr>
                 ))}
               </tbody>
             </table>
@@ -168,20 +189,23 @@ import EqCard from './EqCard.astro';
       </section>
     ))}
 
-    {!g.bench && <section class="mt-14 max-w-3xl">
+    {!g.bench && !rule && <section class="mt-14 max-w-3xl">
       {g.calc.kind === 'prepay' || g.calc.kind === 'ways' ? <LoanCalc client:idle calc={g.calc} who={g.who.name} />
         : g.calc.kind === 'elig-salary' || g.calc.kind === 'elig-lap' ? <EligCalc client:idle calc={g.calc} who={g.who.name} />
         : g.calc.kind === 'sqft' ? <SqftCalc client:idle calc={g.calc} who={g.who.name} />
         : <SchemeCalc client:idle calc={g.calc} who={g.who.name} />}
     </section>}
 
+    {rule && <RuleEnd page={rule} />}
+
     <section aria-labelledby="src" class="mt-14 max-w-3xl border-t border-line pt-6">
       <h2 id="src" class="text-title font-semibold text-ink">Source</h2>
       <p data-source class="mt-3 text-sm text-ink-muted">{g.source}</p>
+      {rule?.source && <p class="mt-3 text-sm text-ink-muted">{rule.source}</p>}
       {g.cite && <p class="mt-2 text-sm"><a href={g.cite.href} rel="noopener" class="text-ink underline underline-offset-2">{g.cite.text}</a></p>}
     </section>
 
-    {!g.bench && <section aria-labelledby="own" class="mt-12 flex flex-wrap items-center justify-between gap-4 rounded-card border border-line p-5 sm:p-6">
+    {!g.bench && !rule && <section aria-labelledby="own" class="mt-12 flex flex-wrap items-center justify-between gap-4 rounded-card border border-line p-5 sm:p-6">
       <div class="max-w-xl">
         <h2 id="own" class="text-title font-semibold text-ink">Use your own figures</h2>
         <p class="mt-1 text-sm text-ink-muted">{g.own.text}</p>

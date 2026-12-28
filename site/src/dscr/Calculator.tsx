@@ -700,7 +700,7 @@ export function InPlace({ id, s, update, skip }: { id: string; s: State; update:
       {PRESETS.map((m) => <span key={m.id} class="mt-1 block"><b>{m.label}:</b> {m.source}. Dated {showDate(m.date)}.</span>)}
     </SourceNote><OwnMethod s={s} update={update} /></>;
   if (id === 'target') return <><TargetFields s={s} update={update} />{EXAMPLE_TARGETS.average && <SourceNote what="Where the examples come from" reviewBy={DSCR_FILE.reviewBy}>
-    {EXAMPLE_TARGETS.average.source}. Dated {showDate(EXAMPLE_TARGETS.average.date)}.</SourceNote>}</>;
+    DSCR levels vary by bank, borrower profile and sector; no single RBI rule fixes them.</SourceNote>}</>;
   if (id === 'start' && p) return <StartQuestion s={s} y={y} p={p} update={update} />;
   if (id === 'promoters') return <LenderPart k="promoters" s={s} update={update} y={y} />;
   if (id === 'pastSplit') return <PastSection s={s} update={update} y={y} />;

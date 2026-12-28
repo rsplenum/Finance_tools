@@ -17,6 +17,7 @@ import { caseState } from './cma-excel';
 import type { Guide, Row } from './report-guides';
 import { RBI_WC } from './rbi';
 import { turnoverWalk } from './walk';
+import { WORKED } from './source-words';
 
 const rs = (n: number) => `₹${inr(n)}`;
 const pct = (n: number) => `${n}%`;
@@ -112,7 +113,7 @@ export function ccLimitGuide(): Guide {
     bench: { head: 'The limit as the business grows', on: String(c.sales), text: `The same year at five sizes: the current assets and liabilities grow with the sales, and the net working capital stays at ${rs(c.nwc)}. Tap a row to try it above.`, table: {
       caption: 'Cash credit limit at five sizes of sales', head: ['Sales', 'Turnover method', `${pct(T.marginPct)} margin short`, 'Second method', `${pct(S.marginPct)} margin short`], rows,
     } },
-    source: `The business’s figures are its CMA data’s projection for ${c.fy}. The turnover method: ${RBI_WC.name}, ${RBI_WC.turnover}; the second method: the same circular, ${RBI_WC.second}; read ${RBI_WC.read}. Each figure is the engine’s, worked again by hand in the site’s tests.`,
+    source: `The business’s figures are its CMA data’s projection for ${c.fy}. The turnover method: ${RBI_WC.name}, ${RBI_WC.turnover}; the second method: the same circular, ${RBI_WC.second}; read ${RBI_WC.read}. ${WORKED}`,
     cite: { text: RBI_WC.link, href: RBI_WC.href },
     own: { text: `Your own books in place of these figures: the CMA data works the limit from three audited years, this year’s estimate and next year’s projection, with Forms I to VI for the bank.`, href: cmaHref(), cta: 'Open the CMA data' },
   };

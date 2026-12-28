@@ -8,22 +8,27 @@
  * and the source (SchemePage.astro). Used by /break-even/ and /project-report/cgtmse/; a page joins with `Guide.bench`.
  */
 import type { RuleBench } from './report-guides';
+import Swipe from './Swipe.astro';
+import { cellFlow } from './whole-cols';
 
-interface Props { head: string; bench: RuleBench }
-const { head, bench } = Astro.props;
+/** `live`: a line under a heading that then shows, on a rule page whose data names the calculator by it (Gate 2). */
+interface Props { head: string; bench: RuleBench; live?: string }
+const { head, bench, live } = Astro.props;
 ---
 <section id="bench" aria-labelledby="bench-h" class="mt-10 scroll-mt-6">
-  <h2 id="bench-h" class="sr-only">{head}</h2>
+  <h2 id="bench-h" class={live ? 'text-title font-semibold text-ink' : 'sr-only'}>{head}</h2>
+  {live && <p data-live class="mt-1 mb-6 text-ink-muted">{live}</p>}
   <slot />
 </section>
 
 <section aria-labelledby="bench-t" class="mt-14">
   <h2 id="bench-t" class="text-title font-semibold text-ink">{bench.head}</h2>
   <p class="mt-2 max-w-3xl text-ink-muted">{bench.text}</p>
-  <div class="mt-4 overflow-x-auto rounded-card border border-line" tabindex="0" role="region" aria-label={bench.table.caption}>
+  <Swipe more="more columns" cols={bench.table.head.length} />
+  <div data-whole-cols class="mt-4 overflow-x-auto rounded-card border border-line" tabindex="0" role="region" aria-label={bench.table.caption}>
     <table class="pin-table w-full text-sm">
       <caption class="sr-only">{bench.table.caption}</caption>
-      <thead><tr class="text-ink-muted">{bench.table.head.map((h, i) => <th scope="col" class={`px-4 py-2.5 font-normal ${i ? 'text-right' : 'text-left'}`}>{h}</th>)}</tr></thead>
+      <thead><tr class="text-ink-muted">{bench.table.head.map((h, i) => <th scope="col" class={`py-2.5 align-bottom font-normal sm:px-4 ${i ? 'px-2 text-right' : 'px-2.5 text-left'}`}>{h}</th>)}</tr></thead>
       <tbody>
         {bench.table.rows.map((r) => {
           const on = r.snap?.key === bench.on;
@@ -31,11 +36,11 @@ const { head, bench } = Astro.props;
             <tr data-snap-row={r.snap?.key} data-snap={r.snap ? JSON.stringify(r.snap.set) : undefined} data-on={on || undefined}
               class="group cursor-pointer">
               <th scope="row" class="p-0 text-left font-normal">
-                <button type="button" aria-pressed={on ? 'true' : 'false'} class="flex min-h-11 w-full items-center gap-2 whitespace-nowrap px-4 py-2 text-left text-ink tabular-nums group-data-[on]:font-semibold">
+                <button type="button" aria-pressed={on ? 'true' : 'false'} class="flex min-h-11 w-full items-center gap-2 px-2.5 py-2 text-left sm:whitespace-nowrap sm:px-4 text-ink tabular-nums group-data-[on]:font-semibold">
                   <span class="h-2 w-2 shrink-0 rounded-full bg-transparent group-data-[on]:bg-marigold" aria-hidden="true"></span>{r.cells[0]}
                 </button>
               </th>
-              {r.cells.slice(1).map((c) => <td class="whitespace-nowrap px-4 py-2 text-right text-ink tabular-nums group-data-[on]:font-semibold">{c}</td>)}
+              {r.cells.slice(1).map((c) => <td class={`${cellFlow(c)} px-2 py-2 text-right sm:px-4 text-ink tabular-nums group-data-[on]:font-semibold`}>{c}</td>)}
             </tr>
           );
         })}

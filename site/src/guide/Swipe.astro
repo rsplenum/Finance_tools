@@ -1,0 +1,16 @@
+---
+/**
+ * The line above a table that runs past its box (Rahul, 28-12-2026, UX-101): "Swipe for more years", right before a box
+ * marked `data-whole-cols`. In the HTML it shows on a phone alone; once whole-cols.ts has measured the box it shows only
+ * while columns lie past the edge, at any width. Said to the eye: a screen reader is given the whole table.
+ */
+/** The script stands before the line: the CSS shows the line by the box right after it. `cols`: the table’s columns; four or fewer most often fit a phone, so the line waits for the script to say otherwise. */
+interface Props { more: string; cols: number; pad?: boolean }
+const { more, cols, pad } = Astro.props;
+---
+<script>
+  import { wholeCols } from './whole-cols';
+  wholeCols();
+  document.documentElement.dataset.colsMeasured = '';
+</script>
+<p data-swipe class={`swipe-line${cols > 4 ? ' swipe-likely' : ''}${pad ? ' px-4' : ''}`} aria-hidden="true"><span class="swipe-touch">Swipe</span><span class="swipe-mouse">Scroll</span> for {more} →</p>

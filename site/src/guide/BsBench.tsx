@@ -92,8 +92,8 @@ function Lines({ b }: { b: BalanceSheet }) {
   const ys = b.years;
   const line = (label: string, get: (y: BsYear) => string, total = false) => (
     <tr class={total ? 'border-t border-line font-semibold' : ''}>
-      <th scope="row" class={`sticky left-0 bg-canvas py-1.5 pr-3 text-left ${total ? 'font-semibold' : 'font-normal'}`}>{label}</th>
-      {ys.map((y) => <td key={y.id} class="py-1.5 pl-3 text-right whitespace-nowrap tabular-nums">{get(y)}</td>)}
+      <th scope="row" class={`sticky left-0 bg-canvas py-1.5 pr-2 text-left ${total ? 'font-semibold' : 'font-normal'}`}>{label}</th>
+      {ys.map((y) => <td key={y.id} class="py-1.5 pl-1.5 sm:pl-3 text-right whitespace-nowrap tabular-nums">{get(y)}</td>)}
     </tr>
   );
   const group = (label: string) => <tr><th scope="rowgroup" colSpan={ys.length + 1} class="sticky left-0 bg-canvas pt-4 pb-1 text-left font-semibold text-ink">{label}</th></tr>;
@@ -101,8 +101,8 @@ function Lines({ b }: { b: BalanceSheet }) {
     <div class="mt-8 border-t border-line pt-5">
       <p id="bs-lines" class="text-sm text-ink-muted">The projected balance sheet at each year’s end, in rupees</p>
       <div role="region" aria-labelledby="bs-lines" tabindex={0} class="overflow-x-auto">
-        <table aria-labelledby="bs-lines" class="w-full min-w-[26rem] text-sm text-ink">
-          <thead><tr><td class="sticky left-0 bg-canvas" />{ys.map((y) => <th key={y.id} scope="col" class="pt-2 pl-3 text-right font-medium whitespace-nowrap">{y.fy}</th>)}</tr></thead>
+        <table aria-labelledby="bs-lines" class="w-full text-sm text-ink">
+          <thead><tr><td class="sticky left-0 bg-canvas" />{ys.map((y) => <th key={y.id} scope="col" class="pt-2 pl-1.5 sm:pl-3 text-right font-medium whitespace-nowrap">{y.fy}</th>)}</tr></thead>
           <tbody>
             {group('Liabilities')}
             {line('Capital', (y) => inr(y.owes.capital))}

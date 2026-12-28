@@ -13,38 +13,13 @@ import { cmaHref } from '../cma/carry';
 import type { Calc } from './report-guides';
 import { read, rs } from './calc-parts';
 import { Bench, Controls, Typed, Headline, Sum, Go, useSnap, useQuery } from './workbench';
+import { MethodBar } from './bars';
 
 type C = Extract<Calc, { kind: 'cclimit' }>;
 interface S { sales: string; nwc: string; ca: string; ocl: string }
 const KEYS = ['sales', 'nwc', 'ca', 'ocl'] as const;
 const T = CC_RULES.turnover, M = CC_RULES.second;
 const whole = (n: number) => rs(Math.round(n));
-const HATCH = 'repeating-linear-gradient(135deg,transparent 0 5px,color-mix(in srgb,var(--color-bad) 35%,transparent) 5px 6px)';
-
-/** One method to scale: what it starts from (the need or the gap), split into what the bank lends and the owner's part;
- * inside the owner's part, the net working capital and, hatched, what it falls short of the margin. */
-function MethodBar({ title, base, limit, own, nwc, short, scale, note }: { title: string; base: number; limit: number; own: number; nwc: number; short: number; scale: number; note?: string }) {
-  const w = (n: number) => `${(Math.max(0, n) / scale) * 100}%`, hatched = Math.min(short, own), covered = own - hatched;
-  return (
-    <figure class="mt-5">
-      <figcaption class="flex flex-wrap items-baseline justify-between gap-x-4 text-sm">
-        <span class="font-medium text-ink">{title}</span>
-        <span class="text-ink-muted tabular-nums">{note ?? whole(base)}</span>
-      </figcaption>
-      <div class={`mt-2 flex h-6 overflow-hidden rounded-full border border-line ${note ? 'opacity-50' : ''}`} aria-hidden="true">
-        <div class="h-full bg-accent/15" style={{ width: w(limit) }} />
-        <div class="h-full border-l-2 border-canvas bg-marigold/30" style={{ width: w(covered) }} />
-        {hatched > 0 && <div class="h-full border-l border-bad bg-bad-tint" style={{ width: w(hatched), backgroundImage: HATCH }} />}
-      </div>
-      <p class="mt-1.5 flex flex-wrap gap-x-5 gap-y-1 text-sm tabular-nums">
-        <span><span class="text-ink-muted">Bank finance </span><span class="font-medium text-ink">{whole(limit)}</span></span>
-        <span><span class="text-ink-muted">Margin money </span><span class="font-medium text-ink">{whole(own)}</span></span>
-        {short > 0 && <span class="font-medium text-bad">{whole(short)} short of the margin</span>}
-        {short <= 0 && nwc > 0 && <span class="text-ink-muted">covered by net working capital</span>}
-      </p>
-    </figure>
-  );
-}
 
 export default function CcLimitBench({ calc: c, who, rows, go }: { calc: C; who: string; rows: { key: string; set: Record<string, number | string> }[]; go: { cta: string } }) {
   const start: S = { sales: inr(c.sales), nwc: inr(c.nwc), ca: inr(c.currentAssets), ocl: inr(c.otherCl) };

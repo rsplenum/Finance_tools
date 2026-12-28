@@ -10,6 +10,9 @@
  *     declares a reference table (`refTable` in the register) with no table rows in the HTML before any script runs;
  *  d. an indexed live page its hub (the register's `parent`) does not link with a plain href, or whose hub is unlisted;
  *     and a sitemap.xml that is not exactly the register's indexed live pages.
+ *  e. structured data that does not parse, or a page with questions marked up (FAQPage) whose name, answer, calculator or
+ *     any question or answer is not in its text before any script runs, word for word (Rahul, 28-12-2026); and a page that
+ *     holds back its text from search: `nosnippet`, `data-nosnippet` or a `max-snippet` other than -1.
  * `seoGuardViolations` is pure, for tests/seo-guard.test.ts. The fix is on the page or in the register, never here.
  */
 import { readFile, readdir } from 'node:fs/promises';
@@ -29,10 +32,54 @@ const visible = (h) => stripB64(h.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, '
 /** The HTML a crawler reads before any script: scripts and their data removed. */
 const staticHtml = (h) => h.replace(/<script\b[\s\S]*?<\/script>/gi, ' ');
 
+const ENTITY = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+const decode = (s) => s.replace(/&(?:#x([0-9a-f]+)|#(\d+)|([a-z]+));/gi, (m, x, d, n) => (x ? String.fromCodePoint(parseInt(x, 16)) : d ? String.fromCodePoint(Number(d)) : ENTITY[n.toLowerCase()] ?? m));
+const flat = (s) => s.replace(/\s+/g, ' ').trim();
+/** A page's own words before any script, a tag leaving no space (a formula is set in spans); a quoted attribute may hold a ">". */
+const said = (h) => flat(decode(h.replace(/<!--[\s\S]*?-->/g, '').replace(/<(script|style|template)\b[\s\S]*?<\/\1>/gi, '').replace(/<(?:"[^"]*"|'[^']*'|[^'">])*>/g, '')));
+
+/** What a page's structured data and its robots marks get wrong (rule e). */
+export function dataProblems(html) {
+  const out = [];
+  const data = [...html.matchAll(/<script\b[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/gi)].flatMap((m) => {
+    try { const d = JSON.parse(m[1]); return (Array.isArray(d) ? d : [d]).flatMap((x) => x['@graph'] ?? [x]); } catch (e) { out.push(`structured data that does not parse (${e.message})`); return []; }
+  });
+  const faq = data.find((d) => d['@type'] === 'FAQPage');
+  if (faq) {
+    const text = said(html), needs = (what, s) => { if (!s || !text.includes(flat(s))) out.push(`its structured data says a ${what} the page does not show: "${String(s).slice(0, 80)}"`); };
+    for (const d of data) {
+      if (d['@type'] === 'WebPage') { needs('name', d.name); needs('description', d.description); }
+      if (d['@type'] === 'WebApplication') needs('calculator', d.name);
+      if (d['@type'] === 'BreadcrumbList') for (const i of d.itemListElement) needs('breadcrumb', i.name);
+    }
+    if (!faq.mainEntity?.length) out.push('an FAQPage with no question');
+    for (const q of faq.mainEntity ?? []) { needs('question', q.name); needs('answer', q.acceptedAnswer?.text); }
+  }
+  const tags = [...html.matchAll(/<meta\b[^>]*name="(?:robots|googlebot|bingbot)"[^>]*>/gi)].map((m) => m[0]).join(' ');
+  if (/nosnippet/i.test(tags) || /<[a-z][^>]*\sdata-nosnippet/i.test(html)) out.push('keeps its text out of search results (nosnippet)');
+  if (/max-snippet\s*:\s*(?!-1\b)/i.test(tags)) out.push('limits the text search may quote (max-snippet)');
+  return out;
+}
+
 /**
  * pages: { path, html }[] of every built page and text file (paths as `/dscr/` or `/llms.txt`); entries: the register;
  * site: the address with no trailing slash; address: the postal address; sitemap: the paths sitemap.xml lists.
  */
+/**
+ * Notes to ourselves that must never reach a reader (Rahul, 28-12-2026, UX-101.1): a file of this repo, a row or a tradeoff
+ * of the plan, the day a source was read, a figure's unchecked state, the site's own tests. They stay in the data files and
+ * the comments; a page says where a figure comes from in plain banking words (site/src/guide/source-words.ts).
+ */
+export const LEAKS = [
+  /\bdocs\/[\w.-]+/i, /\b[\w/-]+\.(?:md|tsx?|mjs|astro)\b/, /\btradeoff \d/i, /\bRow [A-Z]{2,}\w*\b/, /\bRead 20\d\d-/, /\bD-[A-Z]+-\d+\b/, /\bUX-\d+\b/,
+  /not (?:yet )?checked against (?:a|any) (?:published|primary) source/i, /\bin the site[’'`]s (?:own )?tests\b/i, /\bnoted on \d\d-\d\d-20\d\d/i, /\bRahul[’']s brief\b/i,
+];
+/** What a page says to a reader or a search engine: its text, the words in its attributes and its structured data. */
+const told = (h) => [visible(h), ...[...h.matchAll(/\s(?:content|title|alt|aria-label|placeholder)="([^"]*)"/g)].map((m) => m[1]), ...[...h.matchAll(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)].map((m) => m[1])].join(' \n ').replace(/&#39;/g, "'");
+export const leaksIn = (html) => { const t = told(html); return LEAKS.flatMap((re) => { const m = t.match(re); return m ? [m[0]] : []; }); };
+/** The team's own page (noindex): it names our files on purpose. */
+const TEAM = new Set(['/cases/']);
+
 export function seoGuardViolations({ pages, entries, site, address, sitemap }) {
   const out = [];
   const byPath = new Map(pages.map((p) => [p.path, p.html]));
@@ -41,9 +88,11 @@ export function seoGuardViolations({ pages, entries, site, address, sitemap }) {
     const words = path.endsWith('.html') || path.endsWith('/') ? visible(html) : stripB64(html);
     const raw = stripB64(html);
     if (path !== '/about/' && (CREDENTIAL.test(raw))) out.push(`${path}: says the maker's credential ("${raw.match(CREDENTIAL)[0]}"), which lives on /about/ alone (D-BIZ-82)`);
+    if (!TEAM.has(path) && (path.endsWith('.html') || path.endsWith('/'))) for (const x of leaksIn(html)) out.push(`${path}: prints a note to ourselves ("${x}"): say it in plain words (site/src/guide/source-words.ts)`);
     if (REAL_FIRMS.test(raw)) out.push(`${path}: names a real firm ("${raw.match(REAL_FIRMS)[0]}"): use a fictional one, as Asha Traders or Kiran Packaging`);
     if (street && path !== '/contact/' && raw.includes(street)) out.push(`${path}: prints the postal address, which belongs on /contact/ alone`);
     const bank = words.match(BANK);
+    if (path.endsWith('.html') || path.endsWith('/')) for (const p of dataProblems(html)) out.push(`${path}: ${p}`);
     if (bank) out.push(`${path}: names a bank ("${bank[0]}"): write "a bank" or "the lender"`);
   }
   const live = entries.filter((e) => e.status === 'live');
