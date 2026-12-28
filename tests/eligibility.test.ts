@@ -613,10 +613,10 @@ describe('ELIG2: the facts by date and terms, the asset’s limit and every loan
     expect(running({ anyRunning: true, loans: [{ pays: 'part', inBooks: true }] })).toBe('emis loanType? loanEmi? loanEnds? loanPays loanPart? loanInBooks loanAmount? loanBalance? loanOpened? profitYear?');
     const home = (more: Partial<EligInput>) => questions({ loan: 'home', purpose: 'plot-build', joint: false, applicants: [{ incomes: [] }], ...more } as EligInput).filter((s) => ['letting', 'property'].includes(s.id))
       .map((s) => `${s.id}: ${s.questions.map((x) => x.id + (x.answered ? '' : '?')).join(' ')}`);
-    expect(home({})).toEqual(['letting: letting?', 'property: value? plot? margin?']);
-    expect(home({ letting: true })).toEqual(['letting: letting home? letRent? letValue?', 'property: value? plot? margin?']);
-    expect(home({ letting: true, home: 'own-live', asset: { value: 1, plot: 1, marginPct: 20 } })).toEqual(['letting: letting home letRent? letValue?', 'property: value plot margin']);
-    expect(questions({ ...R1, joint: true, anyRunning: false, applicants: R1.applicants.map((a, k) => ({ ...a, profile: k ? 'professional' as const : 'business' as const })) }).every((s) => s.answered)).toBe(true);
+    expect(home({})).toEqual(['letting: letting?', 'property: value? plot? margin? charges? own?']);
+    expect(home({ letting: true })).toEqual(['letting: letting home? letRent? letValue?', 'property: value? plot? margin? charges? own?']);
+    expect(home({ letting: true, home: 'own-live', asset: { value: 1, plot: 1, marginPct: 20 } })).toEqual(['letting: letting home letRent? letValue?', 'property: value plot margin charges? own?']);
+    expect(questions({ ...R1, joint: true, anyRunning: false, applicants: R1.applicants.map((a, k) => ({ ...a, profile: k ? 'professional' as const : 'business' as const })) }).every((s) => s.answered || s.questions.every((q) => q.answered || ['charges', 'own'].includes(q.id)))).toBe(true);
   });
 });
 
