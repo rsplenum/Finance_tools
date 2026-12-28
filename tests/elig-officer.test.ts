@@ -187,3 +187,50 @@ describe('the documents to submit', () => {
     expect(ids(home(90000, { loan: 'personal', purpose: undefined, asset: undefined }))).toEqual(['form16', 'payslips', 'salaryBank', 'kyc', 'worth']);
   });
 });
+
+describe('a loan repaid in tiers, and a home being built', () => {
+  const SAL = { kind: 'salary' as const, verifiable: true, continuous: true, deductions: 0, hasVariable: false, hasBonus: false };
+  const big = { loan: 'home' as const, letting: false, ratePct: 8.5, asset: { value: 500 * L, marginPct: 20 } };
+  /** Three salaries of ₹50,000 to 60, aged 35, 40 and 51: rooms of ₹1,00,000 for 108 months, ₹60,000 to 240, ₹30,000 to 300. */
+  const tiers: EligInput = { ...big, purpose: 'ready', joint: true, running: 0, anyRunning: false,
+    applicants: [35, 40, 51].map((age) => ({ profile: 'salaried' as const, age, retireAge: 60, incomes: [{ ...SAL, amount: 50000 }] })) };
+  const plain = (pct: number) => { let v = 0; for (let k = 1; k <= 300; k++) v += (k <= 108 ? 100000 : k <= 240 ? 60000 : 30000) / (1 + pct / 1200) ** k; return v; };
+
+  it('reads the largest loan at its first tier, inside the FOIR, not as one EMI it never pays', () => {
+    const r = read(tiers);
+    expect(r.eligible).toBe(down(plain(8.5)));
+    expect(r.stepped).toBe(true);
+    expect(r.emi).toBe(100000);
+    expect(r.foir).toBeCloseTo((100000 / 150000) * 100, 6);
+    expect(r.norm).toBeCloseTo((100000 / 150000) * 100, 6);
+    expect([r.months, r.instalments]).toEqual([300, 300]);
+  });
+  it('raises each tier in one proportion when the rate rises, and says nothing of one EMI held', () => {
+    const r = read(tiers);
+    for (const s of r.stress.slice(1)) {
+      const first = (100000 * r.loan) / plain(8.5 + s.points);
+      expect(Math.abs(s.emi - first)).toBeLessThanOrEqual(12);
+      expect(s.foir).toBeCloseTo((s.emi / 150000) * 100, 6);
+      expect(s.fits).toBe(false);
+      expect(s.months).toBeUndefined();
+    }
+    expect(JSON.stringify(ask(tiers))).not.toMatch(/Today’s EMI/);
+  });
+  it('a loan one EMI carries stays one EMI', () => {
+    const r = read({ ...tiers, wanted: 30 * L });
+    expect(r.stepped).toBeUndefined();
+    expect(Math.abs(worth(r.emi, 8.5, r.instalments) - 30 * L)).toBeLessThan(200);
+  });
+  it.each(['paid', 'added'] as const)('a home ready in 24 months, its interest %s till then: 216 EMIs in 240 months', (interest) => {
+    const r = read({ ...big, purpose: 'under-construction', running: 0, build: { months: 24, moratorium: true, interest }, applicants: [{ age: 40, retireAge: 60, incomes: [{ ...SAL, amount: 100000 }] }] });
+    expect([r.months, r.instalments]).toEqual([240, 216]);
+    const owed = (pct: number) => r.loan * (interest === 'added' ? (1 + pct / 1200) ** 24 : 1);
+    expect(Math.abs(worth(r.emi, 8.5, 216) - owed(8.5))).toBeLessThan(200);
+    // One point more, today's EMI held: month by month until nothing is left, after the 24 months' wait.
+    let left = owed(9.5), n = 0;
+    while (left > 1 && n < 900) { left = left * (1 + 9.5 / 1200) - r.emi; n++; }
+    const s = r.stress[1];
+    if (n >= 900) expect(s.months).toBeUndefined(); else expect(Math.abs(s.months! - 24 - n)).toBeLessThanOrEqual(1);
+    expect(Math.abs(worth(s.emi, 9.5, 216) - owed(9.5))).toBeLessThan(200);
+  });
+});

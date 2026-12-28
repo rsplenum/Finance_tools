@@ -26,7 +26,8 @@ export type CeilingId = 'income' | 'property' | 'age' | 'own';
 export interface Ceiling { id: CeilingId; name: string; amount: number }
 export interface Closure { k: number; who: number; emi: number; balance?: number; eligible: number; unlocks: number }
 export interface StressRow { points: number; ratePct: number; emi: number; foir: number; largest: number; fits: boolean;
-  /** Months to repay the loan at this rate with today's EMI held; none when that EMI no longer covers the interest. */
+  /** Months from the loan's start at this rate with today's EMI held; none when that EMI no longer covers the interest,
+   * or when the instalments are not one EMI (`stepped`), where nothing is said of it. */
   months?: number; pastAge: boolean }
 export interface Funding {
   price: number; charges?: number; cost: number;
@@ -44,7 +45,9 @@ export interface EligRead {
   income: number; aged: number; property?: number; ownCap?: number;
   /** The loan the readings below are for: the loan sought, else what the purchase needs, else the largest. */
   loan: number; asked: boolean;
-  emi: number; months: number; interest: number; foir: number; norm: number; ltv?: number; ratePct: number;
+  /** `emi` is the first instalment and `foir` its reading when `stepped` (tiers, a way picked). `months` run from the
+   * loan's start, any wait for possession inside; `instalments` are the EMIs alone. */
+  emi: number; months: number; instalments: number; interest: number; foir: number; norm: number; stepped?: true; ltv?: number; ratePct: number;
   longest?: number; exit: boolean;
   funding?: Funding;
   /** Paid each existing loan off alone, and all of them. */
@@ -81,17 +84,38 @@ export function fundingOf(i: EligInput, loan: number): Funding | undefined {
 const reads = (i: EligInput, e: Eligibility) => !e.provisional && !e.noCost && !e.dscr && e.main !== undefined && i.loan !== undefined;
 const ages = (i: EligInput) => i.loan !== 'lrd' && i.loan !== 'pension';
 
-/** The loan at this input repaid as the answer repays it: one EMI where the room carries it, else the way's first EMI. */
-function repaid(i: EligInput, loan: number): { emi: number; months: number; interest: number; foir: number; norm: number } | undefined {
+interface Repaid { emi: number; months: number; instalments: number; interest: number; foir: number; norm: number; income: number; stepped?: true;
+  /** The instalments after any wait for possession, in runs of one amount, and what one rupee lent grows to by then. */
+  runs: { n: number; emi: number }[]; grown: number }
+
+/** What a run of instalments is worth at its start, at a monthly rate. */
+const worthOfRuns = (runs: Repaid['runs'], r: number) => {
+  let at = 1, sum = 0;
+  for (const { n, emi } of runs) { const d = r > 0 ? Math.pow(1 + r, -n) : 1; sum += emi * at * (r > 0 ? (1 - d) / r : n); at *= d; }
+  return sum;
+};
+
+/** The loan at this input repaid as the answer repays it. One EMI where one EMI carries it; else the way the answer
+ * leads with (tiers, a rest repaid at retirement, the way picked), read at its first instalment, where the room is least. */
+function repaid(i: EligInput, loan: number, flat = false): Repaid | undefined {
   const e = runElig({ ...i, wanted: loan }), w = e.wanted;
-  if (!w || !w.stretches.length) return undefined;
-  const way = !w.fits && e.main && e.main !== 'emi' ? w.ways?.[e.main] : undefined;
-  if (way && way.largest >= loan) {
-    const s = w.stretches[0];
-    return { emi: way.first, months: way.months, interest: way.interest, foir: s.income > 0 ? ((s.running + way.first) / s.income) * 100 : 0, norm: s.income > 0 ? ((s.income - s.keep) / s.income) * 100 : 0 };
+  if (!w || !w.stretches.length || loan <= 0) return undefined;
+  const at = (s: { income: number; running: number; keep: number }, emi: number) => ({ foir: s.income > 0 ? ((s.running + emi) / s.income) * 100 : Infinity, norm: s.income > 0 ? ((s.income - s.keep) / s.income) * 100 : 0, income: s.income });
+  const id = e.main && e.main !== 'emi' ? e.main : undefined, way = id ? e.ways[id]! : undefined;
+  if (!flat && way && loan <= way.largest && (e.chosen || loan > (e.ways.emi?.largest ?? 0))) {
+    // The tiers the page shows for this loan; else the way's own schedule, in proportion to the loan.
+    const aim = id === 'tiered' && loan < way.largest ? w.aims?.firstLow ?? w.aims?.leastInterest : undefined, k = loan / way.largest;
+    const runs: Repaid['runs'] = [];
+    for (const n of aim ? aim.tiers.map((t) => ({ n: t.to - t.from + 1, emi: t.emi })) : way.schedule.rows.filter((x) => x.k > e.hold).map((x) => ({ n: 1, emi: x.paid * k }))) {
+      const last = runs[runs.length - 1];
+      if (last && last.emi === n.emi) last.n += n.n; else runs.push({ ...n });
+    }
+    if (!runs.length) return undefined;
+    const emi = aim ? aim.first : Math.ceil(way.first * k - 1e-9);
+    return { emi, months: way.months, instalments: way.instalments, interest: aim ? aim.interest : way.interest * k, ...at(w.stretches[0], emi), stepped: true, runs, grown: e.hold ? worthOfRuns(runs, rateOf(i).pct / 1200) / loan : 1 };
   }
-  const s = w.stretches.reduce((a, b) => (b.room < a.room ? b : a));
-  return { emi: w.emi, months: w.months, interest: w.interest, foir: s.income > 0 ? ((s.running + w.emi) / s.income) * 100 : Infinity, norm: s.income > 0 ? ((s.income - s.keep) / s.income) * 100 : 0 };
+  const s = w.stretches.reduce((a, b) => (b.room < a.room ? b : a)), n = w.months - e.hold, r = rateOf(i).pct / 1200;
+  return { emi: w.emi, months: w.months, instalments: n, interest: w.interest, ...at(s, w.emi), runs: [{ n, emi: w.emi }], grown: e.hold && !w.bullets ? worthOfRuns([{ n, emi: w.emi }], r) / loan : 1, ...(w.bullets ? { stepped: true } : {}) };
 }
 
 const least = (...n: (number | undefined)[]) => Math.min(...n.filter(ok));
@@ -133,12 +157,21 @@ function readOf(i: EligInput, e: Eligibility): EligRead | undefined {
   const closeAll = open.length ? { emi: open.reduce((s, l) => s + l.counted!, 0), ...balance(open), ...after(open) } : undefined;
   const limit = e.horizon?.byExit ?? Infinity;
   const stress = [0, ...Q.ratePoints].map((points): StressRow => {
-    const x = { ...i, ratePct: ratePct + points }, b = points ? repaid(x, loan) ?? at : at, largest = points ? least(carriesAt(i, points), property) : eligible;
-    // n = −ln(1 − P r ÷ E) ÷ ln(1 + r): the months today's EMI takes at the new rate.
-    const r = (ratePct + points) / 1200, left = r > 0 ? 1 - (loan * r) / at.emi : 1, months = !points ? at.months : left > 0 ? Math.ceil(r > 0 ? -Math.log(left) / Math.log(1 + r) - 1e-9 : loan / at.emi) : undefined;
-    return { points, ratePct: ratePct + points, emi: b.emi, foir: b.foir, largest, fits: loan <= least(points ? carriesAt(i, points) : aged), ...(months !== undefined ? { months } : {}), pastAge: months === undefined || months > limit };
+    const largest = points ? least(carriesAt(i, points), property) : eligible, r = (ratePct + points) / 1200;
+    const fits = loan <= least(points ? carriesAt(i, points) : aged), row = { points, ratePct: ratePct + points, largest, fits };
+    // Interest added till possession grows with the rate; paid till then, the loan stands as lent.
+    const g = Math.abs(at.grown - 1) < 1e-4 || ratePct <= 0 ? 1 : Math.pow(at.grown, Math.log(1 + r) / Math.log(1 + ratePct / 1200));
+    if (at.stepped) {
+      // Every instalment raised in one proportion, so that together they repay the loan at the new rate.
+      const emi = points ? Math.ceil((at.emi * loan * g) / worthOfRuns(at.runs, r) - 1e-9) : at.emi, inc = at.foir > 0 && Number.isFinite(at.foir) ? (emi - at.emi) / at.income * 100 : 0;
+      return { ...row, emi, foir: at.foir + inc, pastAge: false };
+    }
+    const b = points ? repaid({ ...i, ratePct: ratePct + points }, loan, true) ?? at : at;
+    // n = −ln(1 − P r ÷ E) ÷ ln(1 + r): the months today's EMI takes at the new rate, after any wait for possession.
+    const left = r > 0 ? 1 - (loan * g * r) / at.emi : 1, months = !points ? at.months : left > 0 ? at.months - at.instalments + Math.ceil(r > 0 ? -Math.log(left) / Math.log(1 + r) - 1e-9 : loan / at.emi) : undefined;
+    return { ...row, emi: b.emi, foir: b.foir, ...(months !== undefined ? { months } : {}), pastAge: months === undefined || months > limit };
   });
-  return { ceilings, eligible, binds, income, aged, ...(property !== undefined ? { property } : {}), ...(ownCap !== undefined ? { ownCap } : {}), loan, asked, ...at,
+  return { ceilings, eligible, binds, income, aged, ...(property !== undefined ? { property } : {}), ...(ownCap !== undefined ? { ownCap } : {}), loan, asked, emi: at.emi, months: at.months, instalments: at.instalments, interest: at.interest, foir: at.foir, norm: at.norm, ...(at.stepped ? { stepped: true as const } : {}),
     ...(e.cap ? { ltv: (loan / e.cap.cost) * 100 } : {}), ratePct, ...(e.longest !== undefined ? { longest: e.longest } : {}), exit: e.horizon?.sets === 'exit',
     ...(funding ? { funding } : {}), closures, ...(closeAll ? { closeAll } : {}), stress };
 }
@@ -189,8 +222,8 @@ export function eligOfficerQueries(i: EligInput, e: Eligibility): EligQuery[] {
   }
   const s1 = r.stress.find((s) => s.points > 0 && (!s.fits || s.pastAge)), room = r.stress[0].fits;
   if (s1 && room && r.loan <= r.eligible) add({ id: 'rateRise', field: 'rate', tone: 'ask', is: s1.foir, norm: r.norm, by: s1.emi - r.emi, unit: 'percent',
-    eq: `${p1(r.ratePct)} + ${s1.points} = ${p1(s1.ratePct)}, EMI ${rs(s1.emi)}`,
-    says: [!s1.fits ? `With the rate ${s1.points} point${s1.points > 1 ? 's' : ''} higher the EMI takes the FOIR to ${p1(s1.foir)} against ${p1(r.norm)}; a loan of ${rs(s1.largest)} still fits.` : '',
+    eq: `${p1(r.ratePct)} + ${s1.points} = ${p1(s1.ratePct)}, ${r.stepped ? 'first ' : ''}EMI ${rs(s1.emi)}`,
+    says: [!s1.fits ? `With the rate ${s1.points} point${s1.points > 1 ? 's' : ''} higher the ${r.stepped ? 'first ' : ''}EMI takes the FOIR to ${p1(s1.foir)} against ${p1(r.norm)}; a loan of ${rs(s1.largest)} still fits.` : '',
       s1.pastAge ? (s1.months === undefined ? 'Today’s EMI would no longer cover the interest.' : `At today’s EMI the loan would run ${span(s1.months)}, past the ${span(e.horizon?.byExit ?? r.months)} the income lasts.`) : ''].filter(Boolean).join(' '),
     question: 'If the rate resets higher, will the EMI rise or part of the loan be repaid?' });
   // The quality of the income, from the lines the engine counted.
