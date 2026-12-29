@@ -192,7 +192,7 @@ function pmegpGuide(): Guide {
     description: 'Work out the PMEGP subsidy, own contribution, bank loan and EMI for a manufacturing or service unit, by category and area, with the rules for a second loan.',
     scheme: `The Prime Minister’s Employment Generation Programme pays a new unit a margin money subsidy of ${pct(rates.general.urban)} to ${pct(rates.special.rural)} of its project cost, on a project cost of up to ${rs(PMEGP.ceiling.manufacturing)} in manufacturing or ${rs(PMEGP.ceiling.service)} in a service. The owner contributes at least ${pct(PMEGP.ownPct.special)} in a special category or ${pct(PMEGP.ownPct.general)} otherwise, and a bank finances the rest.`,
     lead: `A woman’s plate unit in a village applies for a loan of ${rs(sc.sanctioned)}. PMEGP pays ${rs(sc.subsidy)} of it as margin money subsidy, so the unit repays ${rs(f.termLoan)}.`,
-    notes: ['Checked in late December 2026: the KVIC portal showed new PMEGP applications paused until the scheme is extended and revised guidelines are issued. Look at kviconline.gov.in before you count on the subsidy. The figures here follow the 2021-22 to 2025-26 guidelines and may change.'],
+    notes: ['Checked in late December 2026: the KVIC portal showed new PMEGP applications paused until the scheme is extended and revised guidelines are issued. Look at pmegp.msme.gov.in, the PMEGP 2.0 portal launched in June 2026, and kviconline.gov.in before you count on the subsidy. The figures here follow the 2021-22 to 2025-26 guidelines and may change.'],
     who: { name: 'Meena Leaf Plates', line: 'A new proprietorship pressing areca leaves into plates; special category (a woman), rural area, manufacturing.' },
     facts: [
       { label: 'Plant and machinery', value: rs(s.cost.machinery ? exact.cost.find((c) => c.id === 'machinery')!.amount : 0) },
@@ -671,7 +671,7 @@ function cgtmseGuide(): Guide {
     question: 'CGTMSE loan: guarantee cover, yearly fee and real cost',
     title: 'CGTMSE scheme: guarantee cover, fee and ₹10 crore limit',
     description: 'CGTMSE cover from 75% to 90% and the yearly fee by loan slab, with a calculator for the fee, the EMI and the yearly cost of a loan up to ₹10 crore.',
-    scheme: `CGTMSE guarantees a bank’s loans to a micro or small enterprise up to ${rs(last.upTo)}, so the bank can lend without collateral or with less. The enterprise pays a fee of ${rate(G.slabs[0].ratePct)} to ${rate(last.ratePct)} a year by the size of the cover, ${G.concessionPct}% less for each group it belongs to.`,
+    scheme: `CGTMSE guarantees a bank’s loans to a micro or small enterprise, up to ${rs(last.upTo)} at a commercial bank, so the bank can lend without collateral or with less. The enterprise pays a fee of ${rate(G.slabs[0].ratePct)} to ${rate(last.ratePct)} a year by loan size. The fee is ${G.concessionPct}% less for a woman or Agniveer; for an SC, ST or transgender owner or a person with a disability; and for a ZED-certified business or one in an aspirational district. In the North-East, Jammu and Kashmir or Ladakh it is ${G.concessionPct}% less on loans up to ₹50 lakh.`,
     lead: `A woman’s printing unit borrows ${rs(cover.total)} without collateral. CGTMSE charges ${rate(g.ratePct)} a year: ${rs(firstFull.total)} in its first full year and ${rs(fees.total)} over the loan.`,
     notes: [],
     who: { name: 'Kiran Packaging', line: 'A woman proprietor’s new unit printing pouches for snack makers, with no property to offer the bank.' },

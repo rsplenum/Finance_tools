@@ -107,6 +107,27 @@
     "what": "The most CGTMSE guarantees, as a share of the loan, by borrower and loan size, for guarantees approved on or after 01-04-2025; how many 10% fee concessions each group brings; the share of the guaranteed amount paid when the bank first claims",
     "source": "CGTMSE, Credit Guarantee Scheme (CGS-I) as updated on 01-04-2026, paras 8 to 10 (docs/inbox/cgtmse-scheme-cgs1-2026-04-01.pdf); fee by Circular 251/2024-25 of 18-03-2025"
   },
+  "cgtmseLenders": {
+    "sure": "verified", "read": "2026-12-29", "date": "2026-04-01",
+    "rows": [
+      { "id": "bank", "label": "Scheduled commercial banks (public, private and foreign) and select financial institutions", "cap": 100000000 },
+      { "id": "nbfc", "label": "NBFCs", "cap": 50000000 },
+      { "id": "small", "label": "Small finance banks, regional rural banks, State financial institutions and co-operative banks", "cap": 20000000 },
+      { "id": "mfi", "label": "Microfinance institutions", "cap": 5000000 }
+    ],
+    "what": "The most CGTMSE guarantees for one borrower, by the kind of lender",
+    "source": "CGTMSE, Credit Guarantee Scheme (CGS-I) as updated on 01-04-2026, para 4 (docs/inbox/cgtmse-scheme-cgs1-2026-04-01.pdf); NBFCs, which lend under CGS-II: SIDBI, What is CGTMSE, last updated 23-12-2026: https://www.sidbi.in/blog/what-is-cgtmse-credit-guarantee-mses"
+  },
+  "smallEnterprise": {
+    "sure": "verified", "read": "2026-12-29", "date": "2025-03-21", "from": "2025-04-01", "investment": 250000000, "turnover": 1000000000,
+    "what": "The most a small enterprise may have in plant, machinery or equipment, and in turnover",
+    "source": "Ministry of MSME, notification S.O. 1364(E) of 21-03-2025, in force from 01-04-2025"
+  },
+  "womenOwned": {
+    "sure": "review", "read": "2026-12-29", "sharePct": 51,
+    "what": "The least share women hold, and manage the business with, for the women's cover under CGTMSE",
+    "source": "Rahul, review of PR #711, 29-12-2026; CGS-I as updated on 01-04-2026 gives the cover and does not print the share"
+  },
   "pmegp": {
     "sure": "verified",
     "read": "2026-12-28",

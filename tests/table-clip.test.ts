@@ -13,6 +13,16 @@ describe('no table on a guide cuts a figure (UX-102)', () => {
   });
   it('a label squeezed until its words break fails, though the table then scrolls well', () => expect(clipFaults({ ...wide, pin: 29, broken: 'depreciation' }).join()).toContain('"depreciation" is broken'));
   it('2 px of rounding passes, and a table that fits may keep a wide label', () => expect(clipFaults({ over: 2, scrolls: false, cols: 3, box: 356, pin: 300 })).toEqual([]));
+  it('a table by year of six columns must fit whole, the DSCR with it (UX-105); one of seven may scroll', () => {
+    expect(clipFaults({ ...wide, cols: 6, byYear: true }).join()).toContain('6 columns run 300 px past');
+    expect(clipFaults({ ...wide, cols: 6, byYear: true, over: 1 })).toEqual([]);
+    expect(clipFaults({ ...wide, cols: 7, byYear: true })).toEqual([]);
+  });
+  it('a column sliced by the edge fails, at any count of columns (UX-105)', () => expect(clipFaults({ ...wide, cut: 'DSCR' }).join()).toContain('"DSCR" is cut by the edge'));
+  it('a table that runs past with no line to say so fails (UX-105)', () => {
+    expect(clipFaults({ ...wide, cue: false }).join()).toContain('no line says to swipe');
+    expect(clipFaults({ ...wide, over: 0, cue: false })).toEqual([]);
+  });
   it('the guides are the pages under a tool, never the tool’s own page', () => {
     for (const p of ['/dscr/iscr/', '/project-report/pmegp/list/', '/samples/cma-data/', '/home-loan/', '/break-even/']) expect(GUIDE(p), p).toBe(true);
     for (const p of ['/', '/dscr/', '/cma/', '/about/', '/terms/']) expect(GUIDE(p), p).toBe(false);

@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import RULES from '../engine/data/scheme-rules.json';
 import REPORT from '../engine/data/report.json';
-import { cgtmseCover, coverPct, loanRoutes, moratoriumCost, mudraBench, pmegpBench } from '../engine/scheme-bench';
+import { cgtmseCover, cgtmseLenders, coverPct, loanRoutes, moratoriumCost, mudraBench, pmegpBench } from '../engine/scheme-bench';
 
 const must = <T>(x: T | undefined): T => { if (x === undefined) throw new Error('did not work out'); return x; };
 /** The least whole-rupee EMI that clears a loan in n months, by trying: no closed form. */
@@ -24,6 +24,11 @@ describe('the rules, as their sources print them', () => {
     expect(Object.fromEntries(Object.entries(RULES.cgtmseCover.groups).map(([k, g]) => [k, g.pct]))).toEqual({
       general: [75, 75, 75], micro: [85, 75, 75], northeast: [80, 80, 75], special: [85, 85, 85], women: [90, 90, 90] });
     expect(RULES.pmegp.second).toEqual({ ownPct: 10, subsidyPct: 15, hillSubsidyPct: 20, ceiling: { manufacturing: 10000000, service: 2500000 } });
+  });
+  it('holds each lender to its own CGTMSE ceiling (CGS-I para 4; NBFCs by SIDBI)', () => {
+    expect(RULES.cgtmseLenders.rows.map((x) => x.cap)).toEqual([1e8, 5e7, 2e7, 5e6]);
+    expect([5000000, 5000001, 20000001, 50000001, 100000001].map((l) => cgtmseLenders(l).length)).toEqual([4, 3, 2, 1, 0]);
+    expect([RULES.smallEnterprise.investment, RULES.smallEnterprise.turnover]).toEqual([25e7, 100e7]);
   });
   it('leaves the project report’s own CGFMU fee as issued', () => expect(REPORT.guarantees.cgfmu.ratePct).toBe(1));
 });

@@ -104,6 +104,7 @@ function mudra(): RulePage {
 const CG_START = { loan: 4000000, group: 'women', rate: 10.25, years: 7 };
 export const cgtmseProps = () => ({ start: CG_START, base: baseOf('cgtmse', ['machinery', 'building', 'loan', 'rate', 'tenure']), holiday: holidayOf('cgtmse') });
 const TOP = G.slabs[G.slabs.length - 1];
+const L = R.cgtmseLenders, capOf = (id: string) => must(L.rows.find((x) => x.id === id), 'a lender').cap;
 const slabKey = (loan: number) => String(must(G.slabs.find((s) => loan <= s.upTo), 'the slab').upTo);
 
 function cgtmse(): RulePage {
@@ -111,7 +112,7 @@ function cgtmse(): RulePage {
   const pct = (g: CoverGroup, n: number) => String(must(coverPct(n, g), 'a cover').pct), [a, b, c] = R.cgtmseCover.upTo;
   return {
     path: '/project-report/cgtmse/',
-    answer: `CGTMSE guarantees a bank’s loan to a micro or small enterprise, up to ${lakh(TOP.upTo)} for each borrower, so the borrower gives no collateral or third-party guarantee. It covers ${pct('general', b)}% of the loan, or ${pct('women', b)}% for a woman owner. The bank pays a yearly fee of ${G.slabs[0].ratePct}% to ${TOP.ratePct.toFixed(2)}% by loan size, and may pass it on.`,
+    answer: `CGTMSE guarantees a bank’s loan to a micro or small enterprise, up to ${lakh(TOP.upTo)} at a commercial bank and less at other lenders, so the borrower gives no collateral. It covers ${pct('general', b)}% to ${pct('women', b)}% of the loan, ${pct('women', b)}% for a woman owner. The bank pays a yearly fee of ${G.slabs[0].ratePct}% to ${TOP.ratePct.toFixed(2)}%, and may charge it to the borrower.`,
     calc: 'CGTMSE calculator: guarantee cover, yearly fee and the loan’s real cost',
     live: 'Change any figure. The guarantee, the fee and the EMI update as you type.',
     bench: {
@@ -121,12 +122,22 @@ function cgtmse(): RulePage {
         cells: [fig(s.upTo), s.ratePct.toFixed(2), fig(must(cgtmseCover(s.upTo, 'general', CG_START.rate, CG_START.years), 'a slab').fee.fee)], snap: { key: String(s.upTo), set: { loan: s.upTo } } })) },
     },
     tables: [
+      { id: 'lenders', head: `Who gets ${lakh(TOP.upTo)}: lender and enterprise caps`, caption: 'The largest loan CGTMSE guarantees, by kind of lender',
+        text: 'The business must be a micro or small enterprise registered on Udyam. Shops, wholesalers and training institutes are included. A medium enterprise is not eligible. The largest loan CGTMSE guarantees then depends on the kind of lender.',
+        cols: ['Lender', 'Cap for one borrower (₹)'], rows: L.rows.map((x) => ({ cells: [x.label, fig(x.cap)] })),
+        note: `A small enterprise has up to ${lakh(R.smallEnterprise.investment)} in plant, machinery or equipment and a turnover of up to ${lakh(R.smallEnterprise.turnover)}. NBFCs lend under a separate CGTMSE scheme, CGS-II.` },
       { id: 'cover', head: 'Guarantee cover by borrower', caption: 'The share of a loan CGTMSE covers, by borrower and loan size',
         text: `If the loan fails, CGTMSE first pays the bank ${R.cgtmseCover.firstClaimPct}% of the guaranteed amount. It pays the balance after recovery ends. On a loan of ${rs(CG_START.loan)} to a woman owner, ${rs(own.covered)} is covered and the bank carries ${rs(own.uncovered)}.`,
         cols: ['Share of the loan covered (%)', 'Up to ₹5 lakh', 'To ₹50 lakh', 'To ₹10 crore'], rows: COVER_GROUPS.map((g) => ({ cells: [R.cgtmseCover.groups[g].label, pct(g, a), pct(g, b), pct(g, c)] })),
-        note: `A district RBI lists as credit-deficient adds ${R.cgtmseCover.deficitAddPct} points.` },
+        note: `A micro enterprise in the North-East, Jammu and Kashmir or Ladakh gets ${pct('micro', a)}% cover up to ₹5 lakh, the rate for any micro enterprise. It gets ${pct('northeast', b)}% above ₹5 lakh up to ₹50 lakh, and ${pct('northeast', c)}% above ₹50 lakh. In a district RBI lists as credit-deficient, cover is ${R.cgtmseCover.deficitAddPct} percentage points higher.` },
+      { id: 'women', head: 'Cover for women and Agniveers', caption: 'CGTMSE cover, fee and conditions for a woman or an Agniveer', words: true, cols: ['Item', 'Rule'], rows: [
+        { cells: ['Cover', `${pct('women', c)}% at every loan size up to ${lakh(TOP.upTo)}, for guarantees approved from 01-04-2025.`] },
+        { cells: ['Women’s share', `Women hold at least ${R.womenOwned.sharePct}% of the business and manage it.`] },
+        { cells: ['Above ₹50 lakh', 'The bank must rate the borrower investment grade on its internal rating.'] },
+        { cells: ['Yearly fee', `${G.concessionPct}% less than the standard rate for the loan’s size.`] },
+        { cells: ['Sanction letter', 'It should state the share covered and the fee. Check both before signing.'] }] },
       { id: 'mudra-or-cgtmse', head: 'CGTMSE and Mudra compared', caption: 'CGTMSE and Mudra loans compared', words: true, cols: ['Item', 'CGTMSE', 'Mudra'], rows: [
-        { cells: ['Largest loan', `${rs(TOP.upTo)} for each borrower`, `${rs(PLUS.upTo)}, and ${rs(TARUN.upTo)} for a first loan`] },
+        { cells: ['Largest loan', `${rs(TOP.upTo)} at a commercial bank, less at other lenders`, `${rs(PLUS.upTo)}, and ${rs(TARUN.upTo)} for a first loan`] },
         { cells: ['Borrower', 'Micro and small enterprises, traders included', 'Micro businesses outside farming, and allied activities such as dairy'] },
         { cells: ['What it is', 'A guarantee behind an ordinary bank loan', 'A loan scheme with its own guarantee, CGFMU'] },
         { cells: ['Yearly fee', `${G.slabs[0].ratePct}% to ${TOP.ratePct.toFixed(2)}% by loan size`, `${R.cgfmu.ratePct}%, cut from ${R.cgfmu.earlierPct}% in November 2026`] },
@@ -139,7 +150,7 @@ function cgtmse(): RulePage {
         { cells: ['Fee paid by', 'The scheme leaves it to the bank: it may absorb the fee or add it to the borrower’s cost. Ask for this in the sanction letter.'] }] },
     ],
     faqs: [
-      { q: 'What is the CGTMSE limit in 2026?', a: `${rs(TOP.upTo)} for each borrower. It was doubled from ₹5 crore for guarantees approved from 01-04-2025.` },
+      { q: 'What is the CGTMSE limit in 2026?', a: `${lakh(TOP.upTo)} for each borrower at a scheduled commercial bank, for guarantees approved from 01-04-2025. It was ₹5 crore before. An NBFC’s cap is ${lakh(capOf('nbfc'))}. For a small finance bank, a regional rural bank or a co-operative bank it is ${lakh(capOf('small'))}.` },
       { q: 'How much is the CGTMSE fee on a ₹40 lakh loan?', a: `The standard rate is ${plain.fee.ratePct.toFixed(2)}%, or ${rs(plain.fee.fee)} in the first year. A woman owner pays ${own.fee.ratePct.toFixed(2)}%, or ${rs(own.fee.fee)}. It falls each year with the loan outstanding.` },
       { q: 'Is GST added to the CGTMSE fee?', a: 'The scheme document of 01-04-2026 says the fee CGTMSE demands from the bank includes GST. A bank that passes the fee on should show the amount it recovers, so compare that line with the slab.' },
       { q: 'Does a bank have to give a loan under CGTMSE?', a: 'No. The guarantee lowers the bank’s loss on a failed loan, but the bank decides whether the business can repay. A project with a weak DSCR can still be refused.' },
@@ -147,8 +158,8 @@ function cgtmse(): RulePage {
     ],
     next: { head: 'A project report with the guarantee fee counted', text: 'The project report adds the fee to each year’s costs and shows the DSCR after it.', cta: 'Prepare the project report', href: reportHref('cgtmse', '') },
     proof: ['The fee each year', 'Fee concessions'],
-    source: 'Ceiling and slabs: CGTMSE Circular 251/2024-25 of 18-03-2025, in force from 01-04-2025. Cover, claims and GST: the Credit Guarantee Scheme for banks (CGS-I) as updated on 01-04-2026, paras 8 and 9. Read on 28-12-2026. The bank decides on each loan.',
-    cites: [{ text: 'CGTMSE: schemes, circulars and fee structure', href: 'https://www.cgtmse.in/' }],
+    source: 'Ceiling and slabs: CGTMSE Circular 251/2024-25 of 18-03-2025, in force from 01-04-2025. Lender caps, cover, claims and GST: the Credit Guarantee Scheme for banks (CGS-I) as updated on 01-04-2026, paras 4, 8 and 9. NBFC cap: SIDBI, updated on 23-12-2026. Small enterprise: Ministry of MSME notification S.O. 1364(E) of 21-03-2025. Read on 29-12-2026. The bank decides on each loan.',
+    cites: [{ text: 'CGTMSE: schemes, circulars and fee structure', href: 'https://www.cgtmse.in/' }, { text: 'SIDBI: CGTMSE limits by kind of lender', href: 'https://www.sidbi.in/blog/what-is-cgtmse-credit-guarantee-mses' }],
   };
 }
 
@@ -205,7 +216,7 @@ function pmegp(): RulePage {
         see: { text: '35 businesses checked against the PMEGP list', href: '/project-report/pmegp/list/' } },
     ],
     faqs: [
-      { q: 'Is PMEGP open for new applications in December 2026?', a: 'No. New applications were paused when checked in late December 2026. Check kviconline.gov.in before you budget for the subsidy.' },
+      { q: 'Is PMEGP open for new applications in December 2026?', a: 'No. New applications were paused when checked in late December 2026. Check pmegp.msme.gov.in, the PMEGP 2.0 portal launched in June 2026, and kviconline.gov.in before you budget for the subsidy.' },
       { q: 'How much subsidy does a woman in a village get?', a: `35% of the project cost. On ${rs(c.cost)} that is ${rs(own.split.margin)}, against ${rs(at('general', 'urban').split.margin)} for a general applicant in a town.` },
       { q: 'When is the PMEGP subsidy paid?', a: `It goes to the bank, not the owner. The bank keeps it as a deposit for ${R.pmegp.lockYears} years and then sets it against the loan, if the unit is running.` },
       { q: 'What is the EMI after the PMEGP subsidy?', a: `On ${rs(c.cost)} for a special category unit in a village, the EMI over 6 years at 10.5% is ${rs(own.emi)}. Without the subsidy it would be ${rs(own.emiWithout)}.` },
@@ -213,8 +224,8 @@ function pmegp(): RulePage {
     ],
     next: { head: 'A PMEGP project report for your own unit', text: 'The project report works out the subsidy, the loan and each year’s DSCR from your machines and sales.', cta: 'Prepare the PMEGP project report', href: reportHref('pmegp', '') },
     proof: ['Sales, profit and DSCR by year'],
-    source: 'Rates, ceilings and conditions: the PMEGP guidelines for 2021-22 to 2025-26, Ministry of MSME, as revised by the Office Memorandum of 07-12-2023, read on 28-12-2026.',
-    cites: [{ text: 'KVIC: PMEGP portal', href: 'https://www.kviconline.gov.in/pmegpeportal/' }],
+    source: 'Rates, ceilings and conditions: the PMEGP guidelines for 2021-22 to 2025-26, Ministry of MSME, as revised by the Office Memorandum of 07-12-2023, read on 28-12-2026. Applications: pmegp.msme.gov.in, the PMEGP 2.0 portal, and KVIC’s kviconline.gov.in.',
+    cites: [{ text: 'Ministry of MSME: PMEGP 2.0 portal', href: 'https://pmegp.msme.gov.in/' }, { text: 'KVIC: PMEGP portal', href: 'https://www.kviconline.gov.in/pmegpeportal/' }],
   };
 }
 
@@ -233,7 +244,7 @@ function msme(): RulePage {
   const SHORT: Record<string, string> = { mudra: 'Mudra', bankfree: 'Bank’s own', cgtmse: 'CGTMSE', secured: 'Collateral', pmegp: 'PMEGP' };
   return {
     path: '/project-report/msme-loan/',
-    answer: `A project report for a bank loan shows what the project costs, who pays for it and how its cash repays the loan. Up to ${lakh(R.collateralFree.ceiling)}, no collateral is needed. Up to ${lakh(TOP.upTo)}, a CGTMSE guarantee can replace collateral. Above that, property is taken as security.`,
+    answer: `A project report for a bank loan shows what the project costs, who pays for it and how its cash repays the loan. A micro or small enterprise needs no collateral for a loan of up to ${lakh(R.collateralFree.ceiling)}. Up to ${lakh(TOP.upTo)} at a commercial bank, a CGTMSE guarantee can replace collateral. Above that, property is taken as security.`,
     calc: 'MSME loan calculator: loan needed, route and EMI',
     live: 'Change any figure. The loan, the routes open to it and the EMI update as you type.',
     bench: {
@@ -245,7 +256,7 @@ function msme(): RulePage {
       { id: 'routes', head: 'Loan limit, security and cost by route', caption: 'Five ways an MSME borrows for a project', words: true, cols: ['Route', 'Largest loan', 'Security', 'Cost beyond interest'], rows: [
         { cells: [ROUTES.mudra.name, `${rs(PLUS.upTo)}; a first loan ${rs(TARUN.upTo)}`, 'Assets bought with the loan', `CGFMU’s fee, ${R.cgfmu.ratePct}% a year`] },
         { cells: [ROUTES.bankfree.name, `${rs(R.collateralFree.ceiling)}; a bank may go to ${rs(R.collateralFree.raisedTo)} on a good record`, 'Assets bought with the loan', 'The bank’s processing charge'] },
-        { cells: [ROUTES.cgtmse.name, rs(TOP.upTo), 'Assets bought with the loan, and the guarantee', `${G.slabs[0].ratePct}% to ${TOP.ratePct.toFixed(2)}% a year`] },
+        { cells: [ROUTES.cgtmse.name, `${rs(TOP.upTo)} at a commercial bank, less at other lenders`, 'Assets bought with the loan, and the guarantee', `${G.slabs[0].ratePct}% to ${TOP.ratePct.toFixed(2)}% a year`] },
         { cells: [ROUTES.secured.name, 'Set by the property’s value and the cash flow', 'A mortgage on a house, land or a factory', 'Valuation, legal and stamp charges'] },
         { cells: [ROUTES.pmegp.name, `Project cost of ${rs(PMEGP.ceiling.manufacturing)}, or ${rs(PMEGP.ceiling.service)} in service`, 'Assets bought with the loan', 'None; 15% to 35% of the cost is subsidy'] }],
         note: `RBI bars banks from taking collateral on loans of up to ${lakh(R.collateralFree.ceiling)} to micro and small enterprises, sanctioned or renewed from 01-04-2026.`,
@@ -278,7 +289,7 @@ function msme(): RulePage {
 /* Term loan --------------------------------------------------------------------------------------------------------- */
 const TL_START = { amount: EMI_CASE.amount, rate: EMI_CASE.ratePct, years: EMI_CASE.years, holiday: 6, treat: 'paid' };
 /** The year's cash for the loan in the case, the same in every row, so that only the moratorium moves the DSCR. */
-export const TL_CASH = 700000;
+export const TL_CASH = 690000;
 export const termProps = () => ({ start: TL_START });
 
 function termLoan(): RulePage {

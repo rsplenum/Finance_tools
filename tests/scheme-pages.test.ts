@@ -49,8 +49,26 @@ describe('/project-report/cgtmse/', () => {
   });
   it('covers 75% in general, 85% of a micro loan to ₹5 lakh and 90% for women', () => {
     expect(tab(P, 'cover').map((r) => r.slice(1).map(Number))).toEqual([[75, 75, 75], [85, 75, 75], [80, 80, 75], [85, 85, 85], [90, 90, 90]]);
-    expect(at(P).tables[0].text).toContain('₹36,00,000 is covered and the bank carries ₹4,00,000');
+    expect(at(P).tables.find((t) => t.id === 'cover')!.text).toContain('₹36,00,000 is covered and the bank carries ₹4,00,000');
     expect(cgtmseProps().start).toMatchObject({ loan: 4000000, group: 'women' });
+  });
+});
+
+describe('who gets ₹10 crore under CGTMSE (UX-105)', () => {
+  const P = '/project-report/cgtmse/';
+  it('names each lender’s cap in the first table, and the enterprise it is for', () => {
+    expect(at(P).tables[0].id).toBe('lenders');
+    expect(tab(P, 'lenders').map((r) => n(r[1]))).toEqual([10, 5, 2, 0.5].map((cr) => cr * 1e7));
+    expect(at(P).tables[0].text).toMatch(/micro or small enterprise registered on Udyam.*medium enterprise is not eligible/);
+    expect(at(P).tables[0].note).toContain('₹25 crore in plant, machinery or equipment and a turnover of up to ₹100 crore');
+  });
+  it('says 90% holds for women to ₹10 crore, on what terms, and the micro rate in the North-East', () => {
+    const w = JSON.stringify(tab(P, 'women'));
+    for (const x of ['90% at every loan size up to ₹10 crore', 'at least 51%', 'investment grade', '10% less', 'share covered']) expect(w).toContain(x);
+    expect(at(P).tables.find((t) => t.id === 'cover')!.note).toContain('gets 85% cover up to ₹5 lakh, the rate for any micro enterprise. It gets 80% above ₹5 lakh up to ₹50 lakh, and 75% above ₹50 lakh.');
+  });
+  it('never gives ₹10 crore without its lender, in either page’s answer', () => {
+    for (const p of [P, '/project-report/msme-loan/']) expect(at(p).answer).toContain('₹10 crore at a commercial bank');
   });
 });
 
@@ -72,7 +90,8 @@ describe('/project-report/pmegp/', () => {
   it('gives the present ceilings, calls the old ones old, and says what the portal showed', () => {
     const all = JSON.stringify(at(P)), g = reportGuides().find((x) => x.slug === 'pmegp')!;
     for (const w of ['₹50,00,000', '₹20,00,000', '₹1,00,00,000', '₹25,00,000', 'Older pages still show ceilings of ₹25 lakh and ₹10 lakh']) expect(all).toContain(w);
-    expect(g.notes[0]).toMatch(/late December 2026.*paused.*kviconline\.gov\.in/);
+    expect(g.notes[0]).toMatch(/late December 2026.*paused.*pmegp\.msme\.gov\.in, the PMEGP 2\.0 portal.*kviconline\.gov\.in/);
+    expect(at(P).source).toContain('pmegp.msme.gov.in'); expect(all.match(/pmegp\.msme\.gov\.in/g)!.length).toBeGreaterThan(2);
   });
 });
 
@@ -110,11 +129,14 @@ describe('/repayment-schedule/term-loan-emi/', () => {
     rows(P).forEach(([, e, all, extra], i) => { const w = walk(...cases[i]); near(n(e), w.e); near(n(all), w.interest, 3); near(n(extra), w.interest - plain, 4); });
     expect(termProps().start).toMatchObject({ amount: L, rate: 10.5, years: 7, holiday: 6 });
   });
-  it('shows the first two years’ debt service and DSCR on ₹7,00,000 a year', () => {
+  it('shows the first two years’ debt service and DSCR on ₹6,90,000 a year, each at two decimals (UX-105)', () => {
+    // By a separate month-by-month walk: EMIs of ₹42,151.68, 44,358.10, 46,738.44, 46,947.42 and 52,121.19.
+    expect(tab(P, 'first-year').map((r) => [r[2], r[4]])).toEqual([['1.36', '1.36'], ['1.74', '1.30'], ['2.46', '1.23'], ['2.63', '1.22'], ['None due', '1.10']]);
+    expect(JSON.stringify(at(P))).not.toMatch(/\b\d\.\d{3,}\b/);
     tab(P, 'first-year').forEach(([, d1, c1, d2, c2], i) => {
       const w = walk(...cases[i]);
-      near(n(d1), w.due[0], 2); near(n(d2), w.due[1], 2); near(Number(c2), 700000 / w.due[1], 0.006);
-      if (w.due[0]) near(Number(c1), 700000 / w.due[0], 0.006); else expect(c1).toBe('None due');
+      near(n(d1), w.due[0], 2); near(n(d2), w.due[1], 2); near(Number(c2), 690000 / w.due[1], 0.006);
+      if (w.due[0]) near(Number(c1), 690000 / w.due[0], 0.006); else expect(c1).toBe('None due');
     });
   });
 });

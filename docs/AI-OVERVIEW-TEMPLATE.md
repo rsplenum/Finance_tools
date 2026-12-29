@@ -58,7 +58,7 @@ Four or five questions people type, each answered in two or three sentences with
 - No `nosnippet`, `max-snippet:0` or `noindex`.
 - Every answer, table and question is in the built HTML with JavaScript off.
 - Structured data says only what the page shows: `WebPage`, `BreadcrumbList`, `WebApplication` for the calculator, and `FAQPage` with the visible questions word for word. No type is added for AI’s sake.
-- Mobile tables: words stack as cards; up to four short columns fit at 390 px; wider ones keep a 148 px wrapped first column and say `Swipe for more years →`.
+- Mobile tables: words stack as cards; up to four short columns fit at 390 px, and so does a table by year of up to six (27-28 for the year); wider ones keep a 148 px wrapped first column and say `Swipe for more years →`.
 
 ## Out of scope: myths we skip
 

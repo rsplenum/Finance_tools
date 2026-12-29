@@ -52,6 +52,9 @@ export function coverPct(loan: number, group: CoverGroup): { pct: number; conces
   const c = RULES.cgtmseCover, k = c.upTo.findIndex((top) => loan <= top);
   return loan > 0 && k >= 0 ? { pct: c.groups[group].pct[k], concessions: c.groups[group].concessions[k] } : undefined;
 }
+export type Lender = 'bank' | 'nbfc' | 'small' | 'mfi';
+/** The kinds of lender whose own ceiling under CGTMSE holds this loan, the widest first (CGS-I para 4). */
+export const cgtmseLenders = (loan: number): Lender[] => RULES.cgtmseLenders.rows.filter((x) => loan > 0 && loan <= x.cap).map((x) => x.id as Lender);
 /** A term loan under CGTMSE: the guarantee, the first year's fee, the EMI, and the rate the borrower pays once the fee is
  * counted: the monthly rate at which the loan equals every EMI and every fee, a fee being due when the loan is drawn and
  * at each anniversary on what is then outstanding. */

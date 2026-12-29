@@ -197,7 +197,7 @@ const blocks = g.blocks.filter((b) => !rule?.proof || rule.proof.includes(b.head
               <thead><tr class="border-b border-line text-ink-muted">{b.table.head.map((h, i) => <th scope="col" class={`py-2.5 align-bottom font-normal sm:px-4 ${i ? 'px-2.5 text-right' : 'sticky left-0 z-1 bg-canvas px-3 text-left'}`}>{h || <span class="sr-only">Head</span>}</th>)}</tr></thead>
               <tbody>
                 {b.table.rows.map((r) => (
-                  <tr data-tag={r.tag} class={rowClass(r.kind)}>{r.cells.map((c, i) => i ? <td class={`${cellFlow(c)} px-2.5 py-2 text-right tabular-nums sm:px-4`}>{c}</td> : <th scope="row" class={labelClass(r.kind, c)}>{r.href ? <a href={r.href} class="text-link underline underline-offset-2">{c}</a> : c}</th>)}</tr>
+                  <tr data-tag={r.tag} class={rowClass(r.kind)}>{r.cells.map((c, i) => i ? <td class={`${cellFlow(c)} px-2.5 py-2 text-right tabular-nums sm:px-4`}>{c}</td> : <th scope="row" class={labelClass(r.kind, c)}>{r.href ? <a href={r.href} class="text-link underline underline-offset-2">{c}</a> : /^20\d\d-\d\d$/.test(c) ? <><span class="max-sm:hidden">20</span>{c.slice(2)}</> : c}</th>)}</tr>
                 ))}
               </tbody>
             </table>

@@ -88,7 +88,7 @@ async function audit(page, where, { axe = true } = {}) {
   });
   out.push(...cut);
   // Rahul's limits are set at 390 px (UX-102); at 320 px a table may scroll sideways, a whole column at a time (above).
-  if (GUIDE(where.split(' ')[0]) && page.viewportSize().width >= 390) out.push(...await tableClips(page));
+  if (GUIDE(where.split(' ')[0]) && page.viewportSize().width >= 390) out.push(...await tableClips(page, where.includes('wider text')));
   // The words the page draws in the browser hold no note to ourselves either (seo-guard.mjs reads the built HTML).
   const drawn = await page.evaluate(() => document.body.innerText);
   if (!where.startsWith('/cases/')) for (const re of LEAKS) { const m = drawn.match(re); if (m) out.push(`prints a note to ourselves: "${m[0]}"`); }

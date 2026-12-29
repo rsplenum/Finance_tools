@@ -2,7 +2,7 @@
 /**
  * A rule page's reference tables (Gate 2): the norms lenders commonly quote and the case worked line by line, both in the
  * page's HTML before any script. Words wrap and figures do not. On a phone a table of words stacks, each row under its
- * name with the column's name beside each entry; a table of figures keeps its first column in place.
+ * name with the column's name beside each entry (none where there is only one to name); a table of figures keeps its first column in place.
  */
 import type { RuleTable } from './rule-pages';
 import Swipe from './Swipe.astro';
@@ -22,7 +22,7 @@ const { tables } = Astro.props;
           {t.rows.map((r) => (
             <tr class={`${r.kind === 'total' ? 'border-t border-line font-semibold' : ''} text-ink`}>
               {r.cells.map((c, i) => i
-                ? <td data-fig={r.kind === 'total' || undefined} class={`px-2.5 py-2 align-top tabular-nums last:pr-4 sm:px-4 ${t.words ? 'sm:min-w-40 text-left' : 'whitespace-nowrap text-right'}`}>{t.words && <span class="text-ink-muted sm:hidden">{t.cols[i]}: </span>}{c}</td>
+                ? <td data-fig={r.kind === 'total' || undefined} class={`px-2.5 py-2 align-top tabular-nums last:pr-4 sm:px-4 ${t.words ? 'sm:min-w-40 text-left' : 'whitespace-nowrap text-right'}`}>{t.words && t.cols.length > 2 && <span class="text-ink-muted sm:hidden">{t.cols[i]}: </span>}{c}</td>
                 : <th scope="row" class={`max-w-56 py-2 pr-2.5 pl-4 text-left sm:min-w-32 sm:px-4 align-top ${r.kind === 'total' ? 'font-semibold' : t.words ? 'max-sm:font-semibold sm:whitespace-nowrap sm:font-normal' : 'font-normal'}`}>{c}</th>)}
             </tr>
           ))}

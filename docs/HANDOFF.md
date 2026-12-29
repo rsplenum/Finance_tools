@@ -7,7 +7,9 @@ State at 28-12-2026: AIO1, the AI Overview page standard and five pages rebuilt 
 - **The pages**: Mudra, CGTMSE, PMEGP, MSME loan routes and the term loan with a moratorium. Words and tables in `site/src/guide/scheme-pages.ts`; calculators `MudraBench`, `GuaranteeBench`, `SubsidyBench`, `RouteBench`, `TermLoanBench` on `use-bench.ts`; sums in `engine/scheme-bench.ts`; rules in `engine/data/scheme-rules.json`. Tests: `tests/scheme-bench-engine.test.ts`, `tests/scheme-pages.test.ts` (every figure worked a second way).
 - **Carried in**: the report through `handoff()`, the repayment schedule through `site/src/schedule/carry.ts`.
 - **Issued papers**: byte for byte as on `main`.
-- **Open for Rahul**: (1) the report builder still charges Mudra’s guarantee fee at 1%; the Mudra page uses 0.75% (Cabinet, 11-11-2026, no start date given), so moving the builder moves papers and waits for their word. (2) The PMEGP portal could not be opened from here; the "paused" line follows Rahul’s brief and one news page says new applications reopened on 08-12-2026. (3) CGTMSE’s own text says its fee includes GST; the page follows it.
+- **Rahul's review is taken** (29-12-2026, ledger UX-105): six by-year tables fit a phone and `npm run clip` guards them; the CGTMSE page names each lender's cap (`cgtmseLenders` in `scheme-rules.json`); the moratorium DSCRs read at two decimals; PMEGP names pmegp.msme.gov.in.
+- **Settled by Rahul**: the builder keeps Mudra's fee at 1% until a date is notified for 0.75%; the PMEGP pause notice stays; CGTMSE's fee includes GST.
+- **Sources to know**: the NBFC cap (₹5 crore, CGS-II) is read on SIDBI's page, as CGTMSE's own CGS-II file did not open; women's 51% share is from Rahul's review.
 
 ## Merged: DESK-ELIG (28-12-2026, PR #707, D-POL-98, D-DOC-51)
 

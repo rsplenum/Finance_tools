@@ -41,8 +41,9 @@ function* fit(box: HTMLElement, phone: boolean): Generator<undefined, void, unde
   if (!room || fits()) return;
   yield;
   if (phone) {
-    // Closed up a little, then a little more: a table of five short columns a few pixels too wide then shows whole.
-    for (const t of ['cells', 'snug']) {
+    // Closed up a little, then a little more: a table of five short columns a few pixels too wide then shows whole. Last, at
+    // 12 px, the six columns of a table by year (Rahul, UX-105: the DSCR stood past the edge at 390 px).
+    for (const t of ['cells', 'snug', 'close']) {
       box.dataset.tight = t;
       yield;
       if (fits()) return;
@@ -98,9 +99,9 @@ export function wholeCols(root: ParentNode = document): void {
     for (const [b, w] of now) seen.set(b, w);
     if (now.length) fitAll(now.map(([b]) => b));
   };
-  const early = document.fonts?.status === 'loading';
   run(boxes);
-  if (early) void document.fonts.ready.then(() => { seen.clear(); run(boxes); });
+  // Fonts that arrive after the measuring change every width, and the box does not resize: measure again (UX-105).
+  document.fonts?.addEventListener('loadingdone', () => { seen.clear(); run(boxes); });
   if ('ResizeObserver' in window) {
     const watch = new ResizeObserver((all) => run(all.map((e) => e.target as HTMLElement)));
     for (const b of boxes) watch.observe(b);
