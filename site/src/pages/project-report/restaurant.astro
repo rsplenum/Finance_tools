@@ -20,12 +20,11 @@ import { seatRows } from '../../report/restaurant-page';
 import { inr } from '../../../../engine/util';
 import REPORT from '../../../../engine/data/report.json';
 import PMEGP from '../../../../engine/data/pmegp-list.json';
-import { SITE_NAME } from '../../site';
-import { reviewer } from '../../seo';
+import { GUARANTEE, pmegpPause, industryPage } from '../../guide/industry-pages';
+import { ruleData } from '../../seo';
 
 const g = businessGuides().find((x) => x.at === '/project-report/restaurant/')!;
 const hub = HUB[g.hub];
-const at = (path: string) => new URL(path, Astro.site).href;
 const [gy, gm] = GUIDE_MONTH.split('-').map(Number);
 const S = RESTAURANT_START, F = RESTAURANT_FACTS;
 const rows = seatRows(new Date(Date.UTC(gy, gm - 1, 1)));
@@ -33,7 +32,6 @@ const lakh = (n: number) => `₹${Number.isInteger(n / 1e5) ? n / 1e5 : (n / 1e5
 const one = (n: number) => { const r = Math.round(n * 10) / 10; return Number.isInteger(r) ? String(r) : r.toFixed(1); };
 const mudra = REPORT.schemes.mudra, levels = mudra.levels.filter((l) => l.upTo > 50000);
 const pmRow = PMEGP.activities.find((r) => r.id === 'restaurant')!;
-const ceiling = REPORT.schemes.pmegp.ceiling;
 const d = dayOf(S), be = breakEvenOf(S)!;
 // The places whose loan is past Mudra's limit, and those within PMEGP's service ceiling (the table's own rows say so).
 const pmegpSeats = rows.filter((r) => r.fit.includes('PMEGP')).map((r) => String(r.seats));
@@ -42,14 +40,8 @@ const list = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} a
 const low = (n: number) => Number(rows.find((r) => r.seats === n)?.lowest ?? NaN);
 const smallLower = low(20) < low(S.seats);
 
-const data = { '@context': 'https://schema.org', '@graph': [
-  { '@type': 'BreadcrumbList', itemListElement: [
-    { '@type': 'ListItem', position: 1, name: SITE_NAME, item: at('/') },
-    { '@type': 'ListItem', position: 2, name: hub.name, item: at(hub.path) },
-    { '@type': 'ListItem', position: 3, name: g.question, item: at(g.at!) },
-  ] },
-  { '@type': 'WebPage', name: g.title, description: g.description, url: at(g.at!), inLanguage: 'en-IN', reviewedBy: reviewer(String(Astro.site)) },
-] };
+const X = industryPage('/project-report/restaurant/');
+const data = ruleData(String(Astro.site), { path: X.path, name: g.question, answer: X.answer, hub: { name: hub.name, href: hub.path }, calc: X.calc, anchor: 'calculator', faqs: X.faqs });
 
 // The restaurant's own chain, money first, the term last (D-UX-453): the fit-out, the guests, the kitchen, the rent and staff, the bill.
 const steps = [
@@ -78,6 +70,7 @@ const scale = {
     source={g.source}
     mechanismText={`A restaurant’s staff, rent and power cost the same on a slow day as on a full one. So it needs a certain number of guests a day just to cover them, and more to cover the loan instalments too. A new restaurant serves fewer guests in its first year while it builds a regular clientele, which is why lenders check the first year separately. At ${S.seats} seats on these figures, ${one(be.running)} guests a day cover the running costs and ${one(be.withLoan)} cover the instalments too.`}
     scale={scale}
+    answers={X}
     schemesHead="Loan schemes that cover a restaurant"
     report={{ text: `${g.own!.text} Add your name, place and dates, then download it as PDF, Word or Excel.`, href: g.own!.href, cta: g.own!.cta }}
   >
@@ -87,8 +80,9 @@ const scale = {
       <dl class="mt-6 grid max-w-4xl gap-x-10 gap-y-6 md:grid-cols-[12rem_minmax(0,1fr)]">
         <dt class="font-semibold text-ink">PMEGP</dt>
         <dd class="m-0 max-w-prose text-ink-muted">
-          <p>{RESTAURANT_SCHEMES.pmegp.text} (MoMSME O.M. of 07-12-2023, para {pmRow.para}). The project cost must not exceed {lakh(ceiling.service)} for a service unit, against {lakh(ceiling.manufacturing)} for a manufacturing unit.{pmegpSeats.length ? ` At these figures it fits ${list(pmegpSeats)} seats.` : ' Every restaurant in the table costs more than that at these figures, so PMEGP suits a smaller eatery.'}</p>
+          <p>{RESTAURANT_SCHEMES.pmegp.text} (MoMSME O.M. of 07-12-2023, para {pmRow.para}). {pmegpSeats.length ? `At these figures it fits ${list(pmegpSeats)} seats.` : 'Every restaurant in the table costs more than that at these figures, so PMEGP suits a smaller eatery.'}</p>
           <p class="mt-2">Fixed capital (the fit-out, kitchen and furniture) divided by the full-time jobs must not exceed {lakh(PMEGP.perWorker.plains)} a worker in the plains or {lakh(PMEGP.perWorker.hills)} in the hills (para 9). The table above checks each restaurant against both limits. See the <a href="/project-report/pmegp/" class="text-link underline underline-offset-4">PMEGP project report</a> and <a href="/project-report/pmegp/list/" class="text-link underline underline-offset-4">the businesses PMEGP allows</a>.</p>
+          <p class="mt-2 text-ink">{pmegpPause('a restaurant', 'pay for the fit-out and kitchen with the loan and your margin money.')}</p>
         </dd>
         <dt class="font-semibold text-ink">Mudra (PMMY)</dt>
         <dd class="m-0 max-w-prose text-ink-muted">
@@ -96,8 +90,8 @@ const scale = {
         </dd>
         <dt class="font-semibold text-ink">Bank term loan</dt>
         <dd class="m-0 max-w-prose text-ink-muted">
-          <p>{bankSeats.length ? `At ${list(bankSeats)} seats the loan exceeds Mudra’s limit of ${lakh(mudra.mostInAll)}, so it needs a bank’s own term loan. ` : ''}{RESTAURANT_SCHEMES.cgtmse.text}</p>
-          <p class="mt-2">{F.why.deposit}</p>
+          <p>{bankSeats.length ? `At ${list(bankSeats)} seats the loan exceeds Mudra’s limit of ${lakh(mudra.mostInAll)}, so it needs a bank’s own term loan. ` : ''}{GUARANTEE} See <a href="/project-report/cgtmse/" class="text-link underline underline-offset-4">CGTMSE cover and fees</a>.</p>
+          <p class="mt-2">The rent deposit, taken as six months’ rent, is left out of the project cost and the loan, because the landlord returns it at the end of the lease. Pay it from your own money.</p>
         </dd>
       </dl>
     </Fragment>

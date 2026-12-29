@@ -16,13 +16,14 @@ export const PIN_MAX = 0.46, WINDOW_MIN = 150, SLACK = 2, YEAR_COLS = 6;
 export const GUIDE = (path) => /^\/(?:dscr|cma|project-report|eligibility|projections|estimate|repayment-schedule|samples)\/[^/]+\//.test(path) || /^\/(?:break-even|home-loan)\//.test(path);
 
 /** What a table's measures break: `over` past its box, `scrolls`, `cols` in its widest row, `box` its box's width, `pin` how far the pinned label reaches into it, `broken` a word that runs over two lines in a squeezed column, `byYear` a year on each row, `cut` a column the edge slices, `cue` a line in view that says to swipe. */
-export function clipFaults({ over, scrolls, cols, box, pin, broken = '', byYear = false, cut = '', cue = true }) {
+export function clipFaults({ over, scrolls, cols, box, pin, broken = '', byYear = false, cut = '', cue = true, spill = '' }) {
   const out = [];
   if (over > SLACK && (!scrolls || cols <= 4 || (byYear && cols <= YEAR_COLS))) out.push(`${cols} columns run ${Math.round(over)} px past the box`);
   if (over > SLACK && pin > box * PIN_MAX) out.push(`the pinned label takes ${Math.round((pin / box) * 100)}% of the box`);
   if (over > SLACK && pin > 0 && box - pin < WINDOW_MIN) out.push(`${Math.round(box - pin)} px of figures beside the pinned label`);
   if (cut) out.push(`the column "${cut}" is cut by the edge`);
   if (over > SLACK && scrolls && !cue) out.push('it runs past its box and no line says to swipe');
+  if (spill) out.push(`"${spill}" runs over the next column`);
   if (broken) out.push(`"${broken}" is broken over two lines`);
   return out;
 }
@@ -36,6 +37,19 @@ function measures() {
       range.setStart(n, m.index);
       range.setEnd(n, m.index + m[0].length);
       if (new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top))).size > 1) return m[0];
+    }
+    return '';
+  };
+  // The first entry whose words run past its own cell, over the entry beside it (AIO2: a long name kept on one line at 1440 px).
+  const spillIn = (t) => {
+    const range = document.createRange();
+    for (const c of t.querySelectorAll('th, td')) {
+      const edge = c.getBoundingClientRect().right, walk = document.createTreeWalker(c, NodeFilter.SHOW_TEXT);
+      for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+        if (!n.parentElement.checkVisibility() || n.parentElement.closest('.sr-only')) continue;
+        range.selectNodeContents(n);
+        if ([...range.getClientRects()].some((r) => r.width > 2 && r.right > edge + 2)) return c.textContent.trim().slice(0, 40);
+      }
     }
     return '';
   };
@@ -59,7 +73,7 @@ function measures() {
     let cue = false;
     for (let e = wrap, k = 0; e && k < 3 && !cue; e = e.parentElement, k++) cue = [e.previousElementSibling, ...(e.previousElementSibling?.querySelectorAll('.swipe-line') ?? [])].some((x) => x?.matches('.swipe-line') && x.checkVisibility());
     const years = [...t.tBodies].flatMap((b) => [...b.rows]).filter((r) => /^20\d\d-\d\d$/.test(r.cells[0]?.textContent.trim() ?? '')).length;
-    return { cut, cue, byYear: years > 1, name: (t.caption?.textContent || wrap.getAttribute('aria-label') || t.textContent || '').trim().slice(0, 50), over: t.scrollWidth - wrap.clientWidth, scrolls, box: wrap.clientWidth, pin, broken: brokenIn(t),
+    return { cut, cue, byYear: years > 1, name: (t.caption?.textContent || wrap.getAttribute('aria-label') || t.textContent || '').trim().slice(0, 50), over: t.scrollWidth - wrap.clientWidth, scrolls, box: wrap.clientWidth, pin, broken: brokenIn(t), spill: spillIn(t),
       cols: Math.max(...[...t.rows].map((r) => [...r.cells].reduce((n, c) => n + c.colSpan, 0))) };
   });
 }

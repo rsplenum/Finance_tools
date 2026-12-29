@@ -8,6 +8,7 @@ import RULES from './data/scheme-rules.json';
 import { cgtmseFee, mudraFit, pmegpSplit, type Activity, type Area, type Category, type CgtmseFee, type MudraFit, type PmegpSplit } from './guide-schemes';
 import { isSchedule, repaymentSchedule, type Plan, type Schedule } from './schedule';
 import { checkSchedule } from './schedule-check';
+import { PMFME } from './report';
 import { emi, least, outstandingAfter } from './util';
 
 export const SCHEME_RULES = RULES;
@@ -147,4 +148,58 @@ export function moratoriumCost(x: MoratoriumIn): Moratorium | undefined {
     plain: { emi: p.first, interest: p.interest, firstYear: paidIn(p, 0, 12) },
     extraInterest: s.interest - p.interest, extraEmi: s.first - p.first, firstYear: paidIn(s, 0, 12), secondYear: paidIn(s, 12, 24),
   };
+}
+
+export interface LoanCost {
+  emi: number; instalments: number; interest: number; fee: number; /** Interest and fee together. */ cost: number;
+  /** What reaches the account, the fee held back. */ received: number;
+  /** The yearly rate with the fee in it, as RBI's Key Facts Statement works it: the month's rate × 12. */
+  aprPct: number;
+  years: Schedule['years'];
+  /** The balance once a year's EMIs are paid, and 1% of it: what each 1% of a pre-payment charge would cost then. */
+  afterYear?: { balance: number; onePct: number };
+}
+/** A business loan with an up-front fee: the EMI, the interest, and the APR on what the borrower receives. The month's
+ * rate is the one at which every payment, discounted, equals the money received (RBI's worked sheet does the same); it is
+ * worked again as a running loan of that money, which must end at nil. */
+export function loanCost(amount: number, ratePct: number, months: number, feePct: number): LoanCost | undefined {
+  if (!(feePct >= 0) || feePct >= 100) return undefined;
+  const plan: Plan = { amount, ratePct, tenureMonths: months, holidayMonths: 0, every: 1, kind: 'emi' }, s = repaymentSchedule(plan);
+  if (!isSchedule(s) || checkSchedule(plan, s).length) return undefined;
+  const fee = (amount * feePct) / 100, received = amount - fee, pays = s.rows.map((r) => r.paid);
+  const i = least(0, 1, (x) => pays.reduce((t, p, k) => t + p / (1 + x) ** (k + 1), 0) <= received);
+  if (i === undefined) return undefined;
+  const end = pays.reduce((b, p) => b * (1 + i) - p, received);
+  if (Math.abs(end) > 0.01 * (1 + amount / 1e6) || !same(pays.reduce((t, p) => t + p, 0), amount + s.interest)) return undefined;
+  const at = s.rows.find((r) => r.k === 12);
+  return { emi: s.first, instalments: s.count, interest: s.interest, fee, cost: s.interest + fee, received, aprPct: i * 1200, years: s.years, ...(at && months > 12 ? { afterYear: { balance: at.closing, onePct: at.closing / 100 } } : {}) };
+}
+
+export type PmfmeUnit = 'unit' | 'group';
+export interface PmfmeBench { own: number; ownPct: number; subsidyPct: number; worked: number; grant: number; ceiling: number; capped: boolean; loan: number; repaid: number; emi: number; emiWithout: number }
+/** PMFME's split of an eligible cost, for one unit or a group's common infrastructure, and the EMI on the loan less the
+ * grant, on which no interest runs once the bank has it (the guidelines, para 13.4). */
+export function pmfmeBench(cost: number, unit: PmfmeUnit, ratePct: number, years: number): PmfmeBench | undefined {
+  if (!(cost > 0)) return undefined;
+  const g = unit === 'unit' ? PMFME : RULES.pmfmeGroup, worked = (cost * g.subsidyPct) / 100, grant = Math.min(worked, g.ceiling);
+  const own = (cost * g.ownPct) / 100, loan = cost - own, repaid = loan - grant, n = Math.round(years * 12);
+  // Again from the shares: below the cap the EMIs repay 55% of the cost, above it 90% less the cap.
+  const again = worked > g.ceiling ? (cost * (100 - g.ownPct)) / 100 - g.ceiling : (cost * (100 - g.ownPct - g.subsidyPct)) / 100;
+  if (!same(repaid, again) || !same(own + grant + repaid, cost)) return undefined;
+  const e = level(repaid, ratePct, n), whole = level(loan, ratePct, n);
+  return e === undefined || whole === undefined ? undefined : { own, ownPct: g.ownPct, subsidyPct: g.subsidyPct, worked, grant, ceiling: g.ceiling, capped: worked > g.ceiling, loan, repaid, emi: e, emiWithout: whole };
+}
+
+/** A loan quoted at a flat rate: interest on the whole amount for the whole tenure, shared over equal instalments; and the
+ * reducing-balance rate that gives the same instalment. */
+export interface FlatLoan { emi: number; interest: number; ratePct: number }
+export function flatLoan(amount: number, flatPct: number, months: number): FlatLoan | undefined {
+  if (!(amount > 0) || !(flatPct > 0) || !Number.isInteger(months) || months < 1) return undefined;
+  const interest = (amount * flatPct * months) / 1200, emi = (amount + interest) / months;
+  const i = least(0, 1, (x) => emi * (x === 0 ? months : (1 - (1 + x) ** -months) / x) <= amount);
+  if (i === undefined) return undefined;
+  // Again month by month: the balance ends at nil.
+  let left = amount;
+  for (let k = 0; k < months; k++) left = left * (1 + i) - emi;
+  return Math.abs(left) > 0.01 * (1 + amount / 1e6) ? undefined : { emi, interest, ratePct: i * 1200 };
 }

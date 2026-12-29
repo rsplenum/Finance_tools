@@ -46,6 +46,33 @@ The Source section gives the issuing body, the document’s number and date, the
 
 No repo file names, decision numbers, test talk or placeholders reach a reader. `npm run seo-guard` stops them.
 
+#### Primary sources only: a binding contract (Rahul, 29-12-2026)
+
+Every page, calculator rule and citation on arthaganit.com obeys this, with no exception.
+
+**The Origin of Authority Test.** A source may be cited only if it is the authority that enacted the law, issued the circular or direction, runs the scheme, sets the statutory standard, or itself offers the exact product or rate described. Ask of each link: did this body make the rule, or is it repeating it? If it is repeating it, find the maker.
+
+The kinds of source that pass. The names are examples, not the full list:
+
+- **Governments, ministries, gazettes, tribunals and official scheme portals**: `*.gov.in` and `*.nic.in`, such as myscheme.gov.in, pib.gov.in, cbic.gov.in, gstcouncil.gov.in, incometaxindia.gov.in, msme.gov.in, mofpi.gov.in, pmfme.mofpi.gov.in, dahd.gov.in, foscos.fssai.gov.in, nidhi.tourism.gov.in, kviconline.gov.in, pmegp.msme.gov.in, the State DIC and MSME portals; and official portals on other domains, such as jansamarth.in, udyamimitra.in and ncgtc.in.
+- **Regulators, development finance institutions, statutory bodies and guarantee trusts**: such as RBI, SEBI, IRDAI, PFRDA, NABARD, SIDBI, NHB, CGTMSE, DICGC, NPCI, ECGC and ICAI.
+- **Regulated banks, NBFCs and insurers, for their own products only**: their own rates, charges, most important terms, tariff schedules and circulars, on their official `.bank.in`, `.fin.in` or institutional site. Rule b of `npm run seo-guard` still applies: no lender is named on a page.
+
+Never allowed:
+
+- A competitor, a loan or tax aggregator, a fintech, CA, accounting or law blog, a news article, a press summary, a forum or a wiki: not cited, not linked, and no figure taken from one.
+- A blog or learning page of a bank or an insurer (`/blog/`, `/blogs/`, `/knowledge-center/`, `/learning-center/`), even on its official domain.
+- A bank’s site for a rule of RBI, SEBI, IRDAI, PFRDA, the tax department or a ministry. Trace it to the circular or the notification.
+- A number to fill a silence. Where no regulator fixes a lending practice, such as a usual DSCR or LTV for a sector, say that no regulator fixes it and that it varies by lender.
+
+Use a bank’s `.bank.in` address, not its old `.co.in` or `.com` one, wherever it has moved.
+
+A construction price is the seller’s own price for its own goods, so the seller is its origin; those live in `engine/data/sources.json` alone and the guard counts them apart.
+
+**The pull request says so.** Each SEO pull request lists every new outside address that is not on `*.gov.in`, `*.nic.in`, `*.bank.in` or `*.fin.in`, with one line proving which primary authority publishes it. It names every primary document that could not be opened, so Rahul can check it before merge.
+
+*In code:* `npm run source-guard` (`scripts/source-guard.mjs`, in CI after the build). It fails on a secondary site or a blog page anywhere in the built site or the rules, and prints the sign-off list. It holds no list of allowed sites: a new primary authority passes and is seen. Add a secondary site to its list when one turns up.
+
 ### 6. Questions, answers and the way into the tool
 
 Four or five questions people type, each answered in two or three sentences with a figure or a plain yes or no. Do not repeat a sentence from the page above. Then one card into the parent tool. Its button carries the reader’s figures in the address wherever the boxes match, and a figure the tool cannot take is left out rather than guessed.
@@ -79,6 +106,7 @@ Our 40 to 60 words is a habit that keeps the answer short for the reader. It is 
 1. `slop-reader` reads every new string, before any screenshot.
 2. The issued bank papers are byte-identical to `main`, unless the row is about them.
 3. The built HTML of each route holds the answer, the tables, the sources, the questions and valid structured data: `npm run seo-guard`, `npm run thin`, `npm run slop`.
+   Every source passes the Origin of Authority Test: `npm run source-guard`, whose sign-off list goes in the pull request with a line of proof for each address, and with every primary document that could not be opened.
 4. `npm run clip` and `npm run smoke`, then a look at each page at 390 and 1440 px, light and dark.
 5. `npm test`, then `npm run ship`. The PR stays a draft until Rahul says "merge".
 

@@ -111,12 +111,12 @@
     "sure": "verified", "read": "2026-12-29", "date": "2026-04-01",
     "rows": [
       { "id": "bank", "label": "Scheduled commercial banks (public, private and foreign) and select financial institutions", "cap": 100000000 },
-      { "id": "nbfc", "label": "NBFCs", "cap": 50000000 },
+      { "id": "nbfc", "label": "NBFCs", "cap": 50000000, "sure": "unverified" },
       { "id": "small", "label": "Small finance banks, regional rural banks, State financial institutions and co-operative banks", "cap": 20000000 },
       { "id": "mfi", "label": "Microfinance institutions", "cap": 5000000 }
     ],
     "what": "The most CGTMSE guarantees for one borrower, by the kind of lender",
-    "source": "CGTMSE, Credit Guarantee Scheme (CGS-I) as updated on 01-04-2026, para 4 (docs/inbox/cgtmse-scheme-cgs1-2026-04-01.pdf); NBFCs, which lend under CGS-II: SIDBI, What is CGTMSE, last updated 23-12-2026: https://www.sidbi.in/blog/what-is-cgtmse-credit-guarantee-mses"
+    "source": "CGTMSE, Credit Guarantee Scheme (CGS-I) as updated on 01-04-2026, para 4 (docs/inbox/cgtmse-scheme-cgs1-2026-04-01.pdf); NBFCs, which lend under CGS-II: CGTMSE, the CGS-II scheme document for NBFCs (https://www.cgtmse.in/), whose site did not answer on 29-12-2026: open it to confirm the ₹5 crore"
   },
   "smallEnterprise": {
     "sure": "verified", "read": "2026-12-29", "date": "2025-03-21", "from": "2025-04-01", "investment": 250000000, "turnover": 1000000000,
@@ -164,19 +164,80 @@
   "termLoan": {
     "keyFacts": {
       "sure": "verified",
-      "read": "2026-12-28",
+      "read": "2026-12-29",
       "from": "2024-10-01",
+      "validDays": 3,
+      "example": { "loan": 20000, "ratePct": 15, "months": 24, "fees": 400, "emi": 970, "aprPct": 17.07 },
       "rule": "Every retail and MSME term loan comes with a Key Facts Statement giving the annual percentage rate and the repayment schedule",
-      "source": "RBI/2024-25/18 DOR.STR.REC.13/13.03.00/2024-25, Key Facts Statement (KFS) for Loans & Advances, 15-04-2024, https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=12663",
+      "source": "RBI/2024-25/18 DOR.STR.REC.13/13.03.00/2024-25, Key Facts Statement (KFS) for Loans & Advances, 15-04-2024, https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=12663; in force since 28-11-2025 as para 348 of RBI (Commercial Banks – Responsible Business Conduct) Directions, 2025, RBI/2025-26/170 of 28-11-2025, updated as on 01-10-2026, https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=13140, whose own APR illustration is \"example\"; NBFCs: RBI/DOR/2025-26/362, https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=12942",
       "date": "2024-04-15"
     },
     "prepayment": {
       "sure": "verified",
-      "read": "2026-12-28",
+      "read": "2026-12-29",
       "from": "2026-01-01",
+      "smallLenderCap": 5000000,
       "rule": "A commercial bank, small finance, regional rural and local area banks aside, levies no pre-payment charge on a floating-rate business loan to an individual or a micro or small enterprise, sanctioned or renewed from that date",
-      "source": "RBI/2025-26/64 DoR.MCS.REC.38/01.01.001/2025-26, Pre-payment Charges on Loans Directions, 2025, 02-07-2025, https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=12878",
+      "source": "RBI/2025-26/64 DoR.MCS.REC.38/01.01.001/2025-26, Pre-payment Charges on Loans Directions, 2025, 02-07-2025, https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=12878; in force since 28-11-2025 as para 353 of RBI (Commercial Banks – Responsible Business Conduct) Directions, 2025, RBI/2025-26/170 of 28-11-2025, updated as on 01-10-2026, https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=13140",
       "date": "2025-07-02"
     }
+  },
+  "pmfmeGroup": {
+    "sure": "verified", "read": "2026-12-29", "date": "2026-01-29",
+    "subsidyPct": 35, "ceiling": 30000000, "ownPct": 10,
+    "seed": { "member": 40000, "federation": 400000 },
+    "what": "PMFME for a group's common infrastructure (FPOs, self-help groups, co-operatives, government agencies): the grant's share of the cost, its most, and the group's own 10%; the seed capital for a self-help group's member and the most a federation gets",
+    "source": "Ministry of Food Processing Industries, PIB PRID 2220061 of 29-01-2026 (35%, at most ₹3 crore; ₹40,000 a member, at most ₹4 lakh a federation), https://www.pib.gov.in/PressReleasePage.aspx?PRID=2220061; the PMFME guidelines, paras 5.2.2(v) and 5.3.7(i) (a group's own 10%) and 6.1 and 6.2 (common infrastructure), https://pmfme.mofpi.gov.in/pmfme/newsletters/docs/SchemeGuidelines.pdf"
+  },
+  "pmfmeInterest": {
+    "sure": "verified", "read": "2026-12-29",
+    "what": "Once the bank has received the PMFME grant, the borrower pays no interest on the part of the loan equal to it, if the account is standard when the grant is set off after three years",
+    "source": "The PMFME guidelines of the Ministry of Food Processing Industries, para 13.4, https://pmfme.mofpi.gov.in/pmfme/newsletters/docs/SchemeGuidelines.pdf"
+  },
+  "farmCollateral": {
+    "sure": "verified", "read": "2026-12-29", "date": "2024-12-06", "from": "2025-01-01", "ceiling": 200000,
+    "what": "Banks take no collateral and no margin for a farm loan up to this amount a borrower, allied activities such as poultry included",
+    "source": "RBI/2024-2025/96 of 06-12-2024, https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=12755; the same ₹2 lakh for Kisan Credit Card loans sanctioned from 01-01-2027 in the RBI (Commercial Banks – Kisan Credit Card Scheme) Directions, 2026, RBI/FIDD/2026-27/402 of 19-06-2026, https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=13522"
+  },
+  "poultryBreed": {
+    "sure": "verified", "read": "2026-12-29", "date": "2025-07-23", "subsidyPct": 50, "ceiling": 2500000, "ownPct": 10,
+    "what": "The National Livestock Mission's capital subsidy for a rural poultry breed farm (a parent farm, hatchery and mother unit of low-input birds), the subsidy percentage, the maximum subsidy and the minimum own contribution",
+    "source": "Department of Animal Husbandry and Dairying, PIB PRID 2147236 of 23-07-2025, https://www.pib.gov.in/PressReleasePage.aspx?PRID=2147236, and the National Livestock Mission guidelines, https://www.dahd.gov.in/static/uploads/2026/04/646d8392917491a43e1ce4686613d661.pdf"
+  },
+  "prioritySector": {
+    "sure": "verified", "read": "2026-12-29", "date": "2025-03-24", "from": "2025-04-01", "foodProcessing": 1000000000,
+    "what": "Farm loans, allied activities such as poultry included, and every bank loan to a micro, small or medium enterprise count as priority sector lending; food and agro-processing up to ₹100 crore a borrower",
+    "source": "RBI (Priority Sector Lending – Targets and Classification) Directions, 2025, RBI/FIDD/2024-25/128 of 24-03-2025, updated as on 11-09-2026, https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=12799"
+  },
+  "gstRate": {
+    "sure": "verified", "read": "2026-12-29", "date": "2025-09-03", "from": "2025-09-22", "standardPct": 18,
+    "what": "The standard GST rate; air conditioners came down to it from 28%",
+    "source": "56th GST Council, PIB PRID 2163555 of 03-09-2025, https://www.pib.gov.in/PressReleasePage.aspx?PRID=2163555"
+  },
+  "hotelGst": {
+    "sure": "verified", "read": "2026-12-29", "date": "2025-09-03", "from": "2025-09-22", "dayRate": 7500, "lowPct": 5, "highPct": 18,
+    "what": "GST on a hotel room by its price a day: up to the limit 5% with no input tax credit and no option of 18%; above it 18% with credit",
+    "source": "56th GST Council, PIB PRID 2163555 of 03-09-2025, https://www.pib.gov.in/PressReleasePage.aspx?PRID=2163555, and its FAQs, PIB PRID 2167151, https://www.pib.gov.in/PressReleasePage.aspx?PRID=2167151"
+  },
+  "restaurantGst": {
+    "sure": "verified", "read": "2026-12-29", "date": "2025-01-16", "from": "2025-04-01", "standalonePct": 5, "specifiedPct": 18, "dayRate": 7500,
+    "what": "GST on restaurant service: 5% with no input tax credit, save at a hotel's specified premises, 18% with credit; premises are specified for a year if a room was sold above the limit in the year before, or the hotel declared so between 1 January and 31 March",
+    "source": "Notification No. 05/2025-Central Tax (Rate) of 16-01-2025, https://gstcouncil.gov.in/sites/default/files/2025-01/ctr05-2025.pdf"
+  },
+  "blockedCredit": {
+    "sure": "verified", "read": "2026-12-29", "date": "2017-07-01",
+    "what": "No input tax credit on works contracts, goods or services used to construct immovable property on one's own account, plant and machinery aside, renovation included to the extent it is capitalised",
+    "source": "Central Goods and Services Tax Act, 2017, section 17(5)(c) and (d), https://cbic-gst.gov.in/pdf/CGST-Act-Updated-30092020.pdf"
+  },
+  "fssai": {
+    "sure": "verified", "read": "2026-12-29", "date": "2026-03-13", "from": "2026-04-01",
+    "registration": { "upTo": 15000000, "fee": 100 }, "state": { "upTo": 500000000, "fee": 2000, "starHotelFee": 5000 }, "central": { "fee": 7500 },
+    "what": "Which FSSAI approval a food business needs by its yearly turnover, and the fee a year; from 01-04-2026, in place of ₹12 lakh and ₹20 crore",
+    "source": "FSSAI order F. No. RCD-01002/1/2021-Regulatory-FSSAI-Part(1) of 13-03-2026, https://fssai.gov.in/docs/food-law/advisory/69b4054bb6cd6Order%20dated%2013thMarch2026_Revised%20Turnover%20threshold.pdf; fees: Food Safety and Standards (Licensing and Registration of Food Businesses) Regulations, compendium of 04-12-2026, Schedule 3, https://www.fssai.gov.in/docs/food-law/regulations/Comp_Licensing_Registration_Version_III_04_12_2026.pdf"
+  },
+  "starClass": {
+    "sure": "verified", "read": "2026-12-29", "projectYears": 5, "applyMonths": 3, "classYears": 5,
+    "what": "The Ministry of Tourism's star classification, which is voluntary: how long a project approval and a classification last, and how soon after opening to apply",
+    "source": "Ministry of Tourism, guidelines for approval and classification of hotels, as enclosed by the tourism department of Dadra and Nagar Haveli and Daman and Diu, https://cdnbbsr.s3waas.gov.in/s371e09b16e21f7b6919bbfc43f6a5b2f0/uploads/2022/12/2022122196.pdf"
   }
 }

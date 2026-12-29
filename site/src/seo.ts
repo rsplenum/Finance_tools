@@ -106,7 +106,7 @@ export interface Faq { q: string; a: string }
  * in one graph. Every string is on the page as it stands here: `name` is the h1, `answer` the answer box, `calc` the
  * calculator's heading, and `faqs` the list Faq.astro prints; `npm run seo-guard` holds the built page to it.
  */
-export function ruleData(site: string, x: { path: string; name: string; answer: string; hub: Link; calc?: string; faqs: Faq[]; checked?: string }) {
+export function ruleData(site: string, x: { path: string; name: string; answer: string; hub: Link; calc?: string; anchor?: string; faqs: Faq[]; checked?: string }) {
   const url = `${base(site)}${x.path}`, publisher = { '@type': 'Organization', '@id': orgId(site), name: SITE_NAME, url: `${base(site)}/` };
   return {
     '@context': 'https://schema.org',
@@ -117,7 +117,7 @@ export function ruleData(site: string, x: { path: string; name: string; answer: 
         { '@type': 'ListItem', position: 2, name: x.hub.name, item: `${base(site)}${x.hub.href}` },
         { '@type': 'ListItem', position: 3, name: x.name, item: url },
       ] },
-      ...(x.calc ? [{ '@type': 'WebApplication', name: x.calc, url: `${url}#bench`, applicationCategory: 'FinanceApplication', operatingSystem: 'Any', inLanguage: 'en-IN', isAccessibleForFree: true, publisher, offers: { '@type': 'Offer', price: '0', priceCurrency: 'INR' } }] : []),
+      ...(x.calc ? [{ '@type': 'WebApplication', name: x.calc, url: `${url}#${x.anchor ?? 'bench'}`, applicationCategory: 'FinanceApplication', operatingSystem: 'Any', inLanguage: 'en-IN', isAccessibleForFree: true, publisher, offers: { '@type': 'Offer', price: '0', priceCurrency: 'INR' } }] : []),
       { '@type': 'FAQPage', '@id': `${url}#questions`, url, inLanguage: 'en-IN', mainEntity: x.faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) },
     ],
   };

@@ -393,8 +393,8 @@ function pmfmeGuide(): Guide {
   return {
     slug: 'pmfme', hub: 'report',
     question: 'PMFME project report, worked on one unit',
-    title: 'PMFME project report: the 35% grant and the ₹10 lakh cap',
-    description: 'A PMFME project report for a mango pulp unit: the eligible civil work, the 35% grant capped at ₹10 lakh, the loan after subsidy and the DSCR.',
+    title: 'PMFME subsidy calculator: 35% grant, loan and EMI',
+    description: 'PMFME subsidy calculator for a food unit or a group: the 35% grant and its ₹10 lakh cap, your 10% contribution, the bank loan and the EMI, with the eligibility rules.',
     lead: `A mango pulp unit spends ${rs(civil.machinery)} on machines and ${rs(civil.building)} on its building. Of this, ${rs(cost.total)} is PMFME’s eligible project cost, and the grant is capped at ${rs(sc.ceiling)}.`,
     notes: [
       PMFME.notice,
@@ -618,8 +618,8 @@ function bizEmiGuide(): Guide {
   return {
     slug: 'business-loan-emi', hub: 'schedule',
     question: 'Business loan EMI, worked on one ₹10 lakh loan',
-    title: 'Business loan EMI calculator: ₹10 lakh at five rates and three tenures',
-    description: 'A business loan EMI worked on ₹10 lakh at 16% over 3 years: the EMI, the interest it adds, each year’s share, and the EMI at 12% to 20% over 2, 3 or 5 years.',
+    title: 'Business loan EMI calculator: EMI, APR and total interest',
+    description: 'Business loan EMI calculator: enter the amount, rate, tenure and processing fee to see the EMI, total interest, the APR and a yearly repayment schedule.',
     lead: `${rs(c.amount)} borrowed by a shop at ${c.ratePct}% over ${c.years} years costs ${rs(e.emi)} a month, and ${rs(e.interest)} in interest by the last instalment: ${pct(share)} on top of the loan.`,
     notes: [],
     who: { name: 'Noor Fabrics', line: 'A cloth shop borrowing to stock up before the wedding season, repaid in equal monthly instalments.' },
@@ -644,7 +644,7 @@ function bizEmiGuide(): Guide {
       ], text: [`Interest is charged each month on the outstanding balance, so ${c.ratePct}% over ${c.years} years adds ${pct(share)}, not ${c.ratePct * c.years}%. The EMI here is rounded up to the next rupee, and the last instalment takes only what is left.`] },
       { head: 'The EMI at other rates and tenures', table: { caption: `EMI on ${rs(c.amount)} by rate and tenure`, head: ['Tenure (years)', ...c.rates.map((r) => `${r}%`)], rows: grid.map(({ t, row }) => ({
         cells: [String(t), ...row.map((x) => rs(x.emi))], ...(t === c.years ? { kind: 'mark' as const } : {}),
-      })) }, text: [`Read a lender’s quote against the row of its tenure. Two points less on the rate saves ${rs(e.emi - lower.emi)} a month here; a longer tenure lowers the EMI further, and the next table shows what it adds in interest.`] },
+      })) }, text: [`Read a lender’s quote against the row of its tenure. Two points less on the rate saves ${rs(e.emi - lower.emi)} a month here; a longer tenure lowers the EMI further but adds interest, as the comparison above shows.`] },
       { head: 'Interest over the loan', table: { caption: `Interest paid on ${rs(c.amount)} by rate and tenure`, head: ['Tenure (years)', ...c.rates.map((r) => `${r}%`)], rows: grid.map(({ t, row }) => ({
         cells: [String(t), ...row.map((x) => rs(x.interest))], ...(t === c.years ? { kind: 'mark' as const } : {}),
       })) } },

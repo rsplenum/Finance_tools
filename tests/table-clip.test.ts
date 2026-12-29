@@ -11,6 +11,7 @@ describe('no table on a guide cuts a figure (UX-102)', () => {
     expect(clipFaults({ ...wide, cols: 4, pin: 0 })).toHaveLength(1);
     expect(clipFaults({ ...wide, scrolls: false, over: 3 })).toHaveLength(1);
   });
+  it('words that run over the next column fail', () => { expect(clipFaults({ ...wide, spill: 'Commercial banks and the largest NBFCs' }).join()).toContain('runs over the next column'); expect(clipFaults({ ...wide, spill: '' }).join()).not.toContain('next column'); });
   it('a label squeezed until its words break fails, though the table then scrolls well', () => expect(clipFaults({ ...wide, pin: 29, broken: 'depreciation' }).join()).toContain('"depreciation" is broken'));
   it('2 px of rounding passes, and a table that fits may keep a wide label', () => expect(clipFaults({ over: 2, scrolls: false, cols: 3, box: 356, pin: 300 })).toEqual([]));
   it('a table by year of six columns must fit whole, the DSCR with it (UX-105); one of seven may scroll', () => {
