@@ -105,7 +105,7 @@ function poultryGuide(m: BusinessModel): Guide {
     who: { name: `A ${kind}`, line: `${m.unit}.` },
     facts: [
       { label: 'Birds', value: birds },
-      { label: f.kind === 'layer' ? 'Egg price' : 'Live bird price a kg', value: rs(w.product.price) },
+      { label: f.kind === 'layer' ? 'Egg price' : 'Live bird price per kg', value: rs(w.product.price) },
       { label: 'Margin on funded items', value: pct(w.marginPct) },
       { label: 'Term loan', value: `${rs(w.loan)} at ${pct(w.ratePct)} per year, ${terms.instalments} monthly instalments` },
       ...(w.cashCredit ? [{ label: 'Cash credit limit', value: `${rs(w.cashCredit.limit)} at ${pct(w.cashCredit.ratePct)} per year, for the first flock` }] : []),

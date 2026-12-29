@@ -71,7 +71,7 @@
     "upToYear": 1500000,
     "pct": 40,
     "aboveMonth": 50000,
-    "why": "Up to ₹15 lakh per year of income, the applicants keep 40% of it; above, they keep ₹50,000 per month. EMIs, running and new, may use the rest. Non-residents are treated the same.",
+    "why": "When the income is up to ₹15 lakh per year, the applicants keep 40% of it; when it is higher, they keep ₹50,000 per month. EMIs, running and new, may use the rest. Non-residents are treated the same.",
     "nonResident": "the same"
   },
   "foirShown": {
@@ -96,7 +96,7 @@
     "income": "The guaranteed pension only, a month, before tax; no other income counts",
     "room": "The pension less its tax, less the running EMIs, less the take-home",
     "keepOn": "gross",
-    "keep": "The take-home is worked on the gross pension by the take-home rule (40% of it up to ₹15 lakh per year, ₹50,000 per month above), or is the borrower's own, when typed",
+    "keep": "The take-home is worked on the gross pension by the take-home rule (40% of a pension up to ₹15 lakh per year, ₹50,000 per month for a higher one), or is the take-home the borrower enters",
     "exit": "Asked: the age the loan must end by; most often 75. No default: it is the lender's term",
     "tenure": "Asked: no longest tenure of its own; the exit age bounds it",
     "entry": "Any age after retirement",

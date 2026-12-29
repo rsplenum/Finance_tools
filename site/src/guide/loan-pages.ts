@@ -118,7 +118,7 @@ export function averageOrLowest(): RulePage {
   return {
     path: '/dscr/average-or-lowest/',
     h1: 'Average DSCR and lowest-year DSCR calculator',
-    answer: 'Banks test both the average and the lowest-year DSCR, because an average can hide a year that falls short. The average divides the total cash by the total principal and interest, so strong later years lift it. One tight year, often the first after a moratorium, can still fall below the usual 1.25 while the average meets 1.50. That year’s EMIs are due all the same, so the bank may cut the loan or extend its tenure.',
+    answer: 'Banks test both the average and the lowest-year DSCR, because an average can hide a year that falls short. The average divides the total cash by the total principal and interest, so strong later years lift it. A tight year, often the first after a moratorium, can still fall below the usual 1.25 while the average meets 1.50. Its EMIs are still due, so the bank may cut the loan or extend its tenure.',
     calc: 'Average and lowest DSCR calculator',
     live: 'Pick a loan pattern or change any figure. The average and the lowest year update as you type.',
     bench: {
@@ -177,7 +177,7 @@ export function bySalary(): RulePage {
   return {
     path: '/eligibility/by-salary/',
     h1: 'Home loan eligibility calculator by salary',
-    answer: "A home loan is the lower of two limits: what your salary can repay and what the property is worth. On salary, lenders commonly keep all your EMIs, existing ones included, within 40% to 60% of net pay (FOIR), so an existing EMI leaves less for the new one. On value, RBI caps the loan at 90% of the property’s value for loans up to ₹30 lakh, 80% up to ₹75 lakh, and 75% above that.",
+    answer: "A home loan is the lower of two limits: your repayment capacity and a share of the property’s value. On salary, lenders commonly keep all your EMIs, existing ones included, within 40% to 60% of net pay (FOIR), so an existing EMI leaves less for the new one. On value, RBI caps the loan at 90% of the property’s value for loans up to ₹30 lakh, 80% up to ₹75 lakh, and 75% above that.",
     calc: 'Home loan calculator by salary and property value',
     live: 'Change any figure. Both limits, the EMI and the maximum loan update as you type.',
     bench: {
@@ -286,9 +286,9 @@ export function breakEven(): RulePage {
         cols: ['Change', 'Contribution (₹ a kg)', 'Accounting (%)', 'With loan EMIs (%)'], rows: mended.map(([name, m], i) => { const q = three(m); return { cells: [name, fig(q.unit), q.accounting.capacityPct.toFixed(2), q.loan.capacityPct.toFixed(2)], ...(i ? {} : { kind: 'muted' as const }) }; }) },
     ],
     faqs: [
-      { q: 'What is the break-even formula?', a: `Break-even units = fixed costs ÷ (selling price − variable cost a unit). For the snack unit: ${rs(t.accounting.load)} ÷ (${rs(x.price)} − ${rs(x.variable)}) = ${up(t.accounting.units)} kg per year. Multiply by the price for sales in rupees.` },
+      { q: 'What is the break-even formula?', a: `Break-even units = fixed costs ÷ (selling price − variable cost per unit). For the snack unit: ${rs(t.accounting.load)} ÷ (${rs(x.price)} − ${rs(x.variable)}) = ${up(t.accounting.units)} kg per year. Multiply by the price for sales in rupees.` },
       { q: 'What is the difference between cash and accounting break-even?', a: `Depreciation. It is an expense but no money leaves the bank for it, so cash break-even leaves it out. The snack unit covers its cash costs at ${pct(t.cash.capacityPct)} of capacity and its depreciation too at ${pct(t.accounting.capacityPct)}.` },
-      { q: 'Why can a profitable business miss its EMI?', a: `Because the principal in each EMI is not an expense. The snack unit pays ${rs(x.instalments)} of EMIs per year against ${rs(x.depreciation)} of depreciation, so it must sell ${pct(t.loan.capacityPct)} of capacity, not ${pct(t.accounting.capacityPct)}, to pay on time.` },
+      { q: 'Why can a profitable business miss its EMI?', a: `Because the principal in each EMI takes cash but is not an expense in the profit and loss account. Depreciation is the reverse: an expense that takes no cash. The snack unit’s EMIs come to ${rs(x.instalments)} per year, more than its depreciation of ${rs(x.depreciation)}, so it must sell ${pct(t.loan.capacityPct)} of capacity, not ${pct(t.accounting.capacityPct)}, to pay on time.` },
       { q: 'What is a good margin of safety?', a: `No fixed figure applies to every business; the more your sales swing, the more you need. At ${at[3].p}% of capacity the snack unit could lose ${pct(at[3].q.loan.safetyPct)} of its sales and still pay its EMIs.` },
       { q: 'What break-even do banks look for in a project report?', a: 'Lenders look for a break-even well below the capacity you project for the early years, so that the instalments are still paid if sales start slowly. The level they accept depends on the lender and the industry; no RBI rule sets it.' },
     ],

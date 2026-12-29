@@ -208,13 +208,13 @@ function restaurant(): IndustryAnswers {
         text: `A restaurant outside a hotel charges ${five}% GST on its bills and cannot claim back the GST it pays on its fit-out, equipment and rent. So enter the project cost and the monthly rent with GST included.`,
         rows: [{ cells: ['Air conditioning (one-time)', fig(ac), fig(tax(ac)), fig(ac + tax(ac))] }, { cells: ['Monthly rent', fig(d.rentMonth), fig(tax(d.rentMonth)), fig(d.rentMonth + tax(d.rentMonth))] }],
         note: `Over a year the GST on this rent alone is ${rs(tax(d.rentMonth) * 12)}. Commercial rent carries ${R.rentGst.pct}% GST (SAC ${R.rentGst.sac}); for the rest, use the rates on your own quotations. The calculator adds no GST to the prices you enter.` },
-      { id: 'fssai', head: 'FSSAI registration and licence', caption: 'FSSAI approval a food business needs by yearly turnover, and its fee', cols: ['Annual turnover', 'Approval', 'Annual fee (₹)'],
+      { id: 'fssai', head: 'FSSAI registration and licence', caption: 'FSSAI approval a food business needs by annual turnover, and its fee', cols: ['Annual turnover', 'Approval', 'Annual fee (₹)'],
         text: `The ${S.seats}-seat restaurant above sells ${rs(year)} per year, so a registration is enough. With ${over} seats, sales of ${rs(more)} would need a State licence.`,
         rows: [
           { cells: [`Up to ${big(F.registration.upTo)}`, 'Registration', fig(F.registration.fee)] },
           { cells: [`Above that, up to ${big(F.state.upTo)}`, 'State licence', fig(F.state.fee)] },
           { cells: [`Above ${big(F.state.upTo)}`, 'Central licence', fig(F.central.fee)] }],
-        note: 'These limits apply from 01-04-2026. Before that a registration covered turnover of up to ₹12 lakh, and a State licence up to ₹20 crore. Registrations and licences issued from 01-04-2026 carry perpetual validity, and the yearly fee can be paid for any number of years at once.' },
+        note: 'These limits apply from 01-04-2026. Before that a registration covered turnover of up to ₹12 lakh, and a State licence up to ₹20 crore. Registrations and licences issued from 01-04-2026 carry perpetual validity, and the annual fee can be paid for any number of years at once.' },
     ],
     faqs: [
       { q: 'How much does it cost to open a 60-seat restaurant?', a: `About ${row.cost} at 2026 illustrative prices, including the interiors, the kitchen and working capital to start. The bank lends ${row.loan} and the owner puts in ${row.own}. The rent deposit of ${rs(d.deposit)} is extra. A 20-seat place costs ${small.cost}.` },

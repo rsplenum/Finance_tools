@@ -229,7 +229,7 @@ function propertyGuide(): Guide {
       })) }, text: [`Over ${tenures[0].y} years the income sets the loan; from ${tenures[1].y} years the property does, and a longer tenure only lowers the EMI.`] },
     ],
     calc: { kind: 'elig-lap', ...c },
-    source: `These figures are calculated by the eligibility calculator on its rules as of ${monthName(GUIDE_MONTH)}: income from the return after tax, with depreciation added back; on a yearly income up to ₹15 lakh, 40% is kept for the household’s living costs; on a higher income, ₹50,000 per month. ${WORKED_ONCE}`,
+    source: `These figures are calculated by the eligibility calculator on its rules as of ${monthName(GUIDE_MONTH)}: income from the return after tax, with depreciation added back; on an annual income up to ₹15 lakh, 40% is kept for the household’s living costs; on a higher income, ₹50,000 per month. ${WORKED_ONCE}`,
     own: { text: 'Your own case: more incomes, a co-applicant, your existing loans and when they end, with the eligibility report in PDF.', href: '/eligibility/', cta: 'Open the eligibility calculator' },
   };
 }
@@ -286,7 +286,7 @@ function cmaGuide(): Guide {
     question: 'CMA data: what the six forms hold, worked on one firm',
     title: 'Credit monitoring arrangement (CMA) data: the six forms worked on one plastics firm',
     description: 'CMA data for a plastics moulding firm: three audited years, this year’s estimate and next year’s projection, the ratios a bank checks, and the limit by the turnover method in Form V.',
-    lead: 'CMA data is five years of a business’s accounts set out in six forms, which a bank checks before it sets a cash credit limit. Three audited years show what the business has done; this year’s estimate and next year’s projection show what it expects. The projected sales must follow from the past, because the bank calculates the limit from them. A request above that figure is usually reduced to it.',
+    lead: 'CMA data is five years of a business’s accounts set out in six forms, which a bank checks before it sets a cash credit limit. Three audited years show what the business has done; this year’s estimate and next year’s projection show what it expects. The projected sales must follow from the past, because the bank calculates the limit from them. A request above that limit is usually reduced to it.',
     notes: [],
     who: { name: 'a plastic crate manufacturer', line: 'It is renewing its cash credit with three years of audited accounts.' },
     facts: [

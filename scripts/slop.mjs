@@ -97,6 +97,8 @@ export const IDIOM = [
   // (variable cost, fixed cost, principal, existing EMI, loan-to-value, contribution margin) always pass.
   [/\b(?:costs?|expenses?) that (?:rises?|goes? up|moves?|grows?) (?:with|as) (?:the )?(?:sales|output|them|it)\b/i, 'say variable costs'],
   [/\bEMIs? already running\b/i, 'say existing EMI'],
+  [/\btyped, stands instead\b/i, 'say a figure you enter replaces it'],
+  [/\b(?:lakh|crore) per year of it\b/i, 'name the income band: when the income is up to …'],
   [/\bjudges? the business[’']s cash\b/i, 'say assess repayment capacity'],
   [/\bthe example worked on this page\b/i, 'name the case'],
   [/\bthe day this page is built\b/i, 'say the day this page was last updated'],

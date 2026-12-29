@@ -32,12 +32,12 @@ export default function ThreeBreakEvenBench({ start, who, rows, units, cta }: { 
   return (
     <Bench>
       <Controls told who={who} changed={changed} reset={reset}>
-        <Typed id="be-price" label="Selling price a unit" value={s.price} set={put('price')} bad={!v.price} />
-        <Choice id="be-by" label="Cost entered as" value={s.by as 'cost' | 'margin'} items={[['cost', 'Cost a unit'], ['margin', 'Gross margin']]} set={put('by')} />
+        <Typed id="be-price" label="Selling price per unit" value={s.price} set={put('price')} bad={!v.price} />
+        <Choice id="be-by" label="Cost entered as" value={s.by as 'cost' | 'margin'} items={[['cost', 'Cost per unit'], ['margin', 'Gross margin']]} set={put('by')} />
         {byMargin ? <Slider id="be-margin" label="Gross margin" shown={`${s.margin}% of the price`} spoken={`${s.margin}% of the price`} value={Number(s.margin)} min={1} max={95} set={(n) => put('margin')(Math.round(n))} />
-          : <Typed id="be-variable" label="Variable cost a unit" value={s.variable} set={put('variable')} bad={v.variable === undefined} hint="Material, packing, piece wages and freight." />}
+          : <Typed id="be-variable" label="Variable cost per unit" value={s.variable} set={put('variable')} bad={v.variable === undefined} hint="Material, packing, piece wages and freight." />}
         <Typed id="be-sold" label="Units sold per month" unit="units" value={s.sold} set={put('sold')} bad={!v.sold} />
-        <Typed id="be-capacity" label="Monthly full capacity" unit="units" value={s.capacity} set={put('capacity')} bad={!v.capacity} hint="Units the business can make or serve." />
+        <Typed id="be-capacity" label="Full capacity per month" unit="units" value={s.capacity} set={put('capacity')} bad={!v.capacity} hint="Units the business can make or serve." />
         <Typed id="be-fixed" label="Monthly fixed cash costs" value={s.fixed} set={put('fixed')} bad={v.fixed === undefined} hint="Rent, salaries, electricity and other overheads." />
         <Typed id="be-dep" label="Annual depreciation" value={s.depreciation} set={put('depreciation')} bad={v.depreciation === undefined} />
         <Typed id="be-emi" label="Annual loan instalments" value={s.instalments} set={put('instalments')} bad={v.instalments === undefined} hint="Principal and interest; 0 with no loan." />

@@ -248,6 +248,11 @@ describe('house idioms (SLOP3, O20) and the Worker (O21)', () => {
     }
     expect(run('/dscr-calculator/', '<p>Interest during the holiday is added to the loan.</p>').join()).toMatch(/moratorium/);
   });
+  it('fails a take-home band read as slabs, and a typed figure that “stands instead” (D-UX-464)', () => {
+    const js = (s: string) => bundleViolations([{ file: 'a.js', js: `const a = ${JSON.stringify([s])};` }]);
+    for (const s of ['Keep 40% of it, up to ₹15 lakh per year of it, and ₹50,000 above', 'Your own take-home, typed, stands instead']) expect(js(s).join(), s).toMatch(/house idiom/);
+    for (const s of ['When the income counted is up to ₹15 lakh per year, the applicants keep 40% of it', 'A take-home you enter replaces it']) expect(js(s), s).toEqual([]);
+  });
   it('passes the plain words SLOP4 put in their place', () => {
     expect(bundleViolations([{ file: 'a.js', js: `const a = ${JSON.stringify(['Repayment period after the moratorium', 'Leaving it out is conservative.', 'Every benchmark met, but a funding gap in 2028-29.',
       'How many a month at full capacity', 'Sales are still building up.', 'Largest fall in sales', 'Not entered, so the whole loan is drawn', 'The two independent calculations do not agree',

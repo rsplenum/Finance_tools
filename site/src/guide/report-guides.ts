@@ -635,9 +635,9 @@ function cgtmseGuide(): Guide {
   const rate = (n: number) => `${n.toFixed(2)}%`;
   return {
     slug: 'cgtmse', hub: 'report',
-    question: 'CGTMSE loan: guarantee cover, yearly fee and real cost',
+    question: 'CGTMSE loan: guarantee cover, annual fee and real cost',
     title: 'CGTMSE scheme: guarantee cover, fee and ₹10 crore limit',
-    description: 'CGTMSE cover from 75% to 90% and the yearly fee by loan slab, with a calculator for the fee, the EMI and the yearly cost of a loan up to ₹10 crore.',
+    description: 'CGTMSE cover from 75% to 90% and the annual fee by loan slab, with a calculator for the fee, the EMI and the annual cost of a loan up to ₹10 crore.',
     scheme: `CGTMSE guarantees a bank’s loans to a micro or small enterprise, up to ${rs(last.upTo)} at a commercial bank, so the bank can lend without collateral or with less. The enterprise pays a fee of ${rate(G.slabs[0].ratePct)} to ${rate(last.ratePct)} per year by loan size. The fee is ${G.concessionPct}% less for a woman or Agniveer; for an SC, ST or transgender owner or a person with a disability; and for a ZED-certified business or one in an aspirational district. In the North-East, Jammu and Kashmir or Ladakh it is ${G.concessionPct}% less on loans up to ₹50 lakh.`,
     lead: `A woman’s printing unit borrows ${rs(cover.total)} without collateral. CGTMSE charges ${rate(g.ratePct)} per year: ${rs(firstFull.total)} in its first full year and ${rs(fees.total)} over the loan.`,
     notes: [],

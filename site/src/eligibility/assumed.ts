@@ -41,7 +41,7 @@ export function rulesOf(input: EligInput, e: Eligibility, all: Question[]): (Ass
   const find = (id: Question['id']) => all.find((q) => q.id === id), main = e.main ? e.ways[e.main] : undefined, s = e.split, out: (AssumedLine & { q?: Question })[] = [];
   const add = (what: string, value: string, basis: string, q?: Question) => out.push({ what, value, basis, ...(q ? { q, box: boxOf(q) } : {}) });
   if (s && s.keepBy !== 'pension') add(input.loan === 'lrd' ? 'Rent kept back' : 'Living expenses kept back', `${rs(s.keep)} per month`,
-    s.keepBy === 'own' ? 'As you set it' : s.keepBy === 'pct' ? `${TAKE_HOME.pct}% of the income counted, up to ${rs(TAKE_HOME.upToYear)} per year` : s.keepBy === 'most' ? `Maximum take-home kept, for income over ${rs(TAKE_HOME.upToYear)} per year` : 'Share of the rent kept back', find(input.loan === 'lrd' ? 'leaseShare' : 'takeHome'));
+    s.keepBy === 'own' ? 'As you set it' : s.keepBy === 'pct' ? `${TAKE_HOME.pct}% of the income counted, for income up to ${rs(TAKE_HOME.upToYear)} per year` : s.keepBy === 'most' ? `Maximum take-home kept, for income over ${rs(TAKE_HOME.upToYear)} per year` : 'Share of the rent kept back', find(input.loan === 'lrd' ? 'leaseShare' : 'takeHome'));
   if (e.cap?.rbi) add('RBI’s LTV limit', `${e.cap.rbi.pct}% of ${rs(e.cap.cost)}`, RBI_LTV.why);
   if (e.cap) add('Lender’s share', `${100 - e.cap.marginPct}% of the value`, 'The rest is your margin', find('margin'));
   if (input.ratePct !== undefined) add('Interest rate', `${input.ratePct}% p.a.`, 'On the reducing balance, the same through the loan', find('rate'));

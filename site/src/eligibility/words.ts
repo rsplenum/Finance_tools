@@ -140,7 +140,7 @@ export function whose(who: number[], applicants: number, v: Voice = 'paper'): st
 export const loanName = (k?: Parameters<typeof loanRule>[0]) => (k ? loanRule(k).label.toLowerCase() : 'loan');
 
 /** The take-home floor in words, from the data. */
-export const KEEP_RULE = `All the applicants together keep ${TAKE_HOME.pct}% of the income counted, up to ${lakhCrore(TAKE_HOME.upToYear, { about: false })} per year of it, and ${rs(TAKE_HOME.aboveMonth)} per month above that; running EMIs and the new one may use the rest.`;
+export const KEEP_RULE = `When the income counted is up to ${lakhCrore(TAKE_HOME.upToYear, { about: false })} per year, all the applicants together keep ${TAKE_HOME.pct}% of it; when it is higher, they keep ${rs(TAKE_HOME.aboveMonth)} per month. Running EMIs and the new one may use the rest.`;
 
 /** Why the loan can run no longer: the loan's longest, the tenure asked, or the last applicant's exit. */
 export function horizonWhy(e: Eligibility, loan: string): string {
@@ -175,7 +175,7 @@ export const NO_INCOME_LINE = 'None of the income given can be counted: each is 
 /** A pension loan's take-home in words (D-POL-55): the borrower's own, or ours on the gross pension. Figures the engine's. */
 export const pensionKeepWords = (p: NonNullable<Eligibility['pension']>) => p.own
   ? `The applicant keeps ${rs(p.keep)} per month, as given; the running EMIs and the new one may use the rest of the pension after its tax.`
-  : `The applicant keeps ${rs(p.keep)} per month: ${TAKE_HOME.pct}% of the pension before tax, up to ${lakhCrore(TAKE_HOME.upToYear, { about: false })} per year of it, and ${rs(TAKE_HOME.aboveMonth)} per month above that; the running EMIs and the new one may use the rest after its tax.`;
+  : `The applicant keeps ${rs(p.keep)} per month: ${TAKE_HOME.pct}% of the pension before tax when it is up to ${lakhCrore(TAKE_HOME.upToYear, { about: false })} per year, or ${rs(TAKE_HOME.aboveMonth)} per month when it is higher; the running EMIs and the new one may use the rest after its tax.`;
 
 /** Nothing counts (the engine's `nothingCounts`: every line cash, unticked or future rent away from home): only the
  * causes this case has are said, so a case of cash income alone is never told to tick two boxes (COPY8). */

@@ -333,7 +333,7 @@ export function D(q: Question, I: EligInput, today: string): Def {
       // EL-28 point 3: every loan an income repays may give the lender's own figure; blank, the rule.
       if (I.loan !== 'pension') return { ...money('What the lender leaves you each month, after every EMI', 'Take-home the lender leaves', () => I.takeHome, (v) => { I.takeHome = v as number; }, 'per month',
         'If your lender has specified its own take-home or FOIR (the share of monthly income that goes to EMIs), type the take-home here; the answer shows the resulting FOIR'),
-        skip: 'The usual rule', blank: `Left blank: ${TAKE_HOME.pct}% of the income counted, up to ${rs(TAKE_HOME.upToYear)} per year; ${rs(TAKE_HOME.aboveMonth)} per month above.` };
+        skip: 'The usual rule', blank: `Left blank: ${TAKE_HOME.pct}% of the income counted when it is up to ${rs(TAKE_HOME.upToYear)} per year; ${rs(TAKE_HOME.aboveMonth)} per month when it is higher.` };
       const k = pensionKeep({ ...I, takeHome: undefined });
       return { ...money('Household expenses each month', 'Household expenses', () => I.takeHome, (v) => { I.takeHome = v as number; }, 'per month', `The EMIs take what is left. Not sure? We keep ${PENSION_KEEP.shown}`),
         skip: k.keep > 0 ? `We assume ${rs(k.keep)} per month` : `We assume ${PENSION_KEEP.shown}` };

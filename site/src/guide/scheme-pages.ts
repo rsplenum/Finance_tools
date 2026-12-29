@@ -114,12 +114,12 @@ function cgtmse(): RulePage {
   return {
     path: '/project-report/cgtmse/',
     answer: `CGTMSE lets a micro or small enterprise borrow up to ${lakh(TOP.upTo)} from a commercial bank without collateral, and less from other lenders. If the borrower defaults, the trust pays the lender ${pct('general', b)}% to ${pct('women', b)}% of the amount in default, so the bank does not need property as security. The guarantee protects the lender, not you: you still repay in full, and the annual fee of ${G.slabs[0].ratePct}% to ${TOP.ratePct.toFixed(2)}% may be passed on to you.`,
-    calc: 'CGTMSE calculator: guarantee cover, yearly fee and the loan’s real cost',
+    calc: 'CGTMSE calculator: guarantee cover, annual fee and the loan’s real cost',
     live: 'Change any figure. The guarantee, the fee and the EMI update as you type.',
     bench: {
       head: 'CGTMSE fee by loan size', on: slabKey(CG_START.loan),
       text: `One rate, set by the loan’s slab, applies to the whole loan. Moving to a higher slab raises the fee on the full amount. These are the standard rates; the borrowers listed under fee concessions pay ${G.concessionPct}% less. Tap a row to load that size above.`,
-      table: { caption: 'CGTMSE’s standard yearly fee at the top of each loan slab', head: ['Loan up to (₹)', 'Annual fee (%)', 'First-year fee (₹)'], rows: G.slabs.map((s) => ({
+      table: { caption: 'CGTMSE’s standard annual fee at the top of each loan slab', head: ['Loan up to (₹)', 'Annual fee (%)', 'First-year fee (₹)'], rows: G.slabs.map((s) => ({
         cells: [fig(s.upTo), s.ratePct.toFixed(2), fig(must(cgtmseCover(s.upTo, 'general', CG_START.rate, CG_START.years), 'a slab').fee.fee)], snap: { key: String(s.upTo), set: { loan: s.upTo } } })) },
     },
     tables: [
@@ -135,13 +135,13 @@ function cgtmse(): RulePage {
         { cells: ['Cover', `${pct('women', c)}% at every loan size up to ${lakh(TOP.upTo)}, for guarantees approved from 01-04-2025.`] },
         { cells: ['Women’s share', `Women hold at least ${R.womenOwned.sharePct}% of the business and manage it.`] },
         { cells: ['Above ₹50 lakh', 'The bank must rate the borrower investment grade on its internal rating.'] },
-        { cells: ['Yearly fee', `${G.concessionPct}% less than the standard rate for the loan’s size.`] },
+        { cells: ['Annual fee', `${G.concessionPct}% less than the standard rate for the loan’s size.`] },
         { cells: ['Sanction letter', 'It should state the share covered and the fee. Check both before signing.'] }] },
       { id: 'mudra-or-cgtmse', head: 'CGTMSE and Mudra compared', caption: 'CGTMSE and Mudra loans compared', words: true, cols: ['Item', 'CGTMSE', 'Mudra'], rows: [
         { cells: ['Largest loan', `${rs(TOP.upTo)} at a commercial bank, less at other lenders`, `${rs(PLUS.upTo)}, and ${rs(TARUN.upTo)} for a first loan`] },
         { cells: ['Borrower', 'Micro and small enterprises, traders included', 'Micro businesses outside farming, and allied activities such as dairy'] },
         { cells: ['What it is', 'A guarantee behind an ordinary bank loan', 'A loan scheme with its own guarantee, CGFMU'] },
-        { cells: ['Yearly fee', `${G.slabs[0].ratePct}% to ${TOP.ratePct.toFixed(2)}% by loan size`, `${R.cgfmu.ratePct}%, cut from ${R.cgfmu.earlierPct}% in November 2026`] },
+        { cells: ['Annual fee', `${G.slabs[0].ratePct}% to ${TOP.ratePct.toFixed(2)}% by loan size`, `${R.cgfmu.ratePct}%, cut from ${R.cgfmu.earlierPct}% in November 2026`] },
         { cells: ['Subsidy', 'None', 'None'] }],
         see: { text: 'Mudra’s levels, EMI and fee', href: '/project-report/mudra/' } },
       { id: 'limits', head: 'Borrower’s obligations under the guarantee', caption: 'What the borrower still owes and provides under CGTMSE', words: true, cols: ['Item', 'In practice'], rows: [
@@ -178,7 +178,7 @@ function pmegp(): RulePage {
   });
   return {
     path: '/project-report/pmegp/',
-    answer: `PMEGP pays 15% to 35% of a new unit’s project cost as a subsidy (margin money), by the applicant’s category and whether the unit is rural or urban. The owner brings 5% or 10% and a bank lends the rest, on a cost up to ${lakh(most.manufacturing)} in manufacturing or ${lakh(most.service)} in service or trading. The bank holds the subsidy for ${R.pmegp.lockYears} years before setting it against the loan, so sales must cover the EMIs.`,
+    answer: `PMEGP pays 15% to 35% of a new unit’s project cost as a subsidy (margin money), by the applicant’s category and the unit’s location, rural or urban. The owner brings 5% or 10% and a bank lends the rest, on a cost up to ${lakh(most.manufacturing)} in manufacturing or ${lakh(most.service)} in service or trading. The bank holds the subsidy for ${R.pmegp.lockYears} years before setting it against the loan, so sales must cover the EMIs.`,
     calc: 'PMEGP calculator: subsidy, own contribution, bank loan and EMI',
     live: 'Change any figure, or the category and area. The subsidy, the loan and the EMI update as you type.',
     bench: {
@@ -448,7 +448,7 @@ function pmfme(): RulePage {
       { q: 'Is PMFME open for applications now?', a: `The ministry extended it to 31-03-2027, or until the next scheme is approved if that comes first. PMFME can spend only this year’s budget. On 14-12-2026 the portal showed ${inr(n.proposals)} proposals and ${inr(n.sanctioned)} sanctions. Check pmfme.mofpi.gov.in and your bank before you count on the grant.` },
       { q: 'Does PMFME cover land or working capital?', a: `No. The grant counts machinery and technical civil work, with the building limited to ${PMFME.civilMaxPct}% of the eligible cost. Land, a rented shed and working capital are left out, though a bank can lend for working capital separately.` },
       { q: 'Can a new food business apply for PMFME?', a: 'The ministry’s answers of 09-09-2025 say new and existing units can both apply, with any food product. The 2020 guidelines limited new units to the district’s chosen product, so confirm with the district resource person before you prepare the report.' },
-      { q: 'Is collateral needed for a PMFME loan?', a: `Not on a loan of up to ${lakh(R.collateralFree.ceiling)} to a micro or small enterprise, under RBI’s rule from 01-04-2026. A larger loan can be covered by a CGTMSE guarantee for a yearly fee, if the bank agrees.` },
+      { q: 'Is collateral needed for a PMFME loan?', a: `Not on a loan of up to ${lakh(R.collateralFree.ceiling)} to a micro or small enterprise, under RBI’s rule from 01-04-2026. A larger loan can be covered by a CGTMSE guarantee for an annual fee, if the bank agrees.` },
     ],
     next: { head: 'A PMFME project report for your own unit', text: 'The grant, the loan, five or more years of profit and the DSCR, worked out from your machinery, building and sales.', cta: 'Build the full project report', href: reportHref('pmfme', '') },
     proof: ['The grant', 'The conditions'],

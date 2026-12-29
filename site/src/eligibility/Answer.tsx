@@ -50,7 +50,7 @@ function EmiSteps({ steps }: { steps: { emi: number; months: number }[] }) {
 function MonthWalk({ e, loan, onTakeHome }: { e: Eligibility; loan?: string; onTakeHome?: () => void }) {
   const s = e.split!;
   const kept = s.keepBy === 'own' ? 'As you set it'
-    : s.keepBy === 'pct' ? `${TAKE_HOME.pct}% of the income counted, under ${rs(TAKE_HOME.upToYear)} per year`
+    : s.keepBy === 'pct' ? `${TAKE_HOME.pct}% of the income counted, for income up to ${rs(TAKE_HOME.upToYear)} per year`
     : s.keepBy === 'most' ? `Maximum take-home kept, for income over ${rs(TAKE_HOME.upToYear)} per year`
     : s.keepBy === 'pension' ? PENSION_KEEP.shown : 'Share of the rent kept back';
   const rows: [string, number, string, string?][] = [
