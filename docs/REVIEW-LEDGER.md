@@ -31,6 +31,19 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-105 (29-12-2026), Rahul's review of PR #711: the five scheme and repayment guides.** "Before I say "merge", please make these 3 surgical fixes on PR #711 (keep all 71 issued papers byte-identical and do NOT touch `video/` or payment files)". Answered with it: the PMEGP pause notice stays; the report builder's Mudra fee stays at 1% until a date is notified for the Cabinet's 0.75%.
+
+| # | In Rahul's words | Seen before | Answer | Skill | State |
+|---|---|---|---|---|---|
+| 1 | "clipped `DSCR` column on `/project-report/mudra/` (390 px)" and "tighten the guard so no 6-column table can silently clip again" | UX-101.2, UX-102 (repeat: the guard faulted a scrolling table only up to four columns) | Years read 27-28 on a phone and a closer fit is tried last (`data-tight="close"`). Six tables ran past, not one: Mudra, PMEGP, MSME loan, ODOP, PMFME and break-even; all fit. `npm run clip` now faults any table by year of six columns or fewer that scrolls, any column cut at rest, and any scrolling table with no swipe line. Where a reader has widened the text, a table by year may scroll, with whole columns and the swipe line | walk-and-space | done |
+| 2a | "Who gets ₹10 crore (lender and enterprise caps)" | | First table under the calculator: micro and small only, on Udyam; the cap by kind of lender. Every other ₹10 crore on the site's guides now names the commercial bank | show-dont-tell | done |
+| 2b | "90% cover applies up to ₹10 crore … investment-grade internal rating … confirm the exact band in the sanction letter" | | A short table, Cover for women and Agniveers | show-dont-tell | done |
+| 2c | "Micro enterprises in North-East/J&K/Ladakh get 85% up to ₹5 lakh" | | The note under Guarantee cover by borrower, and a line in the calculator at that size | show-dont-tell | done |
+| 2d | "visibly reflects/explains the 10% fee concession cleanly" | | The figure reads "Fee a year, after 10% off"; under the slabs, the sum 0.55% × 90% = 0.50% and the first-year fee against the standard one. The calculator also says which lenders can lend past ₹2 crore and ₹5 crore | show-dont-tell | done |
+| 3a | "Keep every DSCR column at 2 decimals" | | The year's cash is ₹6,90,000, so the miss reads 1.23. A test fails any figure of three decimals on the page | money-maths-checks | done |
+| 3b | "reference `pmegp.msme.gov.in` (PMEGP 2.0) alongside `kviconline.gov.in`" | | In the callout, the question, the Source block and its links | | done |
+| + | Found on the walk: a two-column table repeated "Rule:" on every card on a phone | the "Say it once" rule | The label is dropped where there is only one column to name, on every guide | show-dont-tell | done |
+
 **UX-104 (28-12-2026), Rahul's review of PR #707: loan eligibility on a 390 px phone, five bugs.** "Hold off merging PR #707 … both of your open choices are approved … fix these 5 concrete bugs caught on my 390 px phone walkthrough (applying shared fixes in `site/src/desk/` / `site/src/doc/` so Project Report, CMA, and DSCR inherit them cleanly too)".
 
 | # | In Rahul's words | Seen before | Answer | Skill | State |

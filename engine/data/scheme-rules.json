@@ -1,0 +1,182 @@
+{
+  "title": "Scheme rules read for the loan-route guides",
+  "date": "2026-12-28",
+  "sure": "verified",
+  "read": "2026-12-28",
+  "reviewBy": "2027-04-30",
+  "status": "Read in the official release, direction or guideline each entry names. The project report keeps its own rules in report.json: its CGFMU fee stays at 1% until CGFMU prints the date the lower fee starts.",
+  "collateralFree": {
+    "sure": "verified",
+    "read": "2026-12-28",
+    "date": "2026-02-09",
+    "from": "2026-04-01",
+    "ceiling": 2000000,
+    "raisedTo": 2500000,
+    "what": "Loans on which a bank may not accept collateral from a micro or small enterprise, sanctioned or renewed on or after `from`; `raisedTo` is the most a bank's own policy may lift it to on a good track record",
+    "source": "RBI, Lending to MSME Sector (Amendment) Directions, 2026, RBI/2025-26/206 of 09-02-2026, para 4.1: https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=13290"
+  },
+  "cgfmu": {
+    "sure": "verified",
+    "read": "2026-12-28",
+    "date": "2026-11-11",
+    "ratePct": 0.75,
+    "earlierPct": 1,
+    "until": "2031-03-31",
+    "corpus": 50000000000,
+    "what": "CGFMU's yearly guarantee fee on a Mudra loan, on the amount sanctioned in the first year and on the outstanding later; the scheme's end and its corpus. The release gives no start date for the lower fee",
+    "source": "Press Information Bureau, Union Cabinet release of 11-11-2026, PRID 2334976: https://www.pib.gov.in/PressReleasePage.aspx?PRID=2334976"
+  },
+  "cgtmseCover": {
+    "sure": "verified",
+    "read": "2026-12-28",
+    "date": "2026-04-01",
+    "upTo": [
+      500000,
+      5000000,
+      100000000
+    ],
+    "groups": {
+      "general": {
+        "label": "All other borrowers",
+        "pct": [
+          75,
+          75,
+          75
+        ],
+        "concessions": [
+          0,
+          0,
+          0
+        ]
+      },
+      "micro": {
+        "label": "Micro enterprise",
+        "pct": [
+          85,
+          75,
+          75
+        ],
+        "concessions": [
+          0,
+          0,
+          0
+        ]
+      },
+      "northeast": {
+        "label": "North-East, Jammu and Kashmir or Ladakh",
+        "pct": [
+          80,
+          80,
+          75
+        ],
+        "concessions": [
+          1,
+          1,
+          0
+        ]
+      },
+      "special": {
+        "label": "SC or ST owner, person with a disability, transgender owner, ZED-certified, or in an aspirational district",
+        "pct": [
+          85,
+          85,
+          85
+        ],
+        "concessions": [
+          1,
+          1,
+          1
+        ]
+      },
+      "women": {
+        "label": "Woman or Agniveer",
+        "pct": [
+          90,
+          90,
+          90
+        ],
+        "concessions": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    "deficitAddPct": 5,
+    "firstClaimPct": 75,
+    "what": "The most CGTMSE guarantees, as a share of the loan, by borrower and loan size, for guarantees approved on or after 01-04-2025; how many 10% fee concessions each group brings; the share of the guaranteed amount paid when the bank first claims",
+    "source": "CGTMSE, Credit Guarantee Scheme (CGS-I) as updated on 01-04-2026, paras 8 to 10 (docs/inbox/cgtmse-scheme-cgs1-2026-04-01.pdf); fee by Circular 251/2024-25 of 18-03-2025"
+  },
+  "cgtmseLenders": {
+    "sure": "verified", "read": "2026-12-29", "date": "2026-04-01",
+    "rows": [
+      { "id": "bank", "label": "Scheduled commercial banks (public, private and foreign) and select financial institutions", "cap": 100000000 },
+      { "id": "nbfc", "label": "NBFCs", "cap": 50000000 },
+      { "id": "small", "label": "Small finance banks, regional rural banks, State financial institutions and co-operative banks", "cap": 20000000 },
+      { "id": "mfi", "label": "Microfinance institutions", "cap": 5000000 }
+    ],
+    "what": "The most CGTMSE guarantees for one borrower, by the kind of lender",
+    "source": "CGTMSE, Credit Guarantee Scheme (CGS-I) as updated on 01-04-2026, para 4 (docs/inbox/cgtmse-scheme-cgs1-2026-04-01.pdf); NBFCs, which lend under CGS-II: SIDBI, What is CGTMSE, last updated 23-12-2026: https://www.sidbi.in/blog/what-is-cgtmse-credit-guarantee-mses"
+  },
+  "smallEnterprise": {
+    "sure": "verified", "read": "2026-12-29", "date": "2025-03-21", "from": "2025-04-01", "investment": 250000000, "turnover": 1000000000,
+    "what": "The most a small enterprise may have in plant, machinery or equipment, and in turnover",
+    "source": "Ministry of MSME, notification S.O. 1364(E) of 21-03-2025, in force from 01-04-2025"
+  },
+  "womenOwned": {
+    "sure": "review", "read": "2026-12-29", "sharePct": 51,
+    "what": "The least share women hold, and manage the business with, for the women's cover under CGTMSE",
+    "source": "Rahul, review of PR #711, 29-12-2026; CGS-I as updated on 01-04-2026 gives the cover and does not print the share"
+  },
+  "pmegp": {
+    "sure": "verified",
+    "read": "2026-12-28",
+    "date": "2023-12-07",
+    "second": {
+      "ownPct": 10,
+      "subsidyPct": 15,
+      "hillSubsidyPct": 20,
+      "ceiling": {
+        "manufacturing": 10000000,
+        "service": 2500000
+      }
+    },
+    "perWorker": {
+      "plains": 300000,
+      "hills": 450000
+    },
+    "wcMostPct": {
+      "manufacturing": 40,
+      "service": 60
+    },
+    "years": {
+      "from": 3,
+      "to": 7
+    },
+    "lockYears": 3,
+    "classEightAbove": {
+      "manufacturing": 1000000,
+      "service": 500000
+    },
+    "what": "PMEGP's second loan, the fixed cost a full-time worker, the working capital's largest share of the cost, the repayment years after the moratorium, and the years the subsidy is held on deposit",
+    "source": "Ministry of MSME, revised PMEGP guidelines, O.M. of 07-12-2023, paras 4, 5, 8, 9 and 11 (docs/inbox)"
+  },
+  "termLoan": {
+    "keyFacts": {
+      "sure": "verified",
+      "read": "2026-12-28",
+      "from": "2024-10-01",
+      "rule": "Every retail and MSME term loan comes with a Key Facts Statement giving the annual percentage rate and the repayment schedule",
+      "source": "RBI/2024-25/18 DOR.STR.REC.13/13.03.00/2024-25, Key Facts Statement (KFS) for Loans & Advances, 15-04-2024, https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=12663",
+      "date": "2024-04-15"
+    },
+    "prepayment": {
+      "sure": "verified",
+      "read": "2026-12-28",
+      "from": "2026-01-01",
+      "rule": "A commercial bank, small finance, regional rural and local area banks aside, levies no pre-payment charge on a floating-rate business loan to an individual or a micro or small enterprise, sanctioned or renewed from that date",
+      "source": "RBI/2025-26/64 DoR.MCS.REC.38/01.01.001/2025-26, Pre-payment Charges on Loans Directions, 2025, 02-07-2025, https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=12878",
+      "date": "2025-07-02"
+    }
+  }
+}

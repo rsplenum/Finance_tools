@@ -1,0 +1,339 @@
+/**
+ * The five loan-route pages (AIO1; docs/AI-OVERVIEW-TEMPLATE.md): /project-report/mudra/, cgtmse/, pmegp/, msme-loan/ and
+ * /repayment-schedule/term-loan-emi/. Each gives its answer, its calculator's case and rows, its tables, its questions and
+ * its way into the builder. Read only when the site is built. Every amount is engine/scheme-bench.ts's on the guides' own
+ * cases (report-cases.ts) and every rule engine/data/scheme-rules.json's; tests/scheme-bench-engine.test.ts works the
+ * amounts again and tests/scheme-pages.test.ts reads the pages back.
+ */
+import { cgtmseCover, coverPct, loanRoutes, moratoriumCost, mudraBench, pmegpBench, COVER_GROUPS, SCHEME_RULES as R, type CoverGroup, type Treat } from '../../../engine/scheme-bench';
+import { CGTMSE_RULES as G, MUDRA_LEVELS } from '../../../engine/guide-schemes';
+import { PMEGP } from '../../../engine/report';
+import { inr } from '../../../engine/util';
+import { parseAmount } from '../../../engine/parse';
+import DSCR from '../../../engine/data/dscr.json';
+import { ratio } from '../worked/Mend';
+import { overOf, reportHref } from '../report/carry';
+import { scheduleHref } from '../schedule/carry';
+import { CASES, EMI_CASE, caseReport, type Row } from './report-guides';
+import { ROUTES } from './route-words';
+import type { RulePage } from './rule-pages';
+
+const rs = (n: number) => `₹${inr(Math.round(n))}`;
+const fig = (n: number) => inr(Math.round(n));
+const lakh = (n: number) => (n >= 1e7 ? `₹${+(n / 1e7).toFixed(2)} crore` : `₹${+(n / 1e5).toFixed(2)} lakh`);
+const must = <T>(x: T | undefined, what: string): T => { if (x === undefined) throw new Error(`loan-route page: ${what} did not work out`); return x; };
+const LEVEL = must(DSCR.benchmarks.find((b) => b.target === 'minimum'), 'the minimum DSCR').value;
+const two = (n: number) => ratio(n, LEVEL);
+
+/** A report case's own answers as plain figures: what a calculator's button compares with before it carries a change. */
+const baseOf = (id: 'mudra' | 'pmegp' | 'msme' | 'cgtmse', keys: Parameters<typeof overOf>[1]) =>
+  Object.fromEntries(Object.entries(overOf(CASES[id], keys)).map(([k, v]) => [k, ['machinery', 'building', 'loan'].includes(k) ? parseAmount(v ?? '') ?? 0 : v ?? ''])) as { machinery: number; building: number; loan: number; [k: string]: number | string };
+const holidayOf = (id: keyof typeof CASES) => Number(overOf(CASES[id], ['tenure']).tenure) - Number(CASES[id].years) * 12;
+
+/* Mudra ------------------------------------------------------------------------------------------------------------- */
+const [SHISHU, KISHOR, TARUN, PLUS] = MUDRA_LEVELS;
+function mudraStart() {
+  const { printed } = caseReport(CASES.mudra), y = must(printed.years.find((x) => x.available > 0 && x.service > 0), 'the shop’s first year of repayment');
+  const drawings = parseAmount(CASES.mudra.drawings ?? '') ?? 15000;
+  // The year's cash before the guarantee fee, which this calculator counts beside the EMI, and before the drawings.
+  return { loan: 550000, tarun: 'no', surplus: Math.round((y.available + y.guaranteeFee) / 12 + drawings), drawings, rate: 11, years: 5 };
+}
+const mudraCases = () => { const c = mudraStart(); return [
+  { level: SHISHU, set: { ...c, loan: 50000, years: 3, surplus: 12000, drawings: 9000 } },
+  { level: KISHOR, set: { ...c, loan: 300000, surplus: 11400, drawings: 4500 } },
+  { level: TARUN, set: c },
+  { level: PLUS, set: { ...c, loan: 1500000, tarun: 'yes', surplus: 75000, drawings: 25000 } }]; };
+const mudraOf = (c: ReturnType<typeof mudraStart>) => must(mudraBench({ loan: c.loan, tarunRepaid: c.tarun === 'yes', ratePct: c.rate, years: c.years, surplusMonth: c.surplus, drawingsMonth: c.drawings }), 'a Mudra row');
+export const mudraProps = () => ({ start: mudraStart(), level: LEVEL, base: baseOf('mudra', ['machinery', 'loan', 'rate', 'tenure', 'tarun']), holiday: holidayOf('mudra') });
+
+function mudra(): RulePage {
+  const cases = mudraCases(), own = mudraOf(cases[2].set), tight = mudraOf(cases[1].set), t = cases[1].set, fee = R.cgfmu;
+  return {
+    path: '/project-report/mudra/',
+    answer: `A Mudra loan is finance of up to ${lakh(PLUS.upTo)} for a micro business, with no collateral. Its four levels are Shishu up to ${rs(SHISHU.upTo)}, Kishor up to ${lakh(KISHOR.upTo)}, Tarun up to ${lakh(TARUN.upTo)} and Tarun Plus up to ${lakh(PLUS.upTo)}, open only after a Tarun loan is repaid. There is no subsidy: the whole loan is repaid.`,
+    calc: 'Mudra loan calculator: level, EMI, guarantee fee and cash cover',
+    live: 'Change any figure. The level, the EMI and the cash cover update as you type.',
+    bench: {
+      head: 'Mudra EMI and cash cover at each level', on: 'tarun',
+      text: `Cash cover is the month’s surplus divided by the EMI and the guarantee fee. A lender commonly looks for ${two(LEVEL)} or more after household drawings. Tap a row to load it above.`,
+      table: { caption: 'EMI and cash cover on a loan at each Mudra level, before and after household drawings', head: ['Level and loan (₹)', 'EMI (₹)', 'Cash cover before drawings (times)', 'Cash cover after drawings (times)'], rows: cases.map(({ level, set }) => {
+        const m = mudraOf(set);
+        return { cells: [`${level.label}: ${fig(set.loan)}`, fig(m.emi), two(m.coverBefore), two(m.coverAfter)], snap: { key: level.id, set } };
+      }) },
+    },
+    tables: [
+      { id: 'levels', head: 'Shishu, Kishor, Tarun and Tarun Plus limits', caption: 'The four Mudra levels compared', words: true,
+        text: 'The term loan and the working-capital limit count together. The lender sets the rate for each level.',
+        cols: ['Level', 'Loan size', 'Open to', 'Common use'], rows: [
+          { cells: [SHISHU.label, `Up to ${rs(SHISHU.upTo)}`, 'A new or running micro business', 'Tools, a cart, first stock'] },
+          { cells: [KISHOR.label, `Above ${rs(SHISHU.upTo)}, up to ${rs(KISHOR.upTo)}`, 'A new or running micro business', 'Machines, shop fittings, stock'] },
+          { cells: [TARUN.label, `Above ${rs(KISHOR.upTo)}, up to ${rs(TARUN.upTo)}`, 'A new or running micro business', 'A workshop, a vehicle, a larger shop'] },
+          { cells: [PLUS.label, `Above ${rs(TARUN.upTo)}, up to ${rs(PLUS.upTo)}`, 'Only a borrower who took a Tarun loan and repaid it', 'Expansion of a business with a repayment record'] }],
+        note: 'Tarun Plus was added in October 2024.' },
+      { id: 'drawings', head: 'Household drawings and repayment capacity', caption: 'How household drawings change the cash cover on a ₹3,00,000 Mudra loan', cols: ['On a loan of ₹3,00,000 over 5 years', 'A month (₹)'],
+        text: `A family living on the business takes household expenses out of the surplus first. A surplus of ${rs(t.surplus)} a month is ${two(tight.coverBefore)} times the EMI and fee. After drawings of ${rs(t.drawings)}, it is ${two(tight.coverAfter)} times. One slow month may then leave too little for the EMI.`,
+        rows: [
+          { cells: ['Business surplus', fig(t.surplus)] },
+          { cells: ['Less household drawings', fig(t.drawings)] },
+          { cells: ['Available for EMI and fee', fig(t.surplus - t.drawings)] },
+          { cells: ['EMI', fig(tight.emi)] },
+          { cells: [`Guarantee fee, ${fee.ratePct}% a year`, fig(tight.feeMonth)] },
+          { cells: ['Surplus after EMI and fee', fig(tight.leftMonth)], kind: 'total' }] },
+      { id: 'rules', head: 'Collateral, guarantee fee and subsidy under Mudra', caption: 'Mudra’s rules on collateral, the guarantee fee and subsidy', words: true, cols: ['Item', 'Rule', 'Effect on the borrower'], rows: [
+        { cells: ['Collateral', `From 01-04-2026 a bank may not take collateral on a loan of up to ${lakh(R.collateralFree.ceiling)} to a micro or small enterprise.`, 'Machines and stock bought with the loan are still charged to the bank.'] },
+        { cells: ['Guarantee', `The Credit Guarantee Fund for Micro Units (CGFMU) covers Mudra loans, and the Cabinet has extended it to 31-03-2031 with a corpus of ₹5,000 crore.`, 'It pays the lender if the loan fails. The borrower still owes the money.'] },
+        { cells: ['Guarantee fee', `The Cabinet cut it from ${fee.earlierPct}% to ${fee.ratePct}% a year on 11-11-2026. The release gives no start date.`, 'A bank may recover it from the borrower, so ask before budgeting the EMI alone.'] },
+        { cells: ['Subsidy', 'None. PMEGP is the scheme that pays part of a project’s cost.', 'Repay the loan with interest.'] }],
+        see: { text: 'PMEGP subsidy for one unit', href: '/project-report/pmegp/' } },
+    ],
+    faqs: [
+      { q: 'Is there a subsidy on a Mudra loan?', a: `No. A Mudra loan of ${rs(550000)} at 11% over 5 years is repaid in full, at ${rs(own.emi)} a month. For a subsidy, apply under PMEGP, a separate scheme.` },
+      { q: 'Can a first-time borrower get a ₹20 lakh Mudra loan?', a: `No. A loan above ${rs(TARUN.upTo)} (Tarun Plus) is only for a borrower who has repaid a Tarun loan.` },
+      { q: 'What does the Mudra guarantee fee cost?', a: `At ${fee.ratePct}% a year, a loan of ${rs(550000)} costs ${rs(own.feeYear)} in its first year, or about ${rs(own.feeMonth)} a month beside the EMI. The fee falls as the loan is repaid.` },
+      { q: 'Which documents does a bank ask for with a Mudra application?', a: 'Identity and address proof, Udyam registration, quotations for the machines, bank statements for a running business, and, for a larger loan, a project report. It shows the cost, the EMI and the cash left after household drawings.' },
+      { q: 'Where is a Mudra application made?', a: 'At a bank, small finance bank, NBFC or microfinance lender, or online through the JanSamarth portal. MUDRA itself refinances these lenders and does not lend to a business directly.' },
+    ],
+    next: { head: 'A Mudra project report for your own business', text: 'Enter the machine costs, sales and loan amount. The report finds the Mudra level and works out each year’s DSCR.', cta: 'Prepare the Mudra project report', href: reportHref('mudra', '') },
+    proof: ['Cost and finance', 'Sales, profit and DSCR by year'],
+    source: `Collateral: RBI’s Lending to MSME Sector (Amendment) Directions, 2026, dated 09-02-2026, para 4.1. Guarantee and fee: the Cabinet’s release of 11-11-2026 on CGFMU. Both read on 28-12-2026.`,
+    cites: [{ text: 'RBI: Lending to MSME Sector (Amendment) Directions, 2026', href: 'https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=13290' }, { text: 'PIB: Cabinet release on CGFMU, 11-11-2026', href: 'https://www.pib.gov.in/PressReleasePage.aspx?PRID=2334976' }],
+  };
+}
+
+/* CGTMSE ------------------------------------------------------------------------------------------------------------ */
+const CG_START = { loan: 4000000, group: 'women', rate: 10.25, years: 7 };
+export const cgtmseProps = () => ({ start: CG_START, base: baseOf('cgtmse', ['machinery', 'building', 'loan', 'rate', 'tenure']), holiday: holidayOf('cgtmse') });
+const TOP = G.slabs[G.slabs.length - 1];
+const L = R.cgtmseLenders, capOf = (id: string) => must(L.rows.find((x) => x.id === id), 'a lender').cap;
+const slabKey = (loan: number) => String(must(G.slabs.find((s) => loan <= s.upTo), 'the slab').upTo);
+
+function cgtmse(): RulePage {
+  const own = must(cgtmseCover(CG_START.loan, 'women', CG_START.rate, CG_START.years), 'the CGTMSE case'), plain = must(cgtmseCover(CG_START.loan, 'general', CG_START.rate, CG_START.years), 'the general case');
+  const pct = (g: CoverGroup, n: number) => String(must(coverPct(n, g), 'a cover').pct), [a, b, c] = R.cgtmseCover.upTo;
+  return {
+    path: '/project-report/cgtmse/',
+    answer: `CGTMSE guarantees a bank’s loan to a micro or small enterprise, up to ${lakh(TOP.upTo)} at a commercial bank and less at other lenders, so the borrower gives no collateral. It covers ${pct('general', b)}% to ${pct('women', b)}% of the loan, ${pct('women', b)}% for a woman owner. The bank pays a yearly fee of ${G.slabs[0].ratePct}% to ${TOP.ratePct.toFixed(2)}%, and may charge it to the borrower.`,
+    calc: 'CGTMSE calculator: guarantee cover, yearly fee and the loan’s real cost',
+    live: 'Change any figure. The guarantee, the fee and the EMI update as you type.',
+    bench: {
+      head: 'CGTMSE fee by loan size', on: slabKey(CG_START.loan),
+      text: `One rate, set by the loan’s slab, applies to the whole loan. Moving to a higher slab raises the fee on the full amount. These are the standard rates; the borrowers listed under fee concessions pay ${G.concessionPct}% less. Tap a row to load that size above.`,
+      table: { caption: 'CGTMSE’s standard yearly fee at the top of each loan slab', head: ['Loan up to (₹)', 'Fee a year (%)', 'First-year fee (₹)'], rows: G.slabs.map((s) => ({
+        cells: [fig(s.upTo), s.ratePct.toFixed(2), fig(must(cgtmseCover(s.upTo, 'general', CG_START.rate, CG_START.years), 'a slab').fee.fee)], snap: { key: String(s.upTo), set: { loan: s.upTo } } })) },
+    },
+    tables: [
+      { id: 'lenders', head: `Who gets ${lakh(TOP.upTo)}: lender and enterprise caps`, caption: 'The largest loan CGTMSE guarantees, by kind of lender',
+        text: 'The business must be a micro or small enterprise registered on Udyam. Shops, wholesalers and training institutes are included. A medium enterprise is not eligible. The largest loan CGTMSE guarantees then depends on the kind of lender.',
+        cols: ['Lender', 'Cap for one borrower (₹)'], rows: L.rows.map((x) => ({ cells: [x.label, fig(x.cap)] })),
+        note: `A small enterprise has up to ${lakh(R.smallEnterprise.investment)} in plant, machinery or equipment and a turnover of up to ${lakh(R.smallEnterprise.turnover)}. NBFCs lend under a separate CGTMSE scheme, CGS-II.` },
+      { id: 'cover', head: 'Guarantee cover by borrower', caption: 'The share of a loan CGTMSE covers, by borrower and loan size',
+        text: `If the loan fails, CGTMSE first pays the bank ${R.cgtmseCover.firstClaimPct}% of the guaranteed amount. It pays the balance after recovery ends. On a loan of ${rs(CG_START.loan)} to a woman owner, ${rs(own.covered)} is covered and the bank carries ${rs(own.uncovered)}.`,
+        cols: ['Share of the loan covered (%)', 'Up to ₹5 lakh', 'To ₹50 lakh', 'To ₹10 crore'], rows: COVER_GROUPS.map((g) => ({ cells: [R.cgtmseCover.groups[g].label, pct(g, a), pct(g, b), pct(g, c)] })),
+        note: `A micro enterprise in the North-East, Jammu and Kashmir or Ladakh gets ${pct('micro', a)}% cover up to ₹5 lakh, the rate for any micro enterprise. It gets ${pct('northeast', b)}% above ₹5 lakh up to ₹50 lakh, and ${pct('northeast', c)}% above ₹50 lakh. In a district RBI lists as credit-deficient, cover is ${R.cgtmseCover.deficitAddPct} percentage points higher.` },
+      { id: 'women', head: 'Cover for women and Agniveers', caption: 'CGTMSE cover, fee and conditions for a woman or an Agniveer', words: true, cols: ['Item', 'Rule'], rows: [
+        { cells: ['Cover', `${pct('women', c)}% at every loan size up to ${lakh(TOP.upTo)}, for guarantees approved from 01-04-2025.`] },
+        { cells: ['Women’s share', `Women hold at least ${R.womenOwned.sharePct}% of the business and manage it.`] },
+        { cells: ['Above ₹50 lakh', 'The bank must rate the borrower investment grade on its internal rating.'] },
+        { cells: ['Yearly fee', `${G.concessionPct}% less than the standard rate for the loan’s size.`] },
+        { cells: ['Sanction letter', 'It should state the share covered and the fee. Check both before signing.'] }] },
+      { id: 'mudra-or-cgtmse', head: 'CGTMSE and Mudra compared', caption: 'CGTMSE and Mudra loans compared', words: true, cols: ['Item', 'CGTMSE', 'Mudra'], rows: [
+        { cells: ['Largest loan', `${rs(TOP.upTo)} at a commercial bank, less at other lenders`, `${rs(PLUS.upTo)}, and ${rs(TARUN.upTo)} for a first loan`] },
+        { cells: ['Borrower', 'Micro and small enterprises, traders included', 'Micro businesses outside farming, and allied activities such as dairy'] },
+        { cells: ['What it is', 'A guarantee behind an ordinary bank loan', 'A loan scheme with its own guarantee, CGFMU'] },
+        { cells: ['Yearly fee', `${G.slabs[0].ratePct}% to ${TOP.ratePct.toFixed(2)}% by loan size`, `${R.cgfmu.ratePct}%, cut from ${R.cgfmu.earlierPct}% in November 2026`] },
+        { cells: ['Subsidy', 'None', 'None'] }],
+        see: { text: 'Mudra’s levels, EMI and fee', href: '/project-report/mudra/' } },
+      { id: 'limits', head: 'Borrower’s obligations under the guarantee', caption: 'What the borrower still owes and provides under CGTMSE', words: true, cols: ['Item', 'In practice'], rows: [
+        { cells: ['Machines and stock', 'What the loan buys is hypothecated to the bank as primary security. Only collateral and a third-party guarantee are waived.'] },
+        { cells: ['The debt', 'After CGTMSE pays a claim, the borrower still owes the full amount and the bank must continue recovery.'] },
+        { cells: ['The bank’s appraisal', 'The project’s cash flow must cover repayment. Above ₹50 lakh, the borrower must also be investment grade on the bank’s internal rating.'] },
+        { cells: ['Fee paid by', 'The scheme leaves it to the bank: it may absorb the fee or add it to the borrower’s cost. Ask for this in the sanction letter.'] }] },
+    ],
+    faqs: [
+      { q: 'What is the CGTMSE limit in 2026?', a: `${lakh(TOP.upTo)} for each borrower at a scheduled commercial bank, for guarantees approved from 01-04-2025. It was ₹5 crore before. An NBFC’s cap is ${lakh(capOf('nbfc'))}. For a small finance bank, a regional rural bank or a co-operative bank it is ${lakh(capOf('small'))}.` },
+      { q: 'How much is the CGTMSE fee on a ₹40 lakh loan?', a: `The standard rate is ${plain.fee.ratePct.toFixed(2)}%, or ${rs(plain.fee.fee)} in the first year. A woman owner pays ${own.fee.ratePct.toFixed(2)}%, or ${rs(own.fee.fee)}. It falls each year with the loan outstanding.` },
+      { q: 'Is GST added to the CGTMSE fee?', a: 'The scheme document of 01-04-2026 says the fee CGTMSE demands from the bank includes GST. A bank that passes the fee on should show the amount it recovers, so compare that line with the slab.' },
+      { q: 'Does a bank have to give a loan under CGTMSE?', a: 'No. The guarantee lowers the bank’s loss on a failed loan, but the bank decides whether the business can repay. A project with a weak DSCR can still be refused.' },
+      { q: 'Can part of a loan be backed by property and the rest by CGTMSE?', a: 'Yes. The scheme calls it hybrid security: the bank takes collateral for one part and the guarantee covers the rest, within the same ceiling.' },
+    ],
+    next: { head: 'A project report with the guarantee fee counted', text: 'The project report adds the fee to each year’s costs and shows the DSCR after it.', cta: 'Prepare the project report', href: reportHref('cgtmse', '') },
+    proof: ['The fee each year', 'Fee concessions'],
+    source: 'Ceiling and slabs: CGTMSE Circular 251/2024-25 of 18-03-2025, in force from 01-04-2025. Lender caps, cover, claims and GST: the Credit Guarantee Scheme for banks (CGS-I) as updated on 01-04-2026, paras 4, 8 and 9. NBFC cap: SIDBI, updated on 23-12-2026. Small enterprise: Ministry of MSME notification S.O. 1364(E) of 21-03-2025. Read on 29-12-2026. The bank decides on each loan.',
+    cites: [{ text: 'CGTMSE: schemes, circulars and fee structure', href: 'https://www.cgtmse.in/' }, { text: 'SIDBI: CGTMSE limits by kind of lender', href: 'https://www.sidbi.in/blog/what-is-cgtmse-credit-guarantee-mses' }],
+  };
+}
+
+/* PMEGP ------------------------------------------------------------------------------------------------------------- */
+const pmegpStart = () => ({ cost: Math.round(caseReport(CASES.pmegp).exact.scheme!.cost), activity: 'manufacturing', category: 'special', area: 'rural', rate: 10.5, years: 6 });
+export const pmegpProps = () => ({ start: pmegpStart(), base: baseOf('pmegp', ['machinery', 'building', 'loan', 'rate', 'tenure', 'category', 'area', 'activity']), holiday: holidayOf('pmegp') });
+
+function pmegp(): RulePage {
+  const c = pmegpStart(), at = (category: 'general' | 'special', area: 'urban' | 'rural') => must(pmegpBench(c.cost, category, area, 'manufacturing', c.rate, c.years), 'a PMEGP row');
+  const own = at('special', 'rural'), s = R.pmegp.second, { exact } = caseReport(CASES.pmegp), asked = Math.round(exact.scheme!.sanctioned),
+    line = (id: string) => Math.round(must(exact.cost.find((x) => x.id === id), `the unit’s ${id}`).amount), most = PMEGP.ceiling, old = { manufacturing: 2500000, service: 1000000 };
+  const rows = ([['general', 'urban', 'General, urban'], ['general', 'rural', 'General, rural'], ['special', 'urban', 'Special, urban'], ['special', 'rural', 'Special, rural']] as const).map(([category, area, name]): Row => {
+    const x = at(category, area).split;
+    return { cells: [name, fig(x.own), fig(x.margin), fig(x.repaid)], snap: { key: `${category}-${area}`, set: { category, area } } };
+  });
+  return {
+    path: '/project-report/pmegp/',
+    answer: `PMEGP pays part of a new unit’s project cost as margin money subsidy: 15% to 35%, by the applicant’s category and the area. The owner contributes 5% or 10% and a bank lends the rest. The subsidy applies to a cost of up to ${lakh(most.manufacturing)} in manufacturing and ${lakh(most.service)} in service or trading.`,
+    calc: 'PMEGP calculator: subsidy, own contribution, bank loan and EMI',
+    live: 'Change any figure, or the category and area. The subsidy, the loan and the EMI update as you type.',
+    bench: {
+      head: 'PMEGP subsidy by category and area', on: 'special-rural',
+      text: `One project of ${rs(c.cost)}, split four ways. Rural means outside town limits, as the scheme defines them. Tap a row to load it above.`,
+      table: { caption: `A project cost of ${rs(c.cost)} under PMEGP, by category and area`, head: ['Applicant and area', 'Own contribution (₹)', 'Subsidy (₹)', 'Loan left after subsidy (₹)'], rows },
+    },
+    tables: [
+      { id: 'case', head: 'Project cost, bank loan and subsidy', caption: 'A leaf-plate unit under PMEGP, from its cost to the loan it repays', cols: ['Meena Leaf Plates', 'Amount (₹)'],
+        text: `Meena puts in ${rs(c.cost - asked)}, more than the ${PMEGP.ownPct.special}% minimum. So the bank sanctions ${rs(asked)}, less than ${100 - PMEGP.ownPct.special}% of the cost. The subsidy is calculated on the cost, not the loan. The calculator above assumes the minimum ${PMEGP.ownPct.special}%.`,
+        rows: [
+          { cells: ['Building', fig(line('building'))] },
+          { cells: ['Machinery', fig(line('machinery'))] },
+          { cells: ['Working capital', fig(line('wc'))] },
+          { cells: ['Project cost, without land', fig(c.cost)], kind: 'total' },
+          { cells: ['Less own contribution', fig(c.cost - asked)] },
+          { cells: ['Bank loan sanctioned', fig(asked)], kind: 'total' },
+          { cells: ['Less subsidy, 35% of the cost', fig(own.split.margin)] },
+          { cells: ['Loan left after subsidy', fig(asked - Math.round(own.split.margin))], kind: 'total' }],
+        note: `The bank holds the subsidy as a deposit for ${R.pmegp.lockYears} years. The deposit earns no interest, and the bank charges none on that part of the loan.` },
+      { id: 'second', head: 'New unit and expansion compared', caption: 'PMEGP for a new unit and for the expansion of an existing one', words: true,
+        text: 'A unit set up under PMEGP, REGP or Mudra that has repaid its first loan and earns a profit can apply once more, to expand.',
+        cols: ['Item', 'New unit', 'Expansion of an existing unit'], rows: [
+          { cells: ['Project cost, manufacturing', `Up to ${rs(most.manufacturing)}`, `Up to ${rs(s.ceiling.manufacturing)}`] },
+          { cells: ['Project cost, service or trading', `Up to ${rs(most.service)}`, `Up to ${rs(s.ceiling.service)}`] },
+          { cells: ['Own contribution', '10%, or 5% in a special category', `${s.ownPct}% for everyone`] },
+          { cells: ['Subsidy', '15% or 25% urban, 25% or 35% rural', `${s.subsidyPct}%, or ${s.hillSubsidyPct}% in the North-East and hill States`] }],
+        note: `Older pages still show ceilings of ${lakh(old.manufacturing)} and ${lakh(old.service)}. Those applied before the present guidelines.` },
+      { id: 'checks', head: 'PMEGP eligibility limits', caption: 'Common reasons a PMEGP loan is reduced or returned', words: true, cols: ['Check', 'Rule'], rows: [
+        { cells: ['Fixed capital per worker', `At most ${rs(R.pmegp.perWorker.plains)} for each full-time job, or ${rs(R.pmegp.perWorker.hills)} in the hills. A plant of ₹24,00,000 in the plains needs eight jobs.`] },
+        { cells: ['Working capital', `At most ${R.pmegp.wcMostPct.manufacturing}% of the cost in manufacturing and ${R.pmegp.wcMostPct.service}% in service or trading. A project with no fixed assets is not eligible.`] },
+        { cells: ['Land', 'Its price is left out of the project cost, so it earns no subsidy.'] },
+        { cells: ['Education', `Class VIII is needed above ${rs(R.pmegp.classEightAbove.manufacturing)} in manufacturing and ${rs(R.pmegp.classEightAbove.service)} in service.`] },
+        { cells: ['One applicant per family', 'A husband and wife count as one family, and only one of them can apply.'] },
+        { cells: ['Udyam registration', 'The subsidy is adjusted against the loan only once the unit is registered and verified.'] }],
+        see: { text: '35 businesses checked against the PMEGP list', href: '/project-report/pmegp/list/' } },
+    ],
+    faqs: [
+      { q: 'Is PMEGP open for new applications in December 2026?', a: 'No. New applications were paused when checked in late December 2026. Check pmegp.msme.gov.in, the PMEGP 2.0 portal launched in June 2026, and kviconline.gov.in before you budget for the subsidy.' },
+      { q: 'How much subsidy does a woman in a village get?', a: `35% of the project cost. On ${rs(c.cost)} that is ${rs(own.split.margin)}, against ${rs(at('general', 'urban').split.margin)} for a general applicant in a town.` },
+      { q: 'When is the PMEGP subsidy paid?', a: `It goes to the bank, not the owner. The bank keeps it as a deposit for ${R.pmegp.lockYears} years and then sets it against the loan, if the unit is running.` },
+      { q: 'What is the EMI after the PMEGP subsidy?', a: `On ${rs(c.cost)} for a special category unit in a village, the EMI over 6 years at 10.5% is ${rs(own.emi)}. Without the subsidy it would be ${rs(own.emiWithout)}.` },
+      { q: 'Can a project cost more than the PMEGP ceiling?', a: `Yes. A plant of ₹60,00,000 can go ahead, but the subsidy is calculated on ${rs(most.manufacturing)}. The bank decides whether to lend the rest.` },
+    ],
+    next: { head: 'A PMEGP project report for your own unit', text: 'The project report works out the subsidy, the loan and each year’s DSCR from your machines and sales.', cta: 'Prepare the PMEGP project report', href: reportHref('pmegp', '') },
+    proof: ['Sales, profit and DSCR by year'],
+    source: 'Rates, ceilings and conditions: the PMEGP guidelines for 2021-22 to 2025-26, Ministry of MSME, as revised by the Office Memorandum of 07-12-2023, read on 28-12-2026. Applications: pmegp.msme.gov.in, the PMEGP 2.0 portal, and KVIC’s kviconline.gov.in.',
+    cites: [{ text: 'Ministry of MSME: PMEGP 2.0 portal', href: 'https://pmegp.msme.gov.in/' }, { text: 'KVIC: PMEGP portal', href: 'https://www.kviconline.gov.in/pmegpeportal/' }],
+  };
+}
+
+/* MSME loan routes -------------------------------------------------------------------------------------------------- */
+const msmeStart = () => { const r = caseReport(CASES.msme).printed; return { outlay: Math.round(r.projectCost), own: Math.round(r.projectCost) - 3000000, sector: 'manufacturing', collateral: 'no', rate: 10.25, years: 7 }; };
+export const msmeProps = () => ({ start: msmeStart(), base: baseOf('msme', ['machinery', 'building', 'loan', 'rate', 'tenure']), holiday: holidayOf('msme') });
+
+function msme(): RulePage {
+  const c = msmeStart(), of = (x: typeof c) => must(loanRoutes(x.outlay, x.own, x.sector as 'manufacturing', x.collateral === 'yes', x.rate, x.years), 'a route row'), own = of(c);
+  const cases: [string, string, typeof c][] = [
+    ['salon', 'Salon', { ...c, outlay: 800000, own: 200000, sector: 'service' }],
+    ['store', 'Hardware store', { ...c, outlay: 2200000, own: 400000, sector: 'trading' }],
+    ['box', 'Box plant', c],
+    ['mill', 'Mill, on property', { ...c, outlay: 15000000, own: 4000000, collateral: 'yes' }],
+    ['plant', 'Large plant', { ...c, outlay: 120000000, own: 30000000 }]];
+  const SHORT: Record<string, string> = { mudra: 'Mudra', bankfree: 'Bank’s own', cgtmse: 'CGTMSE', secured: 'Collateral', pmegp: 'PMEGP' };
+  return {
+    path: '/project-report/msme-loan/',
+    answer: `A project report for a bank loan shows what the project costs, who pays for it and how its cash repays the loan. A micro or small enterprise needs no collateral for a loan of up to ${lakh(R.collateralFree.ceiling)}. Up to ${lakh(TOP.upTo)} at a commercial bank, a CGTMSE guarantee can replace collateral. Above that, property is taken as security.`,
+    calc: 'MSME loan calculator: loan needed, route and EMI',
+    live: 'Change any figure. The loan, the routes open to it and the EMI update as you type.',
+    bench: {
+      head: 'Loan route by project size', on: 'box',
+      text: 'Five projects, each at 10.25% over 7 years. The loan amount decides the route. Paying more margin money can bring a project under a simpler one. Tap a row to load it above.',
+      table: { caption: 'The loan, the EMI and the route for five projects', head: ['Project', 'Loan (₹)', 'EMI (₹)', 'Route'], rows: cases.map(([key, name, x]) => { const r = of(x); return { cells: [name, fig(r.loan), fig(r.emi), SHORT[r.first]], snap: { key, set: x } }; }) },
+    },
+    tables: [
+      { id: 'routes', head: 'Loan limit, security and cost by route', caption: 'Five ways an MSME borrows for a project', words: true, cols: ['Route', 'Largest loan', 'Security', 'Cost beyond interest'], rows: [
+        { cells: [ROUTES.mudra.name, `${rs(PLUS.upTo)}; a first loan ${rs(TARUN.upTo)}`, 'Assets bought with the loan', `CGFMU’s fee, ${R.cgfmu.ratePct}% a year`] },
+        { cells: [ROUTES.bankfree.name, `${rs(R.collateralFree.ceiling)}; a bank may go to ${rs(R.collateralFree.raisedTo)} on a good record`, 'Assets bought with the loan', 'The bank’s processing charge'] },
+        { cells: [ROUTES.cgtmse.name, `${rs(TOP.upTo)} at a commercial bank, less at other lenders`, 'Assets bought with the loan, and the guarantee', `${G.slabs[0].ratePct}% to ${TOP.ratePct.toFixed(2)}% a year`] },
+        { cells: [ROUTES.secured.name, 'Set by the property’s value and the cash flow', 'A mortgage on a house, land or a factory', 'Valuation, legal and stamp charges'] },
+        { cells: [ROUTES.pmegp.name, `Project cost of ${rs(PMEGP.ceiling.manufacturing)}, or ${rs(PMEGP.ceiling.service)} in service`, 'Assets bought with the loan', 'None; 15% to 35% of the cost is subsidy'] }],
+        note: `RBI bars banks from taking collateral on loans of up to ${lakh(R.collateralFree.ceiling)} to micro and small enterprises, sanctioned or renewed from 01-04-2026.`,
+        links: [{ text: 'Mudra levels and EMI', href: '/project-report/mudra/' }, { text: 'CGTMSE cover and fee', href: '/project-report/cgtmse/' }, { text: 'PMEGP subsidy split', href: '/project-report/pmegp/' }] },
+      { id: 'file', head: 'Project report, DSCR statement and CMA data', caption: 'The documents a bank asks for, by kind of loan', words: true, cols: ['Document', 'Needed for', 'What it shows'], rows: [
+        { cells: ['Project report', 'Every new project', 'Cost, means of finance, sales, profit and cash for each year of the loan'] },
+        { cells: ['DSCR statement', 'A term loan', 'Each year’s cash against that year’s interest and principal'] },
+        { cells: ['CMA data', 'A working-capital limit, or a running business’s larger loan', 'Past and projected balance sheets, and the limit they support'] }],
+        links: [{ text: 'A sample project report, page by page', href: '/project-report/specimen/' }, { text: 'A dairy farm project report', href: '/project-report/dairy-farm/' }, { text: 'DSCR calculator', href: '/dscr/' }, { text: 'CMA data', href: '/cma/' }] },
+      { id: 'gaps', head: 'Common reasons a bank returns a project report', caption: 'Mistakes in a project report and how to correct them', words: true, cols: ['Mistake', 'Problem', 'How to fix it'], rows: [
+        { cells: ['Margin money not shown', 'Margin money not seen in any bank account', 'Statements or deposits for the whole margin before the first drawal'] },
+        { cells: ['No working capital in the cost', 'Machines ready and no cash for stock', 'The first cycle’s stock and wages in the project cost, or a separate limit'] },
+        { cells: ['Full sales from the first month', 'A DSCR that no new unit reaches', 'Show capacity use rising over the first years'] },
+        { cells: ['Quotations that do not add up', 'Costs that do not match the quotations', 'Dated quotations, with GST, that match the cost table'] }] },
+    ],
+    faqs: [
+      { q: 'What does a project report for a bank loan contain?', a: 'The borrower and the business, the cost of the project and its means of finance, sales and costs by year, profit and loss, balance sheet and cash flow, the DSCR and the repayment schedule.' },
+      { q: 'How much margin money does a business loan need?', a: `Banks commonly look for about a quarter of the project cost. Shree Box Works puts in ${rs(c.own)} of ${rs(c.outlay)}, which is ${own.ownPct.toFixed(1)}%. PMEGP needs less: 5% or 10%.` },
+      { q: 'Can a business get a loan without collateral above ₹20 lakh?', a: `Yes, if the bank takes CGTMSE’s guarantee. Shree Box Works’ loan of ${rs(own.loan)} is above the limit where collateral is barred, so the guarantee takes its place.` },
+      { q: 'Can a trader get an MSME loan?', a: `Yes. Retail and wholesale traders can borrow under Mudra and under CGTMSE. A trader mainly needs money for stock, so the bank usually gives a cash credit limit and asks for CMA data.` },
+      { q: 'What is the EMI on a ₹30 lakh business loan?', a: `At 10.25% over 7 years it is ${rs(own.emi)} a month. Over 5 years it is ${rs(must(loanRoutes(c.outlay, c.own, 'manufacturing', false, 10.25, 5), 'the 5-year EMI').emi)}.` },
+    ],
+    next: { head: 'A project report for your own loan', text: 'Enter the cost, the loan and the sales. The report prepares the statements a bank asks for.', cta: 'Prepare the project report', href: reportHref('msme', '') },
+    proof: ['Cost and finance', 'Sales, profit and DSCR by year'],
+    source: 'Collateral: RBI’s Lending to MSME Sector (Amendment) Directions, 2026, dated 09-02-2026, para 4.1. CGTMSE: its scheme for banks as updated on 01-04-2026. PMEGP: the guidelines as revised on 07-12-2023. Read on 28-12-2026. Each bank sets its own margin and may ask for more.',
+    cites: [{ text: 'RBI: Lending to MSME Sector (Amendment) Directions, 2026', href: 'https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=13290' }],
+  };
+}
+
+/* Term loan --------------------------------------------------------------------------------------------------------- */
+const TL_START = { amount: EMI_CASE.amount, rate: EMI_CASE.ratePct, years: EMI_CASE.years, holiday: 6, treat: 'paid' };
+/** The year's cash for the loan in the case, the same in every row, so that only the moratorium moves the DSCR. */
+export const TL_CASH = 690000;
+export const termProps = () => ({ start: TL_START });
+
+function termLoan(): RulePage {
+  const at = (holiday: number, treat: Treat) => must(moratoriumCost({ amount: TL_START.amount, ratePct: TL_START.rate, months: TL_START.years * 12, holiday, treat }), 'a moratorium row');
+  const cases: [string, string, number, Treat][] = [['none', 'None', 0, 'paid'], ['6-paid', '6, interest paid', 6, 'paid'], ['6-added', '6, interest added', 6, 'added'], ['12-paid', '12, interest paid', 12, 'paid'], ['12-added', '12, interest added', 12, 'added']];
+  const none = at(0, 'paid'), six = at(6, 'paid'), added = at(6, 'added'), year = at(12, 'added'), dscr = (due: number) => (due ? two(TL_CASH / due) : 'None due');
+  return {
+    path: '/repayment-schedule/term-loan-emi/',
+    answer: `A loan repayment schedule splits every EMI into interest and principal and shows what is still owed. A ${lakh(TL_START.amount)} term loan at ${TL_START.rate}% over ${TL_START.years} years costs ${rs(none.emi)} a month. With a 6-month moratorium inside the same ${TL_START.years} years, the EMI rises to ${rs(six.emi)}, because fewer months are left to repay it.`,
+    calc: 'Term loan calculator: EMI, moratorium and yearly schedule',
+    live: 'Change any figure, or move the moratorium. The EMI, the extra interest and the yearly split update as you type.',
+    bench: {
+      head: 'EMI and interest by length of moratorium', on: '6-paid',
+      text: `The same ${rs(TL_START.amount)} at ${TL_START.rate}%, repaid within ${TL_START.years} years in every row. Tap a row to load it above.`,
+      table: { caption: 'EMI and total interest in five moratorium cases', head: ['Moratorium (months)', 'EMI (₹)', 'Total interest (₹)', 'Extra interest (₹)'], rows: cases.map(([key, name, holiday, treat]) => { const m = at(holiday, treat); return { cells: [name, fig(m.emi), fig(m.interest), m.extraInterest ? fig(m.extraInterest) : '0'], snap: { key, set: { holiday, treat } } }; }) },
+    },
+    tables: [
+      { id: 'first-year', head: 'DSCR in the moratorium year and the year after', caption: 'Debt service and DSCR in the first two years, by moratorium',
+        text: `A moratorium makes repayment look easier in the first year than in later years. The business has ${rs(TL_CASH)} a year available for repayment. DSCR is that cash divided by the year’s payments. With 6 months’ interest added to the loan, the DSCR is ${dscr(added.firstYear)} in the first year and ${dscr(added.secondYear)} in the second, when all twelve EMIs fall due. So a bank checks the second year too.`,
+        cols: ['Moratorium (months)', 'Due in year 1 (₹)', 'DSCR, year 1', 'Due in year 2 (₹)', 'DSCR, year 2'], rows: cases.map(([, name, holiday, treat]) => { const m = at(holiday, treat); return { cells: [name, fig(m.firstYear), dscr(m.firstYear), fig(m.secondYear), dscr(m.secondYear)] }; }),
+        note: `Lenders commonly ask for at least ${two(LEVEL)} in the weakest year.` },
+      { id: 'treatment', head: 'Interest paid monthly or added to the loan', caption: 'Two ways a bank treats interest in the moratorium', words: true, cols: ['Item', 'Paid monthly', 'Added to the loan'], rows: [
+        { cells: ['Cash paid during the moratorium', 'The interest leaves the bank account each month, before sales begin.', 'Nothing is paid.'] },
+        { cells: ['Loan balance at the first EMI', `Still ${rs(TL_START.amount)}`, `${rs(added.base)} after 6 months, with interest charged on interest`] },
+        { cells: ['Project report', 'Include this interest in the cost of project and show how it will be paid.', 'It joins the project cost as interest during construction, and the sanctioned amount must include it.'] }] },
+      { id: 'sanction', head: 'Sanction letter conditions that change the schedule', caption: 'Conditions to check in a term loan’s sanction letter', words: true, cols: ['Condition', 'What to look for'], rows: [
+        { cells: ['Tenure', `Whether the tenure includes the moratorium. A 7-year tenure that includes 6 months has ${six.instalments} EMIs; if the 6 months are extra, ${none.instalments}.`] },
+        { cells: ['Key Facts Statement', 'RBI requires one for every MSME term loan from 01-10-2024. It gives the yearly cost with charges and the full repayment schedule.'] },
+        { cells: ['Prepayment', 'On floating-rate loans to micro and small enterprises from 01-01-2026, most commercial banks are barred from charging for early repayment.'] },
+        { cells: ['Rate reset', 'When a floating rate moves, the bank changes the EMI or the number of EMIs. Ask which, and ask for a fresh schedule.'] }],
+        links: [{ text: 'Business loan EMI at five rates', href: '/repayment-schedule/business-loan-emi/' }, { text: 'DSCR calculator', href: '/dscr/' }] },
+    ],
+    faqs: [
+      { q: 'How is a loan repayment schedule calculated?', a: `Each month’s interest is the balance multiplied by the yearly rate and divided by 12; the rest of the EMI repays principal. In the first month of ${rs(TL_START.amount)} at ${TL_START.rate}%, interest is ${rs(TL_START.amount * TL_START.rate / 1200)} of the ${rs(none.emi)}.` },
+      { q: 'Does a moratorium reduce the cost of a loan?', a: `No. Six months with interest paid adds ${rs(six.extraInterest)} to the total, and six months with interest added to the loan adds ${rs(added.extraInterest)}.` },
+      { q: 'How much does the EMI rise after a 12-month moratorium?', a: `On this loan it goes from ${rs(none.emi)} to ${rs(year.emi)} if a year’s interest is added, because the loan grows to ${rs(year.base)} and is repaid in ${year.instalments} months.` },
+      { q: 'What is the total interest on a ₹25 lakh loan for 7 years?', a: `At ${TL_START.rate}% it is ${rs(none.interest)} with no moratorium. Most of it falls in the early years, when the balance is highest.` },
+      { q: 'Is a repayment schedule needed for a bank loan application?', a: 'Yes, for a term loan. The yearly interest goes into the projected profit and loss, and the principal goes into the DSCR, so the schedule, the profit and loss and the DSCR must match.' },
+    ],
+    next: { head: 'A repayment schedule for your own loan', text: 'Month by month, with a moratorium, a step-up, a rate change or a prepayment, as a PDF or Excel file.', cta: 'Open the full repayment schedule', href: scheduleHref({ amount: TL_START.amount, rate: TL_START.rate, tenure: TL_START.years * 12, holiday: TL_START.holiday, treat: 'paid' }) },
+    proof: ['EMI and interest by tenure'],
+    source: 'Key Facts Statement: RBI’s circular of 15-04-2024 (RBI/2024-25/18). Prepayment: RBI’s Pre-payment Charges on Loans Directions, 2025, of 02-07-2025 (RBI/2025-26/64). Read on 28-12-2026.',
+    cites: [{ text: 'RBI: Key Facts Statement for loans and advances', href: 'https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=12663' }, { text: 'RBI: Pre-payment Charges on Loans Directions, 2025', href: 'https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=12878' }],
+  };
+}
+
+export const schemePages = (): RulePage[] => [mudra(), cgtmse(), pmegp(), msme(), termLoan()];

@@ -21,9 +21,10 @@ import type { RuleBench, Row } from './report-guides';
 import { CYCLE_CASE, CYCLE_NAME, dayFigure } from './wc-cycle';
 import { ISCR_CASE, ISCR_PRINCIPALS, LAP_CASE, LAP_RATES, LAP_YEARS, NET_CASE } from './rule-cases';
 import { NORMS_VARY } from './source-words';
+import { schemePages } from './scheme-pages';
 
 /** A reference table: `words` when its cells are sentences, else figures set right. */
-export interface RuleTable { id: string; head: string; text?: string; caption: string; cols: string[]; rows: Row[]; words?: boolean; note?: string; see?: { text: string; href: string } }
+export interface RuleTable { id: string; head: string; text?: string; caption: string; cols: string[]; rows: Row[]; words?: boolean; note?: string; see?: { text: string; href: string }; /** Pages the table leads to, in one line under it. */ links?: { text: string; href: string }[] }
 export interface RulePage {
   path: string;
   answer: string;
@@ -36,6 +37,10 @@ export interface RulePage {
   faqs: Faq[];
   next: { head: string; text: string; cta: string; href: string };
   source: string;
+  /** The official pages the source names. */
+  cites?: { text: string; href: string }[];
+  /** The heads of the guide's own blocks this page keeps as its worked proof; all of them when absent. */
+  proof?: string[];
 }
 
 const rs = (n: number) => `₹${inr(Math.round(n))}`;
@@ -228,5 +233,5 @@ function property(): RulePage {
 
 let made: RulePage[] | undefined;
 /** The four pages, built once a build. */
-export const rulePages = (): RulePage[] => (made ??= [iscr(), workingCapital(), property(), grossAndNet()]);
+export const rulePages = (): RulePage[] => (made ??= [iscr(), workingCapital(), property(), grossAndNet(), ...schemePages()]);
 export const rulePage = (path: string): RulePage | undefined => rulePages().find((p) => p.path === path);

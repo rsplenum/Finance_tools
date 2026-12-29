@@ -57,7 +57,7 @@ export interface Term { label: string; value: string; op?: EqOp }
  * strip. A term may be one string, 'stock ₹31,56,164', split into words and figure there. `as`: a strip's few words under its result. */
 export interface Equation { name: string; terms: (string | Term)[]; op: EqOp | 'lower'; result: string; as?: string; /** A strip whose figures are rounded: "≈" stands before its result. */ about?: true }
 /** `filter`: chips by `tag` and a search box over the table, live in the browser (the PMEGP list). */
-export interface Block { head: string; steps?: import('./walk').Step[]; text?: string[]; list?: string[]; table?: Table; equations?: Equation[]; filter?: { chips: { tag: string; label: string; count: number }[]; also?: string } }
+export interface Block { head: string; steps?: import('./walk').Step[]; text?: string[]; list?: string[]; table?: Table; equations?: Equation[]; filter?: { chips: { tag: string; label: string; count: number }[]; also?: string }; /** The page that owns the rest, linked under the block. */ see?: { text: string; href: string } }
 export type Calc =
   | { kind: 'pmegp'; cost: number; category: Category; area: Area; activity: Activity }
   | { kind: 'pmfme'; machinery: number; building: number }
@@ -178,7 +178,7 @@ const productFacts = (s: ReportState): Fact[] => [
   { label: 'Variable costs', value: `${s.variablePct}% of sales` },
   { label: 'Fixed costs a month', value: rs(parseAmount(s.fixedMonth ?? '') ?? 0) },
 ];
-const reportSource = (who: string) => `${who}’s loan is disbursed in ${monthName(GUIDE_MONTH)}. ${WORKED}`;
+const reportSource = (who: string) => `${who}${who.endsWith('s') ? '’' : '’s'} loan is disbursed in ${monthName(GUIDE_MONTH)}. ${WORKED}`;
 
 function pmegpGuide(): Guide {
   const s = CASES.pmegp, { exact, printed } = caseReport(s), sc = exact.scheme!;
@@ -187,12 +187,12 @@ function pmegpGuide(): Guide {
   const rates = PMEGP.subsidyPct;
   return {
     slug: 'pmegp', hub: 'report',
-    question: 'PMEGP project report, worked on one unit',
-    title: 'PMEGP scheme: margin money, loan and DSCR worked on one unit',
-    description: 'A PMEGP project report for an areca leaf plate unit: the eligible project cost, the 35% margin money, the loan after subsidy and the DSCR year by year.',
+    question: 'PMEGP project report: subsidy, own contribution and bank loan',
+    title: 'PMEGP scheme: subsidy, own contribution and loan calculator',
+    description: 'Work out the PMEGP subsidy, own contribution, bank loan and EMI for a manufacturing or service unit, by category and area, with the rules for a second loan.',
     scheme: `The Prime Minister’s Employment Generation Programme pays a new unit a margin money subsidy of ${pct(rates.general.urban)} to ${pct(rates.special.rural)} of its project cost, on a project cost of up to ${rs(PMEGP.ceiling.manufacturing)} in manufacturing or ${rs(PMEGP.ceiling.service)} in a service. The owner contributes at least ${pct(PMEGP.ownPct.special)} in a special category or ${pct(PMEGP.ownPct.general)} otherwise, and a bank finances the rest.`,
     lead: `A woman’s plate unit in a village applies for a loan of ${rs(sc.sanctioned)}. PMEGP pays ${rs(sc.subsidy)} of it as margin money subsidy, so the unit repays ${rs(f.termLoan)}.`,
-    notes: [`${PMEGP.notice.split('. ')[0]}.`],
+    notes: ['Checked in late December 2026: the KVIC portal showed new PMEGP applications paused until the scheme is extended and revised guidelines are issued. Look at pmegp.msme.gov.in, the PMEGP 2.0 portal launched in June 2026, and kviconline.gov.in before you count on the subsidy. The figures here follow the 2021-22 to 2025-26 guidelines and may change.'],
     who: { name: 'Meena Leaf Plates', line: 'A new proprietorship pressing areca leaves into plates; special category (a woman), rural area, manufacturing.' },
     facts: [
       { label: 'Plant and machinery', value: rs(s.cost.machinery ? exact.cost.find((c) => c.id === 'machinery')!.amount : 0) },
@@ -221,9 +221,9 @@ function pmegpGuide(): Guide {
         { cells: ['Special category (women, SC, ST, OBC, minorities and others)', pct(rates.special.urban), pct(rates.special.rural)], kind: 'mark' },
       ] }, text: [`The rate applies to a project cost of up to ${rs(PMEGP.ceiling.manufacturing)} for manufacturing and ${rs(PMEGP.ceiling.service)} for a service; the own contribution is ${pct(PMEGP.ownPct.general)} of the cost, or ${pct(PMEGP.ownPct.special)} in a special category.`] },
       { head: 'Cost and finance', table: { caption: 'The project’s cost and means of finance', head: ['', 'Amount'], rows: [...costTable(printed, '').rows, ...financeRows(printed, 'PMEGP margin money')] } },
-      { head: 'Year by year', table: yearsTable(exact, printed, 'Sales, profit and the DSCR each year'), text: [
+      { head: 'Sales, profit and DSCR by year', table: yearsTable(exact, printed, 'Sales, profit and the DSCR each year'), text: [
         exact.lowest?.fy === exact.years[0].fy
-          ? `In its first year, ${exact.lowest.fy}, the unit runs at its lowest capacity, so the DSCR is at its lowest; the bank checks it alongside the average.`
+          ? `Capacity use is lowest in the first year, ${exact.lowest.fy}, so the DSCR is lowest then. The bank checks this year as well as the average.`
           : `The DSCR is lowest in ${exact.lowest?.fy ?? 'not set'}; the bank checks it alongside the average.`,
       ] },
       { head: 'The conditions the bank checks', list: PMEGP.conditions.filter((c) => !('when' in c)).map((c) => c.text) },
@@ -286,9 +286,9 @@ function mudraGuide(): Guide {
   const term = exact.loanTerms.amount as number, limit = printed.wcLimit;
   return {
     slug: 'mudra', hub: 'report',
-    question: 'Mudra loan project report, worked on one shop',
-    title: 'Pradhan Mantri Mudra Yojana: the loan levels and a report worked',
-    description: 'A Mudra loan project report for a tailoring shop: which of the four levels its loan falls in, the project cost and means of finance, and the DSCR year by year.',
+    question: 'Mudra loan project report: levels, EMI and guarantee fee',
+    title: 'Pradhan Mantri Mudra Yojana: loan limits, EMI and fee',
+    description: 'Shishu, Kishor, Tarun and Tarun Plus limits, with a calculator for the EMI, the 0.75% guarantee fee and the cash cover left after household drawings.',
     scheme: `Pradhan Mantri Mudra Yojana is a loan, not a subsidy: up to ${rs(MUDRA.mostInAll)} to a micro business, its term loan and limit together, with no collateral, at the lender’s own rate. Its levels go up to ${MUDRA.levels.map((v) => `${rs(v.upTo)} (${v.label})`).join(', ')}.`,
     lead: `A tailoring shop applies for a term loan of ${rs(term)} and a working-capital limit of ${rs(limit)}. Together they come to ${rs(m.total)}, which falls in Mudra’s ${m.level.label} level.`,
     notes: [],
@@ -314,7 +314,7 @@ function mudraGuide(): Guide {
         { name: 'Mudra loan', op: '+', terms: [`term loan ${rs(term)}`, `working-capital limit ${rs(limit)}`], result: rs(m.total) },
       ], text: [`Tarun Plus is open only to a borrower who has repaid a Tarun loan. A Mudra loan needs no collateral up to ${rs(m.collateralFreeUpTo)}: a government guarantee covers it, and its fee is a cost in the report.`] },
       { head: 'Cost and finance', table: { caption: 'The shop’s cost and means of finance', head: ['', 'Amount'], rows: [...costTable(printed, '').rows, ...financeRows(printed, '')] } },
-      { head: 'Year by year', table: yearsTable(exact, printed, 'Sales, profit and the DSCR each year') },
+      { head: 'Sales, profit and DSCR by year', table: yearsTable(exact, printed, 'Sales, profit and the DSCR each year') },
       { head: 'Applying', text: [`Banks, small finance banks, NBFCs and microfinance lenders give Mudra loans; the application can start on ${m.apply.label}. The lender checks the same report: the project cost, the means of finance, and whether the shop’s cash covers its instalments.`] },
     ],
     calc: { kind: 'mudra', termLoan: term, limit },
@@ -336,9 +336,9 @@ function msmeGuide(): Guide {
   const ownCast = castWithTotal([f.promoter]);
   return {
     slug: 'msme-loan', hub: 'report',
-    question: 'Project report for an MSME loan, worked on one plant',
-    title: 'Project report for an MSME loan: cost, finance and DSCR',
-    description: 'An MSME term loan project report for a corrugated box plant: the project cost, the partners’ margin money, the instalment and the DSCR year by year.',
+    question: 'Project report for a bank loan: MSME loan routes compared',
+    title: 'Project report for bank loan: MSME routes, EMI and documents',
+    description: 'Compare Mudra, collateral-free, CGTMSE, PMEGP and secured MSME loans by project size, with the EMI, the own margin and the documents a bank asks for.',
     lead: `A partnership firm needs ${rs(printed.projectCost)} for a box plant. The bank lends ${rs(f.termLoan)}; the partners bring in the rest as margin money, ${pct(f.promoterPct)} of the cost.`,
     notes: [],
     who: { name: 'Shree Box Works', line: 'A partnership firm’s new plant making corrugated boxes, on a plain term loan with no scheme.' },
@@ -359,9 +359,9 @@ function msmeGuide(): Guide {
     ],
     blocks: [
       { head: 'Cost and finance', table: { caption: 'The plant’s cost and means of finance', head: ['', 'Amount'], rows: [...costTable(printed, '').rows, ...financeRows(printed, '')] }, equations: [
-        { name: 'Partners’ share', op: '÷', terms: [rs(f.promoter), rs(f.total)], result: pct(f.promoterPct) },
-      ], text: ['The project cost includes the interest up to the start of sales and the working-capital margin for stock and debtors: a lender counts both, so the report does too.'] },
-      { head: 'Year by year', table: yearsTable(exact, printed, 'Sales, profit and the DSCR each year'), text: ['The lowest year is the one a lender looks at first: the average hides a weak year behind the strong ones.'] },
+        { name: 'Margin money', op: '÷', terms: [rs(f.promoter), rs(f.total)], result: pct(f.promoterPct) },
+      ], text: ['Cost of project includes interest until sales start and the margin for stock and debtors.'] },
+      { head: 'Sales, profit and DSCR by year', table: yearsTable(exact, printed, 'Sales, profit and the DSCR each year'), text: ['A lender looks first at the year with the lowest DSCR, because an average can hide it.'] },
       { head: 'The sections a bank expects', list: [
         'The promoters and the business, in a few lines.',
         'The cost of the project by head, and the means of finance.',
@@ -424,7 +424,7 @@ function pmfmeGuide(): Guide {
         `PMFME’s grant is on the machinery and the building that houses it, with the building limited to ${PMFME.civilMaxPct}% of the eligible project cost; land, furniture and working capital are excluded. The grant stays with the bank for ${PMFME.lockInYears} years and is then adjusted against the loan, so the report repays the loan net of the grant.`,
       ] },
       { head: 'Cost and finance', table: { caption: 'The unit’s cost and means of finance', head: ['', 'Amount'], rows: [...costTable(printed, '').rows, ...financeRows(printed, 'PMFME grant')] } },
-      { head: 'Year by year', table: yearsTable(exact, printed, 'Sales, profit and the DSCR each year') },
+      { head: 'Sales, profit and DSCR by year', table: yearsTable(exact, printed, 'Sales, profit and the DSCR each year') },
       { head: 'The conditions', list: PMFME.conditions.map((c) => c.text) },
     ],
     calc: { kind: 'pmfme', machinery: civil.machinery, building: civil.building },
@@ -475,7 +475,7 @@ function odopGuide(): Guide {
         { name: 'Grant', op: '×', terms: [pct(sc.ratePct), rs(sc.base)], result: rs(sc.subsidy) },
       ], text: [`The building here is within the ${PMFME.civilMaxPct}% PMFME allows, so all of it is eligible, and the grant is below the ${rs(sc.ceiling)} cap.`] },
       { head: 'Cost and finance', table: { caption: 'The raisin unit’s cost and means of finance', head: ['', 'Amount'], rows: [...costTable(printed, '').rows, ...financeRows(printed, 'PMFME grant')] } },
-      { head: 'Year by year', table: yearsTable(exact, printed, 'Sales, profit and the DSCR each year') },
+      { head: 'Sales, profit and DSCR by year', table: yearsTable(exact, printed, 'Sales, profit and the DSCR each year') },
     ],
     calc: { kind: 'pmfme', machinery: civil.machinery, building: civil.building },
     carry: 'odop',
@@ -498,9 +498,9 @@ function emiGuide(): Guide {
   const first = e.years[0], last = e.years[e.years.length - 1];
   return {
     slug: 'term-loan-emi', hub: 'schedule',
-    question: 'Term loan EMI, worked on one machine loan',
-    title: 'Term loan EMI calculator: a ₹25 lakh loan worked year by year',
-    description: 'A ₹25 lakh machinery term loan at 10.5% over 7 years: the EMI, the interest each year, the outstanding balance, and the EMI over 5, 7 or 10 years.',
+    question: 'Loan repayment schedule for a term loan with a moratorium',
+    title: 'Term loan repayment schedule: EMI, moratorium and interest',
+    description: 'See how a 0 to 24 month moratorium changes a term loan’s EMI, total interest and DSCR, with the yearly split of principal and interest.',
     lead: `A ${rs(c.amount)} term loan at ${c.ratePct}% over ${c.years} years costs ${rs(e.emi)} a month. Over the loan the business pays ${rs(e.interest)} in interest.`,
     notes: [],
     who: { name: 'Kaveri Engineering', line: 'A machine shop buying a CNC lathe on a term loan, with the first EMI due at the end of the month of disbursement.' },
@@ -525,7 +525,7 @@ function emiGuide(): Guide {
       { head: 'Year by year', table: { caption: 'Interest, principal and balance each financial year', head: ['Year', 'Instalments', 'Interest', 'Principal', 'Closing balance'], rows: e.years.map((y) => ({
         cells: [y.year, String(y.instalments), rs(y.interest), rs(y.principal), rs(y.closing)],
       })) }, text: ['Early instalments are mostly interest; by the last years they are mostly principal. A first year of a few months pays less of both.'] },
-      { head: 'Longer or shorter', table: { caption: 'The same loan over other tenures', head: ['Tenure (years)', 'EMI', 'Interest over the loan'], rows: tenures.map((t) => ({
+      { head: 'EMI and interest by tenure', table: { caption: 'The same loan over other tenures', head: ['Tenure (years)', 'EMI', 'Interest over the loan'], rows: tenures.map((t) => ({
         cells: [String(t.y), rs(t.e.emi), rs(t.e.interest)], ...(t.y === c.years ? { kind: 'mark' as const } : {}),
       })) } },
     ],
@@ -650,7 +650,7 @@ function bizEmiGuide(): Guide {
       })) } },
       { head: 'Each year of the loan', table: { caption: 'Instalments, interest, principal and the balance each financial year', head: ['Year', 'Instalments', 'Interest', 'Principal', 'Closing balance'], rows: e.years.map((x) => ({
         cells: [x.year, String(x.instalments), rs(x.interest), rs(x.principal), rs(x.closing)],
-      })) } },
+      })) }, see: { text: 'A term loan’s EMI and interest with a moratorium', href: '/repayment-schedule/term-loan-emi/' } },
     ],
     calc: { kind: 'emi', amount: c.amount, ratePct: c.ratePct, years: c.years, start: c.start },
     source: `Noor Fabrics’ loan is disbursed in ${monthName(c.start)}; the rates are a range to compare quotes against, not any lender’s. ${WORKED_EMI}`,
@@ -668,12 +668,12 @@ function cgtmseGuide(): Guide {
   const rate = (n: number) => `${n.toFixed(2)}%`;
   return {
     slug: 'cgtmse', hub: 'report',
-    question: 'CGTMSE scheme: the guarantee fee, worked on one loan',
-    title: 'CGTMSE scheme: who it covers, the fee by slab and one loan worked',
-    description: 'The CGTMSE scheme for a pouch-printing unit: the cover, the fee slab, the 10% fee concession for a woman owner, the fee each year and the DSCR with the fee as a cost.',
-    scheme: `CGTMSE guarantees a bank’s loans to a micro or small enterprise up to ${rs(last.upTo)}, so the bank can lend without collateral or with less. The enterprise pays a fee of ${rate(G.slabs[0].ratePct)} to ${rate(last.ratePct)} a year by the size of the cover, ${G.concessionPct}% less for each group it belongs to.`,
+    question: 'CGTMSE loan: guarantee cover, yearly fee and real cost',
+    title: 'CGTMSE scheme: guarantee cover, fee and ₹10 crore limit',
+    description: 'CGTMSE cover from 75% to 90% and the yearly fee by loan slab, with a calculator for the fee, the EMI and the yearly cost of a loan up to ₹10 crore.',
+    scheme: `CGTMSE guarantees a bank’s loans to a micro or small enterprise, up to ${rs(last.upTo)} at a commercial bank, so the bank can lend without collateral or with less. The enterprise pays a fee of ${rate(G.slabs[0].ratePct)} to ${rate(last.ratePct)} a year by loan size. The fee is ${G.concessionPct}% less for a woman or Agniveer; for an SC, ST or transgender owner or a person with a disability; and for a ZED-certified business or one in an aspirational district. In the North-East, Jammu and Kashmir or Ladakh it is ${G.concessionPct}% less on loans up to ₹50 lakh.`,
     lead: `A woman’s printing unit borrows ${rs(cover.total)} without collateral. CGTMSE charges ${rate(g.ratePct)} a year: ${rs(firstFull.total)} in its first full year and ${rs(fees.total)} over the loan.`,
-    notes: [`Each bank pays CGTMSE ${G.bankLessPct}% less, or up to ${G.bankMorePct}% more, than these rates, depending on its own claims record, and may pass the fee on; this page uses the standard rate.`],
+    notes: [],
     who: { name: 'Kiran Packaging', line: 'A woman proprietor’s new unit printing pouches for snack makers, with no property to offer the bank.' },
     facts: [
       { label: 'Plant and machinery', value: rs(exact.cost.find((c) => c.id === 'machinery')!.amount) },
@@ -695,12 +695,12 @@ function cgtmseGuide(): Guide {
         { name: 'Cover', op: '+', terms: [`term loan ${rs(cover.parts[0])}`, `working-capital limit ${rs(cover.parts[1])}`], result: rs(cover.total) },
         { name: 'Fee a year', op: '×', terms: [`slab ${rate(fee.standard)}`, `${100 - G.concessionPct * count}% for ${count === 1 ? 'one group' : `${count} groups`}`], result: rate(fee.ratePct) },
       ] },
-      { head: 'Fee concessions', list: G.groups.map((x) => `${x}: ${G.concessionPct}% off`), text: [`A unit in all three groups pays ${100 - G.concessionPct * G.groups.length}% of the slab’s rate. Kiran Packaging is in the first.`] },
+      { head: 'Fee concessions', list: G.groups.map((x) => `${x}: ${G.concessionPct}% off`), text: [`A unit that qualifies for all three pays ${100 - G.concessionPct * G.groups.length}% of the slab rate. Kiran Packaging gets one, as its promoter is a woman.`, `CGTMSE also adjusts what it charges each bank by that bank’s own claims record: ${G.bankLessPct}% less, or up to ${G.bankMorePct}% more. The figures on this page leave that adjustment out.`] },
       { head: 'The fee each year', table: { caption: 'The guarantee fee each financial year', head: ['Year', 'Term loan', 'Limit', 'Fee'], rows: [
         ...g.years.map((x, i) => { const lim = Math.round(x.total - x.termLoan); return { cells: [x.fy, rs(fees.parts[i] - lim), rs(lim), rs(fees.parts[i])], ...(x.fy === fy ? { kind: 'mark' as const } : {}) }; }),
         { cells: ['Over the loan', '', '', rs(fees.total)], kind: 'total' as const },
-      ] }, text: ['For the first twelve months the fee is on the whole amount guaranteed; after that, on the term loan outstanding on the 31 December before each financial year, and on the whole limit. It shrinks as the loan is repaid, and the report counts it as a cost each year.'] },
-      { head: 'Year by year', table: yearsTable(exact, printed, 'Sales, profit and the DSCR each year, the fee among the costs') },
+      ] }, text: ['In the first twelve months, the fee is on the whole amount guaranteed. After that, each year’s fee is on two amounts: the term loan outstanding on the previous 31 December, and the full working-capital limit. The project report counts it as a cost each year.'] },
+      { head: 'Sales, profit and DSCR by year', table: yearsTable(exact, printed, 'Sales, profit and the DSCR each year, the fee among the costs') },
     ],
     calc: { kind: 'cgtmse', cover: g.cover, concessions: [...ticks], limit: exact.wcLimit, ratePct: Number(exact.loanTerms.ratePct), years: Number(exact.loanTerms.instalments) / 12, holidayMonths: Number(exact.loanTerms.moratoriumMonths), disbursed: String(exact.loanTerms.disbursed) },
     bench: { head: 'The fee’s slabs', on: String(fee.slab.upTo), text: `The slab is set by the total loans covered; the rate after each ${G.concessionPct}% off is rounded to two decimals. Tap a slab to try a loan at its top.`, table: { caption: 'CGTMSE’s fee a year by the cover', head: ['Cover up to', 'Fee a year', 'Kiran Packaging'], rows: G.slabs.map((sl) => ({

@@ -38,6 +38,7 @@ import { Asked } from '../worked/answer/parts';
 import { TierBlocks } from '../worked/TierBlocks';
 import { Outline } from '../worked/Outline';
 import { fileName, scheduleDoc } from './document';
+import { carriedOf } from './carry';
 import { termWords } from '../term';
 
 /** Each way of repaying drawn from the engine on one stock loan, so its shape is seen before it is chosen: bars only, no figure. */
@@ -362,13 +363,15 @@ export function RepaySchedule() {
   useKept('schedule', own, setOwn, blank(), undefined, held);
   const [step, setStep] = useState<StepId>('kind');
   const ex = useExample<Facts, StepId>(own, setOwn, {
-    make: example,
+    // The term loan guide's button opens the sample with the reader's own loan in it (carry.ts).
+    make: () => ({ ...example(), ...carriedOf(location.search) }),
     snap: () => step,
     restore: (st) => setStep(st),
     enter: () => setStep('answer'),
     blank: (x) => JSON.stringify(x) === JSON.stringify(blank()),
     home: () => setStep('kind'),
   });
+  useEffect(() => { if (carriedOf(location.search)) ex.load('repay-example'); }, []);
   // Reset (UX-60): the form and any sample emptied, back to the first step, with Undo until the next change.
   const c = useStart('schedule', own, setOwn, blank, () => setStep('kind'), { ex });
   const f = ex.s, setF = ex.set;

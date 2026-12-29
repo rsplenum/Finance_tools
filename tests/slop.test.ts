@@ -215,6 +215,10 @@ describe('house idioms (SLOP3, O20) and the Worker (O21)', () => {
       'Change any figure, or tap an item off.', 'Cash over what the loans take that year.', 'Above what the income repays by a lakh.', 'Cash left after the loan is shown.', 'The household lives on it every month.', 'Less the owner’s margin on the stock.']) expect(said(s), s).toMatch(/house idiom/);
     for (const s of ['Income limit after household expenses.', 'Where one is missed, it shows a change that would meet it.', 'More than the working capital gap.', 'Suppliers’ credit pays for the rest.', 'Cash left after instalments is shown.', 'Less the margin money on the stock.']) expect(said(s), s).not.toMatch(/house idiom/);
   });
+  it('finds AIO1’s house idioms on the loan pages, and passes the plain words in their place', () => {
+    for (const s of ['No outside guarantor is needed.', 'Who bears the fee', 'Why a project is cut or sent back.', 'What closes it', 'Left for the bank', 'The interest falls due and someone must fund it.']) expect(run('/x/', `<p>${s}</p>`).join(), s).toMatch(/house idiom/);
+    for (const s of ['No third-party guarantee is needed.', 'Fee paid by', 'Why a loan is reduced or returned.', 'How to fix it', 'Available for EMI and fee', 'Show how it will be paid.']) expect(run('/x/', `<p>${s}</p>`).join(), s).not.toMatch(/house idiom/);
+  });
   it('finds the rest of the house idioms (SLOP4), on a page and in a script', () => {
     for (const s of ['Repayment period after the holiday', 'Costs that move with sales, as % of sales', 'fixed costs ÷ contribution share', 'Work the break-even', 'Work the PMFME grant', 'Work the loan and the DSCR', 'CMA questions, each worked on a case', 'Leaving it out errs low.', 'On the careful side: costs rise', 'Every benchmark met, but funds to find in 2028-29.',
       'Each in pencil until you change it', 'How many a month at full running', 'The plant is still running up.', 'Holds until sales fall', 'Not said, so the whole loan is drawn',

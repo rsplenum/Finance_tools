@@ -24,8 +24,9 @@ const bench = (path: string) => page(path).bench.table.rows.map((r) => r.cells);
 const words = (s: string) => s.trim().split(/\s+/).length;
 
 describe('the answer pages', () => {
-  it('are the four rule pages, each with a direct answer of 40 to 60 words, a table to tap and its questions', () => {
-    expect(rulePages().map((p) => p.path)).toEqual(['/dscr/iscr/', '/cma/working-capital/', '/eligibility/loan-against-property/', '/dscr/gross-and-net/']);
+  it('are the nine rule pages, each with a direct answer of 40 to 60 words, a table to tap and its questions', () => {
+    expect(rulePages().map((p) => p.path)).toEqual(['/dscr/iscr/', '/cma/working-capital/', '/eligibility/loan-against-property/', '/dscr/gross-and-net/',
+      '/project-report/mudra/', '/project-report/cgtmse/', '/project-report/pmegp/', '/project-report/msme-loan/', '/repayment-schedule/term-loan-emi/']);
     for (const p of [...rulePages(), { path: '/dscr/excel/', ...dscrExcel() }]) {
       expect(words(p.answer), `${p.path}: ${p.answer}`).toBeGreaterThanOrEqual(40);
       expect(words(p.answer), `${p.path}: ${p.answer}`).toBeLessThanOrEqual(60);

@@ -483,6 +483,11 @@
           "file": "site/src/doc/voice.ts",
           "kind": "shared",
           "where": "the papers’ print-time words (D-UX-455): a screen’s \"year by year\" prints as \"year-wise\" on an issued paper"
+        },
+        {
+          "file": "site/src/guide/TermLoanBench.tsx",
+          "kind": "copy",
+          "where": "the term-loan EMI guide (AIO1): interest, principal and balance a year as a table from the engine; no DSCR a year, so no YearChart"
         }
       ],
       "skip": [
@@ -649,6 +654,11 @@
           "file": "site/src/eligibility/Answer.tsx",
           "kind": "copy",
           "where": "the eligibility’s answer: each way to repay, its EMI drawn over the years against the room on one scale (Ways.tsx, ELIG8), no month-by-month table"
+        },
+        {
+          "file": "site/src/guide/scheme-pages.ts",
+          "kind": "copy",
+          "where": "the term-loan EMI guide (AIO1): the EMI and interest by length of moratorium as a table; links to the schedule and carries the figures in"
         }
       ],
       "skip": [
@@ -1422,6 +1432,21 @@
           "file": "site/src/dscr/seat.ts",
           "kind": "copy",
           "where": "DSCR: the trial’s moratorium written back to the answers"
+        },
+        {
+          "file": "site/src/guide/TermLoanBench.tsx",
+          "kind": "copy",
+          "where": "the term-loan EMI guide (AIO1): the moratorium inside the tenure, 0 to 24 months, its interest paid or added"
+        },
+        {
+          "file": "site/src/guide/scheme-pages.ts",
+          "kind": "copy",
+          "where": "the five AIO1 guides: the words and the tables on a moratorium"
+        },
+        {
+          "file": "site/src/schedule/carry.ts",
+          "kind": "shared",
+          "where": "the guide’s moratorium and its interest carried into the repayment schedule"
         }
       ],
       "skip": [
@@ -1464,6 +1489,22 @@
         {
           "file": "site/src/eligibility/document.ts",
           "why": "names the moratorium in the stress table’s note; it asks nothing"
+        },
+        {
+          "file": "site/src/guide/MudraBench.tsx",
+          "why": "the Mudra workbench (AIO1) adds the worked case’s moratorium to the tenure it carries into the report; it asks and draws none"
+        },
+        {
+          "file": "site/src/guide/GuaranteeBench.tsx",
+          "why": "the CGTMSE workbench (AIO1) adds the worked case’s moratorium to the tenure it carries into the report; it asks and draws none"
+        },
+        {
+          "file": "site/src/guide/SubsidyBench.tsx",
+          "why": "the PMEGP workbench (AIO1) adds the worked case’s moratorium to the tenure it carries into the report; it asks and draws none"
+        },
+        {
+          "file": "site/src/guide/RouteBench.tsx",
+          "why": "the MSME route workbench (AIO1) adds the worked case’s moratorium to the tenure it carries into the report; it asks and draws none"
         }
       ]
     },
@@ -3004,6 +3045,31 @@
           "file": "site/src/guide/NetBench.tsx",
           "kind": "copy",
           "where": "the gross and net workbench: the figures still needed before the ratios show"
+        },
+        {
+          "file": "site/src/guide/MudraBench.tsx",
+          "kind": "copy",
+          "where": "the Mudra workbench (AIO1): the figures still needed before the answer shows"
+        },
+        {
+          "file": "site/src/guide/GuaranteeBench.tsx",
+          "kind": "copy",
+          "where": "the CGTMSE workbench (AIO1): the figures still needed before the answer shows"
+        },
+        {
+          "file": "site/src/guide/SubsidyBench.tsx",
+          "kind": "copy",
+          "where": "the PMEGP workbench (AIO1): the figures still needed before the answer shows"
+        },
+        {
+          "file": "site/src/guide/RouteBench.tsx",
+          "kind": "copy",
+          "where": "the MSME route workbench (AIO1): the figures still needed before the answer shows"
+        },
+        {
+          "file": "site/src/guide/TermLoanBench.tsx",
+          "kind": "copy",
+          "where": "the term loan workbench (AIO1): the figures still needed before the answer shows"
         }
       ]
     },
@@ -4188,6 +4254,12 @@
           "kind": "shared",
           "where": "the SEO2c guides: a prepayment and three ways to repay, through the schedule, each checked against the closed forms",
           "at": "prepayment, threeWays"
+        },
+        {
+          "file": "engine/scheme-bench.ts",
+          "kind": "shared",
+          "where": "the AIO1 workbenches: the moratorium’s cost through the schedule, checked against the closed form",
+          "at": "moratoriumCost"
         }
       ],
       "skip": [
@@ -4606,6 +4678,12 @@
           "file": "engine/dscr-officer.ts",
           "kind": "shared",
           "where": "DSCR: the three plans and the breaking points"
+        },
+        {
+          "file": "engine/scheme-bench.ts",
+          "kind": "shared",
+          "where": "the CGTMSE workbench: the yearly cost of a loan with its guarantee fee",
+          "at": "cgtmseCover"
         }
       ],
       "skip": [
@@ -5467,6 +5545,16 @@
           "file": "site/src/guide/rule-pages.ts",
           "kind": "shared",
           "where": "the four Gate 2 rule pages’ tables, each row the same engine call its tap makes"
+        },
+        {
+          "file": "site/src/guide/scheme-pages.ts",
+          "kind": "shared",
+          "where": "the five AIO1 guides’ benches: each table’s rows and what each row snaps"
+        },
+        {
+          "file": "site/src/guide/use-bench.ts",
+          "kind": "part",
+          "where": "the AIO1 workbenches’ one state: read from the URL, snapped by a row, kept in the link"
         }
       ]
     },
