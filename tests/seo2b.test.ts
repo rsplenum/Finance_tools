@@ -104,7 +104,7 @@ describe('CGTMSE, Kiran Packaging', () => {
     expect(total).toBe(amount(t.rows.at(-1)!.cells[3]));
     expect(Math.abs(total - gt.total)).toBeLessThanOrEqual(1);
     expect(fact(x, /^Fee in 2027-28/)).toBe('₹23,884');
-    expect(fact(x, /^Fee a year/)).toBe('0.50%');
+    expect(fact(x, /^Annual fee/)).toBe('0.50%');
   });
 });
 

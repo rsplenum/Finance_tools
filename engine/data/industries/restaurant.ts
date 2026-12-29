@@ -7,10 +7,10 @@ import type { IndustryPage, SectorDriver } from './types';
 import RESTAURANT_BIZ from '../businesses/restaurant.json';
 
 const DRIVERS: SectorDriver[] = [
-  { key: 'turns', label: 'Guests a day per seat', min: 0.5, max: 4, step: 0.1, unit: { kind: 'count', unit: 'guests' }, fix: { dir: 1, noun: 'guests a day' } },
+  { key: 'turns', label: 'Daily guests per seat', min: 0.5, max: 4, step: 0.1, unit: { kind: 'count', unit: 'guests' }, fix: { dir: 1, noun: 'guests a day' } },
   { key: 'bill', label: 'Average bill per guest', min: 100, max: 1500, step: 10, unit: { kind: 'rupees' }, fix: { dir: 1, noun: 'average bill' } },
   { key: 'foodPct', label: 'Food cost, share of sales', min: 20, max: 55, step: 1, unit: { kind: 'count', unit: '%' }, fix: { dir: -1, noun: 'food cost' } },
-  { key: 'rentSqft', label: 'Rent per sq ft a month', min: 30, max: 300, step: 5, unit: { kind: 'rupees', per: 'a sq ft' }, fix: { dir: -1, noun: 'rent' } },
+  { key: 'rentSqft', label: 'Monthly rent per sq ft', min: 30, max: 300, step: 5, unit: { kind: 'rupees', per: 'a sq ft' }, fix: { dir: -1, noun: 'rent' } },
 ];
 
 export const RESTAURANT: IndustryPage = {
@@ -18,7 +18,7 @@ export const RESTAURANT: IndustryPage = {
   business: RESTAURANT_BIZ.id,
   keyword: 'restaurant project report for bank loan',
   sectorDrivers: DRIVERS,
-  mechanismVisual: { head: 'Guests a day to cover the instalments', component: 'site/src/report/GuestLine.tsx' },
+  mechanismVisual: { head: 'Daily guests needed to cover the instalments', component: 'site/src/report/GuestLine.tsx' },
   scalePresets: RESTAURANT_BIZ.seats.sizes.map((n) => ({ key: String(n), label: String(n), set: { seats: n } })),
   sizeHead: 'Seats',
   opensOn: String(RESTAURANT_BIZ.seats.default),

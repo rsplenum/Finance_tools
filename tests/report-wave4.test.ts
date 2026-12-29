@@ -126,7 +126,7 @@ describe('the officer beside the answers (PR-23)', () => {
   it('Rahul’s ₹150 lakh case: the loss first, in one line a phone holds', () => {
     // By hand: sales 150 L; materials 60% = 90 L; fixed 5 L × 12 = 60 L; drawings 2 L × 12 = 24 L. 174 − 150 = 24 L.
     const asks = officerAsks(LOSS);
-    expect(asks[0]).toMatchObject({ id: 'deficit', step: 'costs', tone: 'stop', brief: 'Costs exceed sales by ₹24 L a year' });
+    expect(asks[0]).toMatchObject({ id: 'deficit', step: 'costs', tone: 'stop', brief: 'Costs exceed sales by ₹24 L per year' });
     for (const { s } of [...CASES, { s: LOSS }]) for (const q of officerAsks(s)) { expect(q.brief.length, q.brief).toBeLessThanOrEqual(40); expect(stepOfBox(q.box, s)).toBe(q.step); }
   });
   it('each question is asked once: on the line it doubts, or at its part’s foot', () => {

@@ -277,7 +277,7 @@ const NAMES: Record<AskId, string> = { kind: 'Repayment', loan: 'The loan', long
 const OWN_NAMES: Partial<Record<Kind, string>> = { step: 'The step', balloon: 'The last payment', staggered: 'Each year’s share', tiered: 'The tiers', negotiated: 'The agreed runs' };
 const ASKS: Record<Exclude<AskId, 'own'>, [string, string]> = {
   kind: ['Repayment method', 'It decides what else is asked.'],
-  loan: ['Amount and rate', 'The amount disbursed and its rate of interest a year.'],
+  loan: ['Amount and rate', 'The amount disbursed and its annual rate of interest.'],
   long: ['Tenure', 'The total tenure, including any moratorium.'],
   instalments: ['Instalments', 'How often, how the figures are rounded, and anything paid or changed along the way.'],
 };
@@ -291,7 +291,7 @@ const MISFIT_STEP: Record<ScheduleMisfit['field'], AskId> = { tenure: 'long', sh
 /** What to type where a box holds what the schedule cannot take (REVIEW3); a need not here says its own words, as does an
  * empty amount box (COPY2, P0-07: empty is not misread). */
 const TYPED_FIX: Partial<Record<Need, string>> = {
-  amount: amountFix(), rate: `A rate up to ${MOST.ratePct}% a year: type 9.5 for 9.5%.`,
+  amount: amountFix(), rate: `A rate up to ${MOST.ratePct}% p.a.: type 9.5 for 9.5%.`,
   tenure: `Up to ${MOST.tenureMonths} months: type the months, or type 7 years.`, holiday: 'The months before the first instalment: type 6, or 0 for none.',
 };
 /** The step a box is asked on, by its id. */
@@ -446,7 +446,7 @@ export function RepaySchedule() {
 
   const schedInline = (key: string): ((done: () => void) => preact.ComponentChildren) | undefined => {
     if (key === 'amount') return (done) => <InlineText box="fld-amount" label="Loan amount" unit="₹" inputMode="decimal" value={f.amount} onCommit={(t) => put(amountTyped(f, t))} done={done} />;
-    if (key === 'rate') return (done) => <InlineText box="fld-rate" label="Rate of interest (% a year)" unit="%" inputMode="decimal" value={f.rate} onCommit={(rate) => put({ rate })} done={done} />;
+    if (key === 'rate') return (done) => <InlineText box="fld-rate" label="Rate of interest (% p.a.)" unit="%" inputMode="decimal" value={f.rate} onCommit={(rate) => put({ rate })} done={done} />;
     if (key === 'tenure') return (done) => <InlineText box="fld-tenure" label="Total tenure" value={f.tenure} hint="In months, or type 7 years" onCommit={(tenure) => put({ tenure })} done={done} />;
     if (key === 'holiday') return (done) => <InlineText box="fld-holiday" label="Moratorium before first instalment" unit="months" inputMode="numeric" value={f.holiday} onCommit={(holiday) => put({ holiday })} done={done} />;
     if (key === 'holidayInterest') return (done) => <InlineChoice label="The moratorium interest" value={f.holidayInterest || undefined} options={[{ value: 'paid', label: 'Paid each month' }, { value: 'added', label: 'Added to the loan' }]} onPick={(v) => put({ holidayInterest: v as Facts['holidayInterest'] })} done={done} />;
@@ -570,7 +570,7 @@ export function RepaySchedule() {
           <div data-testid="loan-row" class="mt-4 @container"><div class="grid grid-cols-[minmax(0,12rem)_7rem] gap-x-3 gap-y-6">
             <TextField id="fld-amount" class="w-[12rem] max-w-full" label={kind === 'tiered' ? 'Loan amount (optional)' : 'Loan amount'} value={f.amount} onCommit={(t) => put(amountTyped(f, t))} inputMode="decimal" unit="₹" said={say(f.amount) ?? (f.amount.trim() && parseAmount(f.amount) === undefined ? amountFix(kind) : undefined)}
               hint={kind === 'tiered' ? 'Leave it empty for the maximum loan the tiers’ surplus repays.' : 'For example, 25 L or 1.2 Cr.'} />
-            <TextField id="fld-rate" label="Rate a year" value={f.rate} onCommit={(t) => put({ rate: t })} inputMode="decimal" unit="%" />
+            <TextField id="fld-rate" label="Interest rate p.a." value={f.rate} onCommit={(t) => put({ rate: t })} inputMode="decimal" unit="%" />
           </div></div>
         </>)}
         {section('long', ASKS.long[0], ASKS.long[1], <>
@@ -694,6 +694,6 @@ function Needs({ needs, plan, onGo }: { needs: Need[]; plan: Plan; onGo: (to: st
       {needs.map((n) => { const [t, to] = needWords(n, plan); return <li key={n}>
         <button type="button" onClick={() => onGo(to)} class="inline-flex min-h-11 items-center rounded-full bg-ink/6 px-4 text-sm text-ink hover:bg-ink/12">{t}</button></li>; })}
     </ul>
-    <Outline shape="years" says="A bar a year: what is left of the loan, what is repaid and the interest. Tap a year for its instalments." />
+    <Outline shape="years" says="One bar per year: what is left of the loan, what is repaid and the interest. Tap a year for its instalments." />
   </div>;
 }

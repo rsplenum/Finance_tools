@@ -27,7 +27,7 @@ export default function RouteBench({ start, who, rows, base, holiday, cta }: { s
         <Typed id="ro-own" label="Margin money (your contribution)" value={s.own} set={put('own')} bad={own === undefined || (!!outlay && own >= outlay)} />
         <Choice id="ro-sector" label="Sector" value={s.sector} items={[['manufacturing', 'Manufacturing'], ['service', 'Service'], ['trading', 'Trading']]} set={put('sector')} />
         <Choice id="ro-collateral" label="Collateral offered, such as a house or land" value={s.collateral} items={[['no', 'No'], ['yes', 'Yes']]} set={put('collateral')} />
-        <Slider id="ro-rate" label="Interest rate" shown={`${rate}% a year`} spoken={`${rate}% a year`} value={rate} min={7} max={18} step={0.25} set={put('rate')} />
+        <Slider id="ro-rate" label="Interest rate" shown={`${rate}% p.a.`} spoken={`${rate}% p.a.`} value={rate} min={7} max={18} step={0.25} set={put('rate')} />
         <Slider id="ro-years" label="Tenure" shown={`${years} ${years === 1 ? 'year' : 'years'}`} spoken={`${years} years`} value={years} min={1} max={15} set={(n) => put('years')(Math.round(n))} />
       </Controls>
       <div aria-live="polite" class="min-w-0 lg:sticky lg:top-6">

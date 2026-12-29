@@ -18,6 +18,8 @@ import { voiceOf, preparedLine } from '../site/src/doc/voice';
 // @ts-expect-error a plain ES module with no types
 import { bareRoomNights, brokenWords, mixedPaise, paperVoiceHits, serviceUnitHit, spaceBeforePoint, stackedPossessive } from '../scripts/slop.mjs';
 import { docxLines, docxPart, pdfPages, workbook, zipPart } from '../scripts/read-doc.mjs';
+import { dscrExcel } from '../site/src/guide/dscr-excel';
+import { reportExcel } from '../site/src/guide/report-excel';
 import { papers } from './papers';
 import { reportCases } from './report-cases';
 import { brokenHeads } from './word-heads';
@@ -191,5 +193,18 @@ describe('the CMA data’s Word copy (PAPER-YEARS)', () => {
     const doc = all.find(([n]) => n === 'sample cma')![1], body = (await zipPart(docxOf(doc, MADE), 'word/document.xml')) as string;
     expect(docText(doc)).toMatch(/^Limit by the turnover method, \d{4}-\d{2}: /m);
     expect(body).toMatch(/>Limit by the turnover method, \d{4}<\/w:t><w:noBreakHyphen\/><w:t xml:space="preserve">\d{2}</);
+  });
+});
+
+// The workbooks offered on /dscr/excel/ and /project-report/excel/ are built from guides, outside `papers()`: PR #717 changed
+// nine of their lines unseen when the screens took "p.a." and "per year" (Rahul, 29-12-2026, UX-110).
+describe('the guides’ own Excel samples', () => {
+  it('keep the approved words for a rate and an amount', () => {
+    for (const d of [dscrExcel().doc, reportExcel(MADE).doc]) {
+      const said = JSON.stringify(d);
+      expect(said).not.toMatch(/Interest rate \(% p\.a\.\)|Growing [\d.]+% per year|Net present value at [\d.]+% p\.a\.|return, per year|per month at ₹|"per year, on/);
+    }
+    expect(JSON.stringify(dscrExcel().doc)).toMatch(/Interest rate \(% a year\)/);
+    expect(JSON.stringify(reportExcel(MADE).doc)).toMatch(/a month at ₹/);
   });
 });

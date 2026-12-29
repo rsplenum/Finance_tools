@@ -56,7 +56,7 @@ Shown as examples only, never used unless chosen. Each lender sets its own.
 - Interest accrues at the end of each day on that day's closing balance, and is charged (debited) at the end of the month, when it is paid. The loan is taken as drawn on the first day of its first month, and the balance changes only at a month's end, when an instalment is paid; so each month's interest is a twelfth of the yearly rate on the balance after the last instalment, as Excel's PMT and IPMT work it. A bank's account counts the days in each month instead, so its interest differs a little from month to month, but hardly over a year.
 - No principal is repaid during the moratorium; interest is still paid.
 - Instalment 1 falls at the end of the first month or quarter after the moratorium, and so on.
-- Equal instalments of principal: loan ÷ number of instalments. Equated monthly instalments (EMI): the exact EMI, not rounded (as Excel's PMT); banks round it up to the rupee, a difference under ₹1 a month. EMI is worked monthly only.
+- Equal instalments of principal: loan ÷ number of instalments. Equated monthly instalments (EMI): the exact EMI, not rounded (as Excel's PMT); banks round it up to the rupee, a difference under ₹1 per month. EMI is worked monthly only.
 - Stepped instalments (OR5): the instalment, interest and principal together, is the same each month of a repayment year (the first 12 instalments, the next 12, and so on) and rises by the step at each new year; the first is the one that repays the loan exactly by the last instalment, as an EMI is. The step is `stepped.stepPct`, lowered where needed so the last year's instalment is at most `stepped.lastToFirstMost` times the first year's and the first instalment at least its month's interest (the balance never grows), then rounded down to a tenth of a percent. One year of instalments has no step: it is an EMI. Worked monthly only.
 - Tax: set by who the borrower is (engine/data/tax.json), or a typed rate × profit before tax. Nil in a year with a loss. A year’s loss is set off against the next years’ profit: a business loss for eight years, then the depreciation not yet absorbed, without limit (engine/tax.ts, D-POL-28).
 - Profit before interest, depreciation and tax is taken after lease rentals.
@@ -74,10 +74,10 @@ By who the borrower is (the owner's decision of 01-10-2026, D-POL-06).
 
 | Borrower | Counted | Asked as |
 |---|---|---|
-| Proprietor | All of the proprietor's EMIs, business and personal: one cash flow pays them | All EMIs a month, business and personal (home, car, personal loans) |
-| Partnership firm or LLP | The firm's or LLP's own loans only, not the partners' personal loans | EMIs a month on the firm's own loans |
-| Company | The company's own loans only, not the directors' personal loans | EMIs a month on the company's own loans |
-| Not yet said | | EMIs a month on loans already running: all of a proprietor's, business and personal; a firm's, LLP's or company's own loans only |
+| Proprietor | All of the proprietor's EMIs, business and personal: one cash flow pays them | All EMIs per month, business and personal (home, car, personal loans) |
+| Partnership firm or LLP | The firm's or LLP's own loans only, not the partners' personal loans | EMIs per month on the firm's own loans |
+| Company | The company's own loans only, not the directors' personal loans | EMIs per month on the company's own loans |
+| Not yet said | | EMIs per month on loans already running: all of a proprietor's, business and personal; a firm's, LLP's or company's own loans only |
 
 ## Tax by borrower
 
@@ -133,13 +133,13 @@ Dated 29-11-2026. Set by Claude at the owner's request (30-09-2026: work everyth
 | The tax on the pension | the slabs' rate on the pension alone, in the new regime | After retirement the pension is taxed as salary: less the standard deduction, at an individual's slabs in the new regime, with the rebate. It is taxed as the only taxable income then: future rent already counts at 60%, which allows for its own tax |
 | A rent's municipal taxes and maintenance, left blank | ₹0 | A rent counts after the property's municipal taxes and maintenance; when either is not given it is taken as nil, so the rent counted may be more than a lender would count |
 | No retirement age | to age 75 | With no retirement age a salary goes on as long as any other income, so it counts to the age every income counts to |
-| The take-home on a pension loan | 40% of the pension up to ₹15 lakh a year, ₹50,000 a month above | A pension loan leaves the pensioner a take-home out of the gross pension: 40% of it when the pension is up to ₹15 lakh a year, ₹50,000 a month above. Your own take-home, typed, stands instead |
+| The take-home on a pension loan | 40% of a pension up to ₹15 lakh per year; ₹50,000 per month for a higher pension | A pension loan leaves the pensioner a take-home out of the gross pension: 40% of it when the pension is up to ₹15 lakh per year, ₹50,000 per month when it is higher. A take-home you enter replaces it |
 | The year of the profit figures, for the interest added back | the last financial year ended before today | A running loan's interest is added back for the year of the profit typed: the last financial year that has ended (2025-26 on 28-11-2026), unless another is chosen |
 | The moratorium before the first instalment | None | A term loan most often starts repaying the month after it is drawn; a moratorium is the borrower’s and the lender’s to agree, so it is typed when there is one |
 | An instalment every | Month | Most term loans and nearly every retail loan are repaid in monthly instalments; a quarter, a half year or a year is chosen when the lender agrees it |
 | Figures | As a lender rounds | Lenders charge each month’s interest to the rupee and round the instalment up to the next rupee, so the schedule is worked that way; to the paisa, unrounded, is the DSCR’s and the project report’s way, chosen when a lender works so |
 | Interest paid | With each instalment | A loan repaid in equal principal, shares, runs or one bullet pays its interest with each instalment; some lenders take the interest every month while the principal falls due each quarter, half year or year, and that is chosen when agreed |
-| Interest rate on the home loan pages by salary | 8.45% a year | The average rate banks charged on new loans in October 2026, all loans together; a home loan’s own rate may differ |
+| Interest rate on the home loan pages by salary | 8.45% p.a. | The average rate banks charged on new loans in October 2026, all loans together; a home loan’s own rate may differ |
 | Retirement age on the home loan pages by salary | 60 | A salary usually counts until the month you retire, so the retirement age sets the longest term; banks differ, and the sliders let the tenure run past it |
 | The salary on the home loan pages by salary | on payslips and credited to the bank each month | A lender counts a salary in full when the payslips and the bank statement show it |
 | The home on the home loan pages by salary | a ready home, bought, not let out | A home being built changes when the EMIs start, and a rent from the new home adds to the income |
@@ -186,7 +186,7 @@ Working capital: The second method of lending (Tandon Committee): the bank finan
 - **The term loan**: First drawn this month. The usual for a term loan; type the month in Expert.
 - **How the term loan is repaid**: By EMI every month. The usual for a term loan; the comparison of the ways to repay shows what each costs and proposes the cheapest that meets every benchmark (D-UX-198).
 - **The moratorium before the first instalment**: Until the month sales start. The owner's rule (D-UX-112): no instalment before the first sales; a lender may give more.
-- **Fixed costs: growth a year**: 5% a year. Conservative: costs rise each year while the price is held where it is.
+- **Fixed costs: annual growth**: 5% a year. Conservative: costs rise each year while the price is held where it is.
 - **The working-capital limit's rate**: The term loan's rate. Banks often price the two alike; type the sanction's rate in Expert.
 - **Interest during the moratorium**: Paid each month: before the first sale, by the promoters. The usual (D-POL-13); a lender may add it to the loan instead.
 - **Stock, debtors and creditors**: 30 days each: stock and creditors of the year's materials and other variable costs, debtors of the year's sales. A common level for a small business; type the business's own.
@@ -222,7 +222,7 @@ Working capital: The second method of lending (Tandon Committee): the bank finan
 - Cash in hand is what the cash flow leaves; the balance sheet must balance with it, or no figures are shown.
 - DSCR is the common term-loan DSCR: (profit after tax + depreciation + preliminary expenses written off + interest on the term loan) ÷ (principal + interest on the term loan); the average is the totals' ratio.
 - Break-even: fixed costs (with depreciation, preliminary expenses written off interest and any guarantee fee) ÷ the contribution (sales less variable costs), as a share of sales; the cash break-even leaves out depreciation and the write-off.
-- A guarantee fee, when the loans are guaranteed (CGFMU under Mudra, or CGTMSE when chosen), is a finance cost, worked a month at a time. CGFMU: 1% a year of the term loan sanctioned in the year of its first draw, then of what is outstanding on 1 April, and of the working-capital limit. CGTMSE: the rate for the slab of the whole cover, less 10% for each concession that applies; on the amount guaranteed for the first twelve months, then on what was outstanding on the 31 December before each year, while the loan runs; and on the whole limit. Beside collateral (CGTMSE's hybrid security), only the loans less the collateral's market value are guaranteed, the collateral set against the term loan first: the term loan's later bills are on its outstanding less the collateral, nil once below it. The fee before the first sales is paid from the cost of the project, with the interest then.
+- A guarantee fee, when the loans are guaranteed (CGFMU under Mudra, or CGTMSE when chosen), is a finance cost, worked a month at a time. CGFMU: 1% p.a. of the term loan sanctioned in the year of its first draw, then of what is outstanding on 1 April, and of the working-capital limit. CGTMSE: the rate for the slab of the whole cover, less 10% for each concession that applies; on the amount guaranteed for the first twelve months, then on what was outstanding on the 31 December before each year, while the loan runs; and on the whole limit. Beside collateral (CGTMSE's hybrid security), only the loans less the collateral's market value are guaranteed, the collateral set against the term loan first: the term loan's later bills are on its outstanding less the collateral, nil once below it. The fee before the first sales is paid from the cost of the project, with the interest then.
 
 ## The default benchmark ratios
 

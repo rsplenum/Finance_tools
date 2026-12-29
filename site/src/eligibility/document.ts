@@ -91,7 +91,7 @@ function asked(i: EligInput, today: string): string[][] {
     const d = D(q, look, today);
     // A figure for a named year ("…, FY 2025-26") is that year's: its "a year" said again on each would be noise (REP1).
     const said = shown(d, d.get());
-    return [k ? '' : stated(stepName(st, many)), q.id === 'own' ? OWN : stated(d.short), stated(/\bFY \d{4}-\d{2}$/.test(d.short) ? said.replace(/ a year$/, '') : said)];
+    return [k ? '' : stated(stepName(st, many)), q.id === 'own' ? OWN : stated(d.short), stated(/\bFY \d{4}-\d{2}$/.test(d.short) ? said.replace(/ (?:a|per) year$/, '') : said.replace(/% p\.a\.$/, '% a year'))];
   })).filter((c) => c[2]);
 }
 

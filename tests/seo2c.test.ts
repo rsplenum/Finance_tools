@@ -106,7 +106,7 @@ describe('loan against property: ₹24 lakh profit, ₹1.5 lakh depreciation, �
   const income = (c.profit + c.depreciation - c.tax) / 12, room = income - keep(income) - c.running, n = c.years * 12;
   it('income ₹1,77,500 a month, ₹50,000 kept, room ₹1,07,500', () => {
     expect([income, keep(income), room]).toEqual([177500, 50000, 107500]);
-    expect(num(fact(x, /^In-hand income/))).toBe(177500);
+    expect(num(fact(x, /^Monthly in-hand income/))).toBe(177500);
   });
   it('the income repays ₹1,00,03,000 over 15 years; the property, 60% of ₹1.2 crore, holds it to ₹72 lakh at ₹77,372', () => {
     const loan = repays(room, c.ratePct, n), cap = c.value * (1 - c.marginPct / 100);

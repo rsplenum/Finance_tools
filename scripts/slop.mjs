@@ -45,9 +45,10 @@ export const STOCK = [
   'revolutionary', 'harness', 'tailored', 'peace of mind', 'world-class', 'best-in-class', 'one-stop', 'state-of-the-art', 'next-level',
   'take it to the next level', 'we’ve got you covered', "we've got you covered", 'say goodbye to', 'unleash', 'embark', 'journey', 'navigate the',
   'in the realm of', 'a testament to', 'it’s worth noting', "it's worth noting", 'rest assured', 'designed with you in mind', 'like never before',
-  'simply put', 'transform your', 'trusted by', 'join thousands',
+  'simply put', 'transform your', 'trusted by', 'join thousands', 'foster', 'fosters', 'utilize', 'utilise', 'facilitate', 'facilitates',
+  'comprehensive', 'tapestry', 'paramount',
   // The whole-site review's words (UXR2, ledger UX-51 C; Rahul, 13-12-2026: "Replace AI-SLOP words and phrases like
-  // paper"): a loan document is a report, a statement, a schedule or a PDF; the business in a worked case is named as a business, never fictional nor a sample one (UX-65).
+  // paper"): a loan document is a report, a statement, a schedule or a PDF.
   'paper', 'papers', 'fictional', 'covers every angle', 'zero guesswork', 'ready in minutes', 'worked out in the open',
   'lives at this address', 'not given yet', 'it sets the tax', 'to weigh it', 'a lender weighs', 'weighs every', 'weighing ways',
   'the most they can', 'start my own', 'worth weighing',
@@ -92,6 +93,16 @@ const RS = /\bRs\.\s?\d/;
  * pass. Sealed packing ("sealed and coded") and a signature and seal are a trade's own words and pass.
  */
 export const IDIOM = [
+  // Rahul, 29-12-2026 (D-UX-463, skill plain-finance-copy): a riddle told to avoid the standard term. The terms themselves
+  // (variable cost, fixed cost, principal, existing EMI, loan-to-value, contribution margin) always pass.
+  [/\b(?:costs?|expenses?) that (?:rises?|goes? up|moves?|grows?) (?:with|as) (?:the )?(?:sales|output|them|it)\b/i, 'say variable costs'],
+  [/\bEMIs? already running\b/i, 'say existing EMI'],
+  [/\btyped, stands instead\b/i, 'say a figure you enter replaces it'],
+  [/\b(?:lakh|crore) per year of it\b/i, 'name the income band: when the income is up to …'],
+  [/\bjudges? the business[’']s cash\b/i, 'say assess repayment capacity'],
+  [/\bthe example worked on this page\b/i, 'name the case'],
+  [/\bthe day this page is built\b/i, 'say the day this page was last updated'],
+  [/\bopens on this case\b/i, 'say opens with this sample’s figures'],
   // AIO3's reader (29-12-2026): house shorthand for a limit, a repayment and a lender's policy.
   [/\bsalary[’']s limit\b/i, 'say income-based limit'],
   [/\blimit is the loan\b/i, 'say the loan is the lower of the two limits'],
@@ -246,8 +257,8 @@ export const IDIOM = [
   [/\bmake an account\b|\bmaking your account\b|\bshow it is you\b|\ba little about you\b|\bTell me about\b|\bdraws itself\b|\bpeels off\b|\bNo lever\b|\bthe cover (?:falls|stays|is \d)|\bgoes up once\b|\bwaiting for you\b|\ba tap away\b|\bScroll to find out\b|\bdo the rest\b|\bwhat goes in and what comes out\b|\bif you like\b|\btold us of\b|\bMend it\b|\bor a slip\b|\bnot judged\b|\(our rule\)|\bto live on\b|\bthe most you can(?=\s*[:,.]|$)|\bfirm['’]s look\b|\bwhat backs it\b|\b(?:Units|Services) of this kind\b|, save (?:those|these|a bare|the bare)\b/i, 'say the plain thing: create an account, confirm, pending, optional, drawings, household expenses, your maximum, branding, evidence'],
   // B1-2's reader (20-12-2026): the turnover method's ₹5 crore ceiling called a line, the two methods called both ways.
   [/\b(?:inside|within) (?:that|the) line\b|\bthe line, so lenders\b|\bworked both ways\b/i, 'name the figure (₹5 crore), name the two methods'],
-  // UX-65 (20-12-2026): a hedge against a rule we have read and cite sends the reader to check us; a worked case is a business, never an example or a sample one; a stand-in for the owner's share names it.
-  [/\billustrative (?:until|unless) (?:checked|RBI)|\bmarked illustrative until\b|\bis an example case\b|\bare an example case\b|\ba sample (?:[a-z]+ ){0,2}(?:maker|manufacturer|firm|business|company|trader|distributor|shop)\b|\bmade-up (?:[a-z]+ ){0,2}(?:company|companies|business|businesses|firm|firms|maker|makers|trader|traders)\b|\bless a part the owner\b|\ba part the owner must\b/i, 'cite the source read; call the business a business; name the owner’s share and its size'],
+  // UX-65 (20-12-2026): a hedge against a rule we have read and cite sends the reader to check us; a stand-in for the owner's share names it.
+  [/\billustrative (?:until|unless) (?:checked|RBI)|\bmarked illustrative until\b|\bless a part the owner\b|\ba part the owner must\b/i, 'cite the source read; name the owner’s share and its size'],
   // SEO2b (16-12-2026): the slop-reader's read of the four new guides; each rewritten where it stood, then listed.
   [/\bcosts? that (?:move with sales|stays? put)\b|\bcontribution share\b|^Work the (?:\w+ )?(?:EMI|fee|limit|grant|margin money|break-even|loan)\b|\bworked on a case\b/i, 'say variable costs, fixed costs, contribution margin, calculate, or a worked example'],
   // SEO2c (17-12-2026): the slop-reader's read of the six new guides; each rewritten where it stood, then listed.
@@ -265,7 +276,7 @@ export const IDIOM = [
   // Row 13 (21-12-2026): the slop-reader's read of the poultry page; each rewritten where it stood, then listed.
   [/\bmoney in less money out\b|\bcash to carry\b|\bthe layout a bird\b/i, 'say net cash, the working capital a batch needs, the space for each bird'],
   // REPORT37-W1 (25-12-2026): the slop-reader's read of the working capital, tenure and Make it work words; each rewritten, then listed.
-  [/^Besides, (?:the|a)\b|\bworked out from the days\b|\bmargin leaves\b|\bcannot mend\b|\bprice of what is sold\b|\ba year too little\b|\bcombine one with a way above\b|\bbrings it within\b|\ba sample salon\b/i, 'say also, from your stock, debtor and creditor days, the loan can be up to, will not remove this loss, the selling price, short of what the loan needs, one of the options above, reduce it to N or less, a salon'],
+  [/^Besides, (?:the|a)\b|\bworked out from the days\b|\bmargin leaves\b|\bcannot mend\b|\bprice of what is sold\b|\ba year too little\b|\bcombine one with a way above\b|\bbrings it within\b/i, 'say also, from your stock, debtor and creditor days, the loan can be up to, will not remove this loss, the selling price, short of what the loan needs, one of the options above, reduce it to N or less, a salon'],
   // AIO1 (28-12-2026): the slop-reader's read of the Mudra, CGTMSE, PMEGP, MSME loan and term loan pages; each rewritten, then listed.
   [/\boutside guarantor\b|\bwho bears (?:it|the fee)\b|\bcut or sent back\b|\bwhat closes it\b|\bleft for the bank\b|\bsomeone must fund\b/i, 'say third-party guarantee, share of loss, fee paid by, reduced or returned, how to fix it, available for EMI and fee, show how it will be paid'],
 ];
@@ -273,6 +284,29 @@ export const IDIOM = [
 const SEAL_TRADE = /\bsealed (?:and (?:coded|fixed)|(?:[\w-]+ )?(?:floor|packs?|packets?|pouch(?:es)?|bags?|tins?|cans?|bottles?|cartons?))|\b(?:edges|joints|fabricated,) sealed\b/i;
 /** Someone's own words in curly quotes (Rahul's, a scheme's) are theirs, not ours: an idiom inside them passes. */
 const QUOTED = /“[^”]*”/g;
+
+/**
+ * How a rate or an amount is said on a screen (Rahul, 29-12-2026, D-UX-464, skill plain-finance-copy Rule C): an interest
+ * rate is "p.a." or "per year"; a label says "Annual fee", "Monthly EMI" or "per month", never "Fee a year". A sentence with
+ * a verb ("the firm earns ₹6 lakh a year", "sales grow 5% a year") passes. Read on the website's own pages alone: the
+ * issued papers, and the tools' scripts that carry their words, keep theirs.
+ */
+const RATE_SAID = /\b(?:interest|rate|loan|limit|charged|at)\b(?:[^.;]|\.\d){0,40}?\d% a year\b|\(% a (?:year|month)\)/i;
+/** The units a rate is said in: a time or a weight ("Sold a month", "₹90 a kg"; Rahul, 29-12-2026, UX-109). */
+const PER = '(?:year|month|week|day|night|kg|kilo|litre)';
+/** A label: "a month" at its end or before its bracketed unit ("Sold a month (kg)"), before "per" or a colon ("Guests a day per seat", "Sales a day: ₹90"), or inside the bracket ("Milk price (₹ a litre)"). */
+const LABEL_SAID = new RegExp(`^(?!.*(?:[!?]|\\.(?!\\d)))(?=.{1,60}$)(?:.*\\S(?<!\\b(?:in|or)) a ${PER}(?: \\([^)]{1,20}\\)| per .+|:(?: .+)?)?|.*\\(₹ a ${PER}\\).*)$`, 'i');
+/** @param {string} main the page's main HTML @returns {string[]} the words that break the rule, once each */
+export const rateHits = (main) => {
+  const out = new Set(), plain = main.replace(/<\/?(?:b|strong|em|a|span|sup|sub|i)\b[^>]*>/g, '');
+  for (const bit of plain.replace(/<(script|style)\b[\s\S]*?<\/\1>/g, '').split(/<[^>]+>/).map(text)) {
+    const m = bit.match(RATE_SAID);
+    if (m) out.add(m[0]); else if (LABEL_SAID.test(bit) && !/^(?:or|for) /i.test(bit)) out.add(bit);
+  }
+  return [...out];
+};
+/** The pages Rule C leaves: the specimen shows issued papers as they are; Prices says what a plan buys. */
+const RATE_SKIP = ['/project-report/specimen/', '/pricing/'];
 
 /** The moratorium's first-use gloss on the website (the two voices, D-UX-455): "moratorium (a repayment holiday)" passes once a text; a second, or a holiday alone, is still the idiom. */
 const GLOSS = /\bmoratorium \(a repayment holiday\)/i;
@@ -474,6 +508,23 @@ export const chromeOf = (html) => {
 };
 
 /** @param {{ path: string, html: string }[]} pages @returns {string[]} */
+/** Each paragraph and bullet of a page's Answer Box (the `data-answer` box of AnswerBox.astro; an older guide's one-line lead is not one). */
+const answerParts = (main) => { const box = main.match(/<div\b[^>]*\sdata-answer\b(?!-)[^>]*>([\s\S]*?)<\/div>/i)?.[1] ?? ''; return [...all(box, 'p'), ...all(box, 'li')].map(text); };
+/** A paragraph of an Answer Box a phone can show without a wall, in words; the box itself has no limit (Rahul, 29-12-2026, D-UX-466). */
+export const ANSWER_PARA = 75;
+/** Said, never failed: a box long enough to look at again, and the guides' other paragraphs longer than one of a box. */
+export const ANSWER_LONG = 160;
+export function answerNotes(pages) {
+  const out = []; let long = 0;
+  for (const { path, html } of pages) {
+    const main = mainOf(html), n = answerParts(main).reduce((t, p) => t + wordsOf(p).length, 0);
+    if (n > ANSWER_LONG) out.push(`${path}: its Answer Box runs ${n} words. Could a step move to its own section?`);
+    if (/data-guide-page/.test(html)) long += all(main, 'p').map(text).filter((p) => wordsOf(p).length > ANSWER_PARA).length;
+  }
+  if (long) out.push(`${long} paragraph${long === 1 ? '' : 's'} on the guide pages run${long === 1 ? 's' : ''} over ${ANSWER_PARA} words. Split each when its page is next edited.`);
+  return out;
+}
+
 export function slopViolations(pages) {
   const v = [];
   const found = new Set();
@@ -491,6 +542,7 @@ export function slopViolations(pages) {
     for (const [where, s] of [['its text', body], ['its title or description', head], ['its Open Graph fields', ogOf(html)], ['its labels (aria-label, title, alt, placeholder)', labels]]) {
       for (const h of wordHits(s, where)) v.push(`${path}: ${h}`);
     }
+    if (!RATE_SKIP.includes(path)) for (const h of rateHits(main).slice(0, 5)) v.push(`${path}: "${cut(h, 60)}": a rate is "p.a." or "per year"; a label is "Annual fee", "Monthly EMI" or "per month" (skill plain-finance-copy, Rule C)`);
     // Punctuation as a reader and a crawler meet it: no space before a comma or a full stop, no word split into letters.
     for (const h of [...new Set(pointSpaces(main))].slice(0, 5)) v.push(`${path}: a space before a comma or a full stop ("${cut(h, 40)}"): set the mark against its word, with no tag or line break between`);
     const letters = splitWord(body);
@@ -530,7 +582,11 @@ export function slopViolations(pages) {
       const tail = rows[0].slice(-3).join(' ');
       if (rows[0].length >= 3 && rows.every((r) => r.length >= 3 && r.slice(-3).join(' ') === tail)) flag(path, 'list', `${path}: a list of ${rows.length} rows all ending "${tail}": say it once, above the list (UX-50.4)`);
     }
-    // 6. A wall of text.
+    // 6. A wall of text: in an Answer Box, sooner.
+    for (const p of answerParts(main)) {
+      const n = wordsOf(p).length;
+      if (n > ANSWER_PARA) v.push(`${path}: a paragraph of ${n} words in its Answer Box ("${cut(p, 50)}"): ${ANSWER_PARA} at most; split it in two, or make it a lead and two or three bullets (D-UX-466)`);
+    }
     for (const p of all(main, 'p').map(text)) {
       const n = wordsOf(p).length;
       if (n > 120) flag(path, 'wall', `${path}: a paragraph of ${n} words ("${cut(p, 50)}"): 120 at most; split it, or make it a list (UX-50.11)`);
@@ -695,6 +751,25 @@ export function sourceQuestions(files) {
   }
   return v;
 }
+/** The files whose words are an issued paper's (Voice 2), which keeps its own: byte-identical to main. */
+const PAPER_FILE = /^site\/src\/(?:doc|pages)\/|\/(?:document|paper|papers|sheets|excel|word|book)\w*\.tsx?$/;
+/**
+ * Rule C in the source (Rahul, 29-12-2026, UX-109: "catches table headers inside interactive calculator components, not
+ * just static prose"): a label, a column's header or a figure's unit that a calculator draws only once it runs, so the
+ * built page never shows it. A whole string or template that reads as a label, in a component (.tsx) or a file of
+ * labels beside one; a slider's spoken value ("90 rupees a litre") passes.
+ * @param {{ file: string, text: string }[]} files @returns {string[]}
+ */
+export function sourceLabels(files) {
+  const v = [];
+  for (const { file, text } of files) {
+    if (!/^(?:site\/src|engine\/data\/industries)\/.*\.tsx?$/.test(file) || PAPER_FILE.test(file)) continue;
+    let said = [];
+    try { said = sourceStrings(file, text); } catch { continue; }
+    for (const s of new Set(said.map((x) => x.replace(/\s+/g, ' ').trim()))) if (/^[A-Z₹]/.test(s) && LABEL_SAID.test(s)) v.push(`${file}: label or header "${cut(s)}" is said the unnatural way: "Monthly units sold", "Daily sales", "per kg" (Rule C, skill plain-finance-copy)`);
+  }
+  return v;
+}
 /** "Rs." in a script's words: before a figure, or before a slot that holds one ("Rs. x"). */
 const RS_SCRIPT = /\bRs\.\s*(?:\d|x\b)/;
 /**
@@ -839,7 +914,9 @@ export function sourceStrings(file, text) {
 /** A string a reader would read as words: two words or more, not code, a style class, a path or a query. */
 export const isWords = (s) => {
   const t = s.replace(/\s+/g, ' ').trim();
-  if (/[{};]|&&|\|\||==|=>|^\s*(?:SELECT|INSERT|UPDATE|DELETE|CREATE|ALTER)\b|^[\w.-]+\/[\w./-]*$|^https?:/.test(t)) return false;
+  // A semicolon between words is a sentence’s own; one that ends the string, or stands between a style’s values, is code.
+  if (/;(?!\s\p{L})|(?:^|[;\s])[a-z-]+:(?:\S[^;]*;|\s[^\s;]+;\s[a-z-]+:)/u.test(t)) return false;
+  if (/[{}]|&&|\|\||==|=>|^\s*(?:SELECT|INSERT|UPDATE|DELETE|CREATE|ALTER)\b|^[\w.-]+\/[\w./-]*$|^https?:/.test(t)) return false;
   // Markup held in a string (a Word file's XML) is not words; nor a PDF's drawing operators, whose words are one letter.
   if (/<\/|\/>|<[a-z]+:[a-z]/i.test(t)) return false;
   const parts = t.split(' ').filter((w) => w !== 'x' && /^[(“‘"']?\p{L}[\p{L}’'-]*\p{L}/u.test(w));
@@ -934,7 +1011,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   let strings = 0;
   for (const c of chunks) { try { strings += scriptStrings(c.js).filter((x) => x.trim().split(/\s+/).length > 1).length; } catch { /* reported below */ } }
   const own = spawnSync('git', ['ls-files'], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 }).stdout.split('\n').filter((f) => SOURCE.test(f));
-  const asked = sourceQuestions(await Promise.all(own.map(async (file) => ({ file, text: await readFile(join(root, file), 'utf8') }))));
+  const written = await Promise.all(own.map(async (file) => ({ file, text: await readFile(join(root, file), 'utf8') })));
+  const asked = [...sourceQuestions(written), ...sourceLabels(written)];
   // Each built sample's pages, measured from its file by pdf.js, against every count the site states for it.
   const samples = join(dist, 'samples'), built = {};
   const { pdfPages } = await import('./read-doc.mjs');
@@ -942,5 +1020,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const v = [...slopViolations(pages), ...bundleViolations(chunks), ...worker.v, ...asked, ...pageCountViolations(pages, built)];
   const read = `${pages.length} pages, ${chunks.length} scripts (${strings} strings of two words or more), ${worker.read} replies of the Worker, the labels of ${own.length} source files, the page counts of ${Object.keys(built).length} built samples`;
   if (v.length) { console.error(`slop: ${v.length} finding${v.length === 1 ? '' : 's'} in ${read} (skill no-slop says how to fix each):\n- ${v.join('\n- ')}`); process.exit(1); }
+  for (const n of answerNotes(pages)) console.log(`slop, info: ${n}`);
   console.log(`slop: read ${read}; none reads as machine copy.`);
 }

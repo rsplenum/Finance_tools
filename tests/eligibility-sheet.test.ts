@@ -65,7 +65,7 @@ function holds(I: EligInput) {
   // A month or a year, said: every figure on an income's row carries its period (EL-17).
   for (const s of stops) if (s.kind === 'grid') for (const q of s.qs) if (q.line !== undefined) {
     const d = D(q, structuredClone(I), TODAY);
-    if (d.type === 'money') expect(d.per, key(q)).toMatch(/^a (month|year)$/);
+    if (d.type === 'money') expect(d.per, key(q)).toMatch(/^per (month|year)$/);
   }
   // Every figure asked of an income has that income's row to stand in, whether or not the engine asks anything of the others yet.
   for (const s of stops) if (s.kind === 'grid') for (const q of s.qs) if (q.line !== undefined && !['addback', 'future', 'lease'].includes(I.applicants[s.who! - 1]?.incomes[q.line]?.kind ?? '')) expect(rows(s, I).some((x) => x.k === q.line), key(q)).toBe(true);

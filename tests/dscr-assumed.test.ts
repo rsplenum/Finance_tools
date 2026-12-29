@@ -22,5 +22,5 @@ test('a running loan, a moratorium and the tax of the borrower stand among the a
 });
 
 test('drawings typed stay on the page with their figure', () => {
-  expect(rowsOf('machine', (s) => ({ ...s, drawings: '30000' })).find((r) => r.id === 'slot-drawings')).toMatchObject({ what: 'Drawings', shown: '₹30,000 a month' });
+  expect(rowsOf('machine', (s) => ({ ...s, drawings: '30000' })).find((r) => r.id === 'slot-drawings')).toMatchObject({ what: 'Drawings', shown: '₹30,000 per month' });
 });

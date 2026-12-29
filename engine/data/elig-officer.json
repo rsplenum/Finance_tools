@@ -8,7 +8,7 @@
   "queries": {
     "agePct": 5, "emiPct": 5, "ratePoints": [1, 2], "variablePct": 20, "variableYears": 2, "selfAge": 70,
     "date": "2026-12-27", "sure": "illustrative", "source": "`ratePoints`, `variableYears` and `selfAge`: Rahul's brief (+100 and +200 bps; variable pay averaged over 2 years; self-employed income to 65 to 70). `agePct`, `emiPct` and `variablePct` are placeholders until read in a lender's published policy",
-    "why": "The age, and the EMIs already running, are asked about when they take `agePct`% or `emiPct`% off the loan the income would carry. Variable pay and bonus are asked about from `variablePct`% of the income counted. An income from business, profession or rent counted past the age of `selfAge` is asked about, as many lenders stop sooner than the 75 the page counts to"
+    "why": "The age, and the existing EMIs, are asked about when they take `agePct`% or `emiPct`% off the loan the income would carry. Variable pay and bonus are asked about from `variablePct`% of the income counted. An income from business, profession or rent counted past the age of `selfAge` is asked about, as many lenders stop sooner than the 75 the page counts to"
   },
   "caps": {
     "stepOfLoan": 1000, "stepLeast": 1000, "partnerStep": 1000, "partnerMost": 4,

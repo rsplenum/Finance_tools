@@ -26,7 +26,7 @@ export function turnoverWalk(o: {
   const T = TURNOVER, over = o.nwc > o.margin;
   if (!o.name) return [
     { say: `A business buys stock, makes or prepares what it sells, delivers it and waits for buyers to pay. Only then does the money come back, to buy stock again.` },
-    { say: `RBI takes one such round to last about three months, so a business’s year holds four of them.` },
+    { say: `RBI assumes that one such round takes about three months, so a business completes four of them in a year.` },
     { say: `At any time, then, one round’s money is tied up: a quarter of the year’s sales. This is the working capital the business needs.`,
       eq: { name: 'Working capital needed', op: '×', terms: [pct(T.needPct), `sales ${rs(o.sales)}`], result: rs(o.need) } },
     { say: `The bank does not lend all of it. RBI asks the business to bring ${pct(T.marginPct)} of sales from its own long-term funds. This is the margin.`,
@@ -65,5 +65,10 @@ export function turnoverWalk(o: {
   ];
 }
 
+/** A case's type opening a sentence, a heading or a caption: "a clinic" is "A clinic". */
+export const sentence = (name: string) => name.charAt(0).toUpperCase() + name.slice(1);
+
 /** A name's possessive: "Kiran Steel Furniture’s", "Asha Traders’", never "Traders’s". */
 export const owns = (name: string) => (/s$/i.test(name) ? `${name}’` : `${name}’s`);
+/** The same case spoken of again: "a clinic" is then "The clinic". */
+export const theOf = (name: string) => name.replace(/^an? /, 'The ');

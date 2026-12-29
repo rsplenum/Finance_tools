@@ -22,7 +22,7 @@ export default function TermLoanBench({ start, who, rows, cta }: { start: Case<K
     <Bench>
       <Controls told who={who} changed={changed} reset={reset}>
         <Typed id="tl-amount" label="Term loan" value={s.amount} set={put('amount')} bad={!amount} />
-        <Slider id="tl-rate" label="Interest rate" shown={`${rate}% a year`} spoken={`${rate}% a year`} value={rate} min={6} max={18} step={0.25} set={put('rate')} />
+        <Slider id="tl-rate" label="Interest rate" shown={`${rate}% p.a.`} spoken={`${rate}% p.a.`} value={rate} min={6} max={18} step={0.25} set={put('rate')} />
         <Slider id="tl-years" label="Tenure, the moratorium included" shown={`${years} ${years === 1 ? 'year' : 'years'}`} spoken={`${years} years`} value={years} min={1} max={20} set={(n) => put('years')(Math.round(n))} />
         <Slider id="tl-holiday" label="Moratorium" shown={holiday ? months : 'None'} spoken={holiday ? months : 'none'} value={holiday} min={0} max={24} set={(n) => put('holiday')(Math.round(n))} />
         {holiday > 0 && <Choice id="tl-treat" label="Interest in the moratorium" value={treat} items={[['paid', 'Paid monthly'], ['added', 'Added to the loan']]} set={put('treat')} />}

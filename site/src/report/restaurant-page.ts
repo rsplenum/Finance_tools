@@ -20,7 +20,7 @@ const SHOWN: Record<string, Pick<Slider, 'show' | 'spoken'>> = {
   turns: { show: (n) => one(n), spoken: (n) => `${one(n)} guests a day per seat` },
   bill: { show: (n) => `₹${inr(n)}`, spoken: (n) => `${n} rupees a guest` },
   foodPct: { show: (n) => `${n}%`, spoken: (n) => `${n} percent of sales` },
-  rentSqft: { show: (n) => `₹${n}`, spoken: (n) => `${n} rupees a square foot a month` },
+  rentSqft: { show: (n) => `₹${n}`, spoken: (n) => `${n} rupees per square foot per month` },
 };
 /** The four in the order the money runs (the guests, the bill, the kitchen, the rent), then the loan. */
 export const RESTAURANT_SLIDERS: Slider[] = [
@@ -49,10 +49,10 @@ export function restaurantView(v: RestaurantInputs, today: Date): RestaurantView
   const d = dayOf(v), s = splitOf(v);
   const under: Partial<Record<RestaurantKey, string>> = {
     seats: `${staffWords(staffOf(v.seats))}; about ${inr(areaOf(v.seats))} sq ft`,
-    turns: `${one(d.guests)} guests a day, ${one((d.guests * RESTAURANT_FACTS.firstYearPct) / 100)} in the first year`,
-    bill: `Sales a day: ${rs(d.sales)}`,
+    turns: `${one(d.guests)} guests per day, ${one((d.guests * RESTAURANT_FACTS.firstYearPct) / 100)} in the first year`,
+    bill: `Daily sales: ${rs(d.sales)}`,
     foodPct: `Food takes ₹${one(Math.round(s.food * 10) / 10)} of each ₹100 of sales`,
-    rentSqft: `Rent ${rs(d.rentMonth)} a month, ${one(Math.round(d.rentPct * 10) / 10)}% of sales`,
+    rentSqft: `Rent ${rs(d.rentMonth)} per month, ${one(Math.round(d.rentPct * 10) / 10)}% of sales`,
   };
   return { ...c, under: { ...under, marginPct: c.own }, query: queryOf(v) };
 }

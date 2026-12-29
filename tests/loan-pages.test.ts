@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { readProblems } from './readable';
 import { rulePage } from '../site/src/guide/rule-pages';
 import { industryPage } from '../site/src/guide/industry-pages';
 import { breakProps, earlyProps, salaryProps, yearsProps } from '../site/src/guide/loan-pages';
@@ -33,10 +34,10 @@ function ledger(P: number, ratePct: number, n: number, x: { at?: number; lump?: 
 }
 
 describe('every page of the four', () => {
-  it('opens with an answer of 40 to 60 words, four or five questions and a primary source', () => {
+  it('opens with an answer in short paragraphs, four or five questions and a primary source', () => {
     for (const p of [...PATHS, '/project-report/dairy-farm/']) {
-      const x = p.includes('dairy') ? industryPage(p) : page(p), n = x.answer.split(/\s+/).length;
-      expect(n, p).toBeGreaterThanOrEqual(40); expect(n, p).toBeLessThanOrEqual(60);
+      const x = p.includes('dairy') ? industryPage(p) : page(p);
+      expect(readProblems(x.answer), p).toEqual([]);
       expect(x.faqs.length, p).toBeGreaterThanOrEqual(4); expect(x.faqs.length, p).toBeLessThanOrEqual(5);
       expect(x.source.length, p).toBeGreaterThan(80);
       for (const c of x.cites ?? []) expect(new URL(c.href).hostname, c.href).toMatch(/(^|\.)(gov\.in|nic\.in|rbi\.org\.in|bank\.in)$/);

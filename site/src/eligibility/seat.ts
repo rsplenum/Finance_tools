@@ -34,7 +34,7 @@ export const SEAT_WORDS: Record<EligSeatId, { head: string; short: string }> = {
   price: { head: 'Property price', short: 'Price' },
   months: { head: 'Tenure', short: 'Tenure' },
   close: { head: 'Existing loans closed', short: 'Loans closed' },
-  partner: { head: 'Co-applicant’s income a month', short: 'Co-applicant' },
+  partner: { head: 'Co-applicant’s monthly income', short: 'Co-applicant' },
   own: { head: 'Own money', short: 'Own money' },
 };
 /** A lever's name on this loan: a vehicle's price is not a property's. */

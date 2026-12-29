@@ -54,7 +54,7 @@ describe('the DSCR worked example, loaded', () => {
   });
   it('has a hint for every figure it fills, and names its case', () => {
     for (const id of PLAN_WALK) expect(EXAMPLE.hints[id as keyof typeof EXAMPLE.hints], id).toBeTruthy();
-    expect(EXAMPLE.line).toContain(EXAMPLE.name);
+    expect(EXAMPLE.name).toMatch(/^an? [a-z]/); // a plain type, never an invented name (D-UX-464)
     expect(JSON.stringify(EXAMPLE)).not.toMatch(/architect/i);
   });
   // Rahul, 28-11-2026: "Initial choices should eliminate irrelevant choices for the selected scenario." The example is a
@@ -138,8 +138,8 @@ describe('the project report’s worked example, loaded', () => {
     for (const [id, v] of pairs) { expect(v, id).not.toBe(''); expect(REPORT.hints[id], id).toContain(v); }
     // The tenure follows the day it is opened (the months to the first sale, then the EMIs), so its hint gives no figure.
     expect(REPORT.hints['fld-tenure']).not.toMatch(/\d/);
-    expect(REPORT.name).toBe(s.doc.name);
-    expect(REPORT.line).toContain(REPORT.name);
+    expect(REPORT.name).toMatch(/^an? [a-z]/); // a plain type on the page (D-UX-464); the sample paper keeps its own name
+    expect(REPORT.line).not.toContain(s.doc.name);
     expect(JSON.stringify(REPORT)).not.toMatch(/architect/i);
   });
   it('its report, made while loaded: the mark on every PDF page, every sheet and every Word header', async () => {

@@ -17,13 +17,13 @@ const kg = (n: number) => `${inr(Math.round(n))} kg`;
 export interface Slider extends FixSlider { key: Exclude<PoultryKey, 'kind' | 'birds'>; spoken: (n: number) => string }
 /** How each of the farm's own sliders reads; their ranges come from the industry contract (engine/data/industries/poultry-farm.ts). */
 const SHOWN: Record<string, Pick<Slider, 'show' | 'spoken'>> = {
-  salePrice: { show: (n) => `₹${n} a kg`, spoken: (n) => `${n} rupees a kilo` },
+  salePrice: { show: (n) => `₹${n} per kg`, spoken: (n) => `${n} rupees a kilo` },
   fcr: { show: (n) => `${n.toFixed(2)} kg`, spoken: (n) => `${n} kilos of feed per kilo of live weight` },
   eggPrice: { show: (n) => `₹${n.toFixed(2)}`, spoken: (n) => `${n} rupees an egg` },
   feedGrams: { show: (n) => `${n} grams`, spoken: (n) => `${n} grams a day` },
   mortalityPct: { show: (n) => `${n}%`, spoken: (n) => `${n} percent` },
   chickPrice: { show: (n) => `₹${n}`, spoken: (n) => `${n} rupees a chick` },
-  feedPrice: { show: (n) => `₹${n} a kg`, spoken: (n) => `${n} rupees a kilo` },
+  feedPrice: { show: (n) => `₹${n} per kg`, spoken: (n) => `${n} rupees a kilo` },
 };
 const LOAN: Slider[] = LOAN_SLIDERS.map((x) => ({ ...x }));
 /** Each kind's five, in the order a farmer thinks of them (the sale, the feed, the losses, the chick, the feed's price), then the loan. */
@@ -56,7 +56,7 @@ export function poultryView(v: PoultryInputs, today: Date): PoultryView | { reas
   if ('reason' in c) return c;
   const hired = staffWords(labourOf(v.kind, v.birds));
   const under: Partial<Record<PoultryKey, string>> = v.kind === 'broiler'
-    ? { birds: `${hired}; ${POULTRY_FACTS.broiler.batchesAYear} batches a year`, fcr: `Feed per batch: ${kg(broilerBatch(v).feedKg)}`, feedPrice: `Chicks, feed and vaccines per batch: ${rs(broilerBatch(v).cost)}` }
+    ? { birds: `${hired}; ${POULTRY_FACTS.broiler.batchesAYear} batches per year`, fcr: `Feed per batch: ${kg(broilerBatch(v).feedKg)}`, feedPrice: `Chicks, feed and vaccines per batch: ${rs(broilerBatch(v).cost)}` }
     : { birds: `${hired}; the next flock raised in its own shed`, feedGrams: `Monthly feed for the flock: ${kg(layerMonth(v).feedKg)}`, chickPrice: `Cost of raising a flock to its first egg: ${rs(layerRearing(v).total)}` };
   return { ...c, under: { ...under, marginPct: c.own }, query: queryOf(v) };
 }

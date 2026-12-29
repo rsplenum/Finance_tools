@@ -28,9 +28,9 @@ const SAY = {
   noName: 'Your case',
   soFar: 'Total so far', costLeaves: 'The report adds working capital and the interest due before the first sale.', costLeavesIdc: 'The report adds the interest due before the first sale.',
   projectCost: 'Total cost of project', finance: 'Means of finance', rest: 'Your contribution: the balance',
-  loanShare: (p: number) => `The loan is ${p.toFixed(0)}% of the cost so far.`, salesYear: 'Sales in a full year', aYear: 'a year',
+  loanShare: (p: number) => `The loan is ${p.toFixed(0)}% of the cost so far.`, salesYear: 'Sales in a full year', aYear: 'per year',
   per100: 'Of each ₹100 of sales', left: 'left for fixed costs, the loan and profit',
-  fixed: 'Fixed costs', aMonth: 'a month', wcNeed: 'Working-capital requirement, a full first year', wcLimit: 'Not in the cost of project: working-capital limit (cash credit)', exposure: 'Total credit exposure: term loan and working-capital limit',
+  fixed: 'Fixed costs', aMonth: 'per month', wcNeed: 'Working-capital requirement, a full first year', wcLimit: 'Not in the cost of project: working-capital limit (cash credit)', exposure: 'Total credit exposure: term loan and working-capital limit',
   sure: (b: BandAsk) => `${b.eq}: you said it is right.`, source: (b: BandAsk) => `Source: ${b.source.what}.`, sheet: 'Your report so far', end: 'Your report',
 };
 
@@ -301,7 +301,7 @@ function linesOf(p: ReviewProps, id: StepId): ReviewLine[] {
 const noteOf = (b: BandAsk) => ({ text: b.confirmed ? SAY.sure(b) : `${b.text} ${SAY.source(b)}`, quiet: !!b.confirmed, testid: 'review-band' });
 const BOX_NAME: Record<string, string> = {
   'fld-days-stock': 'Days of stock', 'fld-days-debtors': 'Days of debtors', 'fld-days-creditors': 'Days of creditors', 'fld-utilisation': 'Capacity utilisation',
-  'fld-salesGrowth': 'Sales growth a year', 'fld-priceGrowth': 'Price growth a year', 'fld-fixedGrowth': 'Fixed costs growth a year', 'fld-fixedYears': 'Fixed costs by year', 'fld-wcRate': 'Interest rate on the limit', 'fld-variablePct': 'Margin after variable costs',
+  'fld-salesGrowth': 'Annual sales growth', 'fld-priceGrowth': 'Annual price growth', 'fld-fixedGrowth': 'Annual fixed-cost growth', 'fld-fixedYears': 'Fixed costs by year', 'fld-wcRate': 'Interest rate on the limit', 'fld-variablePct': 'Margin after variable costs',
   'fld-cashAtStart': 'Additional cash buffer', 'fld-bankMargin': 'Bank’s required margin', 'fld-tl-amount': 'Term loan', 'fld-tl-rate': 'Interest rate', 'fld-tl-moratorium': 'Moratorium', 'fld-tenure': 'Total loan tenure',
 };
 const labelOfBox = (box: string) => BOX_NAME[box] ?? 'This figure';

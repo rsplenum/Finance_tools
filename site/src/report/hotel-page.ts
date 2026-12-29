@@ -20,7 +20,7 @@ const SHOWN: Record<string, Pick<Slider, 'show' | 'spoken'>> = {
   occupancyPct: { show: (n) => `${n}%`, spoken: (n) => `${n} percent of the rooms sold on an average night` },
   adr: { show: (n) => `₹${inr(n)}`, spoken: (n) => `${n} rupees per room a night` },
   fbPct: { show: (n) => `${n}%`, spoken: (n) => `${n} percent of the room sales` },
-  staffRoom: { show: (n) => `₹${inr(n)}`, spoken: (n) => `${n} rupees per room a month` },
+  staffRoom: { show: (n) => `₹${inr(n)}`, spoken: (n) => `${n} rupees per room per month` },
 };
 /** The four in the order the money runs (the rooms sold, their tariff, the restaurant, the staff), then the loan. Both
  * buildings share them (the contract's kinds). */
@@ -55,10 +55,10 @@ export function hotelView(v: HotelInputs, today: Date): HotelView | { reason: st
   const n = nightOf(v), nights = roomNightsOf(v), staff = staffOf(v);
   const under: Partial<Record<HotelKey, string>> = {
     rooms: `${staffWords(staff)}; about ${inr(areaOf(v.rooms))} sq ft`,
-    occupancyPct: `${inr(Math.round(nights.year))} room nights a year, ${inr(Math.round(nights.first))} in the first year`,
-    adr: `Room sales a year: ${rs(nights.roomSales)}`,
+    occupancyPct: `${inr(Math.round(nights.year))} room nights per year, ${inr(Math.round(nights.first))} in the first year`,
+    adr: `Annual room sales: ${rs(nights.roomSales)}`,
     fbPct: `The restaurant adds ${rs(n.fb)} to each room night`,
-    staffRoom: `Total staff cost: ${rs(staff.month)} a month`,
+    staffRoom: `Total staff cost: ${rs(staff.month)} per month`,
   };
   return { ...c, under: { ...under, marginPct: c.own }, query: queryOf(v) };
 }

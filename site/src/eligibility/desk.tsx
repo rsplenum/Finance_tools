@@ -60,7 +60,7 @@ export function caseNotes({ stops, p, was, asks, go }: NotesAsk): NotePart[] {
     const has = new Set(lines.map((l) => l.key));
     const blanks = at.flatMap(openIn).filter((q) => !has.has(boxOf(q))).map((q): NoteBlank => { const inline = inlineFor(q, p); return { key: boxOf(q), label: p.def(q).short, wanted: true, go: () => go(q), ...(inline ? { inline } : {}) }; });
     return { id: part.id, name: part.name, steps: at.map((s) => s.id), left: at.reduce((n, s) => n + leftAt(s), 0), lines, blanks, added: [],
-      ...(part.id === `applicant-${last}` && p.e?.counted ? { total: { label: `Income counted a month${many ? ', all applicants' : ''}`, value: rs(Math.round(p.e.counted)) } } : {}),
+      ...(part.id === `applicant-${last}` && p.e?.counted ? { total: { label: `Monthly income counted${many ? ', all applicants' : ''}`, value: rs(Math.round(p.e.counted)) } } : {}),
       loose: asks.filter((a) => at.some((s) => s.id === a.step) && !has.has(a.box)) };
   }).filter((x) => x.steps.length > 0 && (x.lines.length > 0 || x.blanks.length > 0 || x.loose.length > 0));
 }

@@ -45,7 +45,7 @@ describe('the schedule’s year table ends in a ruled total its years add to', (
     expect(Math.abs(amount(v.total.interest) - a.totalInterest)).toBeLessThanOrEqual(0.5);
   });
   it('says the EMI to the rupee, never paise', () => {
-    expect(v.level).toMatch(/^EMI ₹[\d,]+ a month, interest included, to the nearest rupee/);
+    expect(v.level).toMatch(/^EMI ₹[\d,]+ per month, interest included, to the nearest rupee/);
   });
 });
 

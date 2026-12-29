@@ -30,12 +30,12 @@ const data = answerData(String(Astro.site), '/project-report/excel/', NAME, DESC
   <FormatShowcase
     hub={{ name: HUBS.report.name, path: HUBS.report.path }}
     head="Project report for a bank loan in Excel"
-    lead="A bank checks a project report for three answers: what the project costs and how much of it the owner puts in, the profit it will make each year, and whether that profit leaves enough cash to pay each year’s instalments. Here are all three for a business making roasted snacks, as Excel sheets, with the formula behind each total."
+    lead="A bank checks a project report for three answers: what the project costs and how much of it the owner puts in, the profit it will make each year, and whether that profit leaves enough cash to pay each year’s instalments. A workbook with its formulas in place lets the credit officer trace each total and test a lower sales figure."
     previewHead="The cost, the profit and loss, and the DSCR"
     showcase={c.showcase}
   >
     <p slot="intro" class="mt-3 max-w-2xl text-pretty text-ink-muted">
-      {c.name} will make {t.products} in {c.place}. It puts <span data-fig>{t.building}</span> into a building and <span data-fig>{t.machinery}</span> into machinery, borrows <span data-fig>{t.loan}</span> at {t.ratePct}% a year over {t.years} years, and starts selling in {t.sellFrom}. Its figures run over {c.years.length} years, {c.years[0]} to {c.years.at(-1)}.
+      {c.name} will make {t.products} in {c.place}. It puts <span data-fig>{t.building}</span> into a building and <span data-fig>{t.machinery}</span> into machinery, borrows <span data-fig>{t.loan}</span> at {t.ratePct}% p.a. over {t.years} years, and starts selling in {t.sellFrom}. Its figures run over {c.years.length} years, {c.years[0]} to {c.years.at(-1)}.
     </p>
 
     <section aria-labelledby="h-cover" class="mt-16 max-w-3xl">
@@ -46,7 +46,7 @@ const data = answerData(String(Astro.site), '/project-report/excel/', NAME, DESC
     </section>
 
     <section aria-labelledby="h-formulas" class="mt-16 max-w-3xl">
-      <h2 id="h-formulas" class="text-title text-ink">The formulas, worked with {c.name}’s figures</h2>
+      <h2 id="h-formulas" class="text-title text-ink">The formulas, with a snack unit’s figures</h2>
       <p class="mt-2 max-w-2xl text-pretty text-ink-muted">The workbook holds each figure as a number, with check formulas beside its totals. Each total’s formula, with the figures for {c.fy}, its first year of sales:</p>
       {c.formulas.map((g) => (
         <div class="mt-8">
@@ -64,7 +64,7 @@ const data = answerData(String(Astro.site), '/project-report/excel/', NAME, DESC
           </dl>
         </div>
       ))}
-      <p data-source class="mt-8 max-w-2xl border-t border-line pt-4 text-sm text-pretty text-ink-muted">{c.name}’s figures are worked by the project report’s engine on the day this page is built, and each is checked by a second calculation. Depreciation is at the income-tax rates (Income-tax Rules, 1962, Appendix I); the tax is a firm’s, at the rates for tax year 2026-27. Rates and rules as on {ASSUMED_SET}.</p>
+      <p data-source class="mt-8 max-w-2xl border-t border-line pt-4 text-sm text-pretty text-ink-muted">The figures are calculated by the project report on the day this page was last updated, and each is checked by a second calculation. Depreciation is at the income-tax rates (Income-tax Rules, 1962, Appendix I); the tax is a firm’s, at the rates for tax year 2026-27. Rates and rules as on {ASSUMED_SET}.</p>
       <p class="mt-6 max-w-2xl text-pretty text-ink-muted">The whole report, chapter by chapter, for this business and two others: <a href="/project-report/specimen/" class="text-link underline underline-offset-4">the project report format</a>.</p>
     </section>
   </FormatShowcase>

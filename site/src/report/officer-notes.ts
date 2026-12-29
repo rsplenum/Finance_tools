@@ -20,7 +20,7 @@ function briefOf(q: OfficerQuery): string {
   const { is, by } = q;
   if (is === undefined || by === undefined) return q.says;
   switch (q.id) {
-    case 'deficit': return `Costs exceed sales by ${short(by)} a year`;
+    case 'deficit': return `Costs exceed sales by ${short(by)} per year`;
     case 'netLoss': return `The first full year loses ${short(by)}`;
     case 'loanShare': return q.norm === undefined ? q.says : `Loan ${short(by)} above ${+q.norm.toFixed(1)}% of project cost`;
     case 'limitAboveGap': return `Limit is ${short(by)} above the working-capital gap`;

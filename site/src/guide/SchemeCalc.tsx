@@ -19,7 +19,7 @@ function Pmegp({ c, who }: { c: Extract<Calc, { kind: 'pmegp' }>; who: string })
   return (<Shell kind={c.kind} who={who} changed={changed}>
     <div class="mt-5 grid gap-x-6 gap-y-4 sm:grid-cols-2">
       <Box id="cost" label="Eligible project cost" value={cost} set={setCost} bad={n === undefined} />
-      <Pick id="activity" label="Sector" value={activity} set={setActivity} options={[['manufacturing', 'Manufacturing'], ['service', 'Service or trading']]} />
+      <Pick id="activity" label="Sector" value={activity} set={setActivity} options={[['manufacturing', 'Manufacturing'], ['service', 'Business or service']]} />
       <Pick id="category" label="Applicant category" value={category} set={setCategory} options={[['general', 'General category'], ['special', 'Special category']]} />
       <Pick id="area" label="Location of the unit" value={area} set={setArea} options={[['urban', 'Urban area'], ['rural', 'Rural area']]} />
     </div>
@@ -75,7 +75,7 @@ function EmiCalc({ c, who }: { c: Extract<Calc, { kind: 'emi' }>; who: string })
   return (<Shell kind={c.kind} who={who} changed={changed}>
     <div class="mt-5 grid gap-x-6 gap-y-4 sm:grid-cols-3">
       <Box id="amount" label="Loan" value={a} set={setA} bad={an === undefined} />
-      <Box id="rate" label="Rate a year" value={r} set={setR} bad={rn === undefined} unit="%" />
+      <Box id="rate" label="Interest rate p.a." value={r} set={setR} bad={rn === undefined} unit="%" />
       <Box id="years" label="Tenure" value={y} set={setY} bad={yn === undefined} unit="years" />
     </div>
     <div aria-live="polite" class="mt-6 border-t border-line pt-5">
@@ -95,9 +95,9 @@ function BreakEvenCalc({ c, who }: { c: Extract<Calc, { kind: 'breakeven' }>; wh
   const b = ok ? breakEven({ sales: sn, contribution: sn * (1 - vn / 100), fixed: fn, cashFixed: fn, price: pn }) : undefined;
   return (<Shell kind={c.kind} who={who} changed={changed}>
     <div class="mt-5 grid gap-x-6 gap-y-4 sm:grid-cols-2">
-      <Box id="sales" label="Sales in a year" value={sa} set={setSa} bad={sn === undefined} />
+      <Box id="sales" label="Annual sales" value={sa} set={setSa} bad={sn === undefined} />
       <Box id="variable" label="Variable costs, as % of sales" value={v} set={setV} bad={vn === undefined || vn >= 100} unit="%" />
-      <Box id="fixed" label="Fixed costs in a year, with interest and depreciation" value={fx} set={setFx} bad={fn === undefined} />
+      <Box id="fixed" label="Annual fixed costs, with interest and depreciation" value={fx} set={setFx} bad={fn === undefined} />
       <Box id="price" label={`Price of one ${c.unit}`} value={pr} set={setPr} bad={pn === undefined} />
     </div>
     <div aria-live="polite" class="mt-6 border-t border-line pt-5">

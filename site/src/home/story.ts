@@ -275,7 +275,7 @@ export const DSCR_SCENE: ToolScene = (() => {
   return {
     // The count is the page's own: a new business answers PLAN_WALK's questions (D-UX-384; F-1 point 4); the inputs list a few of them.
     id: 'dscr', inputsLabel: `A few of the ${said(PLAN_WALK.length)} answers`,
-    inputs: [{ k: 'Borrower', v: 'A firm' }, { k: 'Profit a year', v: lc(STORY_CASE.cells.pbdit?.[0]) }, { k: 'Growth', v: `${STORY_CASE.rates.pbdit}%` },
+    inputs: [{ k: 'Borrower', v: 'A firm' }, { k: 'Annual profit', v: lc(STORY_CASE.cells.pbdit?.[0]) }, { k: 'Growth', v: `${STORY_CASE.rates.pbdit}%` },
       { k: 'EMIs now', v: 'None' }, { k: 'Loan', v: lc(l.amount) }, { k: 'Rate', v: `${l.ratePct}%` },
       { k: 'Term', v: `${l.instalments} instalments`, to: `${f.instalments} instalments` }],
     level, hub: { from: l.instalments, to: f.instalments, unit: 'months', work: 'worked out' }, panel: 'DSCR, year by year', rows,
@@ -364,7 +364,7 @@ export const REPORT_SCENE: ToolScene = (() => {
   return {
     id: 'report', inputsLabel: 'The project\'s answers',
     inputs: [{ k: 'Assets and set-up', v: lakhCrore(assets) }, { k: 'Loan', v: lc(l.amount) }, { k: 'Rate', v: `${l.ratePct}%` }, { k: 'Term', v: `${l.instalments} instalments` },
-      { k: 'Variable costs', v: `${REPORT_CASE.variablePct}% of sales` }, { k: 'Fixed costs', v: `${lc(REPORT_CASE.fixed)} a year` },
+      { k: 'Variable costs', v: `${REPORT_CASE.variablePct}% of sales` }, { k: 'Fixed costs', v: `${lc(REPORT_CASE.fixed)} per year` },
       { k: 'Sales, year 1', v: lc(REPORT_FIX.from), to: lc(REPORT_FIX.sales) }],
     level, hub: { from: String(rows.length), to: String(rows.length), unit: 'years', work: 'projected' }, panel: 'DSCR, year by year', rows,
     weakest: { typed: weakestOf(rows, 'typed', 'least'), fixed: weakestOf(rows, 'fixed', 'least') },

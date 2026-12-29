@@ -134,8 +134,8 @@ export function D(q: Question, I: EligInput, today: string): Def {
         () => I.build?.moratorium, (v) => { I.build = { ...I.build, moratorium: v as boolean }; }); }
     case 'interest': return choice('The interest till then is', 'Interest till then', [{ v: 'paid', label: 'Paid each month' }, { v: 'added', label: 'Added to the loan' }],
       () => I.build?.interest, (v) => { I.build = { ...I.build, interest: v as 'paid' | 'added' }; });
-    case 'leaseRent': return money('The rent the lease pays', 'Lease rent', () => I.lease?.rent, (v) => { I.lease = { ...I.lease, rent: v as number }; }, 'a month');
-    case 'leaseTaxes': return money('The municipal taxes on the property', 'Municipal taxes', () => I.lease?.taxes, (v) => { I.lease = { ...I.lease, taxes: v as number }; }, 'a year', '0 if none');
+    case 'leaseRent': return money('The rent the lease pays', 'Lease rent', () => I.lease?.rent, (v) => { I.lease = { ...I.lease, rent: v as number }; }, 'per month');
+    case 'leaseTaxes': return money('The municipal taxes on the property', 'Municipal taxes', () => I.lease?.taxes, (v) => { I.lease = { ...I.lease, taxes: v as number }; }, 'per year', '0 if none');
     case 'leaseLeft': return num('Months left on the lease', 'Months left on the lease', () => I.lease?.monthsLeft, (v) => { I.lease = { ...I.lease, monthsLeft: v as number }; }, 'months');
     case 'leaseShare': return { ...num('The share of the net rent the EMI may take', 'The EMI’s share of the rent', () => I.lease?.sharePct, (v) => { I.lease = { ...I.lease, sharePct: v as number }; }, '%', 'As the lender sets it'), skip: `${LRD_SHARE.value}%, the usual share` };
     case 'price': return money('The purchase price', 'Purchase price', () => I.noCost?.price, (v) => { I.noCost = { ...I.noCost, price: v as number }; });
@@ -143,7 +143,7 @@ export function D(q: Question, I: EligInput, today: string): Def {
     case 'card': return choice('On a credit card', 'On a credit card', yn, () => I.noCost?.card, (v) => { I.noCost = { ...I.noCost, card: v as boolean }; }, 'A card charges GST on each month’s interest');
     case 'fee': return money('The processing fee', 'Processing fee', () => I.noCost?.fee, (v) => { I.noCost = { ...I.noCost, fee: v as number }; }, undefined, '0 if none; GST in it');
     case 'rate': {
-      const d = num(I.loan === 'nce' ? 'The rate the lender charges' : 'The rate of interest', 'Rate of interest', () => I.ratePct, (v) => { I.ratePct = v as number; }, '% a year');
+      const d = num(I.loan === 'nce' ? 'The rate the lender charges' : 'The rate of interest', 'Rate of interest', () => I.ratePct, (v) => { I.ratePct = v as number; }, '% p.a.');
       if (!q.optional) return d;
       // ELIG23 point 11: blank, the dated rate from `eligibility.json` stands, said under the box; typed over, the borrower's own.
       const r = I.loan === 'home' ? RATES.home : RATES.other;
@@ -157,42 +157,42 @@ export function D(q: Question, I: EligInput, today: string): Def {
     case 'profile': return choice('Earns from', 'Earns from', PROFILES.map((p) => ({ v: p.id, label: p.label })), () => a!.profile,
       (v) => { a!.profile = v as Applicant['profile']; const ok = incomesFor(a!.profile!, I.loan, I.purpose); a!.incomes = a!.incomes.filter((l) => ok.includes(l.kind)); }, undefined, true);
     case 'retireAge': return { ...num('Retirement age', 'Retires at', () => a!.retireAge, (v) => { a!.retireAge = v as number; }, 'years', 'Salary is counted up to this age'), ...(a!.noRetire ? { blank: `Leave it empty if there is none. Income is then counted ${NO_RETIRE.shown}.`, skip: 'None' } : {}) };
-    case 'gross': x = line('amount'); return money('Salary before deductions', 'Salary before deductions', x.get, x.set, 'a month');
-    case 'deductions': x = line('deductions'); return money('Deductions: tax, provident fund, professional tax', 'Deductions', x.get, x.set, 'a month', '0 if none');
+    case 'gross': x = line('amount'); return money('Salary before deductions', 'Salary before deductions', x.get, x.set, 'per month');
+    case 'deductions': x = line('deductions'); return money('Deductions: tax, provident fund, professional tax', 'Deductions', x.get, x.set, 'per month', '0 if none');
     case 'hasVariable': x = line('hasVariable'); return choice('Variable pay in the salary', 'Variable pay in it', yn, x.get, x.set, undefined, true);
-    case 'variable': x = line('variable'); return money('Variable pay, on average', 'Variable pay', x.get, x.set, 'a month');
+    case 'variable': x = line('variable'); return money('Variable pay, on average', 'Variable pay', x.get, x.set, 'per month');
     case 'hasBonus': x = line('hasBonus'); return choice('Annual bonus', 'Annual bonus', yn, x.get, x.set, undefined, true);
     case 'bonusAll3': return choice(`Bonus paid in each of ${three(last)}`, last === undefined ? 'Bonus each of three years' : `Bonus in each of FY ${fyLabel(last - 2)} to ${fyLabel(last)}`, yn, () => lineOf(I, q).bonus?.all3,
       (v) => { const l = lineOf(I, q); l.bonus = { ...l.bonus, all3: v as boolean }; }, 'Only then does a lender count it', true);
-    case 'bonus': return money(`The bonus for ${fy(last)}`, `Bonus, ${fy(last)}`, () => lineOf(I, q).bonus?.amount, (v) => { const l = lineOf(I, q); l.bonus = { ...l.bonus, amount: v as number }; }, 'a year', 'As credited, after its tax: no tax is taken off it again');
+    case 'bonus': return money(`The bonus for ${fy(last)}`, `Bonus, ${fy(last)}`, () => lineOf(I, q).bonus?.amount, (v) => { const l = lineOf(I, q); l.bonus = { ...l.bonus, amount: v as number }; }, 'per year', 'As credited, after its tax: no tax is taken off it again');
     // Beside a partner's or a director's own income (SUBS2b): a business of their own, never the firm's or the company's.
-    case 'profit': x = line('amount'); if (q.optional) return { ...money('Your own business, if any: net profit before tax', 'Own business: net profit', x.get, x.set, 'a year', 'Never the firm’s or the company’s profit'), skip: 'None of my own' };
-      return money(q.kind === 'profession' ? `Profit from the profession before tax, ${fy(books)}` : `Net profit before tax, ${fy(books)}`, `Net profit before tax, ${fy(books)}`, x.get, x.set, 'a year', 'From the profit and loss account');
-    case 'depreciation': x = line('depreciation'); return money(`Depreciation, ${fy(books)}`, `Depreciation, ${fy(books)}`, x.get, x.set, 'a year', '0 if none');
+    case 'profit': x = line('amount'); if (q.optional) return { ...money('Your own business, if any: net profit before tax', 'Own business: net profit', x.get, x.set, 'per year', 'Never the firm’s or the company’s profit'), skip: 'None of my own' };
+      return money(q.kind === 'profession' ? `Profit from the profession before tax, ${fy(books)}` : `Net profit before tax, ${fy(books)}`, `Net profit before tax, ${fy(books)}`, x.get, x.set, 'per year', 'From the profit and loss account');
+    case 'depreciation': x = line('depreciation'); return money(`Depreciation, ${fy(books)}`, `Depreciation, ${fy(books)}`, x.get, x.set, 'per year', '0 if none');
     // ELIG6c (D-POL-40): each income from the last ITR, in each of the last three years; the ITR's tax and its total.
     case 'all3': x = line('all3'); return choice(`${incomeRule(q.kind!).label} in each of ${three(books)}`, books === undefined ? 'In each of the last three years' : `In each of FY ${fyLabel(books - 2)} to ${fyLabel(books)}`, [{ v: true, label: 'Yes' }, { v: false, label: 'No', hint: 'Then it does not count' }], x.get, x.set, 'A lender counts an income from the ITR only when it came in each of the last three years');
     // D-POL-63 (Rahul, 08-12-2026): each year's tax is asked once for the applicant, after the incomes, never on an income.
-    case 'itrTax': return money(`Income tax in your ITR for ${fy(books)}`, `Income tax, ${fy(books)}`, () => a!.itr?.tax, (v) => { a!.itr = { ...a!.itr, tax: v as number }; }, 'a year', '0 if none');
-    case 'itrTotal': return money(`Total income in your ITR for ${fy(books)}`, `Total income, ${fy(books)}`, () => a!.itr?.total, (v) => { a!.itr = { ...a!.itr, total: v as number }; }, 'a year', 'All of it, capital gains too');
+    case 'itrTax': return money(`Income tax in your ITR for ${fy(books)}`, `Income tax, ${fy(books)}`, () => a!.itr?.tax, (v) => { a!.itr = { ...a!.itr, tax: v as number }; }, 'per year', '0 if none');
+    case 'itrTotal': return money(`Total income in your ITR for ${fy(books)}`, `Total income, ${fy(books)}`, () => a!.itr?.total, (v) => { a!.itr = { ...a!.itr, total: v as number }; }, 'per year', 'All of it, capital gains too');
     // ELIG23 point 6: under the tax, the other deductions from the salary (NPS, provident fund), a year; Simple reads blank as nil.
-    case 'itrOther': return { ...money(`Other deductions in ${fy(books)}: NPS, provident fund, professional tax`, `Other deductions, ${fy(books)}`, () => a!.itr?.other, (v) => { a!.itr = { ...a!.itr, other: v as number }; }, 'a year', '0 if none'), ...(q.optional ? { skip: 'None', blank: 'Left blank: none.' } : {}) };
-    case 'itrOtherPrior': return { ...money(`Other deductions in ${before}`, `Other deductions, ${before}`, () => a!.itrPrior?.other, (v) => { a!.itrPrior = { ...a!.itrPrior, other: v as number }; }, 'a year'), skip: 'None' };
-    case 'itrOtherPrior2': return { ...money(`Other deductions in ${before2}`, `Other deductions, ${before2}`, () => a!.itrPrior2?.other, (v) => { a!.itrPrior2 = { ...a!.itrPrior2, other: v as number }; }, 'a year'), skip: 'None' };
-    case 'itrTaxPrior': return money(`Income tax in your ITR for ${before}`, `Income tax, ${before}`, () => a!.itrPrior?.tax, (v) => { a!.itrPrior = { ...a!.itrPrior, tax: v as number }; }, 'a year', '0 if none');
-    case 'itrTotalPrior': return money(`Total income in your ITR for ${before}`, `Total income, ${before}`, () => a!.itrPrior?.total, (v) => { a!.itrPrior = { ...a!.itrPrior, total: v as number }; }, 'a year');
-    case 'itrTaxPrior2': return money(`Income tax in your ITR for ${before2}`, `Income tax, ${before2}`, () => a!.itrPrior2?.tax, (v) => { a!.itrPrior2 = { ...a!.itrPrior2, tax: v as number }; }, 'a year', '0 if none');
-    case 'itrTotalPrior2': return money(`Total income in your ITR for ${before2}`, `Total income, ${before2}`, () => a!.itrPrior2?.total, (v) => { a!.itrPrior2 = { ...a!.itrPrior2, total: v as number }; }, 'a year');
+    case 'itrOther': return { ...money(`Other deductions in ${fy(books)}: NPS, provident fund, professional tax`, `Other deductions, ${fy(books)}`, () => a!.itr?.other, (v) => { a!.itr = { ...a!.itr, other: v as number }; }, 'per year', '0 if none'), ...(q.optional ? { skip: 'None', blank: 'Left blank: none.' } : {}) };
+    case 'itrOtherPrior': return { ...money(`Other deductions in ${before}`, `Other deductions, ${before}`, () => a!.itrPrior?.other, (v) => { a!.itrPrior = { ...a!.itrPrior, other: v as number }; }, 'per year'), skip: 'None' };
+    case 'itrOtherPrior2': return { ...money(`Other deductions in ${before2}`, `Other deductions, ${before2}`, () => a!.itrPrior2?.other, (v) => { a!.itrPrior2 = { ...a!.itrPrior2, other: v as number }; }, 'per year'), skip: 'None' };
+    case 'itrTaxPrior': return money(`Income tax in your ITR for ${before}`, `Income tax, ${before}`, () => a!.itrPrior?.tax, (v) => { a!.itrPrior = { ...a!.itrPrior, tax: v as number }; }, 'per year', '0 if none');
+    case 'itrTotalPrior': return money(`Total income in your ITR for ${before}`, `Total income, ${before}`, () => a!.itrPrior?.total, (v) => { a!.itrPrior = { ...a!.itrPrior, total: v as number }; }, 'per year');
+    case 'itrTaxPrior2': return money(`Income tax in your ITR for ${before2}`, `Income tax, ${before2}`, () => a!.itrPrior2?.tax, (v) => { a!.itrPrior2 = { ...a!.itrPrior2, tax: v as number }; }, 'per year', '0 if none');
+    case 'itrTotalPrior2': return money(`Total income in your ITR for ${before2}`, `Total income, ${before2}`, () => a!.itrPrior2?.total, (v) => { a!.itrPrior2 = { ...a!.itrPrior2, total: v as number }; }, 'per year');
     // An earlier year is given by typing its profit: no yes or no before it (EL-23).
-    case 'priorProfit': x = prior('profit'); return { ...money(`${before}: net profit before tax`, `Net profit before tax, ${before}`, x.get, x.set, 'a year', 'For an average of the years; leave it blank to use the latest year alone'), skip: `${fy(books)} only` };
-    case 'priorDepreciation': x = prior('depreciation'); return money(`${before}: depreciation`, `Depreciation, ${before}`, x.get, x.set, 'a year', '0 if none');
+    case 'priorProfit': x = prior('profit'); return { ...money(`${before}: net profit before tax`, `Net profit before tax, ${before}`, x.get, x.set, 'per year', 'For an average of the years; leave it blank to use the latest year alone'), skip: `${fy(books)} only` };
+    case 'priorDepreciation': x = prior('depreciation'); return money(`${before}: depreciation`, `Depreciation, ${before}`, x.get, x.set, 'per year', '0 if none');
     // ELIG11 (UX-22.7, Rahul 06-12-2026): three years for every income a year, and the borrower's pick of them.
-    case 'prior2Profit': x = prior2('profit'); return { ...money(`${before2}: net profit before tax`, `Net profit before tax, ${before2}`, x.get, x.set, 'a year', 'For a three-year average'), skip: 'Two years only' };
-    case 'prior2Depreciation': x = prior2('depreciation'); return money(`${before2}: depreciation`, `Depreciation, ${before2}`, x.get, x.set, 'a year', '0 if none');
-    case 'priorAmount': x = prior('amount'); return { ...money(`${incomeRule(q.kind!).label}, ${before}`, `${incomeRule(q.kind!).label}, ${before}`, x.get, x.set, 'a year', 'For an average of the years; leave it blank to use the latest year alone'), skip: `${fy(books)} only` };
-    case 'prior2Amount': x = prior2('amount'); return { ...money(`${incomeRule(q.kind!).label}, ${before2}`, `${incomeRule(q.kind!).label}, ${before2}`, x.get, x.set, 'a year', 'For a three-year average'), skip: 'Two years only' };
+    case 'prior2Profit': x = prior2('profit'); return { ...money(`${before2}: net profit before tax`, `Net profit before tax, ${before2}`, x.get, x.set, 'per year', 'For a three-year average'), skip: 'Two years only' };
+    case 'prior2Depreciation': x = prior2('depreciation'); return money(`${before2}: depreciation`, `Depreciation, ${before2}`, x.get, x.set, 'per year', '0 if none');
+    case 'priorAmount': x = prior('amount'); return { ...money(`${incomeRule(q.kind!).label}, ${before}`, `${incomeRule(q.kind!).label}, ${before}`, x.get, x.set, 'per year', 'For an average of the years; leave it blank to use the latest year alone'), skip: `${fy(books)} only` };
+    case 'prior2Amount': x = prior2('amount'); return { ...money(`${incomeRule(q.kind!).label}, ${before2}`, `${incomeRule(q.kind!).label}, ${before2}`, x.get, x.set, 'per year', 'For a three-year average'), skip: 'Two years only' };
     case 'basis': {
       // Each pick with its figure a year, as the engine works it (rule 12): a profit's after its tax, any other before it.
-      const l = lineOf(I, q), profit = PROFIT.kinds.includes(l.kind), tail = profit ? ' a year, after tax' : ' a year';
+      const l = lineOf(I, q), profit = PROFIT.kinds.includes(l.kind), tail = profit ? ' per year, after tax' : ' per year';
       // A profit's figure waits for its year's tax, asked after the incomes (D-POL-63): until then the pick shows without one,
       // never the profit before tax under "after tax".
       const o: Partial<BasisFigures> = profit ? (profitParts(l, () => {}, a).options ?? {}) : yearsOf(l).options;
@@ -231,8 +231,8 @@ export function D(q: Question, I: EligInput, today: string): Def {
       // A guaranteed pension (Rahul, 03-12-2026): the pension a month, or the basic pay + DA, as said just before.
       if (q.kind === 'oldPension') {
         const by = lineOf(I, q).pensionBy;
-        if (by === 'pension') return money('The pension a month after retirement', 'Pension a month', x.get, x.set, 'a month', 'As the pension order or the rules give it; counted after its tax from the month after retirement');
-        if (by === 'pay') return money('Basic pay + DA a month today', 'Basic pay + DA', x.get, x.set, 'a month', 'As the salary slip shows: the pension is taken as half of it, from the month after retirement');
+        if (by === 'pension') return money('The monthly pension after retirement', 'Monthly pension', x.get, x.set, 'per month', 'As the pension order or the rules give it; counted after its tax from the month after retirement');
+        if (by === 'pay') return money('Monthly basic pay + DA today', 'Basic pay + DA', x.get, x.set, 'per month', 'As the salary slip shows: the pension is taken as half of it, from the month after retirement');
       }
       // Cash never counts: its figure is asked only to be said (ELIG10), so it can be left out.
       // ELIG11: an income a year is the latest year's, said by its FY, the earlier years asked after it.
@@ -249,9 +249,9 @@ export function D(q: Question, I: EligInput, today: string): Def {
       set: (v) => { const x = v as StreamsValue | undefined; if (!x) return; a!.incomes = x.incomes; a!.retireAge = x.retireAge; },
       fold: (v) => streamsWords(v as StreamsValue),
     };
-    case 'interestPaid': x = line('paid'); return money('Interest paid on money borrowed', 'Interest paid', x.get, x.set, 'a year', '0 if none');
+    case 'interestPaid': x = line('paid'); return money('Interest paid on money borrowed', 'Interest paid', x.get, x.set, 'per year', '0 if none');
     case 'pensionBy': x = line('pensionBy'); return choice('Pension after retirement, stated as', 'Pension given as',
-      [{ v: 'pension', label: 'The pension a month' }, { v: 'pay', label: 'The basic pay + DA', hint: 'The pension is taken as half of it' }], x.get, x.set, 'A guaranteed pension, such as the old pension scheme', true);
+      [{ v: 'pension', label: 'The monthly pension' }, { v: 'pay', label: 'The basic pay + DA', hint: 'The pension is taken as half of it' }], x.get, x.set, 'A guaranteed pension, such as the old pension scheme', true);
     case 'pensionTaxPct': {
       x = line('pensionTaxPct');
       const said = assumedTaxWords(lineOf(I, q));
@@ -271,9 +271,9 @@ export function D(q: Question, I: EligInput, today: string): Def {
     case 'bulletMonth': { const k = (q.bullet ?? 0) + 1, b = () => bulletOf(I, q);
       return { label: `Lump sum ${k}: the month`, short: `Lump sum ${k}: month`, type: 'month', get: () => (b().at === 'month' ? undefined : b().at), set: (v) => { b().at = v as string; }, hint: 'After possession: one before the first EMI does not count' }; }
     // EL-28 point 4: blank is nil, said under the box (defaults.json rentNil).
-    case 'taxes': x = line('taxes'); return { ...money('Municipal taxes on that property', 'Its municipal taxes', x.get, x.set, 'a year'), skip: '₹0', blank: RENT_NIL.blank };
+    case 'taxes': x = line('taxes'); return { ...money('Municipal taxes on that property', 'Its municipal taxes', x.get, x.set, 'per year'), skip: '₹0', blank: RENT_NIL.blank };
     // EL-21 (Rahul, 08-12-2026): every income bears its expenses; its tax is its share of the year's (D-POL-63).
-    case 'upkeep': x = line('upkeep'); return { ...money('Maintenance paid on that property', 'Its maintenance', x.get, x.set, 'a year'), skip: '₹0', blank: RENT_NIL.blank };
+    case 'upkeep': x = line('upkeep'); return { ...money('Maintenance paid on that property', 'Its maintenance', x.get, x.set, 'per year'), skip: '₹0', blank: RENT_NIL.blank };
     case 'taxIn': x = line('taxIn'); return { ...choice('Income tax in the deductions', 'Income tax in the deductions', yn, x.get, x.set, 'A salary slip shows it as TDS', true), skip: 'Included' };
     case 'anyRunning': return choice('Loans running now', 'Loans running', yn, () => I.anyRunning,
       (v) => { I.anyRunning = v as boolean; if (v && !I.loans?.length) I.loans = [{}]; if (!v) I.loans = []; }, 'Home, vehicle, personal, gold: each EMI you pay', true);
@@ -283,13 +283,13 @@ export function D(q: Question, I: EligInput, today: string): Def {
       fold: (v) => (Array.isArray(v) ? v.map((x) => (typeof x === 'number' ? rs(x) : '…')).join(' + ') : 'None') };
     case 'loanType': x = loan('type'); return { ...choice(`Loan ${n}: its type`, `Loan ${n}: type`, LOAN_TYPES.map((t) => ({ v: t, label: t })), x.get, x.set), skip: 'Not entered' };
     case 'loanShare': x = loan('sharePct'); return { ...num(`Loan ${n}: your share of its EMI`, `Loan ${n}: share`, x.get, x.set, '%', 'Shared with someone not applying'), skip: '100%', most: 100 };
-    case 'loanEmi': x = loan('emi'); return money(`Loan ${n}: its EMI`, `Loan ${n}: EMI`, x.get, x.set, 'a month');
+    case 'loanEmi': x = loan('emi'); return money(`Loan ${n}: its EMI`, `Loan ${n}: EMI`, x.get, x.set, 'per month');
     // Rahul, 03-12-2026: the end may be skipped; said below the box that tiers at its end are then not available.
     case 'loanEnds': x = loan('ends'); return { label: `Loan ${n}: the month of its last EMI`, short: `Loan ${n}: last EMI`, type: 'month', get: x.get, set: x.set,
       ...(q.optional ? { hint: 'Your surplus rises when this loan ends. If you do not know the month, leave this blank: the higher EMI after it ends is then not shown', skip: 'Not known: runs through the new loan' } : { hint: 'The surplus rises when it ends' }) };
     case 'loanWho': x = loan('who'); return choice(`Loan ${n}: paid by`, `Loan ${n}: paid by`, I.applicants.map((_, k) => ({ v: k + 1, label: `Applicant ${k + 1}` })), x.get, x.set);
     case 'loanPays': x = loan('pays'); return choice(`Loan ${n}: share of its EMI the applicants pay`, `Loan ${n}: share paid`, [{ v: 'all', label: 'All of it' }, { v: 'part', label: 'A part', hint: 'Shared with someone not applying' }], x.get, x.set, undefined, true);
-    case 'loanPart': x = loan('part'); return money(`Loan ${n}: the part the applicants pay`, `Loan ${n}: part paid`, x.get, x.set, 'a month');
+    case 'loanPart': x = loan('part'); return money(`Loan ${n}: the part the applicants pay`, `Loan ${n}: part paid`, x.get, x.set, 'per month');
     case 'loanInBooks': x = loan('inBooks'); return choice(`Loan ${n}: interest in the books of the business or profession`, `Loan ${n}: in the books`, yn, x.get, x.set, 'Its interest is then added back to the profit', true);
     case 'loanAmount': x = loan('amount'); return money(`Loan ${n}: the amount borrowed`, `Loan ${n}: borrowed`, x.get, x.set);
     case 'loanBalance': x = loan('balance'); return money(`Loan ${n}: the balance today`, `Loan ${n}: balance today`, x.get, x.set, undefined, 'After this month’s EMI');
@@ -303,9 +303,9 @@ export function D(q: Question, I: EligInput, today: string): Def {
     case 'home': return choice('Ownership of a home', 'Own home', [{ v: 'own-live', label: 'We own the home we live in' }, { v: 'own-away', label: 'We own one, but live elsewhere' }, { v: 'none', label: 'We own none' }],
       () => I.home, (v) => { I.home = v as EligInput['home']; });
     // EL-28 point 2: the rent expected, or the value's 4%; the bank counts 60% of either.
-    case 'letRent': return { ...money('The rent you expect a month, once it is let', 'Rent expected', () => I.letRent, (v) => { I.letRent = v as number; }, 'a month'),
+    case 'letRent': return { ...money('The monthly rent you expect, once it is let', 'Rent expected', () => I.letRent, (v) => { I.letRent = v as number; }, 'per month'),
       said: `Banks count ${FUTURE_RENT.countedPct}% of it: they take ${FUTURE_HAIRCUT}% off for taxes, upkeep and months it stands empty. Your take-home comes out of the income after that.`,
-      skip: `${FUTURE_RENT.yieldPct}% of its value`, blank: `Left blank: ${FUTURE_RENT.yieldPct}% a year of its market value, asked next.` };
+      skip: `${FUTURE_RENT.yieldPct}% of its value`, blank: `Left blank: ${FUTURE_RENT.yieldPct}% per year of its market value, asked next.` };
     case 'letValue': return money('The market value of the home you will let', 'Its market value', () => I.letValue, (v) => { I.letValue = v as number; });
     case 'value': {
       const label = I.loan === 'home' && I.purpose ? purposeRule(I.purpose).costLabel : I.loan === 'vehicle' ? 'The vehicle’s purchase price' : I.loan === 'consumer' ? 'The purchase price' : 'The property’s market value';
@@ -327,22 +327,22 @@ export function D(q: Question, I: EligInput, today: string): Def {
     }
     // The pension loan (D-POL-55): the guaranteed pension only, the age the loan must end by, and the take-home.
     case 'pension': return money('Your pension before tax', 'Pension', () => lineOf(I, q).amount,
-      (v) => { const l = lineOf(I, q); l.amount = v as number; l.pensionBy = 'pension'; }, 'a month', 'The guaranteed pension credited; no other income counts');
+      (v) => { const l = lineOf(I, q); l.amount = v as number; l.pensionBy = 'pension'; }, 'per month', 'The guaranteed pension credited; no other income counts');
     case 'exitAge': return num('The age the loan must end by', 'Loan ends by age', () => a!.exitAge, (v) => { a!.exitAge = v as number; }, 'years', 'As the lender sets it');
     case 'takeHome': {
       // EL-28 point 3: every loan an income repays may give the lender's own figure; blank, the rule.
-      if (I.loan !== 'pension') return { ...money('What the lender leaves you each month, after every EMI', 'Take-home the lender leaves', () => I.takeHome, (v) => { I.takeHome = v as number; }, 'a month',
+      if (I.loan !== 'pension') return { ...money('What the lender leaves you each month, after every EMI', 'Take-home the lender leaves', () => I.takeHome, (v) => { I.takeHome = v as number; }, 'per month',
         'If your lender has specified its own take-home or FOIR (the share of monthly income that goes to EMIs), type the take-home here; the answer shows the resulting FOIR'),
-        skip: 'The usual rule', blank: `Left blank: ${TAKE_HOME.pct}% of the income counted, up to ${rs(TAKE_HOME.upToYear)} a year; ${rs(TAKE_HOME.aboveMonth)} a month above.` };
+        skip: 'The usual rule', blank: `Left blank: ${TAKE_HOME.pct}% of the income counted when it is up to ${rs(TAKE_HOME.upToYear)} per year; ${rs(TAKE_HOME.aboveMonth)} per month when it is higher.` };
       const k = pensionKeep({ ...I, takeHome: undefined });
-      return { ...money('Household expenses each month', 'Household expenses', () => I.takeHome, (v) => { I.takeHome = v as number; }, 'a month', `The EMIs take what is left. Not sure? We keep ${PENSION_KEEP.shown}`),
-        skip: k.keep > 0 ? `We assume ${rs(k.keep)} a month` : `We assume ${PENSION_KEEP.shown}` };
+      return { ...money('Household expenses each month', 'Household expenses', () => I.takeHome, (v) => { I.takeHome = v as number; }, 'per month', `The EMIs take what is left. Not sure? We keep ${PENSION_KEEP.shown}`),
+        skip: k.keep > 0 ? `We assume ${rs(k.keep)} per month` : `We assume ${PENSION_KEEP.shown}` };
     }
     // ELIG22: the EMI the applicants can afford a month (the canvas's "In mind"); blank, no limit but the bank's.
-    case 'afford': return { ...money('EMI you can afford a month', 'EMI you can afford', () => I.afford, (v) => { I.afford = v as number; }), skip: 'No limit of your own' };
+    case 'afford': return { ...money('Monthly EMI you can afford', 'EMI you can afford', () => I.afford, (v) => { I.afford = v as number; }), skip: 'No limit of your own' };
     case 'wanted': return { ...money('The loan you have in mind', 'Loan in mind', () => I.wanted, (v) => { I.wanted = v as number; }), skip: 'None in mind' };
-    case 'stepPct': return { ...num('Step-up: the EMI’s rise a year', 'Step-up a year', () => I.stepPct, (v) => { I.stepPct = v as number; }, '%', 'Income is assumed to rise at the same rate'), skip: 'This option is not shown' };
-    case 'downPct': return { ...num('Step-down: the EMI’s fall a year', 'Step-down a year', () => I.downPct, (v) => { I.downPct = v as number; }, '%'), skip: 'This option is not shown' };
+    case 'stepPct': return { ...num('Step-up: the EMI’s annual rise', 'Annual step-up', () => I.stepPct, (v) => { I.stepPct = v as number; }, '%', 'Income is assumed to rise at the same rate'), skip: 'This option is not shown' };
+    case 'downPct': return { ...num('Step-down: the EMI’s annual fall', 'Annual step-down', () => I.downPct, (v) => { I.downPct = v as number; }, '%'), skip: 'This option is not shown' };
     case 'balloonPct': return { ...num('Balloon: the share paid with the last EMI', 'Balloon', () => I.balloonPct, (v) => { I.balloonPct = v as number; }, '%'), skip: 'This option is not shown' };
     case 'retirePct': return { ...num('At retirement: the share of the balance repaid from the retirement benefits', 'Repaid at retirement', () => I.retirePct, (v) => { I.retirePct = v as number; }, '%', 'As the lender sets it'), skip: `${RETIRE_SHARE.value}%, the usual share` };
     case 'benefits': return { ...money('The retirement benefits expected: gratuity, provident fund, leave pay', 'Retirement benefits', () => I.benefits, (v) => { I.benefits = v as number; }, undefined, 'The amount repaid at retirement is capped at this'), skip: 'Not known yet' };
@@ -379,7 +379,7 @@ export function shown(d: Def, v: unknown, per = true): string {
   if (d.type === 'money') return `${rs(v as number)}${per && d.per ? ` ${d.per}` : ''}`;
   if (d.type === 'date' || d.type === 'month') return dateWords(v as string);
   if (d.type === 'text' || !d.unit) return String(v);
-  return `${v}${d.unit === '%' || d.unit === '% a year' ? d.unit : ` ${d.unit}`}`;
+  return `${v}${d.unit === '%' || d.unit === '% p.a.' ? d.unit : ` ${d.unit}`}`;
 }
 
 /** An answer as its box shows it again: the figure without ₹, a date as typed, a choice by its value. */
@@ -409,7 +409,7 @@ export function readAnswer(d: Def, t: string, today: string): { v?: unknown; pro
   if (d.type === 'month') { const v = parseMonth(s); return v ? { v } : { problem: 'Type the month as 04-2029' }; }
   const v = Number(s.replace(/[,%\s]|years?|months?/gi, ''));
   if (!s || !Number.isFinite(v) || v < 0) return { problem: d.unit === 'years' || d.unit === 'months' ? 'Type a whole number' : 'Type a number, such as 8.5' };
-  if ((d.unit === '%' || d.unit === '% a year') && v >= 100) return { problem: 'Type a figure under 100%' };
+  if ((d.unit === '%' || d.unit === '% p.a.') && v >= 100) return { problem: 'Type a figure under 100%' };
   if (d.most !== undefined && v > d.most) {
     // A tenure in years typed as months: say so, with the years it comes to.
     // Whole years only here, so a part year names the whole years either side (99 months: 8.25 years, type 8 or 9).

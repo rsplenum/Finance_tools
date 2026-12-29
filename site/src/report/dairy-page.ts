@@ -16,10 +16,10 @@ export { DAIRY_START, HERD_SIZES };
 export interface Slider extends FixSlider { key: Exclude<DairyKey, 'herd'>; spoken: (n: number) => string }
 /** How each of the dairy's own sliders reads; their ranges come from the industry contract (engine/data/industries/dairy-farm.ts). */
 const SHOWN: Record<string, Pick<Slider, 'show' | 'spoken'>> = {
-  milkPrice: { show: (n) => `₹${n} a litre`, spoken: (n) => `${n} rupees a litre` },
+  milkPrice: { show: (n) => `₹${n} per litre`, spoken: (n) => `${n} rupees a litre` },
   litresDay: { show: (n) => `${n} L/day`, spoken: (n) => `${n} litres a day` },
   animalCost: { show: (n) => rs(n), spoken: (n) => `${inr(n)} rupees` },
-  feedLactation: { show: (n) => `₹${n} a day`, spoken: (n) => `${n} rupees a day` },
+  feedLactation: { show: (n) => `₹${n} per day`, spoken: (n) => `${n} rupees a day` },
 };
 /** The seven under the herd, in the order a dairy farmer thinks of them: the milk, the animals, the feed, then the loan. */
 export const DAIRY_SLIDERS: Slider[] = [
@@ -52,7 +52,7 @@ export function dairyView(v: DairyInputs, today: Date): DairyView | { reason: st
   const herd = m.herd!;
   return {
     ...c,
-    under: { herd: `${staffWords(labourOfHerd(v.herd))}; ${herdMonths(v.herd, 1, 1).batches.length > 1 ? `bought in two batches: ${batchWords(v.herd)}` : 'all bought together'}`, feedLactation: `When dry: ₹${inr(herd.feed.dry, Number.isInteger(herd.feed.dry) ? 0 : 2)} a day`, marginPct: c.own },
+    under: { herd: `${staffWords(labourOfHerd(v.herd))}; ${herdMonths(v.herd, 1, 1).batches.length > 1 ? `bought in two batches: ${batchWords(v.herd)}` : 'all bought together'}`, feedLactation: `When dry: ₹${inr(herd.feed.dry, Number.isInteger(herd.feed.dry) ? 0 : 2)} per day`, marginPct: c.own },
     query: queryOf(v),
   };
 }

@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error a plain ES module with no types
-import { KNOWN, PAPER_VOICE, SOURCE, addedStrings, flowText, pointSpaces, splitWord, branchStrings, bareRoomNights, brokenWords, bundleViolations, isWords, mixedPaise, newWords, pageCountViolations, paperVoiceHits, scriptQuestions, scriptStrings, serviceUnitHit, sourceQuestions, slopViolations, sourceStrings, spaceBeforePoint, stackedPossessive, stalePages, stockHit, wordHits, workerViolations } from '../scripts/slop.mjs';
+import { ANSWER_LONG, ANSWER_PARA, KNOWN, PAPER_VOICE, SOURCE, addedStrings, answerNotes, flowText, pointSpaces, splitWord, branchStrings, bareRoomNights, brokenWords, bundleViolations, isWords, mixedPaise, newWords, pageCountViolations, paperVoiceHits, scriptQuestions, scriptStrings, serviceUnitHit, sourceLabels, sourceQuestions, slopViolations, sourceStrings, spaceBeforePoint, stackedPossessive, stalePages, stockHit, wordHits, workerViolations } from '../scripts/slop.mjs';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -138,6 +138,18 @@ describe('the slop check', () => {
     expect(run('/x/', `<p>${'word '.repeat(121)}</p>`)[0]).toMatch(/paragraph of 121 words/);
     expect(run('/x/', `<p>${'word '.repeat(120)}</p>`)).toEqual([]);
   });
+  it('holds a paragraph of an Answer Box to 75 words, never the box itself (D-UX-466)', () => {
+    const w = (n: number) => 'word '.repeat(n), box = (...ps: number[]) => `<div data-answer class="x">${ps.map((n) => `<p>${w(n)}</p>`).join(' ')}</div>`;
+    expect([ANSWER_PARA, ANSWER_LONG]).toEqual([75, 160]);
+    expect(run('/x/', box(76))[0]).toMatch(/paragraph of 76 words in its Answer Box/);
+    expect(run('/x/', `<p data-answer class="x">${w(76)}</p>`), 'an older guide’s lead').toEqual([]);
+    expect(run('/x/', `<div data-answer><p>${w(20)}</p><ul><li>${w(80)}</li></ul></div>`)[0]).toMatch(/80 words in its Answer Box/);
+    for (const ok of [box(8), box(75, 75), box(75, 75, 75)]) expect(run('/x/', ok)).toEqual([]);
+    // Over 160 words it is said, and never fails.
+    expect(answerNotes([page('/x/', box(75, 75, 11))])[0]).toMatch(/runs 161 words/);
+    expect(answerNotes([page('/x/', box(75, 75, 10))])).toEqual([]);
+    expect(answerNotes([page('/x/', `<article data-guide-page><p>${w(80)}</p></article>`)])[0]).toMatch(/^1 paragraph on the guide pages runs over 75 words/);
+  });
   it('finds "Rs." before a figure', () => {
     expect(run('/x/', '<p>The DSCR statement, Rs. 199.</p>')[0]).toMatch(/write ₹/);
     expect(run('/x/', '<p>The DSCR statement, ₹199.</p>')).toEqual([]);
@@ -219,6 +231,29 @@ describe('house idioms (SLOP3, O20) and the Worker (O21)', () => {
     for (const s of ['No outside guarantor is needed.', 'Who bears the fee', 'Why a project is cut or sent back.', 'What closes it', 'Left for the bank', 'The interest falls due and someone must fund it.']) expect(run('/x/', `<p>${s}</p>`).join(), s).toMatch(/house idiom/);
     for (const s of ['No third-party guarantee is needed.', 'Fee paid by', 'Why a loan is reduced or returned.', 'How to fix it', 'Available for EMI and fee', 'Show how it will be paid.']) expect(run('/x/', `<p>${s}</p>`).join(), s).not.toMatch(/house idiom/);
   });
+  it('finds a riddle told to avoid a standard term, and passes the terms themselves (D-UX-463)', () => {
+    for (const s of ['The costs that rise with sales are 60%.', 'Expenses that move with output', 'An ₹8,000 EMI already running', 'Banks judge the business’s cash.', 'The CMA data opens on this case.', 'Tarun is the example worked on this page.', 'Calculated on the day this page is built.']) expect(run('/x/', `<p>${s}</p>`).join(), s).toMatch(/house idiom/);
+    for (const s of ['Variable cost is 60% of sales.', 'Fixed cost', 'Principal repaid', 'Existing EMI', 'Loan-to-value (LTV)', 'Repayment capacity', 'Contribution margin', 'Moratorium', 'Example: a restaurant business'])
+      expect(run('/x/', `<p>${s}</p>`).join(), s).not.toMatch(/house idiom|stock phrase/);
+    expect(run('/x/', '<p>A comprehensive way to foster growth.</p>')).not.toEqual([]);
+  });
+  it('finds a rate or a label said "a year" or "a month", and passes the plain form, a verb’s own and an issued paper (D-UX-464)', () => {
+    for (const s of ['Fee a year', 'Turnover a year', 'Rent per sq ft a month', 'Interest rate (% a year)', 'A loan at 10.25% a year costs more.', '₹12 lakh a year']) expect(run('/x/', `<p>${s}</p>`).join(), s).toMatch(/Rule C/);
+    for (const s of ['Annual fee', 'Annual turnover', 'Monthly rent per sq ft', 'Interest rate (% p.a.)', 'A loan at 10.25% p.a. costs more.', 'The firm earns ₹6 lakh a year.', 'Sales grow 5% a year.', '₹12 lakh per year']) expect(run('/x/', `<p>${s}</p>`).join(), s).not.toMatch(/Rule C/);
+    expect(run('/project-report/specimen/', '<p>Fee a year</p>').join()).not.toMatch(/Rule C/);
+    // A day, a night, a kilo and a litre too, and a unit in the middle (Rahul, 29-12-2026, UX-109).
+    for (const s of ['Sold a month (kg)', 'Guests a day per seat', 'Sales a day: ₹40,500', 'Milk price (₹ a litre)', 'Average room tariff a night', '₹90 a kg', '₹1.50 a litre']) expect(run('/x/', `<p>${s}</p>`).join(), s).toMatch(/Rule C/);
+    for (const s of ['Monthly units sold (kg)', 'Daily guests per seat', 'Daily sales: ₹40,500', 'Milk price (₹ per litre)', 'Days in a year', 'Rooms priced up to ₹7,500 a night carry 5% GST.']) expect(run('/x/', `<p>${s}</p>`).join(), s).not.toMatch(/Rule C/);
+  });
+  it('finds the same in a table’s head or a label that only an interactive calculator draws (UX-109)', () => {
+    const read = (text: string, file = 'site/src/guide/Bench.tsx') => sourceLabels([{ file, text }]).join();
+    for (const s of ["const t = <thead><tr>{['Break-even', `Sold a month (${many})`, 'Sales a year (₹)'].map((h) => <th>{h}</th>)}</tr></thead>;", 'const x = <th>Sales a year (₹)</th>;', 'const x = <NumField label="Sold a day" />;', 'const t = { cols: ["Price (₹ a kg)"] };', 'const s = { show: (n: number) => `₹${n} a litre` };']) expect(read(s), s).toMatch(/Rule C/);
+    for (const s of ["const t = ['Monthly units sold (kg)', 'Annual sales (₹)'].map((h) => <th>{h}</th>);", 'const s = { spoken: (n: number) => `${n} rupees a litre` };', 'const x = <p>The kitchen serves 180 guests a day.</p>;']) expect(read(s), s).toBe('');
+    expect(read("const label = 'Fee a year';", 'site/src/dscr/document.ts')).toBe('');
+  });
+  it('and leaves an issued paper’s own words alone', () => {
+    expect(sourceLabels([{ file: 'site/src/doc/sheets.ts', text: "const h = 'Sales a year (₹)';" }])).toEqual([]);
+  });
   it('finds AIO3’s house idioms on the loan pages, and passes the plain words in their place', () => {
     for (const s of ['The salary’s limit', 'The lower limit is the loan', 'Share RBI allows (%)', 'Loan to look at', 'Interest still paid (₹)', 'The last adds ₹3 lakh of EMIs.', 'Because the band goes by the loan, it stops.', 'Closing an existing loan makes room.', 'The amount credited to the bank after tax.', 'It is above the 1.50 commonly asked.', 'It weighs a year of small instalments the same.', 'Year 2 is the tightest.', 'It helps when you need room each month.', 'As the bank’s policy says.', 'It helps the bank want the loan.', 'It comes straight out of the cash for the loan.']) expect(run('/x/', `<p>${s}</p>`).join(), s).toMatch(/house idiom/);
     for (const s of ['Income-based limit', 'The loan is the lower of the two limits', 'Loan to apply for', 'Total interest (₹)', 'Closing an existing loan leaves more for the new EMI.', 'It is above the 1.50 banks commonly ask for.', 'Year 2 has the lowest DSCR.', 'As per the bank’s policy.', 'A lower price reduces the cash left for the EMI.']) expect(run('/x/', `<p>${s}</p>`).join(), s).not.toMatch(/house idiom/);
@@ -226,7 +261,7 @@ describe('house idioms (SLOP3, O20) and the Worker (O21)', () => {
   it('finds the rest of the house idioms (SLOP4), on a page and in a script', () => {
     for (const s of ['Repayment period after the holiday', 'Costs that move with sales, as % of sales', 'fixed costs ÷ contribution share', 'Work the break-even', 'Work the PMFME grant', 'Work the loan and the DSCR', 'CMA questions, each worked on a case', 'Leaving it out errs low.', 'On the careful side: costs rise', 'Every benchmark met, but funds to find in 2028-29.',
       'Each in pencil until you change it', 'How many a month at full running', 'The plant is still running up.', 'Holds until sales fall', 'Not said, so the whole loan is drawn',
-      'The two ways of working this out do not agree', 'The second route in each tool', 'Interest each year by both routes', 'laid out the way lenders expect', 'Our own rule, its reason stated', '2. If things go worse', 'The ratios a lender reads', 'above the line, so lenders use it', 'Both are illustrative until checked against RBI’s own text', 'Om Plastics is an example case', 'A sample steel furniture manufacturer', 'a test statement of X, a made-up company', 'less a part the owner must bring', 'filled in for a made-up furniture maker', 'for three made-up businesses', 'stays within that line', 'worked both ways', 'You and the business are one purse.', 'before interest, wear and tax',
+      'The two ways of working this out do not agree', 'The second route in each tool', 'Interest each year by both routes', 'laid out the way lenders expect', 'Our own rule, its reason stated', '2. If things go worse', 'The ratios a lender reads', 'above the line, so lenders use it', 'Both are illustrative until checked against RBI’s own text', 'less a part the owner must bring', 'stays within that line', 'worked both ways', 'You and the business are one purse.', 'before interest, wear and tax',
       'counted in the month with the least to spare', 'It is the loan’s heaviest year.', 'A thin short-term cushion', 'Earns too little for this loan', 'Hold what you cannot change',
       'Room for the EMI, month by month', 'Make an account with a passkey', 'the answer draws itself here', 'Each cost peels off the sales', 'No lever moves: nothing helps.',
       'a loan with the grant’s share inside it', 'so the cap removes ₹2,00,000', 'CGTMSE leaves out farming', '60 seats sell ₹1 crore a year', 'rooms on both sides of ₹7,500', 'The source of the money does not matter', 'Carry this loan into the tool', 'The starting case serves 90 a day.',
@@ -236,6 +271,11 @@ describe('house idioms (SLOP3, O20) and the Worker (O21)', () => {
       expect(bundleViolations([{ file: 'a.js', js: `const a = ${JSON.stringify(s)};` }]).join(), s).toMatch(/house idiom/);
     }
     expect(run('/dscr-calculator/', '<p>Interest during the holiday is added to the loan.</p>').join()).toMatch(/moratorium/);
+  });
+  it('fails a take-home band read as slabs, and a typed figure that “stands instead” (D-UX-464)', () => {
+    const js = (s: string) => bundleViolations([{ file: 'a.js', js: `const a = ${JSON.stringify([s])};` }]);
+    for (const s of ['Keep 40% of it, up to ₹15 lakh per year of it, and ₹50,000 above', 'Your own take-home, typed, stands instead']) expect(js(s).join(), s).toMatch(/house idiom/);
+    for (const s of ['When the income counted is up to ₹15 lakh per year, the applicants keep 40% of it', 'A take-home you enter replaces it']) expect(js(s), s).toEqual([]);
   });
   it('passes the plain words SLOP4 put in their place', () => {
     expect(bundleViolations([{ file: 'a.js', js: `const a = ${JSON.stringify(['Repayment period after the moratorium', 'Leaving it out is conservative.', 'Every benchmark met, but a funding gap in 2028-29.',
@@ -253,7 +293,7 @@ describe('house idioms (SLOP3, O20) and the Worker (O21)', () => {
 
   it('finds the project report’s idioms (REPORT37-W1) and passes the plain words in their place', () => {
     for (const s of ['Besides, the working-capital limit (cash credit)', 'Worked out from the days, the limit would be ₹9,00,000', 'Your bank’s margin leaves 75%.', 'The loan’s terms cannot mend this.', 'The price of what is sold must change first.',
-      'These changes leave ₹2,00,000 a year too little for the loan', 'Combine one with a way above.', 'A shorter tenure brings it within.', 'Kavya Beauty Studio, a sample salon in Indore']) {
+      'These changes leave ₹2,00,000 a year too little for the loan', 'Combine one with a way above.', 'A shorter tenure brings it within.']) {
       expect(bundleViolations([{ file: 'a.js', js: `const a = ${JSON.stringify(s)};` }]).join(), s).toMatch(/house idiom/);
     }
     for (const s of ['Also: working-capital limit (cash credit), a revolving facility', 'From your stock, debtor and creditor days, the limit works out to ₹9,00,000', 'With your bank’s margin, the loan can be up to 75% of the cost of project.', 'Changing the loan’s terms will not remove this loss.', 'The selling price must go up first.']) {
@@ -371,8 +411,8 @@ describe('the words a branch adds', () => {
   });
 
   it('leaves out what is not words: markup, a PDF drawing operator, one word, a slot alone, a path', () => {
-    for (const s of ['<w:style w:type="x"/>', 'x RG 0.5 w x x m x x l S', 'Total', 'x the x', 'site/src/a.ts', 'https://a.in/b c']) expect(isWords(s)).toBe(false);
-    for (const s of ['Both meet', 'Page x of x', 'A row of blocks ran past its page.']) expect(isWords(s)).toBe(true);
+    for (const s of ['<w:style w:type="x"/>', 'x RG 0.5 w x x m x x l S', 'color: red; width: 4px;', 'margin:0 auto; color:red', 'const a = b;', 'Total', 'x the x', 'site/src/a.ts', 'https://a.in/b c']) expect(isWords(s)).toBe(false);
+    for (const s of ['Both meet', 'The totals agree; the years do not.', 'Two limits: the income; the value.', 'Page x of x', 'A row of blocks ran past its page.']) expect(isWords(s)).toBe(true);
   });
 
   it('counts a line as a multiset: a line said once more is new', () => {

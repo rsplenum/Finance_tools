@@ -70,8 +70,8 @@ export function scheduleView(a: Amortization, repayment?: RepaymentWay, step = 0
     count: paying.reduce((k, m) => Math.max(k, m.instalment ?? 0), 0),
     marks, ...(lump ? { lump: true as const } : {}),
     level: repayment === 'emi'
-      ? `EMI ${rupees(a.level)} a month, interest included, to the nearest rupee.`
-      : repayment === 'stepped' ? `${rupees(a.level)} a month in the first year, interest included, rising ${stepWords(step)} a year.`
+      ? `EMI ${rupees(a.level)} per month, interest included, to the nearest rupee.`
+      : repayment === 'stepped' ? `${rupees(a.level)} per month in the first year, interest included, rising ${stepWords(step)} per year.`
       : `Principal ${rupees(a.level)} a ${repayment === 'quarterly' ? 'quarter' : 'month'}, and interest on the balance every month.`,
     years: a.years.map((y, k) => ({
       fy: y.fy, ...money(y, ['interest', 'principal', 'closing'] as const), principal: inr(repaid.parts[k]), interest: inr(paidIn.parts[k]), closing: inr((printed?.[k] ?? y).closing),
@@ -117,11 +117,11 @@ export function monthsOnPaper(sch: ScheduleView): Block[] {
   // An equated instalment is said once where every one but the last is the same sum.
   const body = paying.slice(0, -1), last = paying[paying.length - 1];
   if (plainPaid && body.length > 1 && body.every((m) => Math.abs(m.n.paid - body[0].n.paid) < 0.5))
-    said.push(`Instalment: ₹${body[0].paid} a month${last && Math.abs(last.n.paid - body[0].n.paid) >= 0.5 ? `, the last ₹${last.paid}` : ''}.`);
+    said.push(`Instalment: ₹${body[0].paid} per month${last && Math.abs(last.n.paid - body[0].n.paid) >= 0.5 ? `, the last ₹${last.paid}` : ''}.`);
   if (held.length) {
     const span = held.length > 1 ? `${held[0].month} to ${held[held.length - 1].month}` : held[0].month;
     const served = held.every((m) => Math.abs(m.n.paid - m.n.interest) < 1 && m.n.principal < 0.5), even = held.every((m) => Math.abs(m.n.interest - held[0].n.interest) < 0.5);
-    said.push(`Moratorium: ${span}${served ? (even ? `; interest of ₹${held[0].interest} a month is paid as it falls due` : '; each month’s interest is paid as it falls due') : ''}.`);
+    said.push(`Moratorium: ${span}${served ? (even ? `; interest of ₹${held[0].interest} per month is paid as it falls due` : '; each month’s interest is paid as it falls due') : ''}.`);
   }
   const row = (m: (typeof all)[number]): Row => ({ cells: [
     { text: monthShort(m.ym) }, m.instalment ? { text: String(m.instalment), figure: { value: m.instalment, kind: 'count' as const, decimals: 0 } } : { text: '' },

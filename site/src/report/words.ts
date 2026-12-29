@@ -152,8 +152,8 @@ export { RATIO_SHORT as SHORT, RATIO_SHORT as PLAIN } from '../board-model';
  * where that figure comes from in the borrower's papers and how to type it, by the field's id.
  */
 export const EXAMPLE = {
-  name: 'Meera Foods',
-  line: 'Meera Foods, a snack maker in Nashik borrowing ₹18 lakh',
+  name: 'a snack unit',
+  line: 'A snack maker in Nashik borrowing ₹18 lakh',
   hints: {
     'fld-rep-name': 'From the Udyam registration or the partnership deed, in English letters.',
     'fld-rep-activity': 'What it makes or sells, as the Udyam registration puts it.',

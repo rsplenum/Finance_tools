@@ -24,13 +24,13 @@ const KEYS = Object.keys(DSCR_FIELDS) as DscrKey[];
  * a format page) opens its case unchanged. */
 export type DscrGuideId = 'formula' | 'benchmark' | 'average-or-lowest' | 'gross-and-net' | 'term-loan' | 'iscr' | 'excel' | 'project-report';
 const RUNS: Partial<Record<DscrGuideId, { x: Running; name: string }>> = {
-  formula: { x: MACHINE, name: 'Kiran Precision Works' },
-  benchmark: { x: POOJA, name: 'Pooja Bakers' },
-  'average-or-lowest': { x: LLP, name: 'Tarang Consulting LLP' },
-  'gross-and-net': { x: OFFICE, name: 'Nirmala Clinics' },
-  'term-loan': { x: FIRM, name: 'Sharma Brothers' },
-  iscr: { x: LAKSHMI, name: 'Lakshmi Cold Storage' },
-  excel: { x: RAVI, name: 'Ravi Auto Spares' },
+  formula: { x: MACHINE, name: 'A CNC workshop' },
+  benchmark: { x: POOJA, name: 'A bakery' },
+  'average-or-lowest': { x: LLP, name: 'A consulting firm' },
+  'gross-and-net': { x: OFFICE, name: 'A clinic' },
+  'term-loan': { x: FIRM, name: 'A hardware trader' },
+  iscr: { x: LAKSHMI, name: 'A cold storage unit' },
+  excel: { x: RAVI, name: 'An auto-parts shop' },
 };
 const IDS: DscrGuideId[] = ['formula', 'benchmark', 'average-or-lowest', 'gross-and-net', 'term-loan', 'iscr', 'excel', 'project-report'];
 /** Asha Traders, the plan's case, as exampleLoaded types it. */
@@ -92,7 +92,7 @@ export const carriedDscr = (id: string | null | undefined): DscrGuideId | undefi
 export const carriedDscrCase = (id: DscrGuideId, search: string): Case => guideCase(id, readDscr(search, overOfGuide(id)));
 /** The band's words while a guide's case is open on the statement. */
 export function carriedDscrExample(id: DscrGuideId, changed: boolean): ExampleCase {
-  const name = RUNS[id]?.name ?? EXAMPLE.name;
+  const name = RUNS[id]?.name ?? 'A new trading firm';
   return { id: `${PREFIX}${id}`, name, line: `${name}, from the DSCR guide${changed ? ', with your changes' : ''}`, hints: {} };
 }
 /** The library entry a guide's id stands for, for the statement's loader. */

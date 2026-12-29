@@ -72,7 +72,7 @@ export default function SchemeBench({ id, who, rows, go }: { id: BenchId; who: s
       case 'building': return amount('building', LABEL.building!);
       case 'loan': return amount('loan', id === 'pmegp' ? 'Loan sanctioned' : 'Term loan', id === 'pmegp' ? 'Before the margin money is set off.' : undefined);
       case 'limit': return amount('limit', 'Working-capital limit', limitHint);
-      case 'rate': return <Typed id="sb-rate" label={LABEL.rate!} value={o.rate ?? ''} set={put('rate')} unit="% a year" />;
+      case 'rate': return <Typed id="sb-rate" label={LABEL.rate!} value={o.rate ?? ''} set={put('rate')} unit="% p.a." />;
       case 'tenure': return <Typed id="sb-tenure" label={LABEL.tenure!} value={o.tenure ?? ''} set={put('tenure')} unit="months" hint={tenureLine(withOver(CASES[id], o))} />;
       case 'category': return <Choice id="sb-cat" label="Applicant category" value={o.category ?? 'general'} set={put('category')} items={[['special', 'Special category'], ['general', 'General']]} hint="Special category: women, SC, ST, OBC, minorities, ex-servicemen, people with disability, and the North-East, hill and border areas." />;
       case 'area': return <Choice id="sb-area" label="Location of the unit" value={o.area ?? 'urban'} set={put('area')} items={[['rural', 'Rural area'], ['urban', 'Urban area']]} />;

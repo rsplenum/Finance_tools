@@ -12,6 +12,7 @@
  * Held by tests/dscr-excel.test.ts, which works every figure a second way by hand.
  */
 import { guideCase, overOfGuide, dscrHref } from '../dscr/carry';
+import { LEVEL_TEXT } from './dscr-bench';
 import { previewOf, type Case } from '../dscr/worked';
 import type { Line, Preview } from '../dscr/model';
 import { statementDoc, fileName } from '../dscr/document';
@@ -150,7 +151,7 @@ export function dscrExcel(): DscrExcel {
   const key = (name: string, n: number, says: string, k?: number) => { const r = cell(n, k); return { cells: [name, r.formula, says, n < 13 ? rs(r.value) : r.value], kind: n === 13 ? 'total' as const : undefined }; };
   const keys: RuleTable = {
     id: 'formulas', head: 'The DSCR formulas in Excel', caption: `The Excel formulas of a DSCR sheet, with the figures of ${fy}`, words: true,
-    text: `One column a year; these are column ${X}, ${fy}, the year with the lowest DSCR. The rows are those of the full sheet further down.`,
+    text: `One column per year; these are column ${X}, ${fy}, the year with the lowest DSCR. The rows are those of the full sheet further down.`,
     cols: ['Line', 'Excel formula', 'Calculation', 'Result'],
     rows: [
       key('Cash available', 9, 'Profit after tax, depreciation and the interest on both loans'),
@@ -167,10 +168,10 @@ export function dscrExcel(): DscrExcel {
   const faqs: Faq[] = [
     { q: 'What is the formula for DSCR in Excel?', a: `With the cash available in row 9 and the debt service in row 12, type ${cell(13).formula} under the year. For the average over the loan, divide the totals: ${cell(14, 1).formula}.` },
     { q: 'How do I check a DSCR sheet for mistakes?', a: `Calculate the cash available a second way. Operating profit less tax gives the same cash, so ${cell(16).formula} shows 0 while the rows above it agree.` },
-    { q: 'Which Excel function gives a year’s loan interest?', a: `CUMIPMT, and CUMPRINC for the principal. =-CUMIPMT(${RAVI.rate}%/12,${months},${Number(num(RAVI.amount.replace(/\s*L$/, '')) * 100000)},${from},${from + 11},0) adds the interest in instalments ${from} to ${from + 11}: ₹${intNew.values[i]} in ${fy}. Excel returns it as a negative, so the minus sign turns it round.` },
+    { q: 'Which Excel function gives a year’s loan interest?', a: `CUMIPMT, and CUMPRINC for the principal. =-CUMIPMT(${RAVI.rate}%/12,${months},${Number(num(RAVI.amount.replace(/\s*L$/, '')) * 100000)},${from},${from + 11},0) adds the interest in instalments ${from} to ${from + 11}: ₹${intNew.values[i]} in ${fy}. Excel returns it as a negative, so the minus sign in front makes it positive.` },
     { q: 'Do banks accept a DSCR calculated in Excel?', a: 'Practice differs, so ask the branch. A workbook with its formulas in place lets the credit officer trace each total. Send it along with the signed statement as a PDF.' },
   ];
-  const answer = 'DSCR in Excel is one division: the cash available for loan repayment in a year, divided by that year’s principal and interest. Cash available is profit after tax with depreciation and interest added back. Give each year a column, divide the totals for the average, and add a check row that must read 0.';
+  const answer = `To calculate DSCR in Excel, divide each year’s cash available for debt service by that year’s principal and interest. For the cash available, start with profit after tax and add back two items: depreciation, because it takes no cash, and loan interest, because profit has already been reduced by it and the instalments you divide by include it again.\n\nFor the average DSCR, divide the total cash of all the years by the total principal and interest. Averaging the yearly ratios gives a different answer, because it counts a year with small instalments as much as a year with large ones. Then find the lowest year. If it is below the usual ${LEVEL_TEXT}, a smaller loan or a longer tenure will raise it.`;
 
   const doc = markExample(statementDoc(c.s, p, `${GUIDE_MONTH}-01`, caseOf(c, p))!);
   const sheets = doc.parts.map((x) => x.name);
@@ -185,14 +186,14 @@ export function dscrExcel(): DscrExcel {
   if (profitHead?.kind !== 'head' || cashHead?.kind !== 'head' || serviceHead?.kind !== 'head') throw new Error('/dscr/excel/: the statement’s sections have moved');
   const showcase: FormatShowcase = {
     preview: [
-      table(`${c.s.doc.borrower}: profit, year by year`, TABS.profit, profitHead, pat),
-      table(`${c.s.doc.borrower}: cash available for debt service`, TABS.cash, cashHead, A),
-      table(`${c.s.doc.borrower}: debt service and DSCR`, TABS.service, serviceHead, dscr),
+      table(`An auto-parts shop: profit, year by year`, TABS.profit, profitHead, pat),
+      table(`An auto-parts shop: cash available for debt service`, TABS.cash, cashHead, A),
+      table(`An auto-parts shop: debt service and DSCR`, TABS.service, serviceHead, dscr),
     ],
     download: { href: XLSX_HREF, format: 'xlsx', label: 'Download the Excel workbook', note: `${sheets.length} sheets: ${sheets.join(', ')}.` },
     generator: {
       href: DSCR_HREF, head: 'Your own DSCR statement', cta: 'Open this case in the DSCR statement',
-      privacy: 'The DSCR statement opens on this case, ready for your own figures: the profit, the loan, the loans already running. Your figures stay in this browser; the statement is worked out as you type, and downloads as PDF, Word and Excel.',
+      privacy: 'The DSCR statement opens with this sample’s figures, for you to replace with your own: the profit, the new loan and any existing loans. Your figures stay in this browser; the statement is worked out as you type, and downloads as PDF, Word and Excel.',
     },
   };
 
@@ -201,7 +202,7 @@ export function dscrExcel(): DscrExcel {
   if (!lastOld) throw new Error('/dscr/excel/: the running loan repays nothing');
   const without = p.lender?.own?.without;
   memo = {
-    c, p, name: c.s.doc.borrower, years, fy,
+    c, p, name: 'An auto-parts shop', years, fy,
     typed: { books: RAVI.fy, pbt: rs(RAVI.books.pbt), amount: lakh(RAVI.amount), rate: RAVI.rate, tenure: RAVI.years, drawn: monthText(GUIDE_MONTH),
       running: { amount: lakh(run.amount), rate: run.rate, taken: monthText(run.taken), tenure: run.tenure, lastFy: lastOld } },
     totals: { average: total(dscr), lowest: dscr.values[i], lowestFy: fy, mean: ratioText(t.mean), cashTotal: rs(total(A)), serviceTotal: rs(total(B)), ...(without ? { without } : {}) },

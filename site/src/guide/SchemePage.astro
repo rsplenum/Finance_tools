@@ -93,7 +93,7 @@ const blocks = g.blocks.filter((b) => !rule?.proof || rule.proof.includes(b.head
       <h1 class={`${rule ? '' : 'mt-3 '}text-section text-ink`}>{h1}</h1>
       <Reviewer />
       {g.scheme && !rule && <p class="mt-4 text-lead text-ink">{g.scheme}</p>}
-      {rule ? <AnswerBox text={rule.answer} /> : <p data-answer class={g.scheme ? 'mt-3 text-ink-muted' : 'mt-4 text-lead text-ink-muted'}>{g.lead}</p>}
+      {rule || g.lead.includes('\n\n') ? <AnswerBox text={rule?.answer ?? g.lead} /> : <p data-answer class={g.scheme ? 'mt-3 text-ink-muted' : 'mt-4 text-lead text-ink-muted'}>{g.lead}</p>}
     </header>
 
     {g.notes.length > 0 && (

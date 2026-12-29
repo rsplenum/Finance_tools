@@ -543,7 +543,7 @@ export function glanceParts(s: ReportState, p: ReportPreview, download = false):
   // UX-80.1: a line billed by another line's unit says what is counted on the paper ("494 occupied room nights a month"),
   // so a hotel's restaurant never reads as rooms let a second time; the screen's read-back keeps its own words.
   const basis = new Map(s.products.filter((pr) => pr.units.trim() && paperSoldBy(pr).id !== soldBy(pr.unit).id).map((pr) => [pr.name.trim(), paperSoldBy(pr).many] as [string, string]));
-  const counted = (k: string, v: string) => (download && basis.has(k) ? v.replace(/^(\S+) a month/, `$1 ${basis.get(k)} a month`) : v);
+  const counted = (k: string, v: string) => (download && basis.has(k) ? v.replace(/^(\S+) (?:a|per) month/, `$1 ${basis.get(k)} a month`) : v);
   const rows = glanceFacts(s, tables.length > 0, PROPOSED).filter(({ head }) => !(download && head === 'Lender and report')).flatMap(({ rows: r }) => r)
     .filter(([, v]) => !/^[—–-]?$/.test(v.trim())).map(([k, v]) => [download && k === 'Borrower' ? 'Constitution' : k, counted(k, said(k, v))] as [string, string])
     // A property with its value and "No collateral specified" never stand together (PR-37).
@@ -573,7 +573,7 @@ export function glanceParts(s: ReportState, p: ReportPreview, download = false):
   const tests = testsOf(p, download), tiled = tests?.kind === 'tests' ? tests.items.filter((i) => /DSCR/.test(i.label)).map((i) => i.value) : [];
   // The returns and worth stand under the five figures, as on the sheet (UX-47.5); the findings do not say them again.
   const worth = glanceReturns(p);
-  const returns = v.key.filter(({ label, value }) => !(worth && /return \(IRR\)/.test(label)) && !kpis.some((k) => k.label === label || k.value === value || k.value === `₹${value}`) && !(/DSCR/.test(label) && tiled.includes(value)));
+  const returns = v.key.map((x) => (/^Guarantee fee/.test(x.label) ? { ...x, value: x.value.replace('% p.a.', '% a year') } : x)).filter(({ label, value }) => !(worth && /return \(IRR\)/.test(label)) && !kpis.some((k) => k.label === label || k.value === value || k.value === `₹${value}`) && !(/DSCR/.test(label) && tiled.includes(value)));
   const assumed = assumptionsOf(s, p.taxYears).map((a) => `${a.what}: ${a.shown}`);
   // The guarantee's fee is one of the facility's terms: on the download's paper it stands with them (D-DOC-41), and so does
   // the scheme's grant or margin money, which the means of finance on page 2 already hold (PR-33).

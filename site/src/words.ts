@@ -36,7 +36,7 @@ export const SHARED = {
   borrowerHint: 'Sets the tax rate on each year’s profit.',
   /** A firm’s partners’ pay and interest (LAW1b, T13; Rahul, 29-11-2026: "ask them"), the same three boxes in every tool. */
   partners: 'A firm’s partners, each year',
-  partnersHint: (pct: number) => `The tax allows partners’ interest up to ${pct}% a year and their pay within a limit on the profit; the rest is taxed. Left blank, both are taken as within the limits.`,
+  partnersHint: (pct: number) => `The tax allows partners’ interest up to ${pct}% p.a. and their pay within a limit on the profit; the rest is taxed. Left blank, both are taken as within the limits.`,
   partnersPay: 'Pay to working partners',
   partnersInterest: 'Interest on partners’ capital',
   partnersRate: 'At a rate of',

@@ -938,8 +938,8 @@ describe('ELIG6b: rent let now, counted after its income tax', () => {
   it('said under the rent: its tax, and how it was found', async () => {
     const { lineWhy, rentNote } = await import('../site/src/eligibility/words');
     const l = checkedEligibility(XR({})).lines.find((x) => x.kind === 'rent')!;
-    expect(rentNote(l)).toBe('. Less ₹57,464 income tax a year, its share of the income tax');
-    expect(lineWhy(l)).toContain('Its share = ₹5,95,833 tax on the whole income × ₹3,19,200 rent (its value less 30%) ÷ ₹33,09,720 whole income = ₹57,464 a year');
+    expect(rentNote(l)).toBe('. Less ₹57,464 income tax per year, its share of the income tax');
+    expect(lineWhy(l)).toContain('Its share = ₹5,95,833 tax on the whole income × ₹3,19,200 rent (its value less 30%) ÷ ₹33,09,720 whole income = ₹57,464 per year');
   });
 });
 
@@ -971,8 +971,8 @@ describe('ELIG6c: incomes from the last ITR, each in all three years, after its 
     expect(by('commission').counted).toBeCloseTo(175000 / 12, 6);
     expect([by('commission').out, by('commission').itr?.share]).toEqual([undefined, 25000]);
     expect(by('commission').vouched).toEqual(['verifiable']);
-    expect(itrNote(by('interest'))).toBe('. Less ₹12,500 income tax a year, its share of the last ITR’s');
-    expect(lineWhy(by('interest'))).toContain('less its share of the tax in the last ITR = ₹2,50,000 tax × ₹1,00,000 ÷ ₹20,00,000 income in it = ₹12,500 a year');
+    expect(itrNote(by('interest'))).toBe('. Less ₹12,500 income tax per year, its share of the last ITR’s');
+    expect(lineWhy(by('interest'))).toContain('less its share of the tax in the last ITR = ₹2,50,000 tax × ₹1,00,000 ÷ ₹20,00,000 income in it = ₹12,500 per year');
   });
   // EL-12 (Rahul, 01-12-2026, his own fictional case): the profit rose, the engine averaged, the words never said so.
   // By hand: FY 2025-26, 10,24,408 + 25,792 − 0 = 10,50,200; FY 2024-25, 4,48,063 + 28,697 − 0 = 4,76,760;
@@ -993,7 +993,7 @@ describe('ELIG6c: incomes from the last ITR, each in all three years, after its 
     expect([three.e.check.notes, three.e.missing]).toEqual([[], []]);
     expect(three.l.counted).toBeCloseTo(2156960 / 36, 6);
     expect(three.l.profit?.options).toEqual({ latest: 1050200, avg2: 763480, avg3: 2156960 / 3 });
-    expect(lineWhy(three.l, 2026)).toContain('FY 2025-26, ₹10,24,408 profit + ₹25,792 depreciation, no tax in the ITR = ₹10,50,200; FY 2024-25, ₹4,48,063 profit + ₹28,697 depreciation, no tax in the ITR = ₹4,76,760; FY 2023-24, ₹6,00,000 profit + ₹30,000 depreciation, no tax in the ITR = ₹6,30,000. Counted: the three years’ average, ₹7,18,987 a year.');
+    expect(lineWhy(three.l, 2026)).toContain('FY 2025-26, ₹10,24,408 profit + ₹25,792 depreciation, no tax in the ITR = ₹10,50,200; FY 2024-25, ₹4,48,063 profit + ₹28,697 depreciation, no tax in the ITR = ₹4,76,760; FY 2023-24, ₹6,00,000 profit + ₹30,000 depreciation, no tax in the ITR = ₹6,30,000. Counted: the three years’ average, ₹7,18,987 per year.');
     expect(profitNote(three.l)).toBe('. The three years’ average');
     // The pick is asked, never assumed: until it is made the latest year shows, marked as wanting the pick.
     const none = at();

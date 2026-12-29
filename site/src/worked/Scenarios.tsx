@@ -17,6 +17,7 @@ import { Sheet } from './Sheet';
 import { useCentred, useSwipe } from './swipe';
 import { ID_SAID, idIn } from '../ids';
 import { NAME_MOST, SCENARIOS_MOST, SIGNED_LEVERS, dropScenario, nameKept, newScenario, putScenario, scenarioName, type LeverBad, type LeverKey, type ScenarioText, type ScenarioView, type ScenariosView } from './scenarios';
+import { rateWords } from '../rates';
 
 export const SC = {
   title: 'Scenarios',
@@ -105,7 +106,7 @@ export function Scenarios({ list, view, onChange, head = 'h2', quiet }: {
       </div>)}</dl>}
       {fix ? <ul data-testid={`scenario-${r.id}-needs`} class="grid gap-1 text-sm text-ink">
           {(r.bad ?? []).map((b) => <li key={b.key}><span class="font-medium">{labels([b])[0]}</span>: {b.said.replace(/^The /, 'the ')}</li>)}
-          {r.needs.map((n) => <li key={n}>{n}</li>)}</ul>
+          {r.needs.map((n) => <li key={n}>{rateWords(n)}</li>)}</ul>
         : r.instalment && <dl class="grid gap-1 border-t border-line/60 pt-3 text-sm">
           <div class="flex flex-wrap items-baseline justify-between gap-x-3"><dt class="text-ink-muted">{SC.instalment}</dt><dd data-testid={`scenario-${r.id}-instalment`} class="ml-auto text-right num text-ink">{r.instalment}
             {v.typed.instalment && v.typed.instalment !== r.instalment && <span class="block text-xs text-ink-muted">{SC.typedWas(v.typed.instalment)}</span>}</dd></div>

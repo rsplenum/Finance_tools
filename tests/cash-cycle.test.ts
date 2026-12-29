@@ -133,8 +133,9 @@ describe('the working capital page prints the engine’s cycle', () => {
     // 15,78,082 × 75% + 27,58,904 × 60% = 11,83,561.5 + 16,55,342.4 = 28,38,903.9, printed whole
     expect(tile(/^Drawing power/)).toBe('₹28,38,904');
     expect(tile(/^The business can draw/)).toBe('₹28,38,904');
-    expect(x.lead).toContain('₹45,36,986');
-    expect(x.lead).toContain('₹9,07,397');
+    // the lead states the rule for any business: the case’s own figures stay in its tiles (Rule B)
+    expect(x.lead).toContain('must fund its stock and the money customers owe it for those days');
+    expect(x.lead).not.toMatch(/₹/);
   });
   it('the drawing-power sum holds as printed: 43,36,986 − 14,98,082 = 28,38,904', () => {
     const eq = x.blocks.flatMap((b) => b.equations ?? []).find((e) => e.name === 'Drawing power')!;

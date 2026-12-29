@@ -175,7 +175,7 @@ export default function BsBench({ calc: c, who, rows, go }: { calc: C; who: stri
   return (
     <Bench>
       <Controls who={who} changed={changed} reset={() => setS(start)}>
-        <Slider id="bs-growth" label="Sales growth" shown={`${growthWords(growth)} a year`} spoken={`${growth} per cent a year`} value={growth} min={-20} max={40} step={1}
+        <Slider id="bs-growth" label="Sales growth" shown={`${growthWords(growth)} per year`} spoken={`${growth} per cent per year`} value={growth} min={-20} max={40} step={1}
           set={(n) => put('growth')(String(n))} hint={`Sales grow by this rate each year after 2026-27, from the ${EST_SALES} expected for 2026-27.`} />
         <MoreOptions what="stock days, debtor days and capital brought in" class="mt-2">
           <Typed id="bs-stock" label="Stock days" unit="days" value={s.stockDays} set={put('stockDays')} bad={bad.stockDays} blank

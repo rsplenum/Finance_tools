@@ -120,7 +120,7 @@
     },
     "pmegp": {
       "text": "The PMEGP guidelines name poultry among the animal-husbandry work they allow, birds kept for eggs and birds kept for meat alike.",
-      "sector": "The guidelines do not say whether a poultry farm is a unit that makes things or a service, and the two have different ceilings on the project cost",
+      "sector": "The guidelines do not say whether a poultry farm is a manufacturing unit or a service unit, and the two have different ceilings on the project cost",
       "source": "engine/data/pmegp-list.json, rows poultry-layer and poultry-broiler (para 30(iv), allowed (b)); ceilings from engine/data/report.json schemes.pmegp.ceiling"
     },
     "cgtmse": {

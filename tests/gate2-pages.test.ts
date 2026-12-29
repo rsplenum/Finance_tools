@@ -6,6 +6,7 @@
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { readProblems } from './readable';
 import { payload } from '../scripts/indexnow-ping.mjs';
 import { LEAKS } from '../scripts/seo-guard.mjs';
 import { dscrExcel } from '../site/src/guide/dscr-excel';
@@ -14,23 +15,21 @@ import { reportGuides, ruleBenchProblems } from '../site/src/guide/report-guides
 import { rulePage, rulePages } from '../site/src/guide/rule-pages';
 import { NORMS_VARY } from '../site/src/guide/source-words';
 import { cellFlow, evenWidths, share } from '../site/src/guide/whole-cols';
-import { ruleData } from '../site/src/seo';
+import { oneLine, ruleData } from '../site/src/seo';
 import { schedule } from './hand-dscr';
 
 const inr = (n: number) => Math.round(n).toLocaleString('en-IN');
 const page = (path: string) => { const p = rulePage(path); if (!p) throw new Error(`no page ${path}`); return p; };
 const table = (path: string, id: string) => { const t = page(path).tables.find((x) => x.id === id); if (!t) throw new Error(`no table ${id}`); return t.rows.map((r) => r.cells); };
 const bench = (path: string) => page(path).bench.table.rows.map((r) => r.cells);
-const words = (s: string) => s.trim().split(/\s+/).length;
 
 describe('the answer pages', () => {
-  it('are the fifteen rule pages, each with a direct answer of 40 to 60 words, a table to tap and its questions', () => {
+  it('are the fifteen rule pages, each with a direct answer in short paragraphs, a table to tap and its questions', () => {
     expect(rulePages().map((p) => p.path)).toEqual(['/dscr/iscr/', '/cma/working-capital/', '/eligibility/loan-against-property/', '/dscr/gross-and-net/',
       '/project-report/mudra/', '/project-report/cgtmse/', '/project-report/pmegp/', '/project-report/msme-loan/', '/repayment-schedule/term-loan-emi/', '/repayment-schedule/business-loan-emi/', '/project-report/pmfme/',
       '/repayment-schedule/prepayment/', '/dscr/average-or-lowest/', '/eligibility/by-salary/', '/break-even/']);
     for (const p of [...rulePages(), { path: '/dscr/excel/', ...dscrExcel() }]) {
-      expect(words(p.answer), `${p.path}: ${p.answer}`).toBeGreaterThanOrEqual(40);
-      expect(words(p.answer), `${p.path}: ${p.answer}`).toBeLessThanOrEqual(60);
+      expect(readProblems(p.answer), p.path).toEqual([]);
       expect(p.faqs.length, p.path).toBeGreaterThanOrEqual(3);
       for (const f of p.faqs) expect(f.q, p.path).toMatch(/\?$/);
     }
@@ -42,7 +41,7 @@ describe('the answer pages', () => {
   it('mark up the very strings they print', () => {
     const p = page('/dscr/iscr/'), g = ruleData('https://arthaganit.com/', { path: p.path, name: 'ISCR', answer: p.answer, hub: { name: 'DSCR statement', href: '/dscr/' }, calc: p.calc, faqs: p.faqs })['@graph'] as Record<string, any>[];
     expect(g.map((x) => x['@type'])).toEqual(['WebPage', 'BreadcrumbList', 'WebApplication', 'FAQPage']);
-    expect([g[0].description, g[0].url, g[2].name]).toEqual([p.answer, 'https://arthaganit.com/dscr/iscr/', p.calc]);
+    expect([g[0].description, g[0].url, g[2].name]).toEqual([oneLine(p.answer), 'https://arthaganit.com/dscr/iscr/', p.calc]);
     expect(g[3].mainEntity.map((q: any) => ({ q: q.name, a: q.acceptedAnswer.text }))).toEqual(p.faqs);
   });
 });
@@ -166,7 +165,7 @@ describe('/eligibility/loan-against-property/', () => {
   });
   it('ten years in place of fifteen, as the questions say it', () => {
     const a = paid(7000000, 10, 180), b = paid(7000000, 10, 120);
-    expect(page('/eligibility/loan-against-property/').faqs[2].a).toBe(`It costs less. Over 10 years in place of 15, the example pays ₹${inr(interest(7000000, 10, a) - interest(7000000, 10, b))} less interest, and its EMI rises by ₹${inr(b - a)} a month.`);
+    expect(page('/eligibility/loan-against-property/').faqs[2].a).toBe(`It costs less. Over 10 years in place of 15, the example pays ₹${inr(interest(7000000, 10, a) - interest(7000000, 10, b))} less interest, and its EMI rises by ₹${inr(b - a)} per month.`);
   });
 });
 

@@ -108,7 +108,7 @@ describe('/project-report/excel/: Meera Foods, the report’s worked example', (
     const c = reportExcel(DAY), h = secondRoute();
     const rs = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`;
     expect(c.typed).toEqual({ building: '₹6,00,000', machinery: '₹20,00,000', loan: '₹18,00,000', ratePct: '10', years: '5', sellFrom: 'April 2027', products: 'roasted chana and roasted peanuts' });
-    expect([c.name, c.place, c.fy]).toEqual(['Meera Foods', 'Nashik', '2027-28']);
+    expect([c.name, c.place, c.fy]).toEqual(['A snack unit', 'Nashik', '2027-28']);
     expect(c.totals).toEqual({ cost: rs(h.cost), loan: '₹18,00,000', own: rs(h.own), ownPct: `${((h.own / h.cost) * 100).toFixed(2)}%`, average: '2.87', lowest: '2.29', lowestFy: '2027-28' });
     expect(c.totals.cost).toBe('₹28,52,740');
     expect(c.cover.map((y) => y.dscr)).toEqual(h.years.map((y) => y.dscr.toFixed(2)));

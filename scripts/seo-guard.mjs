@@ -5,7 +5,7 @@
  *  a. the maker's credential (the institute, the years, the title) anywhere but /about/, llms.txt included: it lives on
  *     About alone, and every other page points to the Person there by @id (D-BIZ-82);
  *  b. a real firm's name from the old worked cases, the postal address anywhere but /contact/, or a bank's name, on any
- *     built page or text file: the demo firms are fictional (Asha Traders, Kiran Packaging) and no lender is named;
+ *     built page or text file: a page names a business by its type ("a cloth shop") and no lender is named;
  *  c. an indexed live page with no canonical to its own address or no static h1; a guide with no static h2; a page that
  *     declares a reference table (`refTable` in the register) with no table rows in the HTML before any script runs;
  *  d. an indexed live page its hub (the register's `parent`) does not link with a plain href, or whose hub is unlisted;
@@ -106,7 +106,7 @@ export function seoGuardViolations({ pages, entries, site, address, sitemap }) {
     if (path !== '/about/' && (CREDENTIAL.test(raw))) out.push(`${path}: says the maker's credential ("${raw.match(CREDENTIAL)[0]}"), which lives on /about/ alone (D-BIZ-82)`);
     if (!TEAM.has(path) && (path.endsWith('.html') || path.endsWith('/'))) for (const x of leaksIn(html)) out.push(`${path}: prints a note to ourselves ("${x}"): say it in plain words (site/src/guide/source-words.ts)`);
     if (path.endsWith('.html') || path.endsWith('/')) for (const x of blanksIn(html)) out.push(`${path}: prints an empty answer or a stand-in place (${x}): write the answer in full, or leave its label out`);
-    if (REAL_FIRMS.test(raw)) out.push(`${path}: names a real firm ("${raw.match(REAL_FIRMS)[0]}"): use a fictional one, as Asha Traders or Kiran Packaging`);
+    if (REAL_FIRMS.test(raw)) out.push(`${path}: names a real firm ("${raw.match(REAL_FIRMS)[0]}"): name its type instead, as "a cloth shop" (skill plain-finance-copy)`);
     if (street && path !== '/contact/' && raw.includes(street)) out.push(`${path}: prints the postal address, which belongs on /contact/ alone`);
     const bank = words.match(BANK);
     if (path.endsWith('.html') || path.endsWith('/')) for (const p of dataProblems(html)) out.push(`${path}: ${p}`);

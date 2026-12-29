@@ -10,9 +10,9 @@ import HOTEL_BIZ from '../businesses/hotel.json';
 
 const DRIVERS: SectorDriver[] = [
   { key: 'occupancyPct', label: 'Average occupancy', min: 30, max: 90, step: 1, unit: { kind: 'count', unit: '%' }, fix: { dir: 1, noun: 'occupancy' } },
-  { key: 'adr', label: 'Average room tariff a night', min: 1000, max: 10000, step: 100, unit: { kind: 'rupees' }, fix: { dir: 1, noun: 'room tariff' } },
+  { key: 'adr', label: 'Average room tariff per night', min: 1000, max: 10000, step: 100, unit: { kind: 'rupees' }, fix: { dir: 1, noun: 'room tariff' } },
   { key: 'fbPct', label: 'Restaurant sales, share of room sales', min: 0, max: 80, step: 1, unit: { kind: 'count', unit: '%' } },
-  { key: 'staffRoom', label: 'Staff cost per room a month', min: 4000, max: 25000, step: 500, unit: { kind: 'rupees' }, fix: { dir: -1, noun: 'staff cost' } },
+  { key: 'staffRoom', label: 'Monthly staff cost per room', min: 4000, max: 25000, step: 500, unit: { kind: 'rupees' }, fix: { dir: -1, noun: 'staff cost' } },
 ];
 
 export const HOTEL: IndustryPage = {

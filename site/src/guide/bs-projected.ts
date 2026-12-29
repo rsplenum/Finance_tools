@@ -23,7 +23,7 @@ const signed = (n: number) => (n < 0 ? `−${rs(-n)}` : rs(n));
 export const cashWords = (y: Pick<BsYear, 'gap' | 'owns'>) => (y.gap > 0 ? `Short by ${rs(y.gap)}` : rs(y.owns.cash));
 export const growthWords = (g: number) => (g < 0 ? `−${-g}%` : `${g}%`);
 
-export const BS_NAME = 'Meera Steels';
+export const BS_NAME = 'a steel trader';
 /** The books' year ends in March of this year; the year now running starts in April of it. Fixed, so the page's years do not move. */
 export const BS_START = 2026;
 /** The case: the projections tool's worked example at 10% growth a year, with the bank borrowing ₹35,00,000 now. */
@@ -75,14 +75,14 @@ export function bsProjectedGuide(): Guide {
     description: 'How each line of a projected balance sheet follows from the year before, why cash is worked out from the year’s money, and how both sides agree with no balancing figure.',
     lead: 'A projected balance sheet is the books for the years ahead. Each line follows from last year’s: retained profit adds to the owner’s capital, repayments lower the loans, depreciation lowers the fixed assets, and higher sales need more stock and debtors. Cash is what is left once every other line is worked out, so the two sides agree with no balancing figure.',
     notes: [],
-    who: { name: BS_NAME, line: `A steel trader run by its proprietor, with audited books for 2025-26 and sales of ${rs(BS_CASE.past.last!.sales!)}.` },
+    who: { name: BS_NAME, line: `A proprietor’s business, with audited books for 2025-26 and sales of ${rs(BS_CASE.past.last!.sales!)}.` },
     facts: [
       { label: 'Books', value: 'Audited, 2025-26' },
       { label: 'Sales in 2025-26', value: rs(BS_CASE.past.last!.sales!) },
       { label: `Sales expected in ${est.fy}`, value: rs(BS_CASE.estSales!) },
-      { label: `Sales growth after ${est.fy}`, value: `${g}% a year` },
+      { label: `Sales growth after ${est.fy}`, value: `${g}% p.a.` },
       { label: 'Bank borrowing now', value: rs(BS_CASE.existingLimit!) },
-      { label: 'Term loan', value: `${rs(BS_CASE.past.last!.termLoans!)}, ${rs(BS_CASE.past.last!.tlDue12!)} repaid a year` },
+      { label: 'Term loan', value: `${rs(BS_CASE.past.last!.termLoans!)}, ${rs(BS_CASE.past.last!.tlDue12!)} repaid per year` },
     ],
     answer: [
       { label: `Balance sheet total, ${z.fy}`, value: rs(z.owns.total) },

@@ -52,10 +52,10 @@ export default function LapBench({ start: c, who, rows, go }: { start: LapStart;
       <Controls told who={who} changed={changed} reset={() => setS(start)}>
         <Typed id="lp-value" label="Property’s market value" value={s.value} set={put('value')} bad={value === undefined} />
         <Typed id="lp-loan" label="Loan amount" value={s.loan} set={put('loan')} bad={loan === undefined} />
-        <Slider id="lp-rate" label="Interest rate" shown={`${s.rate}%`} spoken={`${s.rate} per cent a year`} value={s.rate} min={RATE.min} max={RATE.max} step={0.05} set={(n) => put('rate')(Number(n.toFixed(2)))} />
+        <Slider id="lp-rate" label="Interest rate" shown={`${s.rate}%`} spoken={`${s.rate} per cent per year`} value={s.rate} min={RATE.min} max={RATE.max} step={0.05} set={(n) => put('rate')(Number(n.toFixed(2)))} />
         <Slider id="lp-years" label="Tenure" shown={years} spoken={years} value={s.years} min={YEARS.min} max={YEARS.max} set={put('years')} />
         <Typed id="lp-income" label="Net monthly income" value={s.income} set={put('income')} bad={income === undefined} hint="After income tax. For a business, the yearly profit after tax with depreciation added back, divided by 12." />
-        <Typed id="lp-running" label="Existing EMIs a month" value={s.running} set={put('running')} bad={running === undefined} hint="Type 0 for none." />
+        <Typed id="lp-running" label="Existing EMIs per month" value={s.running} set={put('running')} bad={running === undefined} hint="Type 0 for none." />
         <MoreOptions what="the lender’s LTV and FOIR" class="-mt-px">
           <Typed id="lp-ltv" label="Loan to value (LTV)" unit="% of value" value={s.ltv} set={put('ltv')} bad={ltv === undefined} hint={`${c.ltvPct}% is assumed, the lower end of what lenders commonly finance.`} />
           <Typed id="lp-foir" label="Income for all EMIs (FOIR)" unit="% of income" value={s.foir} set={put('foir')} bad={foir === undefined} hint={`${c.foirPct}% is assumed. Each lender sets its own, by income.`} />
@@ -72,7 +72,7 @@ export default function LapBench({ start: c, who, rows, go }: { start: LapStart;
             <figcaption class="sr-only">The loan asked for beside the two limits, on one scale</figcaption>
             <AmountBar name="Loan amount" parts={[{ name: 'Loan', value: loan!, wash: l.fits ? 'cash' : 'principal' }]} scale={scale} />
             <AmountBar name={`Property’s limit, ${pct(ltv!)} of its value`} parts={[{ name: 'Property', value: l.cap, wash: 'interest' }]} scale={scale} />
-            <AmountBar name={`Income limit, ${whole(l.room)} a month for the new EMI`} parts={[{ name: 'Income', value: l.carries, wash: 'plain' }]} scale={scale} />
+            <AmountBar name={`Income limit, ${whole(l.room)} per month for the new EMI`} parts={[{ name: 'Income', value: l.carries, wash: 'plain' }]} scale={scale} />
           </figure>
           <Go href={go.href} cta={go.cta} />
         </>}

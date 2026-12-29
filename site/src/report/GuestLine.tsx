@@ -33,14 +33,14 @@ export default function GuestLine() {
 
   return <figure class="mt-6 max-w-3xl" data-testid="guest-line">
     <div class="flex flex-wrap gap-x-5 gap-y-1 text-sm text-ink-muted" aria-hidden="true">
-      <span class="inline-flex items-center gap-2"><span class="h-3 w-5 rounded-sm bg-marigold"></span>Guests a day that cover the instalments</span>
+      <span class="inline-flex items-center gap-2"><span class="h-3 w-5 rounded-sm bg-marigold"></span>Daily guests that cover the instalments</span>
       {bars.some((b) => short(b.n)) && <span class="inline-flex items-center gap-2"><span class="h-3 w-5 rounded-sm bg-bad/60"></span>More guests needed to cover the instalments</span>}
     </div>
 
     <div class="relative mt-4">
       <ol class="space-y-4">
         {bars.map((b) => <li key={b.key}>
-          <p class="flex items-baseline justify-between gap-3 text-sm"><span class="text-ink">{b.label}</span><span class="font-semibold text-ink tabular-nums">{one(b.n)} guests a day</span></p>
+          <p class="flex items-baseline justify-between gap-3 text-sm"><span class="text-ink">{b.label}</span><span class="font-semibold text-ink tabular-nums">{one(b.n)} per day</span></p>
           <div class="mt-1 h-5 rounded-sm bg-ink/6" role="img" aria-label={`${b.label}: ${one(b.n)} guests a day${g.withLoan !== undefined ? `, ${short(b.n) ? 'short of' : 'enough for'} the ${one(g.withLoan)} that cover the instalments` : ''}.`}>
             <div class={`h-full rounded-sm ${short(b.n) ? 'bg-bad/60' : 'bg-marigold'}`} style={{ width: at(b.n, g.top) }}></div>
           </div>
@@ -50,11 +50,11 @@ export default function GuestLine() {
       {marks.map((m) => <span key={m.key} class={`pointer-events-none absolute top-0 bottom-0 border-l-2 ${m.look}`} style={{ left: at(m.n, g.top) }} aria-hidden="true"></span>)}
     </div>
     <ul class="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
-      {marks.map((m) => <li key={m.key} class="inline-flex items-center gap-2"><span class={`h-4 w-0 border-l-2 ${m.look}`} aria-hidden="true"></span><span class="text-ink-muted">{m.label}:</span><b class="tabular-nums text-ink">{one(m.n)} guests a day</b></li>)}
+      {marks.map((m) => <li key={m.key} class="inline-flex items-center gap-2"><span class={`h-4 w-0 border-l-2 ${m.look}`} aria-hidden="true"></span><span class="text-ink-muted">{m.label}:</span><b class="tabular-nums text-ink">{one(m.n)} guests per day</b></li>)}
     </ul>
 
     <figcaption class="mt-2 max-w-prose text-sm text-ink-muted">
-      Guests a day for {g.seats} seats, before tax; the loan’s instalments are {`₹${inr(Math.round(g.instalments))}`} a year.
+      Daily guests for {g.seats} seats, before tax; the loan’s instalments are {`₹${inr(Math.round(g.instalments))}`} per year.
     </figcaption>
 
     <div class="mt-8">

@@ -52,10 +52,10 @@ function prepayGuide(): Guide {
     description: `Compare a shorter tenure with a lower EMI after a prepayment. ${lakh(c.lump)} on a ${lakh(c.amount)} loan saves ${rs(p.sooner.saves)}. RBI’s prepayment charge rules included.`,
     lead: `Prepaying ${rs(c.lump)} on a ${rs(c.amount)} loan with the ${c.at}th instalment saves ${rs(p.sooner.saves)} in interest if the EMI stays at ${rs(p.emi)}, and ${rs(p.smaller.saves)} if the EMI falls to ${rs(p.smaller.emi)}.`,
     notes: [],
-    who: { name: 'Divya and Karthik', line: `A couple prepaying their home loan from a bonus and savings at the end of its third year, with the ${c.at}th instalment.` },
+    who: { name: `a ${lakh(c.amount)} home loan`, line: `A couple prepays it from a bonus and savings at the end of the third year, with the ${c.at}th instalment.` },
     facts: [
       { label: 'Loan', value: rs(c.amount) },
-      { label: 'Rate', value: `${c.ratePct}% a year, monthly rest` },
+      { label: 'Rate', value: `${c.ratePct}% p.a., monthly rest` },
       { label: `Tenure, ${p.months} instalments`, value: `${c.years} years` },
       { label: 'Disbursed', value: monthName(c.start) },
       { label: 'Prepaid', value: `${rs(c.lump)} with instalment ${c.at}` },
@@ -70,7 +70,7 @@ function prepayGuide(): Guide {
     ],
     blocks: [],
     calc: { kind: 'prepay', amount: c.amount, ratePct: c.ratePct, years: c.years, start: c.start, at: c.at, lump: c.lump },
-    source: `The loan is disbursed in ${monthName(c.start)}. ${WORKED_EMI}`,
+    source: `The home loan is disbursed in ${monthName(c.start)}. ${WORKED_EMI}`,
     own: { text: 'Several prepayments, a rate change or a step-up, with the schedule for the lender.', href: '/repayment-schedule/', cta: 'Open the repayment schedule' },
   };
 }
@@ -84,13 +84,13 @@ function waysGuide(): Guide {
     question: 'EMI, equal principal or a flat rate: one loan, three methods',
     title: 'Flat rate EMI calculator: one ₹12 lakh loan by EMI, equal principal and flat rate',
     description: 'A ₹12 lakh loan at 10% over 5 years, three repayment methods: one EMI, equal principal with falling instalments, and a 5.5% flat rate, which costs about the same as 10% on the reducing balance.',
-    lead: `A loan of ${rs(c.amount)} at ${c.ratePct}% over ${c.years} years costs ${rs(w.emi.interest)} in interest with a fixed EMI of ${rs(w.emi.emi)}. With equal principal the instalments start at ${rs(w.principal.first)} and fall to ${rs(w.principal.last)}, and the interest is ${rs(w.principal.interest)}. A ${c.flatPct}% flat rate sounds like half the rate, yet its EMI of ${rs(w.flat.emi)} equals ${onBalance} on the reducing balance.`,
+    lead: 'At the same interest rate, equal principal repayment costs less interest than an EMI or a flat rate. You repay the same principal every month, so the balance falls faster and less interest is charged. The first instalment is the largest, and each one after it is smaller.\n\nA fixed EMI costs more interest but is easier to plan for, because the instalment never changes. A flat rate costs far more than it looks: interest is charged on the original amount until the last month, even after you have repaid most of the loan. To compare offers, ask each lender for its rate on the reducing balance.',
     notes: [],
-    who: { name: 'Sunrise Diagnostics', line: 'A pathology lab buying an analyser on a five-year loan, comparing a bank’s offer with a dealer’s flat-rate scheme.' },
+    who: { name: 'a pathology lab', line: 'It is buying an analyser on a five-year loan, and comparing a bank’s offer with a dealer’s flat-rate scheme.' },
     facts: [
       { label: 'Loan', value: rs(c.amount) },
-      { label: 'Bank’s rate', value: `${c.ratePct}% a year on the reducing balance` },
-      { label: 'Dealer’s rate', value: `${c.flatPct}% a year flat` },
+      { label: 'Bank’s rate', value: `${c.ratePct}% p.a. on the reducing balance` },
+      { label: 'Dealer’s rate', value: `${c.flatPct}% p.a. flat` },
       { label: `Tenure, ${w.months} instalments`, value: `${c.years} years` },
       { label: 'Disbursed', value: monthName(c.start) },
     ],
@@ -107,12 +107,12 @@ function waysGuide(): Guide {
         { name: 'Principal each month', op: '÷', terms: [rs(c.amount), String(w.months)], result: rs(w.principal.share) },
         { name: 'First instalment', op: '+', terms: [`principal ${rs(w.principal.share)}`, `interest ${rs(monthInterest)}`], result: rs(w.principal.first) },
         { name: 'Interest over the loan', op: '×', terms: [rs(monthInterest), `(${w.months} + 1) ÷ 2`], result: rs(w.principal.interest) },
-      ], text: [`Each instalment repays the same ${rs(w.principal.share)} of principal plus interest on the outstanding balance, so the instalment falls by about ${rs(monthInterest / w.months)} a month. The first month’s interest is one month at ${pct(c.ratePct)} on the full ${rs(c.amount)}. The first instalment is ${rs(w.principal.first - w.emi.emi)} above the EMI; a business with strong cash flow in the early years pays ${rs(w.emi.interest - w.principal.interest)} less interest this way.`] },
+      ], text: [`Each instalment repays the same ${rs(w.principal.share)} of principal plus interest on the outstanding balance, so the instalment falls by about ${rs(monthInterest / w.months)} per month. The first month’s interest is one month at ${pct(c.ratePct)} on the full ${rs(c.amount)}. The first instalment is ${rs(w.principal.first - w.emi.emi)} above the EMI; a business with strong cash flow in the early years pays ${rs(w.emi.interest - w.principal.interest)} less interest this way.`] },
       { head: 'The flat rate', equations: [
         { name: 'Interest', op: '×', terms: [rs(c.amount), `${c.flatPct}%`, `${c.years} years`], result: rs(w.flat.interest) },
         { name: 'Total paid', op: '+', terms: [`loan ${rs(c.amount)}`, `interest ${rs(w.flat.interest)}`], result: rs(w.flat.paid) },
         { name: 'Flat EMI', op: '÷', terms: [rs(w.flat.paid), String(w.months)], result: rs(w.flat.emi) },
-      ], text: [`A flat rate charges interest on the full ${rs(c.amount)} for all ${c.years} years, though part of it is repaid every month. Calculated on the reducing balance, as a bank charges, the dealer’s ${c.flatPct}% is ${onBalance} a year: the flat EMI is ${rs(w.flat.emi - w.emi.emi)} above the bank’s.`] },
+      ], text: [`A flat rate charges interest on the full ${rs(c.amount)} for all ${c.years} years, though part of it is repaid every month. Calculated on the reducing balance, as a bank charges, the dealer’s ${c.flatPct}% is ${onBalance} per year: the flat EMI is ${rs(w.flat.emi - w.emi.emi)} above the bank’s.`] },
       { head: 'The three side by side', table: { caption: `${rs(c.amount)} over ${c.years} years, three repayment methods`, head: ['', 'One EMI', 'Equal principal', 'Flat rate'], rows: [
         { cells: ['First instalment', rs(w.emi.emi), rs(w.principal.first), rs(w.flat.emi)] },
         { cells: ['Last instalment', rs(w.emi.last), rs(w.principal.last), rs(w.flat.emi)] },
@@ -126,7 +126,7 @@ function waysGuide(): Guide {
       }) } },
     ],
     calc: { kind: 'ways', amount: c.amount, ratePct: c.ratePct, years: c.years, start: c.start, flatPct: c.flatPct },
-    source: `Sunrise Diagnostics’ loan is disbursed in ${monthName(c.start)}. The flat rate’s equivalent on the reducing balance is the rate at which its EMIs repay the loan. ${WORKED_EMI}`,
+    source: `The pathology lab’s loan is disbursed in ${monthName(c.start)}. The flat rate’s equivalent on the reducing balance is the rate at which its EMIs repay the loan. ${WORKED_EMI}`,
     own: { text: 'Your own loan: one EMI, equal principal, a step-up or a balloon, month by month, with the schedule in PDF or Excel.', href: '/repayment-schedule/', cta: 'Open the repayment schedule' },
   };
 }
@@ -143,9 +143,9 @@ function sqftGuide(): Guide {
     question: 'Construction cost per sq ft, worked on one 1,000 sq ft house',
     title: 'House construction cost per sq ft in 2026: a 1,000 sq ft house in six cities',
     description: 'House construction cost per sq ft for a 1,000 sq ft 2BHK in Bengaluru at a standard finish: the cost of each part, how it compares with the city’s prevailing rate, and the same house in six cities and at five finishes.',
-    lead: `A ${inr(c.area)} sq ft 2BHK house on one floor in ${e.cityName}, built to a ${level.toLowerCase()} finish, costs ${rs(e.total)}: ${rs(e.perSqft)} per sq ft of built-up area. The prevailing rate in ${e.cityName} is ${band} per sq ft. Excluding the kitchen, the outside works, the water and the lights, this house comes to ${rs(houseSum / c.area)} per sq ft.`,
+    lead: 'The construction cost per sq ft of a house is its total cost divided by its built-up area. Three things decide it: the city, because labour and material rates differ; the finish, because better tiles, doors and fittings cost more; and what the rate includes. A rate that leaves out the kitchen, compound wall, water or lights looks lower, but you still pay for them. Compare quotes only when they cover the same work.',
     notes: [`The city rates are prevailing market prices, and the estimate flags a house that falls outside its city’s band. Not yet included in the estimate: a borewell, plan approval fees, the labour cess and the electricity and water connections.`],
-    who: { name: 'The Gowda family', line: `Building a 2BHK house on their own plot in ${e.cityName}, ground floor only, at the ${level} level.` },
+    who: { name: 'a 2BHK house', line: `A family is building it on its own plot in ${e.cityName}, ground floor only, at the ${level} level.` },
     facts: [
       { label: 'Built-up area', value: `${inr(c.area)} sq ft` },
       { label: 'Floors', value: c.floors === 1 ? 'Ground only' : `${c.floors}` },
@@ -175,7 +175,7 @@ function sqftGuide(): Guide {
       })) }, text: [`The level sets the finish of every part at once: tiles or granite, the wood of the doors, the bathroom fittings. A city’s prevailing rate is for a standard finish, so Premium and above cost more than that rate.`] },
     ],
     calc: { kind: 'sqft', city: c.city, area: c.area, floors: c.floors, level: c.level },
-    source: `The Gowda family’s house is calculated by the construction estimate from its rates library, where each figure is calculated twice. The city bands and the finish bands are prevailing market prices in 2026.`,
+    source: `The house’s cost is calculated by the construction estimate from its rates library, where each figure is calculated twice. The city bands and the finish bands are prevailing market prices in 2026.`,
     own: { text: 'Your own house: its plot, floors, rooms and finish, every part priced line by line, with the estimate in PDF for the lender.', href: '/estimate/', cta: 'Open the construction estimate' },
   };
 }
@@ -192,14 +192,14 @@ function propertyGuide(): Guide {
     question: 'Loan against property EMI, interest rate and eligibility calculator',
     title: 'Loan Against Property EMI, Interest Rate & Eligibility Calculator',
     description: 'Loan against property calculator: the EMI, total interest and maximum loan at your interest rate and tenure, with the property limit and the income limit.',
-    lead: `A shop owner with a profit of ${rs(c.profit)} a year could repay a loan of ${rs(f.carries)} over ${c.years} years at ${c.ratePct}%. The lender finances only ${100 - c.marginPct}% of the property’s value, so a property worth ${rs(c.value)} limits the loan to ${rs(f.largest)}, at an EMI of ${rs(f.emi)}.`,
+    lead: `A shop owner with a profit of ${rs(c.profit)} per year could repay a loan of ${rs(f.carries)} over ${c.years} years at ${c.ratePct}%. The lender finances only ${100 - c.marginPct}% of the property’s value, so a property worth ${rs(c.value)} limits the loan to ${rs(f.largest)}, at an EMI of ${rs(f.emi)}.`,
     notes: [],
-    who: { name: 'Bhatia Hardware', line: `A proprietor aged ${c.age} borrowing against a fully owned shop for the family’s needs, assessed on last year’s income tax return.` },
+    who: { name: 'a hardware shop', line: `Its proprietor, aged ${c.age}, is borrowing against the fully owned shop for the family’s needs, assessed on last year’s income tax return.` },
     facts: [
       { label: 'Profit, last return', value: rs(c.profit) },
       { label: 'Depreciation', value: rs(c.depreciation) },
       { label: 'Income tax', value: rs(c.tax) },
-      { label: 'Existing EMIs', value: `${rs(c.running)} a month` },
+      { label: 'Existing EMIs', value: `${rs(c.running)} per month` },
       { label: 'Property value', value: rs(c.value) },
       { label: 'Lender’s margin', value: pct(c.marginPct) },
       { label: 'Rate and tenure', value: `${c.ratePct}%, ${c.years} years` },
@@ -208,7 +208,7 @@ function propertyGuide(): Guide {
       { label: 'Maximum loan', value: rs(f.largest) },
       { label: 'EMI', value: rs(f.emi) },
       { label: 'Loan the income can repay', value: rs(f.carries) },
-      { label: 'In-hand income a month', value: rs(f.counted) },
+      { label: 'Monthly in-hand income', value: rs(f.counted) },
       { label: 'Share of income on EMIs', value: pct(f.foirPct) },
     ],
     blocks: [
@@ -219,7 +219,7 @@ function propertyGuide(): Guide {
       ], text: [`Depreciation is a book expense with no cash outflow, so it is added back to the profit. The tax on the return is cash paid out, so it is deducted.`] },
       { head: 'Income limit after household expenses', equations: [
         { name: 'Surplus for the new EMI', op: '−', terms: [`income ${rs(f.counted)}`, `kept for the household ${rs(f.keep)}`, `existing EMIs ${rs(f.running)}`], result: rs(f.room) },
-      ], text: [`Some lenders set aside a sum for the household in place of a share of income, and the eligibility calculator works this way. On income above ${lakh(TAKE_HOME.upToYear)} a year, the owner keeps ${rs(TAKE_HOME.aboveMonth)} a month for household expenses, and the rest is available for EMIs. ${rs(f.room)} a month for ${f.months} months at ${c.ratePct}% repays ${rs(f.carries)}, rounded down to the nearest ₹${inr(ROUND_TO)}.`] },
+      ], text: [`Some lenders set aside a sum for the household in place of a share of income, and the eligibility calculator works this way. On income above ${lakh(TAKE_HOME.upToYear)} per year, the owner keeps ${rs(TAKE_HOME.aboveMonth)} per month for household expenses, and the rest is available for EMIs. ${rs(f.room)} per month for ${f.months} months at ${c.ratePct}% repays ${rs(f.carries)}, rounded down to the nearest ₹${inr(ROUND_TO)}.`] },
       { head: 'Property limit', equations: [
         { name: 'Limit', op: '×', terms: [`value ${rs(c.value)}`, `${100 - c.marginPct}%`], result: rs(f.cap) },
         { name: 'Share of income on EMIs', op: '÷', terms: [`EMIs ${rs(f.emi + f.running)}`, `income ${rs(f.counted)}`], result: pct(f.foirPct) },
@@ -229,7 +229,7 @@ function propertyGuide(): Guide {
       })) }, text: [`Over ${tenures[0].y} years the income sets the loan; from ${tenures[1].y} years the property does, and a longer tenure only lowers the EMI.`] },
     ],
     calc: { kind: 'elig-lap', ...c },
-    source: `Bhatia Hardware’s case is calculated by the eligibility calculator on its rules as of ${monthName(GUIDE_MONTH)}: income from the return after tax, with depreciation added back; the household keeps 40% of income up to ₹15 lakh a year and ₹50,000 a month above that. ${WORKED_ONCE}`,
+    source: `These figures are calculated by the eligibility calculator on its rules as of ${monthName(GUIDE_MONTH)}: income from the return after tax, with depreciation added back; on an annual income up to ₹15 lakh, 40% is kept for the household’s living costs; on a higher income, ₹50,000 per month. ${WORKED_ONCE}`,
     own: { text: 'Your own case: more incomes, a co-applicant, your existing loans and when they end, with the eligibility report in PDF.', href: '/eligibility/', cta: 'Open the eligibility calculator' },
   };
 }
@@ -241,14 +241,14 @@ function salaryGuide(): Guide {
     slug: 'by-salary', hub: 'eligibility',
     question: 'Home loan eligibility by salary',
     title: 'Home loan eligibility calculator by salary: FOIR and RBI LTV limits',
-    description: `Work out your home loan from take-home salary, existing EMIs and property value. ${rs(c.net)} a month supports about ${rs(f.bySalary)}. With RBI’s property limits.`,
-    lead: `On a take-home of ${rs(c.net)} a month with an existing EMI of ${rs(c.running)}, a buyer can borrow about ${rs(f.loan)} at ${c.ratePct}% over ${c.years} years. The EMI is ${rs(f.emi)}.`,
+    description: `Work out your home loan from take-home salary, existing EMIs and property value. ${rs(c.net)} per month supports about ${rs(f.bySalary)}. With RBI’s property limits.`,
+    lead: `On a take-home of ${rs(c.net)} per month with an existing EMI of ${rs(c.running)}, a buyer can borrow about ${rs(f.loan)} at ${c.ratePct}% over ${c.years} years. The EMI is ${rs(f.emi)}.`,
     notes: [],
-    who: { name: 'Rohan Iyer', line: `A salaried software tester with one car loan running, buying a ready-to-move flat priced at ${rs(c.value)}.` },
+    who: { name: 'a salaried borrower', line: `A software tester with an existing car loan, buying a ready-to-move flat priced at ${rs(c.value)}.` },
     facts: [
-      { label: 'Net salary', value: `${rs(c.net)} a month` },
-      { label: 'Existing EMIs', value: `${rs(c.running)} a month` },
-      { label: 'Rate', value: `${c.ratePct}% a year` },
+      { label: 'Net salary', value: `${rs(c.net)} per month` },
+      { label: 'Existing EMIs', value: `${rs(c.running)} per month` },
+      { label: 'Rate', value: `${c.ratePct}% p.a.` },
       { label: 'Tenure', value: `${c.years} years` },
       { label: 'Price of the flat', value: rs(c.value) },
     ],
@@ -286,9 +286,9 @@ function cmaGuide(): Guide {
     question: 'CMA data: what the six forms hold, worked on one firm',
     title: 'Credit monitoring arrangement (CMA) data: the six forms worked on one plastics firm',
     description: 'CMA data for a plastics moulding firm: three audited years, this year’s estimate and next year’s projection, the ratios a bank checks, and the limit by the turnover method in Form V.',
-    lead: `Om Plastics applies to renew its cash credit next year with a limit of ${rs(r.proposed)}. Its CMA data, five years of financials set out in six forms, supports a limit of ${rs(r.limit)} by the turnover method: ${rs(r.over)} short of the requested limit.`,
+    lead: 'CMA data is five years of a business’s accounts set out in six forms, which a bank checks before it sets a cash credit limit. Three audited years show what the business has done; this year’s estimate and next year’s projection show what it expects. The projected sales must follow from the past, because the bank calculates the limit from them. A request above that limit is usually reduced to it.',
     notes: [],
-    who: { name: 'Om Plastics', line: 'A manufacturer of moulded plastic crates and containers, renewing its cash credit with three years of audited accounts.' },
+    who: { name: 'a plastic crate manufacturer', line: 'It is renewing its cash credit with three years of audited accounts.' },
     facts: [
       { label: `Sales, ${a3.fy}`, value: rs(a3.f.sales) },
       { label: `Sales, ${last.fy}`, value: rs(f.sales) },
@@ -325,7 +325,7 @@ function cmaGuide(): Guide {
       ], text: [`Net working capital, ${rs(t.nwc)}, is more than the ${pct(rule.marginPct)} margin, so the bank finances the working capital needed less net working capital: the lower figure, ${rs(r.limit)}. To justify ${rs(r.proposed)}, the firm must show why its stock and debtors need more; the calculator applies the second method to them.`] },
     ],
     calc: { kind: 'wc', sales: f.sales, stock: f.stock, debtors: f.debtors, creditors: f.creditors, own: t.nwc },
-    source: `Om Plastics’ figures for ${first.fy} to ${last.fy} are calculated by the CMA data tool. The turnover method’s ${rule.needPct}% and ${rule.marginPct}% are from ${RBI_WC.name}, ${RBI_WC.turnover}, read ${RBI_WC.read}. ${WORKED}`,
+    source: `The figures for ${first.fy} to ${last.fy} are calculated by the CMA data tool. The turnover method’s ${rule.needPct}% and ${rule.marginPct}% are from ${RBI_WC.name}, ${RBI_WC.turnover}, read ${RBI_WC.read}. ${WORKED}`,
     cite: { text: RBI_WC.link, href: RBI_WC.href },
     own: { text: 'Your own books: three audited years, the estimate and the projection, with Forms I to VI in PDF and Excel for the bank.', href: '/cma/', cta: 'Open the CMA data' },
   };

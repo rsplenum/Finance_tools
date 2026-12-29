@@ -49,7 +49,7 @@ export function prepayment(): RulePage {
   return {
     path: '/repayment-schedule/prepayment/',
     h1: 'Loan prepayment calculator: reduce tenure or reduce EMI',
-    answer: `If you prepay a loan and keep the same EMI, you save more interest than if you lower the EMI. On ${lakh(E.amount)} at ${E.ratePct}% over ${E.years} years, ${lakh(E.lump)} paid at the end of year ${E.at / 12} saves ${rs(p.sooner.saves)} and ends the loan ${p.sooner.fewer} months early. Lowering the EMI saves ${rs(p.smaller.saves)}.`,
+    answer: 'After a prepayment, keeping your EMI unchanged saves far more interest than lowering the EMI. The prepayment cuts your principal at once, so each month’s interest is smaller. If the EMI stays the same, more of every instalment goes toward the principal. The balance falls faster and the loan ends early.\n\nWith a lower EMI, the loan runs for its full tenure. You still save some interest, but you owe a larger balance for longer. Choose it only if you need the extra cash every month. Timing matters too: the earlier you prepay, the more months of interest you avoid on that money.',
     calc: 'Loan prepayment savings calculator',
     live: 'Change any figure. The interest saved, the months saved and the new EMI update as you type.',
     bench: {
@@ -67,11 +67,11 @@ export function prepayment(): RulePage {
           { cells: ['Interest', fig(was), fig(now), fig(now)] },
           { cells: ['Principal repaid', fig(p.emi - Math.round(was)), fig(p.sooner.emi - Math.round(now)), fig(p.smaller.emi - Math.round(now))], kind: 'total' },
         ] },
-      { id: 'extra-emi', head: 'One extra EMI every year', caption: 'Months and interest saved by an extra EMI a year, a one-time prepayment, and both',
+      { id: 'extra-emi', head: 'One extra EMI every year', caption: 'Months and interest saved by one extra EMI every year, a one-time prepayment, and both',
         text: `An extra ${rs(extra)} with every 12th instalment, about what an annual bonus might cover, saves ${rs(alone.sooner.saves)}. With the ${lakh(E.lump)} as well, it saves ${rs(both.sooner.saves)}. The tenure is reduced each time.`,
         cols: ['Prepayment', 'Months saved', 'Interest saved (₹)', 'Total interest (₹)'], rows: [
           { cells: [`${lakh(E.lump)} once, year ${E.at / 12}`, String(p.sooner.fewer), fig(p.sooner.saves), fig(p.sooner.interest)] },
-          { cells: ['One extra EMI a year', String(alone.sooner.fewer), fig(alone.sooner.saves), fig(alone.sooner.interest)] },
+          { cells: ['One extra EMI every year', String(alone.sooner.fewer), fig(alone.sooner.saves), fig(alone.sooner.interest)] },
           { cells: ['Both', String(both.sooner.fewer), fig(both.sooner.saves), fig(both.sooner.interest)], kind: 'total' },
         ] },
       { id: 'charges', head: 'Prepayment charges by type of loan', caption: 'When a lender may charge for prepaying, by type of loan', words: true,
@@ -84,7 +84,7 @@ export function prepayment(): RulePage {
         ], links: [{ text: 'Business loan EMI and its charges', href: '/repayment-schedule/business-loan-emi/' }] },
     ],
     faqs: [
-      { q: 'Is it better to reduce the tenure or the EMI after a prepayment?', a: `Reducing the tenure saves more interest: ${rs(p.sooner.saves)} against ${rs(p.smaller.saves)} on the loan above. Reducing the EMI helps when you need a lower payment each month: it falls by ${rs(p.emi - p.smaller.emi)}, from ${rs(p.emi)} to ${rs(p.smaller.emi)}.` },
+      { q: 'Is it better to reduce the tenure or the EMI after a prepayment?', a: `Reducing the tenure saves more interest: ${rs(p.sooner.saves)} against ${rs(p.smaller.saves)} in this example. Reducing the EMI helps when you need a lower payment each month: it falls by ${rs(p.emi - p.smaller.emi)}, from ${rs(p.emi)} to ${rs(p.smaller.emi)}.` },
       { q: 'Can a bank charge a penalty for prepaying a home loan?', a: 'Not on a floating-rate home loan to an individual. RBI bars the charge for every lender it regulates, with or without a co-borrower. On a fixed-rate loan a charge can apply only if the sanction letter, the loan agreement and the Key Facts Statement state it.' },
       { q: 'How soon after taking a loan can I prepay?', a: 'At any time, where the charge is barred. RBI’s 2025 Directions allow no minimum lock-in period, and the money can come from any source, a balance transfer to another lender included.' },
       { q: 'When does a prepayment save the most?', a: `As early as possible. ${lakh(E.lump)} at the end of year ${EARLY_AT[0] / 12} saves ${rs(first.sooner.saves)} on this loan; the same sum at the end of year ${EARLY_AT[3] / 12} saves ${rs(last.sooner.saves)}.` },
@@ -118,7 +118,7 @@ export function averageOrLowest(): RulePage {
   return {
     path: '/dscr/average-or-lowest/',
     h1: 'Average DSCR and lowest-year DSCR calculator',
-    answer: `Lenders check two DSCRs: the average over the loan and the lowest single year. The average is total cash available ÷ total debt service. On the loan below it is ${ratio(d.average, AVG)}, above the ${AVG.toFixed(2)} banks commonly ask for, but year ${lowYear} is ${two(d.lowest)}, under the usual ${LOW.toFixed(2)}, so the bank will still ask about that year.`,
+    answer: 'Banks check two figures for the debt service coverage ratio (DSCR): the average and the lowest single year. The average divides the total cash available over the tenure by the total debt service, which is the interest and principal due. It shows whether the whole loan can be repaid. The lowest year is checked separately because cash earned later cannot pay an EMI due now.\n\nLenders commonly want an average near 1.50 and at least 1.25 in every year: ₹1.25 of cash for every ₹1 due. A healthy average can hide one tight year. When a moratorium ends, full EMIs begin while sales may still be growing, so that year’s DSCR can dip even if later years look strong. If it falls below 1.25, the bank may raise a query, sanction a smaller loan or ask for a longer tenure.',
     calc: 'Average and lowest DSCR calculator',
     live: 'Pick a loan pattern or change any figure. The average and the lowest year update as you type.',
     bench: {
@@ -141,15 +141,15 @@ export function averageOrLowest(): RulePage {
           { cells: ['=AVERAGE()', `(${d.years.map((x) => two(x!)).join(' + ')}) ÷ ${d.years.length}`, ratio(d.mean, AVG)] },
         ] },
       { id: 'fixes', head: 'Raising the lowest year’s DSCR', caption: 'The same business on four sets of loan terms',
-        text: `Year 2 needs ${rs(d.moreCash)} more cash, or debt service ${d.cutPct.toFixed(1)}% lower, to reach ${LOW.toFixed(2)}. Each row changes one term of the loan. The cash of any year after the fifth is taken as the fifth year’s.`,
+        text: `Year 2 needs ${rs(d.moreCash)} more cash, or debt service ${d.cutPct.toFixed(1)}% lower, to reach a DSCR of ${LOW.toFixed(2)}. Each row changes one term of the loan. Years after the fifth use the fifth year’s cash.`,
         cols: ['Loan terms', 'Year 2 debt service (₹)', 'Average DSCR', 'Lowest DSCR', 'Lowest year'], rows: [
           { ...fix(`${L.years} years, ${c.holiday}-month moratorium`, c), kind: 'muted' },
           fix('7 years, same moratorium', long), fix(`Loan cut to ${lakh(cut)}`, less), fix('No moratorium', none),
         ], note: `Cutting the loan by ${lakh(L.amount - cut)} means the owner puts in ${lakh(L.amount - cut)} more margin money. Dropping the moratorium works only if the business earns from the first month.` },
     ],
     faqs: [
-      { q: 'How is the average DSCR calculated?', a: `Add the cash available in every repayment year and divide by the total debt service of those years. For the loan above: ${rs(d.cash)} ÷ ${rs(d.due)} = ${ratio(d.average, AVG)}.` },
-      { q: 'Is a loan approved on the average DSCR or the lowest year?', a: `Lenders look at both. A good average with one weak year usually leads to a question on that year, not an outright refusal. Here the average is ${ratio(d.average, AVG)} and year ${lowYear} is ${two(d.lowest)}: a longer tenure or a smaller loan answers it.` },
+      { q: 'How is the average DSCR calculated?', a: `Add the cash available in every repayment year and divide by the total debt service of those years. For example: ${rs(d.cash)} ÷ ${rs(d.due)} = ${ratio(d.average, AVG)}.` },
+      { q: 'Is a loan approved on the average DSCR or the lowest year?', a: `Lenders look at both. A good average with one weak year usually leads to a question on that year, not an outright refusal. Here the average is ${ratio(d.average, AVG)} and year ${lowYear} is ${two(d.lowest)}: a longer tenure or a smaller loan fixes it.` },
       { q: 'What is the minimum DSCR that banks accept?', a: `Many lenders look for about ${AVG.toFixed(2)} on average and ${LOW.toFixed(2)} in the lowest year. These are credit-policy norms that vary by bank and sector. No RBI circular fixes a minimum DSCR for new business loans.` },
       { q: 'Does the moratorium year count in the average DSCR?', a: `It depends on the lender. With only ${rs(c.due[0])} of interest due, year 1 lifts the average. Some lenders average only the years in which principal is repaid, so state which years are counted.` },
       { q: 'What can raise a low DSCR in one year?', a: `Lower debt service in that year, or more cash. On this loan, seven years in place of five takes the lowest year from ${two(d.lowest)} to ${two(long.d.lowest)}, and a loan of ${lakh(cut)} takes it to ${two(less.d.lowest)}.` },
@@ -165,7 +165,7 @@ const S = MORE_CASES.salary, BANDS = [50000, 85000, 125000, 200000];
 const home = (x: Partial<typeof S> & { foirPct?: number } = {}) => must(salaryHome({ ...S, ...x }), 'the salary’s home loan');
 const salarySet = (net: number) => ({ net, running: S.running, rate: S.ratePct, years: S.years, value: S.value, co: 0, foir: 'rule' });
 /** The rule in the words of the reader: a share of income up to a sum a month. */
-const KEEP = `${TAKE_HOME.pct}% of income, up to ${rs(TAKE_HOME.aboveMonth)} a month`;
+const KEEP = `${TAKE_HOME.pct}% of income, up to ${rs(TAKE_HOME.aboveMonth)} per month`;
 export const salaryProps = () => ({ start: salarySet(S.net) as Record<'net' | 'running' | 'rate' | 'years' | 'value' | 'co' | 'foir', string | number>, keepRule: `The living costs rule keeps ${KEEP}, for the household. Your lender’s own FOIR may differ.` });
 
 export function bySalary(): RulePage {
@@ -177,19 +177,19 @@ export function bySalary(): RulePage {
   return {
     path: '/eligibility/by-salary/',
     h1: 'Home loan eligibility calculator by salary',
-    answer: `Your salary sets one limit on a home loan, and RBI’s loan-to-value rule sets another. You get the lower of the two. A take-home of ${rs(S.net)} a month with an ${rs(S.running)} EMI running supports about ${rs(a.bySalary)} at ${S.ratePct}% over ${S.years} years. On a ${lakh(S.value)} home RBI allows up to ${rs(a.byRbi)}.`,
+    answer: 'Two limits decide a home loan, and the bank lends the lower one: what your salary can repay, and a share of the property’s value.\n\n- By salary, lenders commonly keep all your EMIs within 40% to 60% of net pay (FOIR), so that enough is left for household expenses. An existing EMI uses up part of this limit and leaves less for the home loan.\n- By property value, RBI caps the loan at 90% of the property’s value for loans up to ₹30 lakh, 80% up to ₹75 lakh, and 75% above that. You pay the rest from your savings.\n\nA longer tenure lowers the EMI, so the same salary supports a larger loan. It does not change the property limit.',
     calc: 'Home loan calculator by salary and property value',
     live: 'Change any figure. Both limits, the EMI and the maximum loan update as you type.',
     bench: {
       head: 'Home loan by take-home salary', on: String(S.net),
       text: `The loan each salary supports at ${S.ratePct}%, before RBI’s limit on the property. An ${rs(S.running)} EMI reduces the loan by about the same amount at each salary, so it matters most at lower salaries. Tap a row to load it above.`,
-      table: { caption: `Income-based home loan limit at four take-home salaries, at ${S.ratePct}%`, head: ['Net salary a month (₹)', '20 years, no other EMI (₹)', `20 years, ${rs(S.running)} EMI running (₹)`, `30 years, ${rs(S.running)} EMI running (₹)`],
+      table: { caption: `Income-based home loan limit at four take-home salaries, at ${S.ratePct}%`, head: ['Monthly net salary (₹)', '20 years, no other EMI (₹)', `20 years, ${rs(S.running)} existing EMI (₹)`, `30 years, ${rs(S.running)} existing EMI (₹)`],
         rows: BANDS.map((net) => ({ cells: [fig(net), fig(home({ net, running: 0 }).bySalary), fig(home({ net }).bySalary), fig(home({ net, years: 30 }).bySalary)], snap: { key: String(net), set: salarySet(net) } })) },
     },
     tables: [
       { id: 'salary-limit', head: 'Income-based limit', caption: 'From take-home salary to the loan it supports',
         text: `A lender leaves part of the income for the household and gives the rest to EMIs. That share is called FOIR, the fixed obligations to income ratio. Each lender’s credit policy sets it; RBI does not. This page keeps ${KEEP}, for living costs. If you know your lender’s FOIR, enter it under More options in the calculator.`,
-        cols: ['Step', 'Amount a month (₹)'], rows: [
+        cols: ['Step', 'Amount per month (₹)'], rows: [
           { cells: ['Net salary', fig(a.income)] },
           { cells: [`Less living costs, ${TAKE_HOME.pct}%`, fig(a.keep)] },
           { cells: ['Less existing EMIs', fig(S.running)] },
@@ -200,16 +200,16 @@ export function bySalary(): RulePage {
         cols: ['Property value (₹)', 'Largest loan (₹)', 'Largest loan, % of value', 'Your contribution (margin money, ₹)'], rows: values.map(ltv),
         note: `Stamp duty, registration and documentation charges are not part of the value, so you pay them on top. A home costing up to ${lakh(RBI_LTV.chargesUpTo)} is the exception.` },
       { id: 'raise', head: 'Raising the income-based limit', caption: 'The change in the income-based limit from one change at a time',
-        text: `Starting from ${rs(S.net)} a month, an ${rs(S.running)} EMI and ${S.years} years, each row makes one change. The calculator counts a co-applicant’s whole salary; some lenders count only part of it.`,
+        text: `Starting from a net salary of ${rs(S.net)} per month, an existing EMI of ${rs(S.running)} and a tenure of ${S.years} years, each row makes one change. The calculator counts a co-applicant’s whole salary; some lenders count only part of it.`,
         cols: ['Change', 'Income-based limit (₹)', 'Gain (₹)'], rows: ([
           [`Rate ${S.ratePct - 0.5}%, not ${S.ratePct}%`, cheap], [`${rs(S.running)} EMI closed`, alone], ['30 years, not 20', long], [`Co-applicant earning ${rs(co)}`, joint],
         ] as const).map(([name, x]) => ({ cells: [name, fig(x.bySalary), gain(x)] })) },
-      { id: 'foir', head: 'The same salary at different FOIRs', caption: `Loan supported by ${rs(S.net)} a month at five FOIRs`,
-        text: `Lenders’ FOIRs differ, and many allow a higher one as income rises. The ${rs(S.running)} EMI already running comes out of the same share.`,
+      { id: 'foir', head: 'The same salary at different FOIRs', caption: `Loan supported by ${rs(S.net)} per month at five FOIRs`,
+        text: `Lenders’ FOIRs differ, and many allow a higher one as income rises. The existing EMI of ${rs(S.running)} comes out of the same share.`,
         cols: ['FOIR (%)', 'Left for the new EMI (₹)', 'Income-based limit (₹)'], rows: [40, 50, 55, 60, 65].map((f) => { const x = home({ foirPct: f }); return { cells: [String(f), fig(x.room), fig(x.bySalary)] }; }) },
     ],
     faqs: [
-      { q: 'How much home loan can I get on a ₹50,000 salary?', a: `About ${rs(fifty.bySalary)} at ${S.ratePct}% over ${S.years} years, if you have no other EMI. An ${rs(S.running)} EMI already running brings it down to ${rs(home({ net: 50000 }).bySalary)}.` },
+      { q: 'How much home loan can I get on a ₹50,000 salary?', a: `About ${rs(fifty.bySalary)} at ${S.ratePct}% over ${S.years} years, if you have no other EMI. An existing EMI of ${rs(S.running)} brings it down to ${rs(home({ net: 50000 }).bySalary)}.` },
       { q: 'How much home loan can I get on a ₹1 lakh salary?', a: `About ${rs(oneLakh.bySalary)} at ${S.ratePct}% over ${S.years} years with no other EMI. For a loan of that size, RBI’s ${oneLakh.bySalary > b2.upTo! ? b3.pct : b2.pct}% limit needs a home worth at least ${rs(oneLakh.bySalary / ((oneLakh.bySalary > b2.upTo! ? b3.pct : b2.pct) / 100))}.` },
       { q: 'Does RBI fix the FOIR for home loans?', a: `No. Each lender sets its own FOIR and its own allowance for household expenses. RBI fixes the share of the property’s value a bank may lend: ${b1.pct}%, ${b2.pct}% or ${b3.pct}%, by the size of the loan.` },
       { q: 'Are stamp duty and registration included in a home loan?', a: `No. RBI leaves stamp duty, registration and documentation charges out of the property’s value, so you pay them yourself. Only a home costing up to ${lakh(RBI_LTV.chargesUpTo)} may have them added.` },
@@ -251,15 +251,18 @@ export const breakProps = () => ({ start: breakSet(snack().x) as Record<'price' 
 export function breakEven(): RulePage {
   const s = snack(), { x, t } = s, year = x.fixedMonth * 12, all = breakRows(), up = (n: number) => inr(Math.ceil(n - 1e-9));
   if (!(t.soldPct > t.accounting.capacityPct && t.soldPct < t.loan.capacityPct)) throw new Error('/break-even/: the case no longer clears the accounting break-even and misses the loan’s');
+  /** What ₹100 of sales leaves after its variable cost. */
+  const kept = Math.round((t.unit * 100) / x.price);
+  if (kept * x.price !== t.unit * 100) throw new Error('/break-even/: ₹100 of sales no longer leaves whole rupees');
   const at = [45, 60, 70, 80, 100].map((p) => { const sold = (x.capacity * p) / 100, q = three({ ...x, sold }); return { p, sold, q, profit: q.contribution - year - x.depreciation }; });
   const seven = emi(s.loan, B.ratePct, 84) * 12, withInterest = three({ ...x, depreciation: x.depreciation + s.interest }).accounting;
   const mended = [
-    ['As it stands', x], ['Price up ₹5 a kg', { ...x, price: x.price + 5 }], ['Variable cost down ₹4 a kg', { ...x, variable: x.variable - 4 }],
-    ['Fixed costs down ₹10,000 a month', { ...x, fixedMonth: x.fixedMonth - 10000 }], ['Loan over 7 years, not 5', { ...x, instalments: seven }]] as [string, ThreeIn][];
+    ['As it stands', x], ['Price up ₹5 per kg', { ...x, price: x.price + 5 }], ['Variable cost down ₹4 per kg', { ...x, variable: x.variable - 4 }],
+    ['Fixed costs down ₹10,000 per month', { ...x, fixedMonth: x.fixedMonth - 10000 }], ['Loan over 7 years, not 5', { ...x, instalments: seven }]] as [string, ThreeIn][];
   return {
     path: '/break-even/',
     h1: 'Break-even point calculator: accounting, cash and loan EMI',
-    answer: `A business breaks even when its sales, less the costs that rise with them, cover its fixed costs. A snack unit that keeps ${rs(t.unit)} from every ${rs(x.price)} kilo after those costs reaches accounting break-even at ${pct(t.accounting.capacityPct)} of capacity. It needs ${pct(t.loan.capacityPct)} to pay its loan EMIs as well, because repaying principal takes cash but is not an expense.`,
+    answer: 'A business breaks even when its sales exactly cover its costs, with no profit and no loss. Each unit sold first pays its own variable costs, such as raw material and packing. What is left of the price, the contribution per unit, goes towards fixed costs such as rent and salaries. Sales reach break-even once these contributions add up to the fixed costs.\n\nA loan usually raises this target. Accounting break-even here covers fixed cash costs and depreciation before loan interest, while each EMI takes real cash for both interest and principal. Because depreciation takes no cash, the sales needed to pay the EMIs are usually higher than accounting break-even, unless the year’s depreciation is larger than its EMIs.',
     calc: 'Break-even calculator with loan EMIs',
     live: 'Change any figure. The three break-evens and the margin of safety update as you type.',
     bench: {
@@ -270,8 +273,8 @@ export function breakEven(): RulePage {
     },
     tables: [
       { id: 'three', head: 'Cash, accounting and loan break-even', caption: 'What each break-even covers and the sales it needs, for the snack unit',
-        text: `The snack unit costs ${lakh(s.cost)} to set up, ${lakh(s.loan)} of it a ${B.years}-year loan at ${B.ratePct}% with an EMI of ${rs(s.emi)}. After its ${rs(x.variable)} variable cost, each kilo leaves ${rs(t.unit)}, its contribution. Divide each yearly cost by that and you get the kilos it must sell.`,
-        cols: ['Break-even', 'Yearly cost covered (₹)', 'Sold a month (kg)', 'Sales a year (₹)', 'Capacity needed (%)'], rows: [
+        text: `The snack unit costs ${lakh(s.cost)} to set up. It borrows ${lakh(s.loan)} of this for ${B.years} years at ${B.ratePct}% p.a., with an EMI of ${rs(s.emi)}. A kilo sells for ${rs(x.price)} and its variable cost is ${rs(x.variable)}, which leaves a contribution of ${rs(t.unit)}. So of every ₹100 of sales, ${rs(100 - kept)} pays the variable cost and ${rs(kept)} is left for the other costs and the EMIs. The table gives the sales at which the amount left covers each yearly cost.`,
+        cols: ['Break-even', 'Yearly cost covered (₹)', 'Monthly units sold (kg)', 'Annual sales (₹)', 'Capacity needed (%)'], rows: [
           { cells: ['Cash', fig(t.cash.load), up(t.cash.unitsMonth), fig(t.cash.sales), t.cash.capacityPct.toFixed(2)] },
           { cells: ['Accounting', fig(t.accounting.load), up(t.accounting.unitsMonth), fig(t.accounting.sales), t.accounting.capacityPct.toFixed(2)] },
           { cells: ['With loan EMIs', fig(t.loan.load), up(t.loan.unitsMonth), fig(t.loan.sales), t.loan.capacityPct.toFixed(2)], kind: 'total' },
@@ -279,16 +282,16 @@ export function breakEven(): RulePage {
         links: all.filter((r) => r.href).map((r) => ({ text: `${r.name.split(',')[0]} project report`, href: r.href! })) },
       { id: 'capacity', head: 'Profit without enough cash for the EMI', caption: 'Profit before interest, and cash after the loan instalments, at five levels of capacity',
         text: `At ${at[1].p}% of capacity this unit shows a profit of ${rs(at[1].profit)} before interest, yet its cash falls ${rs(-at[1].q.left)} short of the year’s EMIs. The owner would have to bring that in, or the loan falls overdue.`,
-        cols: ['Capacity (%)', 'Sold a month (kg)', 'Contribution (₹)', 'Profit before interest (₹)', 'Cash after EMIs (₹)', 'Margin of safety with EMIs (%)'], rows: at.map((r) => ({ cells: [String(r.p), fig(r.sold), fig(r.q.contribution), fig(r.profit), fig(r.q.left), r.q.loan.safetyPct.toFixed(2)], ...(r.p === 60 ? { kind: 'mark' as const } : {}) })),
+        cols: ['Capacity (%)', 'Monthly units sold (kg)', 'Contribution (₹)', 'Profit before interest (₹)', 'Cash after EMIs (₹)', 'Margin of safety with EMIs (%)'], rows: at.map((r) => ({ cells: [String(r.p), fig(r.sold), fig(r.q.contribution), fig(r.profit), fig(r.q.left), r.q.loan.safetyPct.toFixed(2)], ...(r.p === 60 ? { kind: 'mark' as const } : {}) })),
         note: 'Before income tax and the owner’s drawings. The margin of safety is the share of today’s sales that can be lost before cash no longer covers the EMIs; below nil it is the shortfall.' },
       { id: 'lower', head: 'Lowering the break-even point', caption: 'The snack unit’s break-even with loan EMIs after one change at a time',
-        text: 'A change in price or variable cost counts on every kilo sold, so a few rupees move the break-even a long way.',
-        cols: ['Change', 'Contribution (₹ a kg)', 'Accounting (%)', 'With loan EMIs (%)'], rows: mended.map(([name, m], i) => { const q = three(m); return { cells: [name, fig(q.unit), q.accounting.capacityPct.toFixed(2), q.loan.capacityPct.toFixed(2)], ...(i ? {} : { kind: 'muted' as const }) }; }) },
+        text: 'A change in price or variable cost applies to every kilo sold, so even a few rupees change the break-even a lot.',
+        cols: ['Change', 'Contribution (₹ per kg)', 'Accounting (%)', 'With loan EMIs (%)'], rows: mended.map(([name, m], i) => { const q = three(m); return { cells: [name, fig(q.unit), q.accounting.capacityPct.toFixed(2), q.loan.capacityPct.toFixed(2)], ...(i ? {} : { kind: 'muted' as const }) }; }) },
     ],
     faqs: [
-      { q: 'What is the break-even formula?', a: `Break-even units = fixed costs ÷ (selling price − variable cost a unit). For the snack unit: ${rs(t.accounting.load)} ÷ (${rs(x.price)} − ${rs(x.variable)}) = ${up(t.accounting.units)} kg a year. Multiply by the price for sales in rupees.` },
+      { q: 'What is the break-even formula?', a: `Break-even units = fixed costs ÷ (selling price − variable cost per unit). For the snack unit: ${rs(t.accounting.load)} ÷ (${rs(x.price)} − ${rs(x.variable)}) = ${up(t.accounting.units)} kg per year. Multiply by the price for sales in rupees.` },
       { q: 'What is the difference between cash and accounting break-even?', a: `Depreciation. It is an expense but no money leaves the bank for it, so cash break-even leaves it out. The snack unit covers its cash costs at ${pct(t.cash.capacityPct)} of capacity and its depreciation too at ${pct(t.accounting.capacityPct)}.` },
-      { q: 'Why can a profitable business miss its EMI?', a: `Because the principal in each EMI is not an expense. The snack unit pays ${rs(x.instalments)} of EMIs a year against ${rs(x.depreciation)} of depreciation, so it must sell ${pct(t.loan.capacityPct)} of capacity, not ${pct(t.accounting.capacityPct)}, to pay on time.` },
+      { q: 'Why can a profitable business miss its EMI?', a: `Because the principal in each EMI takes cash but is not an expense in the profit and loss account. Depreciation is the reverse: an expense that takes no cash. The snack unit’s EMIs come to ${rs(x.instalments)} per year, more than its depreciation of ${rs(x.depreciation)}, so it must sell ${pct(t.loan.capacityPct)} of capacity, not ${pct(t.accounting.capacityPct)}, to pay on time.` },
       { q: 'What is a good margin of safety?', a: `No fixed figure applies to every business; the more your sales swing, the more you need. At ${at[3].p}% of capacity the snack unit could lose ${pct(at[3].q.loan.safetyPct)} of its sales and still pay its EMIs.` },
       { q: 'What break-even do banks look for in a project report?', a: 'Lenders look for a break-even well below the capacity you project for the early years, so that the instalments are still paid if sales start slowly. The level they accept depends on the lender and the industry; no RBI rule sets it.' },
     ],

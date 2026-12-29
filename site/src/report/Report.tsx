@@ -87,6 +87,7 @@ import { contributionView, factsOf, loanShareView, marginAssumed, planOf, rateTe
 import { LoanShare } from './LoanShare';
 import { GOING_RATE } from '../../../engine/loan-share';
 import { MisfitNote, Misfits } from './Misfits';
+import { rateWords } from '../rates';
 
 type Update = (f: (s: ReportState) => ReportState) => void;
 const MUTED = 'text-ink-muted';
@@ -100,7 +101,7 @@ const FIG: Record<string, string> = { 'fld-feeRate': 'the guarantee fee', 'fld-c
   'fld-tl-rate': 'the interest rate', 'fld-bankMargin': 'the bank’s margin', 'fld-tenure': 'the total loan tenure', 'fld-subsidy': 'the subsidy', 'fld-unsecured': 'the unsecured loans',
   'fld-cashAtStart': 'the additional cash buffer', 'fld-wcLimit': 'the working-capital limit', 'fld-standing': 'the stock kept every year', 'fld-wcRate': 'the interest rate', 'fld-sales': 'the sales',
   'fld-salesGrowth': 'the growth', 'fld-priceGrowth': 'the price growth', 'fld-variablePct': 'the variable costs', 'fld-fixedMonth': 'the fixed costs',
-  'fld-drawings': 'the drawings a month', 'fld-fixedGrowth': 'the growth' };
+  'fld-drawings': 'the monthly drawings', 'fld-fixedGrowth': 'the growth' };
 const figOf = (id: string) => FIG[id] ?? 'this figure';
 const numberLine = (id: string, unit?: string) => (unit === '%' ? misread.percent(figOf(id), '10') : unit === 'months' ? misread.in(figOf(id), 'months', '84') : misread.number(figOf(id), '10'));
 /** A control that removes itself hands the focus on, after the render (WCAG 2.4.3; docs/DESIGN.md, Focus). */
@@ -116,7 +117,7 @@ const ASSUMED_BOXES = new Set(Object.values(ASSUMED_BOX));
 /** The box each of the engine's needs is typed in, by the first words of the need (engine/report.ts, and model.ts's words
  * in simple mode): each missing figure is a link to its box (UX8, review finding 2), turning Professional on when only it shows the box. */
 const BOXES: [string, string][] = [
-  ['Sales start month', 'fld-sellFrom'], ['Total loan tenure', 'fld-tenure'], ['Moratorium before the first instalment', 'fld-tl-moratorium'], ['Fixed costs a month', 'fld-fixedMonth'], ['Security for the loan', 'fld-security'],
+  ['Sales start month', 'fld-sellFrom'], ['Total loan tenure', 'fld-tenure'], ['Moratorium before the first instalment', 'fld-tl-moratorium'], ['Monthly fixed costs', 'fld-fixedMonth'], ['Security for the loan', 'fld-security'],
   ['The working-capital limit calculated', 'fld-wcBy'], ['Costs by head', 'rep-heads'],
   ['Type of borrower', 'fld-borrower'], ['What you take from the business', 'fld-drawings'], ['Cost of the project', 'cost'], ['The term loan: its amount', 'fld-tl-amount'],
   ['The term loan: its interest', 'fld-tl-rate'], ['The term loan: the month', 'fld-tl-disbursed'], ['The term loan: the moratorium', 'fld-tl-moratorium'], ['The term loan: the moratorium', 'fld-tl-moratorium'],
@@ -129,7 +130,7 @@ const BOXES: [string, string][] = [
   ['The working-capital limit: its', 'fld-wcRate'], ['The collateral', 'fld-collateral'], ['The additional cash buffer', 'fld-cashAtStart'], ['Existing loans', 'fld-running'], ['Existing loan', 'fld-running'],
   ['The year the business loss', 'fld-losses-fy'], ['The business loss brought', 'fld-losses-business'], ['The unabsorbed depreciation brought', 'fld-losses-depreciation'],
   ['The plant: what it can sell', 'fld-pending'], ['The shop: what it can sell', 'fld-pending'], ['The larger plant: its cost', 'fld-pending'],
-  ['The partners’ pay a year', 'fld-partners-pay'], ['The interest to partners', 'fld-partners-interest'], ['The rate of interest to partners', 'fld-partners-rate'], ['The partners’ limits', 'fld-partners-pay'],
+  ['The partners’ annual pay', 'fld-partners-pay'], ['The interest to partners', 'fld-partners-interest'], ['The rate of interest to partners', 'fld-partners-rate'], ['The partners’ limits', 'fld-partners-pay'],
   ['The dues unpaid', 'fld-dues-amount'], ['The year the unpaid dues are for', 'fld-dues-owed'], ['The year the unpaid dues are paid', 'fld-dues-paid'],
   ['Other scheme: which one', 'fld-other-scheme'], ['Mudra: the term loan and', 'fld-tl-amount'], ['The term loan, subsidy and unsecured loans', 'fld-tl-amount'], ['Mudra: the loans come', 'fld-tarun'], ['CGTMSE: the loans', 'fld-security'], ['CGTMSE: the collateral', 'fld-collateral'], ['The guarantee fee', 'fld-feeRate'],
 ];
@@ -151,7 +152,7 @@ const docBox = (need: string) => DOC_BOXES.find(([w]) => need.startsWith(w))?.[1
 /** A fact the document still needs, a link to its box when it has one. */
 const docItem = (n: string) => {
   const to = docBox(n);
-  return <li key={n}>{to ? <a href={`#${to}`} onClick={goTo(to)} class="inline-flex min-h-6 items-center text-link">{n}</a> : n}</li>;
+  return <li key={n}>{to ? <a href={`#${to}`} onClick={goTo(to)} class="inline-flex min-h-6 items-center text-link">{rateWords(n)}</a> : rateWords(n)}</li>;
 };
 /** "Answer it" beside the status (OR3, the owner's O7): the first question with a box, then the document's own facts,
  * which stand among the questions (the owner: three left that could not be seen); all answered, the check until done. */
@@ -402,8 +403,8 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   const hybridBack = p.hybrid && <p data-testid="rep-hybrid" aria-live="polite" class="mt-2 text-sm text-ink">{p.hybrid}</p>;
   // The guarantee fee Professional may type: with security, or with the loan under Mudra (no security step there).
   const feeBox = <div class="mt-4 grid gap-4 @md:grid-cols-2">
-    {percent('fld-feeRate', 'The guarantee fee, if the lender quotes another rate (% a year)', s.feeRate, (x, feeRate) => ({ ...x, feeRate }), '%', undefined,
-      g === 'cgfmu' ? `Left empty, CGFMU's ${CGFMU.ratePct}% a year.` : 'Left empty, CGTMSE’s rate for the loans in all, less the concessions ticked.', PRO)}
+    {percent('fld-feeRate', 'The guarantee fee, if the lender quotes another rate (% p.a.)', s.feeRate, (x, feeRate) => ({ ...x, feeRate }), '%', undefined,
+      g === 'cgfmu' ? `Left empty, CGFMU's ${CGFMU.ratePct}% p.a.` : 'Left empty, CGTMSE’s rate for the loans in all, less the concessions ticked.', PRO)}
   </div>;
   const collateralBox = () => amount('fld-collateral', 'Property: its market value', s.collateral, (x, collateral) => ({ ...x, collateral }), `Property offered beside the project’s assets. ${COLLATERAL_HINT}`);
   // The builder (BUILD1, D-UX-340; FLOW3): one question a step, every step in the page from load so its answers and its
@@ -508,7 +509,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
       if (h) return (done) => <InlineText box={box} label={costLabel(s, h)} unit="₹" inputMode="decimal" value={s.cost[h.id]} onCommit={(t) => update((x) => ({ ...x, cost: { ...x.cost, [h.id]: t } }))} done={done} />;
     }
     if (box === 'fld-tl-amount') return (done) => <InlineText box={box} label="Term loan" unit="₹" inputMode="decimal" value={s.loan.amount} onCommit={(amount) => update((x) => ({ ...x, loan: { ...x.loan, amount } }))} done={done} />;
-    if (box === 'fld-tl-rate') return (done) => <InlineText box={box} label="Interest rate (% a year)" unit="%" inputMode="decimal" value={s.loan.ratePct} placeholder={rateText(s)} onCommit={(ratePct) => update((x) => ({ ...x, loan: { ...x.loan, ratePct } }))} done={done} />;
+    if (box === 'fld-tl-rate') return (done) => <InlineText box={box} label="Interest rate (% p.a.)" unit="%" inputMode="decimal" value={s.loan.ratePct} placeholder={rateText(s)} onCommit={(ratePct) => update((x) => ({ ...x, loan: { ...x.loan, ratePct } }))} done={done} />;
     if (box === 'fld-tenure') return (done) => <InlineText box={box} label="Total loan tenure (including moratorium)" unit="months" inputMode="numeric" value={tenureText(s)} onCommit={(tenure) => update((x) => withTenure(x, tenure))} done={done} />;
     if (box === 'fld-tl-moratorium') return (done) => <InlineText box={box} label="Moratorium before first instalment" unit="months" inputMode="decimal" value={s.loan.moratoriumMonths} placeholder={holidayAssumed(s)} onCommit={(moratoriumMonths) => update((x) => ({ ...x, loan: { ...x.loan, moratoriumMonths } }))} done={done} />;
     if (box === 'fld-tl-disbursed') return (done) => <InlineText label="First disbursement" value={s.loan.disbursed} placeholder={ASSUMED_IN.drawn()} onCommit={(disbursed) => update((x) => ({ ...x, loan: { ...x.loan, disbursed } }))} done={done} />;
@@ -518,24 +519,24 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
     if (box === 'fld-unsecured') return (done) => <InlineText label="Unsecured loans" unit="₹" inputMode="decimal" value={s.unsecured} onCommit={(unsecured) => update((x) => ({ ...x, unsecured }))} done={done} />;
     if (box === 'fld-cashAtStart') return (done) => <InlineText label="Additional cash buffer kept in business" unit="₹" inputMode="decimal" value={s.cashAtStart ?? ''} onCommit={(cashAtStart) => update((x) => ({ ...x, cashAtStart }))} done={done} />;
     if (box === 'fld-collateral') return (done) => <InlineText label="Market value of collateral" unit="₹" inputMode="decimal" value={s.collateral} onCommit={(collateral) => update((x) => ({ ...x, collateral }))} done={done} />;
-    if (box === 'fld-feeRate') return (done) => <InlineText label="Guarantee fee (% a year)" unit="%" inputMode="decimal" value={s.feeRate} onCommit={(feeRate) => update((x) => ({ ...x, feeRate }))} done={done} />;
+    if (box === 'fld-feeRate') return (done) => <InlineText label="Guarantee fee (% p.a.)" unit="%" inputMode="decimal" value={s.feeRate} onCommit={(feeRate) => update((x) => ({ ...x, feeRate }))} done={done} />;
     if (box.startsWith('fld-wcBy-')) return (done) => <InlineChoice label="Working capital" value={by} options={WC_CHOICES} onPick={(wcBy) => update((x) => ({ ...x, wcBy: wcBy as WcBy }))} done={done} />;
     if (box === 'fld-wcLimit') return (done) => <InlineText label="Working-capital limit" unit="₹" inputMode="decimal" value={s.wcLimit} onCommit={(wcLimit) => update((x) => ({ ...x, wcLimit }))} done={done} />;
-    if (box === 'fld-wcRate') return (done) => <InlineText box={box} label="Interest rate on the limit (% a year)" unit="%" inputMode="decimal" value={s.wcRate} placeholder={rateText(s) || undefined} onCommit={(wcRate) => update((x) => ({ ...x, wcRate }))} done={done} />;
+    if (box === 'fld-wcRate') return (done) => <InlineText box={box} label="Interest rate on the limit (% p.a.)" unit="%" inputMode="decimal" value={s.wcRate} placeholder={rateText(s) || undefined} onCommit={(wcRate) => update((x) => ({ ...x, wcRate }))} done={done} />;
     const dayMatch = /^fld-days-(stock|debtors|creditors)$/.exec(box);
     if (dayMatch) {
       const k = dayMatch[1] as 'stock' | 'debtors' | 'creditors';
       return (done) => <InlineText label={`Days of ${k}`} unit="days" inputMode="decimal" value={s.days[k]} placeholder={EMPTY.days[k]} onCommit={(t) => update((x) => ({ ...x, days: { ...x.days, [k]: t } }))} done={done} />;
     }
     if (box === 'fld-sales') return (done) => <InlineText label="Sales in a full first year" unit="₹" inputMode="decimal" value={s.sales} onCommit={(sales) => update((x) => ({ ...x, sales }))} done={done} />;
-    if (box === 'fld-salesGrowth') return (done) => <InlineText box={box} label="Sales growth a year (%)" unit="%" inputMode="decimal" value={s.salesGrowth} onCommit={(salesGrowth) => update((x) => ({ ...x, salesGrowth }))} done={done} />;
+    if (box === 'fld-salesGrowth') return (done) => <InlineText box={box} label="Annual sales growth (%)" unit="%" inputMode="decimal" value={s.salesGrowth} onCommit={(salesGrowth) => update((x) => ({ ...x, salesGrowth }))} done={done} />;
     const prodMatch = /^fld-product-(\d+)-(units|price)$/.exec(box);
     if (prodMatch) {
       const idx = Number(prodMatch[1]), pr = s.products[idx], u = pr && soldBy(pr.unit);
       if (pr && u) {
         return (done) => (
           <div class="space-y-3">
-            <InlineText label={`${pr.name || `${lineWord(s)} ${idx + 1}`}: ${u.many} a month`} inputMode="decimal" value={pr.units}
+            <InlineText label={`${pr.name || `${lineWord(s)} ${idx + 1}`}: ${u.many} per month`} inputMode="decimal" value={pr.units}
               onCommit={(t) => update((x) => ({ ...x, products: x.products.map((q, i) => (i === idx ? { ...q, units: t } : q)) }))} done={done} />
             <InlineText label={`${pr.name || `${lineWord(s)} ${idx + 1}`}: price ${u.per}`} unit="₹" inputMode="decimal" value={pr.price}
               onCommit={(t) => update((x) => ({ ...x, products: x.products.map((q, i) => (i === idx ? { ...q, price: t } : q)) }))} done={done} />
@@ -545,12 +546,12 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
     }
     if (box === 'fld-sellFrom') return (done) => <InlineText label="Sales start month" value={s.sellFrom ?? ''} onCommit={(sellFrom) => update((x) => ({ ...x, sellFrom }))} done={done} />;
     if (box === 'fld-utilisation') return (done) => <InlineText label="Capacity utilisation by year (%)" unit="%" value={s.utilisation} placeholder={EMPTY.utilisation || undefined} onCommit={(utilisation) => update((x) => ({ ...x, utilisation }))} done={done} />;
-    if (box === 'fld-priceGrowth') return (done) => <InlineText label="Price growth a year (%)" unit="%" inputMode="decimal" value={s.priceGrowth} placeholder={EMPTY.priceGrowth} onCommit={(priceGrowth) => update((x) => ({ ...x, priceGrowth }))} done={done} />;
+    if (box === 'fld-priceGrowth') return (done) => <InlineText label="Annual price growth (%)" unit="%" inputMode="decimal" value={s.priceGrowth} placeholder={EMPTY.priceGrowth} onCommit={(priceGrowth) => update((x) => ({ ...x, priceGrowth }))} done={done} />;
     if (box === 'fld-variablePct') return (done) => <InlineText box={box} label="Variable costs (% of sales)" unit="%" inputMode="decimal" value={s.variablePct} onCommit={(variablePct) => update((x) => ({ ...x, variablePct }))} done={done} />;
-    if (box === 'fld-fixedMonth') return (done) => <InlineText label="Fixed costs a month" unit="₹" inputMode="decimal" value={fixedMonthText(s)} onCommit={(t) => update((x) => (t === fixedMonthText(x) ? x : { ...x, fixedMonth: t, fixed: '' }))} done={done} />;
-    if (box === 'fld-fixedGrowth') return (done) => <InlineText label="Fixed costs growth a year (%)" unit="%" inputMode="decimal" value={s.fixedGrowth} placeholder={ASSUMED_IN.fixedGrowth || undefined} onCommit={(fixedGrowth) => update((x) => ({ ...x, fixedGrowth }))} done={done} />;
+    if (box === 'fld-fixedMonth') return (done) => <InlineText label="Monthly fixed costs" unit="₹" inputMode="decimal" value={fixedMonthText(s)} onCommit={(t) => update((x) => (t === fixedMonthText(x) ? x : { ...x, fixedMonth: t, fixed: '' }))} done={done} />;
+    if (box === 'fld-fixedGrowth') return (done) => <InlineText label="Annual fixed-cost growth (%)" unit="%" inputMode="decimal" value={s.fixedGrowth} placeholder={ASSUMED_IN.fixedGrowth || undefined} onCommit={(fixedGrowth) => update((x) => ({ ...x, fixedGrowth }))} done={done} />;
     if (box === 'fld-fixedYears') return (done) => <InlineText label="Fixed costs by year" unit="₹" value={s.fixedYears ?? ''} onCommit={(fixedYears) => update((x) => ({ ...x, fixedYears }))} done={done} />;
-    if (box === 'fld-drawings') return (done) => <InlineText label="Drawings a month" unit="₹" inputMode="decimal" value={s.drawings ?? ''} onCommit={(drawings) => update((x) => ({ ...x, drawings }))} done={done} />;
+    if (box === 'fld-drawings') return (done) => <InlineText label="Monthly drawings" unit="₹" inputMode="decimal" value={s.drawings ?? ''} onCommit={(drawings) => update((x) => ({ ...x, drawings }))} done={done} />;
     const repDocMatch = /^fld-rep-(name|activity|address|lender|preparedBy)$/.exec(box);
     if (repDocMatch) {
       const k = repDocMatch[1] as keyof ReportFacts;
@@ -711,7 +712,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
             {by === 'typed' && amount('fld-wcLimit', 'Working-capital limit applied for', s.wcLimit, (x, wcLimit) => ({ ...x, wcLimit }))}
             {/* UX-72.1: a stock held from the start (a layer farm's first flock), part of the stock every year and so of the gap the limit funds. */}
             {s.standingStock && amount('fld-standing', `Stock kept every year: ${s.standingStock.label}`, s.standingStock.amount, (x, amount) => ({ ...x, standingStock: { label: x.standingStock?.label ?? '', amount } }))}
-            {pro && by !== 'none' && !out.has('wcRate') && percent('fld-wcRate', 'Interest rate on the limit (% a year)', s.wcRate, (x, wcRate) => ({ ...x, wcRate }), '%', undefined, reasonOf('simpleWcRate'),
+            {pro && by !== 'none' && !out.has('wcRate') && percent('fld-wcRate', 'Interest rate on the limit (% p.a.)', s.wcRate, (x, wcRate) => ({ ...x, wcRate }), '%', undefined, reasonOf('simpleWcRate'),
               { pro: true, byDefault: rateText(s), keepBlank: true })}
           </div>
           {/* BAL1: the three days side by side, never two and one alone under them. */}
@@ -738,12 +739,12 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
           {s.scheme === 'mudra' && <div data-testid="rep-mudra">
             <p class={`mt-2 ${HINT}`}>Mudra lends up to ₹{tidyAmount(String(MUDRA.mostInAll))} in total, the term loan and the working-capital limit together, at the bank's own rate: {MUDRA.levels.map((v) => `${v.label} up to ₹${tidyAmount(String(v.upTo))}`).join(', ')}.</p>
             <p data-testid="rep-mudra-level" class="mt-2 font-medium text-ink">{mudraLine(s)}</p>
-            <p data-testid="rep-mudra-collateral" class={`mt-2 ${HINT}`}>No collateral needed up to ₹{tidyAmount(String(MUDRA.collateralFreeUpTo))}: {CGFMU.label.split(',')[0]} guarantees the loan, for a fee of {CGFMU.ratePct}% a year, in the projections as a finance cost. Apply on <a class="text-link underline underline-offset-4" href={MUDRA.apply.url} target="_blank" rel="noopener noreferrer">{MUDRA.apply.label}</a>.</p>
+            <p data-testid="rep-mudra-collateral" class={`mt-2 ${HINT}`}>No collateral needed up to ₹{tidyAmount(String(MUDRA.collateralFreeUpTo))}: {CGFMU.label.split(',')[0]} guarantees the loan, for a fee of {CGFMU.ratePct}% p.a., in the projections as a finance cost. Apply on <a class="text-link underline underline-offset-4" href={MUDRA.apply.url} target="_blank" rel="noopener noreferrer">{MUDRA.apply.label}</a>.</p>
             {tarunAsked(s) && tick('fld-tarun', 'The borrower has taken and repaid a Tarun loan', !!s.tarunRepaid, (x, tarunRepaid) => ({ ...x, tarunRepaid }), `Only then Tarun Plus, above ₹${tidyAmount(String(MUDRA.levels[MUDRA.levels.length - 2].upTo))}.`)}
           </div>}
           <div class="mt-4 grid gap-4 @md:grid-cols-2">
             {amount('fld-tl-amount', 'Term loan amount', s.loan.amount, (x, t) => ({ ...x, loan: { ...x.loan, amount: t } }), undefined, share ? { below: <LoanShare v={share} /> } : {})}
-            {percent('fld-tl-rate', 'Interest rate (% a year)', s.loan.ratePct, (x, ratePct) => ({ ...x, loan: { ...x.loan, ratePct } }), '%', String(GOING_RATE.pct), W.goingRate, { suggested: true, keepBlank: true })}
+            {percent('fld-tl-rate', 'Interest rate (% p.a.)', s.loan.ratePct, (x, ratePct) => ({ ...x, loan: { ...x.loan, ratePct } }), '%', String(GOING_RATE.pct), W.goingRate, { suggested: true, keepBlank: true })}
             {/* PR-02 (D-POL-87): the whole tenure, the moratorium inside it, as a sanction letter states it; its instalments follow. */}
             {percent('fld-tenure', 'Total loan tenure (including moratorium)', tenureText(s), withTenure, 'months', undefined, tenure ?? 'From the first disbursement to the last instalment.')}
             {pro && percent('fld-bankMargin', 'Bank’s required margin %', s.bankMargin ?? '', (x, bankMargin) => ({ ...x, bankMargin }), '%', marginAssumed(s), W.bankMargin, { pro: true, keepBlank: true })}
@@ -815,7 +816,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
           {s.salesBy !== 'drivers' && <div class="mt-4 grid gap-4 @md:grid-cols-2">
             {amount('fld-sales', s.salesBy === 'expansion' ? 'Today\'s sales in a full first year' : 'Sales in a full first year', s.sales, (x, sales) => ({ ...x, sales }),
               s.salesBy === 'expansion' ? 'Current annual sales of the business, without the new line.' : undefined)}
-            {percent('fld-salesGrowth', s.salesBy === 'expansion' ? 'Today\'s sales growth a year (%)' : 'Sales growth a year (%)', s.salesGrowth, (x, salesGrowth) => ({ ...x, salesGrowth }), '%')}
+            {percent('fld-salesGrowth', s.salesBy === 'expansion' ? 'Today\'s annual sales growth (%)' : 'Annual sales growth (%)', s.salesGrowth, (x, salesGrowth) => ({ ...x, salesGrowth }), '%')}
           </div>}
           {/* One line per product or service (D-UX-109): what it is, how many a month at full running, its price; they add up to sales. */}
           {s.salesBy !== 'typed' && <>
@@ -831,10 +832,10 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
                 </div>
                 {/* PR-16: the quantity and its price side by side at every width, then what they come to. */}
                 <div class="mt-4 grid grid-cols-2 gap-4">
-                  {percent(`fld-product-${k}-units`, two('Quantity a month', `${u.many}, at full capacity`), pr.units, set('units'))}
+                  {percent(`fld-product-${k}-units`, two('Monthly quantity', `${u.many}, at full capacity`), pr.units, set('units'))}
                   {amount(`fld-product-${k}-price`, two('Price', u.per), pr.price, set('price'))}
                 </div>
-                {month !== undefined && <p data-testid={`rep-product-month-${k}`} class="mt-2 text-ink"><span class="tabular-nums text-ink-muted">{tidyAmount(pr.units)} × ₹{tidyAmount(pr.price)} = </span><strong class="font-semibold tabular-nums">₹{tidyAmount(String(Math.round(month)))}</strong> a month</p>}
+                {month !== undefined && <p data-testid={`rep-product-month-${k}`} class="mt-2 text-ink"><span class="tabular-nums text-ink-muted">{tidyAmount(pr.units)} × ₹{tidyAmount(pr.price)} = </span><strong class="font-semibold tabular-nums">₹{tidyAmount(String(Math.round(month)))}</strong> per month</p>}
                 {k > 0 && <button type="button" data-testid={`rep-product-remove-${k}`} class="mt-2 inline-flex min-h-11 items-center justify-center rounded-full bg-ink/6 px-4 text-sm font-medium text-ink hover:bg-ink/12"
                   onClick={() => update((x) => ({ ...x, products: x.products.filter((_, i) => i !== k) }))}>Remove this line</button>}
               </fieldset>;
@@ -849,8 +850,8 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
                 onCommit={(sellFrom) => update((x) => ({ ...x, sellFrom }))} />)}
             {pro && s.salesBy !== 'typed' && <>
               <TextField id="fld-utilisation" label={s.salesBy === 'expansion' ? 'New line: capacity utilisation by year (%)' : 'Capacity utilisation by year (%)'} unit="%" pro byDefault={EMPTY.utilisation || undefined}
-                hint={mark('fld-utilisation', 'One figure a year from the first sales, such as 60, 70, 80; the last applies to later years.')} value={s.utilisation} ask={ask('fld-utilisation')} onCommit={(utilisation) => update((x) => ({ ...x, utilisation }))} />
-              {percent('fld-priceGrowth', s.salesBy === 'expansion' ? 'Price growth a year at full capacity (%)' : 'Price growth a year (%)', s.priceGrowth, (x, priceGrowth) => ({ ...x, priceGrowth }), '%', EMPTY.priceGrowth, undefined, PRO)}
+                hint={mark('fld-utilisation', 'One figure per year from the first sales, such as 60, 70, 80; the last applies to later years.')} value={s.utilisation} ask={ask('fld-utilisation')} onCommit={(utilisation) => update((x) => ({ ...x, utilisation }))} />
+              {percent('fld-priceGrowth', s.salesBy === 'expansion' ? 'Annual price growth at full capacity (%)' : 'Annual price growth (%)', s.priceGrowth, (x, priceGrowth) => ({ ...x, priceGrowth }), '%', EMPTY.priceGrowth, undefined, PRO)}
             </>}
           </div>
         </Group>)}
@@ -858,15 +859,15 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
           <div class="mt-4 grid gap-4 @md:grid-cols-2">
             {hv ? sum('rep-variable-sum', hv) : percent('fld-variablePct', two('Materials and other variable costs', '(% of sales)'), s.variablePct, (x, variablePct) => ({ ...x, variablePct }), '%', undefined, boxSays('fld-variablePct', explain) ?? 'Raw materials, packing, power for the machines and commission.')}
             {/* A month's figure, both ways; a year's figure kept from before shows by the month and stands until it is typed over (`canon`). */}
-            {hf ? sum('rep-fixed-sum', hf) : amount('fld-fixedMonth', two('Fixed costs', 'a month'), fixedMonthText(s), (x, t) => (t === fixedMonthText(x) ? x : { ...x, fixedMonth: t, fixed: '' }), boxSays('fld-fixedMonth', explain) ?? 'Salaries, rent and other overheads.')}
+            {hf ? sum('rep-fixed-sum', hf) : amount('fld-fixedMonth', two('Fixed costs', 'per month'), fixedMonthText(s), (x, t) => (t === fixedMonthText(x) ? x : { ...x, fixedMonth: t, fixed: '' }), boxSays('fld-fixedMonth', explain) ?? 'Salaries, rent and other overheads.')}
             {/* DRAW (D-POL-52): a proprietor's drawings, asked in both modes: the one question a proprietor adds (rule 17). Beside the
                 business's own costs, once what it does and sells is known (REPORT9, ledger UX-20.11: never on the first step). */}
-            {s.borrower === 'proprietor' && amount('fld-drawings', 'Drawings a month', s.drawings ?? '', (x, drawings) => ({ ...x, drawings }),
+            {s.borrower === 'proprietor' && amount('fld-drawings', 'Monthly drawings', s.drawings ?? '', (x, drawings) => ({ ...x, drawings }),
               '0 if none. Drawings are paid from the business’s cash before the loan instalments.')}
-            {pro && percent('fld-fixedGrowth', 'Fixed costs growth a year (%)', s.fixedGrowth, (x, fixedGrowth) => ({ ...x, fixedGrowth }), '%', undefined, reasonOf('simpleFixedGrowth'),
+            {pro && percent('fld-fixedGrowth', 'Annual fixed-cost growth (%)', s.fixedGrowth, (x, fixedGrowth) => ({ ...x, fixedGrowth }), '%', undefined, reasonOf('simpleFixedGrowth'),
               { pro: true, byDefault: ASSUMED_IN.fixedGrowth || undefined, keepBlank: true })}
             {/* SEO3: fixed costs a year at a time, for a business whose costs follow a herd or a crop; typed, they stand in for the first year and its growth. */}
-            {pro && <TextField id="fld-fixedYears" label="Fixed costs by year" unit="₹" pro hint={mark('fld-fixedYears', 'One figure a year from the first sales, separated by ; such as 98,600; 1,63,400. The last applies to later years. Replaces the monthly figure and its growth.')}
+            {pro && <TextField id="fld-fixedYears" label="Fixed costs by year" unit="₹" pro hint={mark('fld-fixedYears', 'One figure per year from the first sales, separated by ; such as 98,600; 1,63,400. The last applies to later years. Replaces the monthly figure and its growth.')}
               value={s.fixedYears ?? ''} ask={ask('fld-fixedYears')} onCommit={(fixedYears) => update((x) => ({ ...x, fixedYears }))} />}
           </div>
           {/* RANGE1: the margin the costs leave, set against the usual for this kind of business: one ask under both boxes. */}
@@ -882,7 +883,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
             <div class="mt-2 grid gap-4 @md:grid-cols-2">
               {COST_HEADS.variable.map((h) => <Fragment key={h.id}>{percent(`fld-head-${h.id}`, `${h.label} (% of sales)`, s.heads?.variable?.[h.id] ?? '',
                 (x, t) => ({ ...x, heads: { ...x.heads, variable: { ...x.heads?.variable, [h.id]: t } } }), '%', undefined, 'hint' in h ? h.hint : undefined)}</Fragment>)}
-              {COST_HEADS.fixed.map((h) => <Fragment key={h.id}>{amount(`fld-head-${h.id}`, `${h.label} a month`, s.heads?.fixed?.[h.id] ?? '',
+              {COST_HEADS.fixed.map((h) => <Fragment key={h.id}>{amount(`fld-head-${h.id}`, `${h.label} per month`, s.heads?.fixed?.[h.id] ?? '',
                 (x, t) => ({ ...x, heads: { ...x.heads, fixed: { ...x.heads?.fixed, [h.id]: t } } }))}
                 {h.id === 'wages' && <TextField id="fld-employees" label="Number of employees" inputMode="numeric" value={s.employees ?? ''} hint="Shown with the wages in the report." invalid={!!s.employees?.trim() && employeesOf(s) === undefined}
                   said={s.employees?.trim() && employeesOf(s) === undefined ? 'Type the number of people, such as 12.' : undefined} onCommit={(employees) => update((x) => ({ ...x, employees }))} />}</Fragment>)}
@@ -1009,7 +1010,7 @@ function Answer({ s, p, cv, update, used, answer, toBox, ok, beside, pro }: {
           {/* The list names what the count counts: the figures' answers, then the first page's facts. */}
           {p.needs.length > 0 ? <ul data-testid="rep-needs" class="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink-muted">{p.needs.map((n) => {
             const b = boxOf(n);
-            return <li key={n}>{b ? <a href={`#${b[1]}`} onClick={toBox(n)} class="inline-flex min-h-6 items-center text-link">{n}</a> : n}</li>;
+            return <li key={n}>{b ? <a href={`#${b[1]}`} onClick={toBox(n)} class="inline-flex min-h-6 items-center text-link">{rateWords(n)}</a> : rateWords(n)}</li>;
           })}</ul> : null}
         </Counter>}
         {p.blocked && <Stop testid="rep-stop" q={W.asked} blocked={p.blocked} fixes={[]} />}

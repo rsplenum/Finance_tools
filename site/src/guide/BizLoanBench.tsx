@@ -21,7 +21,7 @@ export default function BizLoanBench({ start, who, rows, cta }: { start: Case<K>
     <Bench>
       <Controls told who={who} changed={changed} reset={reset}>
         <Typed id="bl-amount" label="Loan amount" value={s.amount} set={put('amount')} bad={!amount} />
-        <Slider id="bl-rate" label="Interest rate" shown={`${rate}% a year`} spoken={`${rate}% a year`} value={rate} min={KINDS.rate.min} max={KINDS.rate.max} step={0.25} set={put('rate')} />
+        <Slider id="bl-rate" label="Interest rate" shown={`${rate}% p.a.`} spoken={`${rate}% p.a.`} value={rate} min={KINDS.rate.min} max={KINDS.rate.max} step={0.25} set={put('rate')} />
         <Slider id="bl-years" label="Tenure" shown={years === 1 ? '1 year' : `${years} years`} spoken={years === 1 ? '1 year' : `${years} years`} value={years} min={KINDS.years.min} max={KINDS.years.max} set={(n) => put('years')(Math.round(n))} />
         <Slider id="bl-fee" label="Processing fee, with GST" shown={`${fee}% of the loan`} spoken={`${fee}% of the loan`} value={fee} min={KINDS.fee.min} max={KINDS.fee.max} step={0.25} set={put('fee')} />
         <Choice id="bl-type" label="Interest rate type" value={s.type} items={[['floating', 'Floating'], ['fixed', 'Fixed']]} set={put('type')} hint="Whether a prepayment charge applies depends on this." />

@@ -63,7 +63,7 @@ export const REPORT_CHOICES: ReportRule[] = [
   },
   {
     choice: 'borrower', when: 'A firm or a company borrows', holds: (s) => !!s.borrower && s.borrower !== 'proprietor',
-    rulesOut: [{ id: 'drawings', what: 'The owner’s drawings a month: a proprietor’s question' }],
+    rulesOut: [{ id: 'drawings', what: 'The owner’s monthly drawings: a proprietor’s question' }],
   },
   {
     choice: 'kind', when: 'Trading', holds: (s) => s.kind === 'trading',

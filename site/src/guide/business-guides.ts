@@ -59,11 +59,11 @@ function dairyGuide(m: BusinessModel): Guide {
     who: { name: 'A dairy of 10 buffaloes', line: `${m.unit}, six months apart.` },
     facts: [
       { label: 'Buffaloes', value: `${herd.animals}, at ${rs(herd.animalCost)} each` },
-      { label: 'Milk yield per buffalo in milk', value: `${herd.litres} litres a day` },
-      { label: 'Milk price', value: `${rs(w.product.price)} a litre` },
-      { label: 'Feed cost a day', value: `${rs(herd.feed.lactation)} in milk, ${rs(herd.feed.dry)} when dry` },
+      { label: 'Milk yield per buffalo in milk', value: `${herd.litres} litres per day` },
+      { label: 'Milk price', value: `${rs(w.product.price)} per litre` },
+      { label: 'Daily feed cost', value: `${rs(herd.feed.lactation)} in milk, ${rs(herd.feed.dry)} when dry` },
       { label: 'Margin on funded items', value: pct(w.marginPct) },
-      { label: 'Term loan', value: `${rs(w.loan)} at ${pct(w.ratePct)} a year, ${terms.instalments} monthly instalments` },
+      { label: 'Term loan', value: `${rs(w.loan)} at ${pct(w.ratePct)} per year, ${terms.instalments} monthly instalments` },
     ],
     answer: [
       { label: 'Project cost', value: rs(printed.projectCost) },
@@ -105,10 +105,10 @@ function poultryGuide(m: BusinessModel): Guide {
     who: { name: `A ${kind}`, line: `${m.unit}.` },
     facts: [
       { label: 'Birds', value: birds },
-      { label: f.kind === 'layer' ? 'Egg price' : 'Live bird price a kg', value: rs(w.product.price) },
+      { label: f.kind === 'layer' ? 'Egg price' : 'Live bird price per kg', value: rs(w.product.price) },
       { label: 'Margin on funded items', value: pct(w.marginPct) },
-      { label: 'Term loan', value: `${rs(w.loan)} at ${pct(w.ratePct)} a year, ${terms.instalments} monthly instalments` },
-      ...(w.cashCredit ? [{ label: 'Cash credit limit', value: `${rs(w.cashCredit.limit)} at ${pct(w.cashCredit.ratePct)} a year, for the first flock` }] : []),
+      { label: 'Term loan', value: `${rs(w.loan)} at ${pct(w.ratePct)} per year, ${terms.instalments} monthly instalments` },
+      ...(w.cashCredit ? [{ label: 'Cash credit limit', value: `${rs(w.cashCredit.limit)} at ${pct(w.cashCredit.ratePct)} per year, for the first flock` }] : []),
     ],
     answer: [
       { label: 'Project cost', value: rs(printed.projectCost) },
@@ -141,7 +141,7 @@ function restaurantGuide(m: BusinessModel): Guide {
       { label: 'Seats', value: seats },
       { label: 'Average bill per guest', value: rs(w.product.price) },
       { label: 'Margin on funded items', value: pct(w.marginPct) },
-      { label: 'Term loan', value: `${rs(w.loan)} at ${pct(w.ratePct)} a year, ${terms.instalments} monthly instalments` },
+      { label: 'Term loan', value: `${rs(w.loan)} at ${pct(w.ratePct)} per year, ${terms.instalments} monthly instalments` },
     ],
     answer: [
       { label: 'Project cost', value: rs(printed.projectCost) },
@@ -172,9 +172,9 @@ function hotelGuide(m: BusinessModel): Guide {
     who: { name: `A ${rooms}-room hotel`, line: `${m.unit}.` },
     facts: [
       { label: 'Rooms', value: rooms },
-      { label: 'Average room tariff a night', value: rs(w.product.price) },
+      { label: 'Average room tariff per night', value: rs(w.product.price) },
       { label: 'Margin on funded items', value: pct(w.marginPct) },
-      { label: 'Term loan', value: `${rs(w.loan)} at ${pct(w.ratePct)} a year, ${terms.instalments} monthly instalments` },
+      { label: 'Term loan', value: `${rs(w.loan)} at ${pct(w.ratePct)} per year, ${terms.instalments} monthly instalments` },
     ],
     answer: [
       { label: 'Project cost', value: rs(printed.projectCost) },

@@ -31,6 +31,51 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-110 (29-12-2026), Rahul's last two polishes on PR #717.** "make **2 tiny wording/accuracy polishes** (and sync matching JSON-LD), then confirm GitHub CI is green"; "then wait for my "merge"".
+
+| # | In Rahul's words | Seen before | Answer | Skill | State |
+|---|---|---|---|---|---|
+| 1 | "`/project-report/hotel/` Answer Box (Para 2)": "₹7,500 per night"; "the GST it pays on its interiors" | UX-109 2a (the unit) | Both, on the page and in its structured data; "per night" too in the GST section and its question | plain-finance-copy | done |
+| 2 | "fix `"service or trading"` on PMEGP": "₹20 lakh in the business or service sector"; the trading conditions belong "in the details below" | | The Answer Box and its structured data; as a class, both calculators' sector choice, two tables and the PMEGP list page. A "Trading" row in the limits table gives para 4.1 (iv)'s conditions | plain-finance-copy | done |
+| 3 | "Confirm all 71 issued bank papers (213 files) remain byte-identical" | UX-109 7 | The 71 are. The wider check found nine reworded lines in the two Excel samples of `/dscr/excel/` and `/project-report/excel/`: mended in `site/src/doc/voice.ts`, held by `tests/paper-voice.test.ts` | lender-documents | done |
+
+**UX-109 (29-12-2026), Rahul's sign-off on the five calibrated pages of PR #717, with three fixes and the sweep.** "Business loan EMI, Average DSCR, PMFME, and Restaurant are crisp, human, and completely free of riddles. This is our approved pattern for `arthaganit.com`." `llms.txt` keeps "annual fee". "Stop for my \"merge\"."
+
+| # | In Rahul's words | Seen before | Answer | Skill | State |
+|---|---|---|---|---|---|
+| 1 | "`/break-even/` Answer Box Paragraph 2 (fix the accounting self-contradiction)": "sentence 2 mentions only *principal* … while sentence 4 compares depreciation against *total EMIs*" | UX-107 (the "always higher" error) | Rahul's own paragraph, word for word, on the page and in its structured data (one `answer` feeds both); the skill's pair and its Rule A row say the same | plain-finance-copy | done |
+| 2a | "Fix the leaked \"a month / a year / a day\" UI table & calculator labels": `Monthly units sold (kg)`, `Annual sales (₹)`, `Daily guests per seat`, `Daily sales` | UX-107 2c, D-UX-464 Rule C. **Again**: the check read "a year" and "a month" at a label's end only, on built pages only | Fixed as a class: a day, a night, a kg and a litre too, on the break-even, restaurant, hotel, poultry and dairy pages and the by-salary table | plain-finance-copy | done |
+| 2b | "extend your … CI check so it catches table headers inside interactive calculator components, not just static prose" | | `npm run slop` also reads every label, header and unit in the source of the calculators (`sourceLabels`), with failing and passing cases in `tests/slop.test.ts` | no-slop | done |
+| 3 | "Sync the two tiny `arthametic.com` skill rules": "aim for ~100–130 words … without ever deleting a causal step"; "centered on its own topic and make any monthly/annual rupee conversion check out directly on a calculator" | D-UX-466 | In the skill, with a pre-ship check for each (D-UX-467) | plain-finance-copy | done |
+| 4 | "roll this exact approved pattern across the remaining 15 upgraded guides" | UX-108 | Fifteen Answer Boxes rewritten, each for its own topic; `tests/answer-box.test.ts` names the steps each must keep | plain-finance-copy | done |
+| 5 | "Fix `/repayment-schedule/emi-or-equal-principal/`'s 76-word paragraph and remove the temporary exception from the test" | UX-108 | Two short paragraphs in the same Answer Box; the exception is gone | plain-finance-copy | done |
+| 6 | "Double-check all 20 guides for any remaining fictional names … on web calculator cards/tables" | UX-106, UX-107 2b | The built HTML of every page searched: none outside the specimen page | plain-finance-copy | done |
+| 7 | "Prove all 71 issued bank papers (213 files) remain byte-identical to `main`" | UX-107, UX-108 | Every PDF, Word and Excel copy hashed on `main` and on the branch: no difference | lender-documents | done |
+
+**UX-108 (29-12-2026), Rahul's calibration pass on PR #717: the standard locked on five pages first.** "Stop bulk-editing all 20 pages for now. We are going to lock our writing standard once and for all using a strict 5-page calibration pass". The other fifteen pages' words, all 71 issued papers, `video/`, payment and Worker files, `robots.txt` and the calculators' maths are untouched in this pass. "Stop Here — Do NOT Merge".
+
+| # | In Rahul's words | Seen before | Answer | Skill | State |
+|---|---|---|---|---|---|
+| 1a | "Kill hard failing total-word-count caps in CI … guard paragraph readability" | UX-107 2a: "Do NOT force every box into 67–75 words" | The 45 to 80 range is gone from all five test files. A paragraph of an Answer Box over 75 words fails (`npm run slop`, `tests/readable.ts`); over 160 in a box is a note (D-UX-466). `AnswerBox.astro` sets two paragraphs, or a lead and bullets | plain-finance-copy | done |
+| 1b | "Simple language & easy causal chains (never skip a step)" | D-UX-464 Rule A | In the skill, section 0 | plain-finance-copy | done |
+| 1c | "Bridge-or-Cut: Don’t cram everything into the Answer Box" | D-UX-465 One-Layer Depth | In the skill; PMFME's 30% building cap now goes step by step in its own section | plain-finance-copy | done |
+| 1d | "Forward rupee intuition, never backward algebra" | | In the skill; ₹1 lakh for the fee, the grant and the GST, ₹100 of sales for break-even | plain-finance-copy | done |
+| 1e | "Original copy, zero fictional names, natural rate phrasing"; "Embed 4 Bad → Good pairs" | UX-107 1b, 2b | Kept; the break-even and EMI pairs now quote the pages' new words | plain-finance-copy | done |
+| 1f | "Confirm old skill cleanup" | UX-107 1c | `no-ai-slop` and `eval.md` are in no folder of the repo; `show-dont-tell` and `no-slop` read as asked | show-dont-tell | done |
+| 2 | "Calibrate ONLY These 5 Diverse Pages" | UX-107 2a | Five boxes and their structured data rewritten, with the stiff or skipped lines in their sections; no invented name found on the five | plain-finance-copy | for Rahul's review |
+| 3 | "Capture Before (main) vs. After (PR #717) screenshots for all 5 pages at 390 px and 1440 px" | | In `docs/rows/copy-one/`, linked in the PR | take-a-review | for Rahul's review |
+
+**UX-107 (29-12-2026), Rahul's third message on PR #717: the cut-off half of COPY-ONE.** "Good catches on PR #717 … Do NOT redo work already completed". Kept on their word: "usually higher" on Break-Even, the take-home cap's wording, the "a year / a month" guard. All 71 issued papers stay byte for byte.
+
+| # | In Rahul's words | Seen before | Answer | Skill | State |
+|---|---|---|---|---|---|
+| 1a | "Add these 3 missing guardrails": No Orphan Numbers, One-Layer Depth, 5-Page Calibration | | In the skill's section 0, with checks 8 to 10 of its read before a PR; `tests/answer-box.test.ts` fails "That is ₹X" in a box or a guide's lead (D-UX-465) | plain-finance-copy | done |
+| 1b | "Embed 4 concrete ArthaGanit Bad → Good pairs" | | In the skill: break-even, eligibility, business loan EMI, rates and labels, each with its reason | plain-finance-copy | done |
+| 1c | "Confirm eval.md is deleted … show-dont-tell.md has its fictional-name lines updated" | | Both were already done in this PR; checked by a search | show-dont-tell | done |
+| 2a | "Check all 20 Answer Boxes … Do NOT force every box into 67–75 words" | D-UX-464 | Twelve stand. Eight rewritten: average or lowest DSCR, business loan EMI, prepayment, hotel, restaurant, dairy, poultry, PMFME; the steps they name are held by the test | plain-finance-copy | done |
+| 2b | "leftover fictional names on ALL 20 web guide pages" | D-UX-464 | None in the built HTML of the twenty | plain-finance-copy | done |
+| 2c | "Smooth any remaining stiff body prose" | | The two quoted lines were already gone; about fifteen of the same kind reworded on twelve pages | plain-finance-copy | done |
+
 **UX-106 (29-12-2026), Rahul's second look at PR #713: four polish edits.** "Make these 4 tiny 5-minute polish edits on PR #713 before I say "merge" (keep all 71 issued papers byte-identical)". The six construction-price links in quarantine and the CGTMSE NBFC note stay as they are, on their word.
 
 | # | In Rahul's words | Seen before | Answer | Skill | State |

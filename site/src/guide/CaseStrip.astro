@@ -7,6 +7,7 @@
  * under another. Every fact is in the page's HTML before any script (`data-fig`).
  */
 import type { Fact } from './report-guides';
+import { sentence } from './walk';
 
 interface Props { name: string; line: string; facts: Fact[]; id?: string }
 const { name, line, facts, id = 'who' } = Astro.props;
@@ -14,7 +15,7 @@ const { name, line, facts, id = 'who' } = Astro.props;
 const cols = facts.length > 4 ? 'lg:grid-cols-3' : 'lg:grid-cols-2';
 ---
 <section aria-labelledby={id} data-case-strip class="rounded-card border border-line p-5 sm:p-6">
-  <h2 id={id} class="text-title font-semibold text-ink">{name}</h2>
+  <h2 id={id} class="text-title font-semibold text-ink">{sentence(name)}</h2>
   <p class="mt-1 max-w-2xl text-sm text-ink-muted">{line}</p>
   <dl class={`mt-4 grid gap-x-8 text-sm sm:grid-cols-2 ${cols}`}>
     {facts.map((f) => (

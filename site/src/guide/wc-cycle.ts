@@ -24,7 +24,7 @@ export const tiedWords = (c: Pick<Cycle, 'tied'>) => (c.tied < 0 ? `Frees ${rs(-
 const D = SECTORS.find((s) => s.id === 'distributor')!;
 /** The case the workbench opens on: the distributor, 20% more sales a year. */
 export const CYCLE_CASE = { sales: D.sales, costPct: D.costPct, stockDays: D.stockDays, debtorDays: D.debtorDays, creditorDays: D.creditorDays, growthPct: 20, limit: D.limit, oldDebtors: D.oldDebtors };
-export const CYCLE_NAME = 'Vega Distributors';
+export const CYCLE_NAME = 'an electrical distributor';
 
 export function cycleRows(): Row[] {
   return SECTORS.map((x) => {
@@ -49,11 +49,11 @@ export function wcCycleGuide(): Guide {
     question: 'Working capital limit calculation, with the cash cycle behind it',
     title: 'Working capital limit calculator: turnover method and MPBF',
     description: 'Work out a working capital limit by the turnover (Nayak) method and the second (MPBF) method, live: the margin, the current ratio and the cash cycle in days.',
-    lead: `A business pays for stock before it sells, and its customers pay later still; its suppliers wait for it in turn. The days between paying out and being paid are its cash cycle. A distributor selling ${rs(k.sales)} a year with a ${dayWords(c.days)} cycle has ${rs(c.tied)} locked in its trade, and ${rs(g.extra)} more when sales grow ${k.growthPct}%.`,
+    lead: `A business buys stock before it sells and is often paid weeks after the sale. Its suppliers also give it some days to pay. The days between paying its suppliers and being paid by its customers are its cash cycle. The business must fund its stock and the money customers owe it for those days, so a longer cycle or higher sales need more working capital.`,
     notes: [],
-    who: { name: CYCLE_NAME, line: `A distributor of electrical goods selling ${rs(k.sales)} a year.` },
+    who: { name: CYCLE_NAME, line: `Sales of ${rs(k.sales)} per year, on credit.` },
     facts: [
-      { label: 'Sales in a year', value: rs(k.sales) },
+      { label: 'Annual sales', value: rs(k.sales) },
       { label: 'Cost of sales', value: `${k.costPct}% of sales` },
       { label: 'Stock days', value: dayWords(k.stockDays) },
       { label: 'Debtor days', value: dayWords(k.debtorDays) },
@@ -99,7 +99,7 @@ export function wcCycleGuide(): Guide {
         { name: 'The business can draw', op: 'lower', terms: [{ label: 'Drawing power', value: rs(p.power) }, { label: 'Sanctioned limit', value: rs(k.limit) }], result: rs(p.canDraw) },
       ], text: [
         `Margins of ${sm}% on stock and ${dm}% on debtors, and the ${age}-day age limit, are common in a cash credit sanction; each lender sets its own in the sanction letter. Creditors come off the stock they paid for, down to nil; some lenders take creditors above the stock off the debtors too.`,
-        p.binds === 'power' ? `Here the drawing power is ${rs(p.belowLimit)} below the limit: the business can use the full limit only when its stock paid for and its debtors within ${age} days grow.` : 'Here the limit is lower, so it sets what the business can draw.',
+        p.binds === 'power' ? `Here the drawing power is ${rs(p.belowLimit)} below the limit: the business can use the full limit only after it holds more paid-for stock or more debtors not older than ${age} days.` : 'Here the limit is lower, so it sets what the business can draw.',
       ] },
     ],
     calc: { kind: 'cycle', ...k },

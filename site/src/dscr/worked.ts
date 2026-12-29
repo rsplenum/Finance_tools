@@ -24,6 +24,7 @@ import { N, STORY, W } from './words';
 import { figureOf, misread } from '../words';
 import { AMOUNT_RANGE, RATE_RANGE, TENURE_RANGE } from '../worked/scenarios';
 import { chartFigure, chartScale } from '../money';
+import { rateWords } from '../rates';
 
 /**
  * The facts, in the order Simple mode asks them: who borrows, the business, the loans it already repays, then the new loan.
@@ -258,10 +259,10 @@ export function factsOf(c: Case): FactView[] {
     borrower: { text: who ? N.who[who.id as keyof typeof N.who] : N.who.none },
     profit: own ? { text: N.facts.ownYears, before: ' with ' } : { text: n(factText(s, 'profit')) === undefined ? '—' : rupees(n(factText(s, 'profit'))!), before: ' making ', after: N.facts.before },
     fy: { text: s.latestFy ? `FY ${s.latestFy}` : '—', before: ' in ' },
-    growth: { text: g === undefined ? '—%' : pctText(g), before: ', growing ', after: ' a year' },
+    growth: { text: g === undefined ? '—%' : pctText(g), before: ', growing ', after: ' per year' },
     interest: wc ? { text: rupees(wc), before: '; ', after: N.facts.wc } : { text: N.facts.noWc, before: '; ' },
     depreciation: dep ? { text: rupees(dep), before: ' and ', after: N.facts.depreciation } : { text: N.facts.noDep, before: ' and ' },
-    emis: s.modes.otherLoans === 'emi' ? { text: `${rupees(n(s.running[0]?.emi ?? '') ?? 0)} a month`, before: '; ', after: `${N.facts.onOther}.` }
+    emis: s.modes.otherLoans === 'emi' ? { text: `${rupees(n(s.running[0]?.emi ?? '') ?? 0)} per month`, before: '; ', after: `${N.facts.onOther}.` }
       : { text: loans ? N.facts.loans(loans) : N.facts.noLoans, before: '; ', after: '.' },
     amount: { text: n(s.loan.amount) === undefined ? '—' : rupees(n(s.loan.amount)!), before: ' It borrows ' },
     rate: { text: `${s.loan.ratePct || '—'}%`, before: ' at ' },
@@ -317,7 +318,7 @@ export function signedAgainst(most: number, asked: number): boolean {
 function readingFrom(c: Case, p: Preview): Reading {
   const { s } = c;
   if (p.blocked) return { state: 'wait', text: p.blocked };
-  if (p.needs.length || !p.statement || !p.verdict) return { state: 'wait', text: N.reading.wait(list(p.needs.map((x) => x.replace(/\.$/, '').toLowerCase()))) };
+  if (p.needs.length || !p.statement || !p.verdict) return { state: 'wait', text: N.reading.wait(list(p.needs.map((x) => rateWords(x).replace(/\.$/, '').toLowerCase()))) };
   // One amount (the owner, 22-11-2026): the lowest of the years ahead and, when asked, the audited years and the security.
   const asked = amountOf(s.loan.amount) ?? 0, most = p.one?.amount ?? p.largest?.amount;
   const who = N.reading.yours;

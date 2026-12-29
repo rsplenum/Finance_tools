@@ -6,6 +6,7 @@ Every guide is built or upgraded to this. It sets out in detail what `CLAUDE.md`
 
 ## Before writing
 
+0. Load the skill `plain-finance-copy` (`.claude/skills/plain-finance-copy/SKILL.md`). It is mandatory for every word on the page and wins over this file on wording.
 1. Read the page as it is now. Keep its address, its engine figures and its worked case.
 2. Name the one job this page owns and the sibling that owns the rest. `npm run thin` fails when two guides share a paragraph.
 3. Read each rule in its official source on the day. Put it in a dated file in `engine/data/` with its number, date and link. A figure from a news page or a blog is a lead to check, never a source.
@@ -13,15 +14,26 @@ Every guide is built or upgraded to this. It sets out in detail what `CLAUDE.md`
 
 ## The seven layers
 
-### 1. Direct answer, 40 to 60 words
+### 1. Answer Box, in paragraphs of 75 words at most
 
-Straight under the `<h1>` and `Reviewed by Rahul Sharma` (linked to `/about/`), in the first HTML. It answers the main search in full: what the thing is, its limits in ₹, and the one condition people miss. The figure a reader came for belongs in it. A scheme that is paused or changing says so in the note right under it.
+Straight under the `<h1>` and `Reviewed by Rahul Sharma` (linked to `/about/`), in the first HTML. It must read as a clear, complete answer if Google lifts it word for word onto a search page (Rahul, 29-12-2026, D-UX-463):
 
-*In code:* `answer` on the page’s entry in `rule-pages.ts` or `scheme-pages.ts`. `tests/gate2-pages.test.ts` counts the words.
+- **Sentence 1 answers the exact question.** No distant setup, no definition the reader did not ask for.
+- **Sentence 2 gives the cause or the official limit**: why the rule works, or what governs it.
+- **Sentence 3 gives the decision or the consequence.**
+- **No skipped step** (Rule A, D-UX-464). Each number, limit and term has its plain reason beside it, and every list opened is closed.
+- **Rates and amounts** (Rule C): interest “p.a.” or “per year”; an amount “per month” or “Annual …”, never “% a year”.
+- **Self-contained.** Never "below", "above", "this page" or "the calculator".
+- **No figure from the page’s example.** Only universal statutory limits (RBI’s 90%, 80% and 75% loan-to-value bands, CGTMSE’s ₹10 crore at a commercial bank) or standard banking norms (an average DSCR of 1.50, a lowest year of 1.25).
+- **Standard terms**, never a riddle in their place: variable cost, principal, existing EMI, loan-to-value.
+
+The page’s structured data carries the same words. A scheme that is paused or changing says so in the note right under it.
+
+*In code:* `answer` on the page’s entry in `rule-pages.ts` or `scheme-pages.ts`. `tests/answer-box.test.ts` holds every guide’s answer to these rules.
 
 ### 2. Calculator, directly below the answer
 
-- It opens on the worked case, already filled. Nobody signs up or gives a phone number.
+- It opens on the worked example, already filled, and names it by its plain type: "Example: a salaried borrower", "Example: a restaurant business". Never an invented name. Nobody signs up or gives a phone number.
 - Rupee boxes are typed and take Indian commas (`25,00,000`). Sliders are only for a bounded range: rate, tenure, moratorium.
 - The result names what it means for the borrower: the level, the amount short, the extra interest. A ratio alone is not enough.
 - One drawing carries the page’s main point: a split bar, a before-and-after pair, a fee ladder. Lines and light fills, no solid dark blocks.
@@ -35,7 +47,7 @@ List the questions a borrower, an accountant and a loan officer would ask next. 
 
 ### 4. Worked example and comparisons
 
-- One fictional business, its figures reconciled: the parts add to the total, and the same amount reads the same everywhere on the page.
+- One business, named by its type ("a cloth shop"), its figures reconciled: the parts add to the total, and the same amount reads the same everywhere on the page.
 - One table of four to seven rows whose rows load the calculator.
 - One comparison of tiers, methods or schemes.
 - The checks a bank makes that a general summary leaves out. Examples: household drawings before the EMI, the second-year DSCR after a moratorium, capital per worker under PMEGP.
@@ -99,11 +111,11 @@ Four or five questions people type, each answered in two or three sentences with
 | Write to a word count | No preferred count | [Helpful content guide](https://developers.google.com/search/docs/fundamentals/creating-helpful-content) |
 | Change the date to look fresh | A warning sign when the content has not changed | Helpful content guide |
 
-Our 40 to 60 words is a habit that keeps the answer short for the reader. It is not a Google rule.
+We hold each paragraph to 75 words so a phone never shows a wall, and set no limit on the box (D-UX-466). Neither is a Google rule, and a step is never cut to meet one.
 
 ## Checks before the draft PR
 
-1. `slop-reader` reads every new string, before any screenshot.
+1. Read every new Answer Box, heading and label against the five checks in `plain-finance-copy` section 3. Then `slop-reader` reads every new string, before any screenshot.
 2. The issued bank papers are byte-identical to `main`, unless the row is about them.
 3. The built HTML of each route holds the answer, the tables, the sources, the questions and valid structured data: `npm run seo-guard`, `npm run thin`, `npm run slop`.
    Every source passes the Origin of Authority Test: `npm run source-guard`, whose sign-off list goes in the pull request with a line of proof for each address, and with every primary document that could not be opened.

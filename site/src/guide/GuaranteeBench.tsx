@@ -33,7 +33,7 @@ export default function GuaranteeBench({ start, who, rows, base, holiday, cta }:
       <Controls told who={who} changed={changed} reset={reset}>
         <Typed id="gu-loan" label="Loan amount" value={s.loan} set={put('loan')} bad={!loan || loan < LOW || loan > TOP} hint="From ₹1,00,000 to ₹10,00,00,000, without collateral." />
         <Choice id="gu-group" label="Borrower" value={group} items={(['general', 'micro', 'women', 'special', 'northeast'] as CoverGroup[]).map((g) => [g, GROUP_SHORT[g]])} set={put('group')} />
-        <Slider id="gu-rate" label="Interest rate" shown={`${rate}% a year`} spoken={`${rate}% a year`} value={rate} min={7} max={18} step={0.25} set={put('rate')} />
+        <Slider id="gu-rate" label="Interest rate" shown={`${rate}% p.a.`} spoken={`${rate}% p.a.`} value={rate} min={7} max={18} step={0.25} set={put('rate')} />
         <Slider id="gu-years" label="Tenure" shown={`${years} ${years === 1 ? 'year' : 'years'}`} spoken={`${years} years`} value={years} min={1} max={10} set={(n) => put('years')(Math.round(n))} />
       </Controls>
       <div aria-live="polite" class="min-w-0 lg:sticky lg:top-6">
@@ -44,13 +44,13 @@ export default function GuaranteeBench({ start, who, rows, base, holiday, cta }:
             <MeetBar label="Share of loss if the loan fails" parts={[
               { name: 'CGTMSE', value: c.covered, shown: rs(Math.round(c.covered)), tone: 'gift' },
               { name: 'The bank', value: c.uncovered, shown: rs(Math.round(c.uncovered)), tone: 'loan' }]} />
-            <Figures items={[[full ? `Fee a year, after ${G.concessionPct}% off` : 'Fee a year', `${c.fee.ratePct.toFixed(2)}%`], ['Fee in the first year', rs(Math.round(c.fee.fee))], ['EMI', rs(c.emi)], ['EMI and fee a month', rs(Math.round(c.dueMonth))]]} />
+            <Figures items={[[full ? `Annual fee, after ${G.concessionPct}% off` : 'Annual fee', `${c.fee.ratePct.toFixed(2)}%`], ['Fee in the first year', rs(Math.round(c.fee.fee))], ['EMI', rs(c.emi)], ['Monthly EMI + fee', rs(Math.round(c.dueMonth))]]} />
             <SlabBar label="Standard fee by loan size" slabs={G.slabs.map((x) => ({ top: short(x.upTo), rate: `${x.ratePct.toFixed(2)}%` }))} at={{ slab, within: (loan - lo) / (G.slabs[slab].upTo - lo) }} />
             {full && <>
               <Sum name={FEE_FOR[group] ? `Fee for ${FEE_FOR[group]}` : 'Fee after the discount'} op="×" terms={[{ label: 'standard rate', value: `${c.fee.standard.toFixed(2)}%` }, { label: `after ${G.concessionPct}% off`, value: `${100 - G.concessionPct * c.fee.concessions}%` }]} result={`${c.fee.ratePct.toFixed(2)}%`} />
               <p class="mt-2 text-sm text-ink">The first-year fee is {rs(Math.round(c.fee.fee))} instead of {rs(Math.round(full.fee.fee))}. The rate is rounded to two decimals.{group === 'special' ? ` The discount is for: ${SCHEME_RULES.cgtmseCover.groups.special.label}.` : ''}</p>
             </>}
-            <p class="mt-4 text-sm text-ink">With the fee, the loan costs about {c.allInPct.toFixed(2)}% a year instead of {rate}%.{microHere > c.pct ? ` A micro enterprise in the North-East, J&K or Ladakh gets ${microHere}% cover at this loan size.` : ''}{!lenders.includes('small') ? lenders.includes('nbfc') ? ' At this loan size, a commercial bank or an NBFC can lend with this guarantee. A small finance, regional rural or co-operative bank cannot.' : ' At this loan size, a commercial bank can lend with this guarantee. An NBFC or a small finance, regional rural or co-operative bank cannot.' : ''}</p>
+            <p class="mt-4 text-sm text-ink">With the fee, the loan costs about {c.allInPct.toFixed(2)}% p.a. instead of {rate}%.{microHere > c.pct ? ` A micro enterprise in the North-East, J&K or Ladakh gets ${microHere}% cover at this loan size.` : ''}{!lenders.includes('small') ? lenders.includes('nbfc') ? ' At this loan size, a commercial bank or an NBFC can lend with this guarantee. A small finance, regional rural or co-operative bank cannot.' : ' At this loan size, a commercial bank can lend with this guarantee. An NBFC or a small finance, regional rural or co-operative bank cannot.' : ''}</p>
             <Go href={href} cta={cta} />
           </>}
       </div>

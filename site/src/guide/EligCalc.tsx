@@ -32,9 +32,9 @@ function Property({ c, who }: { c: Extract<Calc, { kind: 'elig-lap' }>; who: str
       <Box id="profit" label="Profit, last return" value={v[0]} set={set(0)} bad={p === undefined} />
       <Box id="depreciation" label="Depreciation" value={v[1]} set={set(1)} bad={dep === undefined} />
       <Box id="tax" label="Income tax" value={v[2]} set={set(2)} bad={tax === undefined} />
-      <Box id="running" label="Existing EMIs a month" value={v[3]} set={set(3)} bad={run === undefined} />
+      <Box id="running" label="Existing EMIs per month" value={v[3]} set={set(3)} bad={run === undefined} />
       <Box id="age" label="Age" value={v[4]} set={set(4)} bad={age === undefined} unit="years" />
-      <Box id="rate" label="Rate a year" value={v[5]} set={set(5)} bad={rate === undefined} unit="%" />
+      <Box id="rate" label="Interest rate p.a." value={v[5]} set={set(5)} bad={rate === undefined} unit="%" />
       <Box id="years" label="Tenure" value={v[6]} set={set(6)} bad={yrs === undefined} unit="years" />
       <Box id="value" label="Property’s value" value={v[7]} set={set(7)} bad={val === undefined} />
       <Box id="margin" label="Lender’s margin" value={v[8]} set={set(8)} bad={m === undefined} unit="%" />

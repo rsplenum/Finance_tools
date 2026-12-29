@@ -26,7 +26,7 @@ export function assumedOf(input: EligInput, e: Eligibility, all: Question[]): El
     : id === 'pensionTax'
     ? { id, q: find('pensionTaxPct'), what: 'The tax on the pension', value: taxWords(e) ?? 'taxed alone, new regime', reason: input.loan === 'pension' ? 'Taxed as salary after the standard deduction, at individual slabs, with no other income.' : 'Taxed as salary after the standard deduction, at individual slabs, with no other income. Future rent counts at 60%, which allows for its own tax.', why: PENSION_TAX.why, own: 'Our rule.' }
     : id === 'pensionKeep'
-    ? { id, q: find('takeHome'), what: 'Household expenses', value: `${rs(e.pension?.keep ?? 0)} a month`, reason: PENSION_KEEP.shown, why: PENSION_LOAN.keep, own: 'Our rule for a pension loan.' }
+    ? { id, q: find('takeHome'), what: 'Household expenses', value: `${rs(e.pension?.keep ?? 0)} per month`, reason: PENSION_KEEP.shown, why: PENSION_LOAN.keep, own: 'Our rule for a pension loan.' }
     : id === 'rentNil'
     ? { id, q: find('taxes', (q) => !q.answered) ?? find('upkeep', (q) => !q.answered), what: 'A rent’s taxes or maintenance, left blank', value: RENT_NIL.brief, reason: 'The rent then counts in full; type them if there are any.', why: RENT_NIL.why, own: 'Our rule.' }
     : id === 'lrdShare'
@@ -40,13 +40,13 @@ export function assumedOf(input: EligInput, e: Eligibility, all: Question[]): El
 export function rulesOf(input: EligInput, e: Eligibility, all: Question[]): (AssumedLine & { q?: Question })[] {
   const find = (id: Question['id']) => all.find((q) => q.id === id), main = e.main ? e.ways[e.main] : undefined, s = e.split, out: (AssumedLine & { q?: Question })[] = [];
   const add = (what: string, value: string, basis: string, q?: Question) => out.push({ what, value, basis, ...(q ? { q, box: boxOf(q) } : {}) });
-  if (s && s.keepBy !== 'pension') add(input.loan === 'lrd' ? 'Rent kept back' : 'Living expenses kept back', `${rs(s.keep)} a month`,
-    s.keepBy === 'own' ? 'As you set it' : s.keepBy === 'pct' ? `${TAKE_HOME.pct}% of the income counted, up to ${rs(TAKE_HOME.upToYear)} a year` : s.keepBy === 'most' ? `Maximum take-home kept, for income over ${rs(TAKE_HOME.upToYear)} a year` : 'Share of the rent kept back', find(input.loan === 'lrd' ? 'leaseShare' : 'takeHome'));
+  if (s && s.keepBy !== 'pension') add(input.loan === 'lrd' ? 'Rent kept back' : 'Living expenses kept back', `${rs(s.keep)} per month`,
+    s.keepBy === 'own' ? 'As you set it' : s.keepBy === 'pct' ? `${TAKE_HOME.pct}% of the income counted, for income up to ${rs(TAKE_HOME.upToYear)} per year` : s.keepBy === 'most' ? `Maximum take-home kept, for income over ${rs(TAKE_HOME.upToYear)} per year` : 'Share of the rent kept back', find(input.loan === 'lrd' ? 'leaseShare' : 'takeHome'));
   if (e.cap?.rbi) add('RBI’s LTV limit', `${e.cap.rbi.pct}% of ${rs(e.cap.cost)}`, RBI_LTV.why);
   if (e.cap) add('Lender’s share', `${100 - e.cap.marginPct}% of the value`, 'The rest is your margin', find('margin'));
-  if (input.ratePct !== undefined) add('Interest rate', `${input.ratePct}% a year`, 'On the reducing balance, the same through the loan', find('rate'));
+  if (input.ratePct !== undefined) add('Interest rate', `${input.ratePct}% p.a.`, 'On the reducing balance, the same through the loan', find('rate'));
   if (e.horizon && main) add('Tenure', span(e.horizon.months), e.horizon.sets === 'exit' ? 'Ends when the last income stops because of age' : e.horizon.sets === 'asked' ? 'As you asked' : e.horizon.sets === 'lease' ? 'Ends with the lease' : 'The longest for this loan', find('years'));
   if (e.foir !== undefined && input.loan !== 'lrd') add('FOIR at the maximum loan', pct(e.foir, 2), `All EMIs, as a share of the income counted. Norms as on ${ELIG_DATA.date.split('-').reverse().join('-')}`);
-  for (const l of e.lines) if (l.counted > 0) add(`${l.label}${input.applicants.length > 1 ? `, applicant ${l.who}` : ''}`, `${rs(Math.round(l.counted))} a month`, lineWhy(l, undefined, 'page'));
+  for (const l of e.lines) if (l.counted > 0) add(`${l.label}${input.applicants.length > 1 ? `, applicant ${l.who}` : ''}`, `${rs(Math.round(l.counted))} per month`, lineWhy(l, undefined, 'page'));
   return out;
 }

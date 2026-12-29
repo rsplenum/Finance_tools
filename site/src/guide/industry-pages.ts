@@ -20,7 +20,7 @@ import type { RuleTable } from './rule-pages';
 
 export interface IndustryAnswers {
   path: string;
-  /** 40 to 60 words under the title. */
+  /** 50 to 75 words under the title. */
   answer: string;
   /** The calculator's heading, on the page and in its data. */
   calc: string;
@@ -62,10 +62,10 @@ function dairy(): IndustryAnswers {
   const prices = [0, 3, 6, 9].map((off) => S.milkPrice - off), less = S.litresDay - 1;
   return {
     path: '/project-report/dairy-farm/',
-    answer: `A dairy farm project report shows a lender the cost of the animals, shed and machines, the milk sold in each month, and the cash left for the EMI. The ${S.herd}-buffalo farm below costs ${big(num(one.cost))} and borrows ${big(num(one.loan))}. Its EMI is ${one.emi}, and its lowest DSCR is ${one.lowest}.`,
+    answer: 'A dairy farm project report must show that the farm can pay its EMIs even when some animals are dry. An animal gives no milk for a few months before each calving but must still be fed. Animals bought together usually calve, and so go dry, at about the same time. Sales then stop while feed and EMIs continue. Buying the herd in two batches, six months apart, keeps some animals in milk all year.\n\nThe bank then checks whether cash still covers the EMIs in the dry months and in the weakest year. Milk price matters just as much, because your feed bill and EMI stay the same when the buyer pays less. Use the lowest price your buyer pays during the year, not the average.',
     calc: 'Dairy farm loan and DSCR calculator',
     tables: [
-      { id: 'milk-price', head: 'Milk price and the loan', caption: `Lowest DSCR of the ${S.herd}-buffalo farm as the milk price and yield fall`, cols: ['Milk price (₹ a litre)', `DSCR at ${S.litresDay} litres a day`, `DSCR at ${less} litres a day`],
+      { id: 'milk-price', head: 'Milk price and the loan', caption: `Lowest DSCR of the ${S.herd}-buffalo farm as the milk price and yield fall`, cols: ['Milk price (₹ per litre)', `DSCR at ${S.litresDay} litres per day`, `DSCR at ${less} litres per day`],
         text: `Feed, labour and the EMI stay the same whatever price the dairy pays for milk. So a lower price reduces the cash left for the EMI. Test your buyer’s lowest price of the year, not the average.`,
         rows: prices.map((p, i) => ({ cells: [String(p), at({ milkPrice: p }), at({ milkPrice: p, litresDay: less })], ...(i ? {} : { kind: 'mark' as const }) })),
         note: 'The litres are the average a buffalo gives on each day it is in milk. All other figures are the calculator’s starting figures.' },
@@ -91,7 +91,7 @@ function dairy(): IndustryAnswers {
       { q: 'Can I get a dairy loan without collateral?', a: `Up to ${big(farm.ceiling)} as a farm loan, yes: RBI bars both collateral and margin money at that size. A Mudra loan goes up to ${big(2000000)} without collateral. Beyond that the bank usually asks for land or another property.` },
       { q: 'Does AHIDF give a loan to buy cows or buffaloes?', a: `No. AHIDF gives a ${A.subventionPct}% interest subvention on dairy processing, value addition, cold-chain and animal feed projects. To buy animals, ask a bank for an agricultural term loan or a Mudra loan.` },
       { q: 'Is a dairy loan priority sector lending?', a: 'Yes. RBI lists dairy among the activities allied to agriculture, so a bank counts the loan towards its agriculture target. That gives the bank a reason to lend, but the farm must still show it can repay.' },
-      { q: 'What DSCR does a dairy farm need?', a: `RBI fixes none; each lender decides. The ${S.herd}-buffalo farm here has ${one.lowest} in its lowest year. If the milk price drops by ₹${S.milkPrice - prices[2]} a litre, that falls to ${at({ milkPrice: prices[2] })}.` },
+      { q: 'What DSCR does a dairy farm need?', a: `RBI sets no minimum, so each lender fixes its own, commonly 1.25 in the lowest year. At 2026 illustrative prices, a ${S.herd}-buffalo farm has a DSCR of ${one.lowest} in its lowest year. If the milk price drops by ₹${S.milkPrice - prices[2]} a litre, that falls to ${at({ milkPrice: prices[2] })}.` },
     ],
     source: 'Priority sector: RBI’s Directions of 24-03-2025, updated as on 11-09-2026, para 4.1. Collateral on farm loans: RBI/2024-2025/96 of 06-12-2024; on Kisan Credit Cards, RBI/FIDD/2026-27/402 of 19-06-2026, para 23. AHIDF: the ministry’s release of 12-08-2026 and the Cabinet’s of 01-02-2024. Buffalo prices, yields and feed costs are 2026 example figures, to be replaced with local quotations. Rules read on 29-12-2026.',
     cites: [
@@ -111,7 +111,7 @@ function poultry(): IndustryAnswers {
   const L = POULTRY_FACTS.layer, rear = layerRearing(POULTRY_START), P = R.poultryBreed, farm = R.farmCollateral, sub = (c: number) => Math.min((c * P.subsidyPct) / 100, P.ceiling), top = P.ceiling / (P.subsidyPct / 100), r = PMEGP.subsidyPct;
   return {
     path: '/project-report/poultry-farm/',
-    answer: `A poultry farm project report shows the lender what the sheds, equipment and first flock cost, what the birds earn, and whether that cash repays the loan. The ${inr(n)}-bird layer farm below costs ${big(num(five.cost))}, borrows ${big(num(five.loan))} and in its weakest year earns ${rs(Number(five.lowest) * 100)} for every ₹100 of loan instalments, a DSCR of ${five.lowest}.`,
+    answer: 'Feed is the largest cost on a poultry farm, and the birds eat for weeks or months before anything is sold. A new layer flock is fed for about five months before its first egg. Broilers are sold in about six weeks, but each batch’s chicks and feed are also paid for first. In both, cash goes out while no sales come in.\n\nSo a poultry farm project report must arrange money for the first flock’s feed, usually through a cash credit limit, as well as a term loan for the sheds and cages. Without it, the farm runs out of cash before its first sale. Lenders also check that the number of eggs or birds sold and their price are realistic, because those sales pay the EMIs.',
     calc: 'Poultry farm loan and DSCR calculator',
     tables: [
       { id: 'kinds', head: 'Layer and broiler farms compared', caption: 'Project cost and lowest DSCR of a layer farm and a broiler farm by flock size', cols: ['Flock size (birds)', 'Layer cost (₹)', 'Layer DSCR', 'Broiler cost (₹)', 'Broiler DSCR'],
@@ -133,11 +133,11 @@ function poultry(): IndustryAnswers {
         links: [{ text: 'Mudra loan levels', href: '/project-report/mudra/' }] },
     ],
     faqs: [
-      { q: 'How much does a 5,000-bird poultry farm cost?', a: `About ${five.cost} for layers and ${b5.cost} for broilers at the prices used in the calculator above, before the price of land. The term loan is ${five.loan} for layers, with an EMI of ${five.emi}, and ${b5.loan} for broilers, with an EMI of ${b5.emi}.` },
+      { q: 'How much does a 5,000-bird poultry farm cost?', a: `About ${five.cost} for layers and ${b5.cost} for broilers at 2026 illustrative prices, before the price of land. The term loan is ${five.loan} for layers, with an EMI of ${five.emi}, and ${b5.loan} for broilers, with an EMI of ${b5.emi}.` },
       { q: 'Is there a subsidy for a broiler or layer farm?', a: `Not from the National Livestock Mission, whose ${P.subsidyPct}% subsidy is for rural breeding farms of birds that can be kept free-range. PMEGP allows broiler and layer farms, but it was not accepting new applications when checked in late December 2026.` },
       { q: 'Can I get a poultry loan without collateral?', a: `Up to ${big(farm.ceiling)}, yes: RBI has told banks to take neither collateral nor margin money on farm loans of that size. A Mudra loan of up to ${big(2000000)} also needs none. A larger loan is usually secured on the land and sheds.` },
       { q: 'How long does a layer farm take to earn?', a: `The hens start laying in month ${L.rearMonths + 1}. Raising ${inr(n)} chicks until then costs ${rs(rear.total)}: ${rs(rear.chicks)} for chicks, ${rs(rear.feed)} for feed and ${rs(rear.care)} for medicine and care. Ask the bank for a moratorium that covers these months.` },
-      { q: 'What DSCR does a bank want for a poultry farm?', a: `RBI sets no minimum for a farm loan; each bank sets its own. The ${inr(n)}-bird layer farm here has a lowest DSCR of ${five.lowest}, which means ${rs(Number(five.lowest) * 100)} of cash for every ₹100 of loan instalments in its weakest year. A fall in the egg price reduces it, so test a lower price above.` },
+      { q: 'What DSCR does a bank want for a poultry farm?', a: `RBI sets no minimum for a farm loan; each bank sets its own. At 2026 illustrative prices, a ${inr(n)}-bird layer farm has a lowest DSCR of ${five.lowest}, which means ${rs(Number(five.lowest) * 100)} of cash for every ₹100 of loan instalments in its weakest year. A fall in the egg price reduces it, so test a lower price before you borrow.` },
     ],
     source: 'Subsidy: Department of Animal Husbandry and Dairying, release of 23-07-2025 (PIB PRID 2147236) and the National Livestock Mission guidelines. Farm loan collateral: RBI/2024-2025/96 of 06-12-2024. Priority sector: RBI’s Priority Sector Lending Directions, 2025, as updated on 11-09-2026. PMEGP: MSME Ministry O.M. of 07-12-2023. Read on 29-12-2026.',
     cites: [
@@ -158,11 +158,11 @@ function hotel(): IndustryAnswers {
   const total = kit.reduce((t, x) => t + x.amount, 0), borrowed = total * (1 - S.marginPct / 100), low = (G.lowPct * S.adr) / 100;
   return {
     path: '/project-report/hotel/',
-    answer: `A hotel project report shows the lender what the building and rooms cost, how many rooms must sell to repay the loan, and how the hotel manages its slow months. The ${S.rooms}-room hotel below, on the owner’s land, costs ${big(num(row.ownedCost))}, borrows ${big(borrowed)} and must fill ${even.withLoan.toFixed(1)}% of its rooms to cover its costs and EMI.`,
+    answer: `A hotel repays its loan from the rooms it sells, so a bank looks first at occupancy, the share of rooms sold. Staff, upkeep and EMIs cost about the same in a full month and an empty one, so every unsold room takes away income but saves very little cost. A hotel project report should show that the busy months leave enough cash to pay the EMIs in the slow ones.\n\nGST can also raise the loan a hotel needs. Rooms priced up to ${rs(G.dayRate)} per night carry ${G.lowPct}% GST, and at this rate the hotel cannot claim back the GST it pays on its interiors, furniture and equipment. That GST is a real cost, so it belongs in the project cost. If the report leaves it out, the loan will be too small.`,
     calc: 'Hotel loan and DSCR calculator',
     tables: [
-      { id: 'gst', head: 'GST on hotel rooms', caption: `Cost of ${rs(ac)} of air conditioners to the hotel, by room tariff`, cols: ['Room tariff a night', 'GST on the room (%)', 'GST paid on ACs (₹)', 'GST claimed back (₹)', 'Cost to the hotel (₹)'],
-        text: `A room sold at up to ${rs(G.dayRate)} a night carries ${G.lowPct}% GST, and the hotel cannot claim back the GST on what it buys for those rooms. At ${rs(S.adr)} a night the guest pays ${rs(low)} of GST. Any GST on the furniture and equipment stays in the project cost, so the loan and your margin money must cover it.`,
+      { id: 'gst', head: 'GST on hotel rooms', caption: `Cost of ${rs(ac)} of air conditioners to the hotel, by room tariff`, cols: ['Room tariff per night', 'GST on the room (%)', 'GST paid on ACs (₹)', 'GST claimed back (₹)', 'Cost to the hotel (₹)'],
+        text: `A room sold at up to ${rs(G.dayRate)} per night carries ${G.lowPct}% GST, and the hotel cannot claim back the GST on what it buys for those rooms. At ${rs(S.adr)} per night the guest pays ${rs(low)} of GST. Any GST on the furniture and equipment stays in the project cost, so the loan and your margin money must cover it.`,
         rows: [
           { cells: [`Up to ${rs(G.dayRate)}`, String(G.lowPct), fig(gst), '0', fig(ac + gst)] },
           { cells: [`Above ${rs(G.dayRate)}`, String(G.highPct), fig(gst), fig(gst), fig(ac)] }],
@@ -170,8 +170,8 @@ function hotel(): IndustryAnswers {
       { id: 'dining', head: 'GST on the hotel’s restaurant', caption: 'GST rate on a restaurant inside a hotel', words: true, cols: ['Hotel', 'GST on food'],
         text: 'The rate depends on the hotel’s room tariffs in the previous financial year.',
         rows: [
-          { cells: [`No room sold above ${rs(G.dayRate)} a night`, `${R.restaurantGst.standalonePct}%, without input tax credit.`] },
-          { cells: [`Any room sold above ${rs(G.dayRate)} a night`, `${R.restaurantGst.specifiedPct}%, with input tax credit.`] },
+          { cells: [`No room sold above ${rs(G.dayRate)} per night`, `${R.restaurantGst.standalonePct}%, without input tax credit.`] },
+          { cells: [`Any room sold above ${rs(G.dayRate)} per night`, `${R.restaurantGst.specifiedPct}%, with input tax credit.`] },
           { cells: ['Hotel that opts in', `${R.restaurantGst.specifiedPct}%, with input tax credit, for the next financial year. The declaration is filed between 1 January and 31 March; a new hotel files it within 15 days of its GST application.`] }] },
       { id: 'stars', head: 'Star classification', caption: 'Ministry of Tourism approval of a hotel project and its star rating', words: true, cols: ['Stage', 'Timing and validity'],
         text: 'Classification by the Ministry of Tourism is voluntary. A project report should say whether the hotel will apply, because the star level decides room sizes and facilities, and so the cost.',
@@ -180,9 +180,9 @@ function hotel(): IndustryAnswers {
           { cells: ['Star rating', `Apply within ${loan.applyMonths} months of opening. Valid for ${loan.classYears} years.`] }] },
     ],
     faqs: [
-      { q: 'How much does a 25-room hotel cost to build?', a: `The hotel in the calculator above costs ${row.ownedCost} on land the owner already holds. In a leased building the same ${S.rooms} rooms cost ${row.leasedCost}, because the owner pays for the interiors and equipment but not the construction.` },
-      { q: 'What occupancy does a hotel need to repay its loan?', a: `The ${S.rooms}-room hotel above must fill ${even.running.toFixed(1)}% of its rooms to cover the running costs, and ${even.withLoan.toFixed(1)}% to pay the EMI of ${rs(even.emi)} too. The calculator assumes ${S.occupancyPct}% occupancy through the year, though the monsoon months fall below that.` },
-      { q: 'Can a hotel claim GST on furniture and equipment?', a: `Only for rooms sold above ${rs(G.dayRate)} a night, which carry ${G.highPct}% GST. Rooms at or below that carry ${G.lowPct}% GST with no input tax credit, and the hotel cannot choose the ${G.highPct}% rate for them. This has applied since 22-09-2025.` },
+      { q: 'How much does a 25-room hotel cost to build?', a: `A ${S.rooms}-room hotel costs about ${row.ownedCost} at 2026 illustrative prices, on land the owner already holds. In a leased building the same ${S.rooms} rooms cost ${row.leasedCost}, because the owner pays for the interiors and equipment but not the construction.` },
+      { q: 'What occupancy does a hotel need to repay its loan?', a: `At 2026 illustrative prices, a ${S.rooms}-room hotel on the owner’s land must fill ${even.running.toFixed(1)}% of its rooms to cover the running costs, and ${even.withLoan.toFixed(1)}% to pay the EMI of ${rs(even.emi)} too. The calculator assumes ${S.occupancyPct}% occupancy through the year, though the monsoon months fall below that.` },
+      { q: 'Can a hotel claim GST on furniture and equipment?', a: `Only for rooms sold above ${rs(G.dayRate)} per night, which carry ${G.highPct}% GST. Rooms at or below that carry ${G.lowPct}% GST with no input tax credit, and the hotel cannot choose the ${G.highPct}% rate for them. This has applied since 22-09-2025.` },
       { q: 'Can a hotel loan be taken without collateral?', a: `A bank may not take collateral on a loan of up to ${big(FREE)} to a micro or small enterprise. For a larger loan, CGTMSE can guarantee up to ${big(bankCap)} at a commercial bank and less at other lenders. A medium enterprise is not covered.` },
       { q: 'Does a hotel need a star rating to get a bank loan?', a: 'No. A star rating is voluntary. A bank looks at the approvals the hotel must hold, the cost and the occupancy it can expect. If your projections assume a star hotel’s tariff, state your plan to apply for the rating.' },
     ],
@@ -197,30 +197,31 @@ function restaurant(): IndustryAnswers {
   const S = RESTAURANT_START, rows = seatRows(FROM), row = pick(rows, (r) => r.seats === S.seats, 'the restaurant'), even = must(seatEven(S), 'the break-even'), F = R.fssai, five = R.restaurantGst.standalonePct;
   const d = dayOf(S), days = RESTAURANT_FACTS.openDays, year = d.sales * days, over = S.seats + 20, more = dayOf({ ...S, seats: over }).sales * days;
   const ac = pick(seatKit(S.seats), (x) => x.line === 'Air conditioning', 'the air conditioning').amount, tax = (n: number) => (n * std) / 100, small = pick(rows, (r) => r.seats === 20, 'the small restaurant');
+  const lakh1 = big(100000);
   const need = more > F.registration.upTo && year <= F.registration.upTo;
   if (!need) throw new Error('the FSSAI example no longer crosses the registration limit');
   return {
     path: '/project-report/restaurant/',
-    answer: `A restaurant project report shows the lender what the fit-out and kitchen cost, how many guests a day it takes to pay the rent and staff, and whether the money left over can pay the EMI. The ${S.seats}-seat restaurant below costs ${big(num(row.cost))}, borrows ${big(num(row.loan))} and needs about ${Math.round(even.withLoan)} guests a day to cover its costs and EMI.`,
+    answer: `A bank checks three things in a restaurant project report: the cost of the fit-out and kitchen, the number of guests (covers) needed each day to pay for food, rent, staff and EMIs, and whether the cash left after tax covers the EMIs every year. Rent and most wages are due even on a quiet day, so a small fall in guests can turn a profit into a loss.\n\nGST also affects how much you need to borrow. A standalone restaurant, one outside a hotel, charges ${five}% GST and cannot claim input tax credit, so the GST it pays on its own purchases is a real cost. GST on kitchen equipment and interiors adds to the project cost. GST on commercial rent adds to every month’s expenses. A report that leaves out this GST asks for too small a loan.`,
     calc: 'Restaurant loan and DSCR calculator',
     tables: [
       { id: 'gst', head: 'GST in a restaurant’s costs', caption: `GST a ${S.seats}-seat restaurant pays and cannot claim back`, cols: ['Cost', 'Before GST (₹)', `GST at ${std}% (₹)`, 'Cost to the restaurant (₹)'],
-        text: `A restaurant outside a hotel charges ${five}% GST on its bills and cannot claim back the GST it pays on its fit-out, equipment and rent. So enter the project cost and the monthly rent with GST included.`,
+        text: `Most businesses set off the GST they pay on purchases against the GST they collect. This is input tax credit. A standalone restaurant collects ${five}% GST on its bills without this credit, so the GST on its purchases stays a cost. Equipment priced at ${lakh1} costs ${rs(100000 + tax(100000))} with ${std}% GST, and the loan and margin money must cover the full amount. Enter the project cost and the monthly rent with GST included.`,
         rows: [{ cells: ['Air conditioning (one-time)', fig(ac), fig(tax(ac)), fig(ac + tax(ac))] }, { cells: ['Monthly rent', fig(d.rentMonth), fig(tax(d.rentMonth)), fig(d.rentMonth + tax(d.rentMonth))] }],
         note: `Over a year the GST on this rent alone is ${rs(tax(d.rentMonth) * 12)}. Commercial rent carries ${R.rentGst.pct}% GST (SAC ${R.rentGst.sac}); for the rest, use the rates on your own quotations. The calculator adds no GST to the prices you enter.` },
-      { id: 'fssai', head: 'FSSAI registration and licence', caption: 'FSSAI approval a food business needs by yearly turnover, and its fee', cols: ['Turnover a year', 'Approval', 'Fee a year (₹)'],
-        text: `The ${S.seats}-seat restaurant above sells ${rs(year)} a year, so a registration is enough. With ${over} seats, sales of ${rs(more)} would need a State licence.`,
+      { id: 'fssai', head: 'FSSAI registration and licence', caption: 'FSSAI approval a food business needs by annual turnover, and its fee', cols: ['Annual turnover', 'Approval', 'Annual fee (₹)'],
+        text: `The ${S.seats}-seat restaurant above sells ${rs(year)} per year, so a registration is enough. With ${over} seats, sales of ${rs(more)} would need a State licence.`,
         rows: [
           { cells: [`Up to ${big(F.registration.upTo)}`, 'Registration', fig(F.registration.fee)] },
           { cells: [`Above that, up to ${big(F.state.upTo)}`, 'State licence', fig(F.state.fee)] },
           { cells: [`Above ${big(F.state.upTo)}`, 'Central licence', fig(F.central.fee)] }],
-        note: 'These limits apply from 01-04-2026. Before that a registration covered turnover of up to ₹12 lakh, and a State licence up to ₹20 crore. Registrations and licences issued from 01-04-2026 carry perpetual validity, and the yearly fee can be paid for any number of years at once.' },
+        note: 'These limits apply from 01-04-2026. Before that a registration covered turnover of up to ₹12 lakh, and a State licence up to ₹20 crore. Registrations and licences issued from 01-04-2026 carry perpetual validity, and the annual fee can be paid for any number of years at once.' },
     ],
     faqs: [
-      { q: 'How much does it cost to open a 60-seat restaurant?', a: `The one in the calculator above costs ${row.cost}, including the interiors, the kitchen and working capital to start. The bank lends ${row.loan} and the owner puts in ${row.own}. The rent deposit of ${rs(d.deposit)} is extra. A 20-seat place costs ${small.cost}.` },
+      { q: 'How much does it cost to open a 60-seat restaurant?', a: `About ${row.cost} at 2026 illustrative prices, including the interiors, the kitchen and working capital to start. The bank lends ${row.loan} and the owner puts in ${row.own}. The rent deposit of ${rs(d.deposit)} is extra. A 20-seat place costs ${small.cost}.` },
       { q: 'How many guests a day does a restaurant need to break even?', a: `At ${S.seats} seats and a bill of ${rs(S.bill)}, ${even.running.toFixed(1)} guests a day cover the kitchen, rent and staff. To pay the EMI too, the restaurant needs ${even.withLoan.toFixed(1)}. The restaurant in the calculator above serves ${d.guests}.` },
       { q: 'Can a restaurant claim GST credit?', a: `Not at the ${five}% rate that applies to a restaurant outside a hotel. The GST on kitchen equipment, air conditioning and rent is a cost. A restaurant inside a hotel charges ${R.restaurantGst.specifiedPct}% and claims input tax credit only if the hotel sold a room above ${rs(R.hotelGst.dayRate)} a night in the previous financial year, or opted in.` },
-      { q: 'Which FSSAI licence does a restaurant need?', a: `A registration at ${rs(F.registration.fee)} a year for turnover of up to ${big(F.registration.upTo)}, a State licence at ${rs(F.state.fee)} up to ${big(F.state.upTo)}, and a Central licence above that. Apply on the FoSCoS portal before you open.` },
+      { q: 'Which FSSAI licence does a restaurant need?', a: `A registration at ${rs(F.registration.fee)} per year for turnover of up to ${big(F.registration.upTo)}, a State licence at ${rs(F.state.fee)} up to ${big(F.state.upTo)}, and a Central licence above that. Apply on the FoSCoS portal before you open.` },
       { q: 'Can a restaurant loan be taken without collateral?', a: `Yes, up to ${big(FREE)} from a bank, for a micro or small enterprise. The ${S.seats}-seat restaurant borrows more than that, so the bank can ask for security, or cover the loan with a CGTMSE guarantee: up to ${big(bankCap)} at a commercial bank.` },
     ],
     source: 'GST on restaurants: Notification No. 05/2025-Central Tax (Rate) of 16-01-2025; the standard rate: 56th GST Council, release of 03-09-2025 (PIB PRID 2163555). GST on commercial rent: Notification No. 11/2017-Central Tax (Rate), S. No. 16(iii), Heading 9972 (SAC 997212). FSSAI limits: FSSAI order of 13-03-2026; validity: FSSAI FAQ of 27-03-2026; fees: the licensing regulations, Schedule 3. Collateral: RBI/2025-26/206 of 09-02-2026, para 4.1. Read on 29-12-2026.',

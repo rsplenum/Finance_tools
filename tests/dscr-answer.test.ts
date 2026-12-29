@@ -35,7 +35,7 @@ describe('the example carries: ₹12 lakh at 12% over 5 years on ₹6 lakh a yea
     const P = 1200000, r = 0.12 / 12, n = 60, emi = (P * r) / (1 - (1 + r) ** -n);
     expect(emi.toFixed(2)).toBe('26693.34');
     expect(s.why!.loan).toEqual([
-      { id: 'instalment', label: 'EMI', value: '₹26,693 a month' },
+      { id: 'instalment', label: 'EMI', value: '₹26,693 per month' },
       { id: 'total-interest', label: 'Total interest', value: rs(Math.round(emi * n - P)) }]);
     expect(s.why!.loan![1].value).toBe('₹4,01,600');
   });
