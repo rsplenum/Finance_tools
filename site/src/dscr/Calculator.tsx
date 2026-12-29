@@ -108,7 +108,7 @@ function loanFields(s: State, update: Update, was: Was) {
   const n = numberOf(l.instalments), every = l.repayment === 'quarterly' ? 'quarterly' : 'monthly';
   return {
     set,
-    rate: <TextField id="fld-ratePct" label="Interest rate, % a year" unit="%" hint="Like 10.5." inputMode="decimal" value={l.ratePct}
+    rate: <TextField id="fld-ratePct" label="Interest rate, % p.a." unit="%" hint="Like 10.5." inputMode="decimal" value={l.ratePct}
       onCommit={(t) => set({ ratePct: t })} said={notUnderstood(l.ratePct, numberOf, misread.percent('the interest rate', '10.5'))} />,
     drawn: <TextField id="fld-disbursed" type="month" label="Month of first disbursement" hint="Like 2026-04." value={l.disbursed}
       onCommit={(t) => set({ disbursed: t })} said={notUnderstood(l.disbursed, parseMonth, misread.month('the month of first disbursement'))} />,
@@ -351,7 +351,7 @@ function RunningTermsFields({ s, update }: { s: State; update: Update }) {
         <div class="mt-2 grid gap-3 sm:grid-cols-2">
           {l.by && <Cell id={id('figure')} kind="amount" value={l.figure} onCommit={(t) => set(i, { figure: t, ...(l.by === 'balance' ? { asOf: thisMonth() } : {}) })}
             label={l.by === 'balance' ? `${n}Balance at the start of ${monthText(l.asOf ?? thisMonth())}` : `${n}Original loan amount`} />}
-          <Cell id={id('rate')} kind="number" label={`${n}Interest rate, % a year`} value={l.ratePct} onCommit={(t) => set(i, { ratePct: t })} />
+          <Cell id={id('rate')} kind="number" label={`${n}Interest rate, % p.a.`} value={l.ratePct} onCommit={(t) => set(i, { ratePct: t })} />
           <Cell id={id('start')} kind="month" label={`${n}Month of first disbursement`} value={l.start} onCommit={(t) => set(i, { start: t })} />
           <Cell id={id('tenure')} kind="number" label={`${n}Total tenure, months (moratorium included)`} value={l.tenure} onCommit={(t) => set(i, { tenure: t })} />
           <Cell id={id('holiday')} kind="number" label={`${n}Moratorium before the first instalment, months (0 if none)`} value={l.holiday} onCommit={(t) => set(i, { holiday: t })} />
@@ -398,7 +398,7 @@ function RowFields({ s, r, mode, years, update, titled, skip }: { s: State; r: R
   // Grows with sales (DSCR row C, point 5): at the profit line's sales growth, or the same every year while it is the same.
   const salesPct = (s.modes.pbdit ?? 'grow') === 'grow' ? growthAt(s) : 0;
   const salesWords = salesPct === undefined ? 'at the sales growth on the profit line, still to type'
-    : salesPct === 0 ? 'the same every year, as sales are taken as flat' : `at the sales growth, ${+salesPct.toFixed(2)}% a year`;
+    : salesPct === 0 ? 'the same every year, as sales are taken as flat' : `at the sales growth, ${+salesPct.toFixed(2)}% per year`;
   const lastValue = worked[worked.length - 1];
   // Figures that step from year to year (EMIs that end, an asset from a month) are read back for every year.
   const steps = mode === 'emi' || mode === 'from' ? rowValues(s, r, years).values : [];
@@ -426,7 +426,7 @@ function RowFields({ s, r, mode, years, update, titled, skip }: { s: State; r: R
     {mode === 'same' && <div class="mt-2 grid gap-3 sm:grid-cols-2">{cell(0, 'Every year')}</div>}
     {(mode === 'grow' || mode === 'fall') && <div class="mt-2 grid gap-3 sm:grid-cols-2">
       {cell(0, `In ${years[0]}`)}
-      {rateField(mode === 'grow' ? (r.key === 'pbdit' ? 'Sales growth, % a year' : 'Then grows by, % a year') : 'Then falls by, % a year')}
+      {rateField(mode === 'grow' ? (r.key === 'pbdit' ? 'Sales growth, % per year' : 'Then grows by, % per year') : 'Then falls by, % per year')}
     </div>}
     {mode === 'sales' && <div class="mt-2 grid gap-3 sm:grid-cols-2">{cell(0, `In ${years[0]}`)}
       <p data-testid={`sales-${r.key}`} class={`self-end text-xs ${MUTED}`}>Then grows {salesWords}: more sales need a higher limit.</p></div>}

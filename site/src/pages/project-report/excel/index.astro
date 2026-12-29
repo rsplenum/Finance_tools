@@ -35,7 +35,7 @@ const data = answerData(String(Astro.site), '/project-report/excel/', NAME, DESC
     showcase={c.showcase}
   >
     <p slot="intro" class="mt-3 max-w-2xl text-pretty text-ink-muted">
-      {c.name} will make {t.products} in {c.place}. It puts <span data-fig>{t.building}</span> into a building and <span data-fig>{t.machinery}</span> into machinery, borrows <span data-fig>{t.loan}</span> at {t.ratePct}% a year over {t.years} years, and starts selling in {t.sellFrom}. Its figures run over {c.years.length} years, {c.years[0]} to {c.years.at(-1)}.
+      {c.name} will make {t.products} in {c.place}. It puts <span data-fig>{t.building}</span> into a building and <span data-fig>{t.machinery}</span> into machinery, borrows <span data-fig>{t.loan}</span> at {t.ratePct}% p.a. over {t.years} years, and starts selling in {t.sellFrom}. Its figures run over {c.years.length} years, {c.years[0]} to {c.years.at(-1)}.
     </p>
 
     <section aria-labelledby="h-cover" class="mt-16 max-w-3xl">

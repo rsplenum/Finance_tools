@@ -402,8 +402,8 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   const hybridBack = p.hybrid && <p data-testid="rep-hybrid" aria-live="polite" class="mt-2 text-sm text-ink">{p.hybrid}</p>;
   // The guarantee fee Professional may type: with security, or with the loan under Mudra (no security step there).
   const feeBox = <div class="mt-4 grid gap-4 @md:grid-cols-2">
-    {percent('fld-feeRate', 'The guarantee fee, if the lender quotes another rate (% a year)', s.feeRate, (x, feeRate) => ({ ...x, feeRate }), '%', undefined,
-      g === 'cgfmu' ? `Left empty, CGFMU's ${CGFMU.ratePct}% a year.` : 'Left empty, CGTMSE’s rate for the loans in all, less the concessions ticked.', PRO)}
+    {percent('fld-feeRate', 'The guarantee fee, if the lender quotes another rate (% p.a.)', s.feeRate, (x, feeRate) => ({ ...x, feeRate }), '%', undefined,
+      g === 'cgfmu' ? `Left empty, CGFMU's ${CGFMU.ratePct}% p.a.` : 'Left empty, CGTMSE’s rate for the loans in all, less the concessions ticked.', PRO)}
   </div>;
   const collateralBox = () => amount('fld-collateral', 'Property: its market value', s.collateral, (x, collateral) => ({ ...x, collateral }), `Property offered beside the project’s assets. ${COLLATERAL_HINT}`);
   // The builder (BUILD1, D-UX-340; FLOW3): one question a step, every step in the page from load so its answers and its
@@ -508,7 +508,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
       if (h) return (done) => <InlineText box={box} label={costLabel(s, h)} unit="₹" inputMode="decimal" value={s.cost[h.id]} onCommit={(t) => update((x) => ({ ...x, cost: { ...x.cost, [h.id]: t } }))} done={done} />;
     }
     if (box === 'fld-tl-amount') return (done) => <InlineText box={box} label="Term loan" unit="₹" inputMode="decimal" value={s.loan.amount} onCommit={(amount) => update((x) => ({ ...x, loan: { ...x.loan, amount } }))} done={done} />;
-    if (box === 'fld-tl-rate') return (done) => <InlineText box={box} label="Interest rate (% a year)" unit="%" inputMode="decimal" value={s.loan.ratePct} placeholder={rateText(s)} onCommit={(ratePct) => update((x) => ({ ...x, loan: { ...x.loan, ratePct } }))} done={done} />;
+    if (box === 'fld-tl-rate') return (done) => <InlineText box={box} label="Interest rate (% p.a.)" unit="%" inputMode="decimal" value={s.loan.ratePct} placeholder={rateText(s)} onCommit={(ratePct) => update((x) => ({ ...x, loan: { ...x.loan, ratePct } }))} done={done} />;
     if (box === 'fld-tenure') return (done) => <InlineText box={box} label="Total loan tenure (including moratorium)" unit="months" inputMode="numeric" value={tenureText(s)} onCommit={(tenure) => update((x) => withTenure(x, tenure))} done={done} />;
     if (box === 'fld-tl-moratorium') return (done) => <InlineText box={box} label="Moratorium before first instalment" unit="months" inputMode="decimal" value={s.loan.moratoriumMonths} placeholder={holidayAssumed(s)} onCommit={(moratoriumMonths) => update((x) => ({ ...x, loan: { ...x.loan, moratoriumMonths } }))} done={done} />;
     if (box === 'fld-tl-disbursed') return (done) => <InlineText label="First disbursement" value={s.loan.disbursed} placeholder={ASSUMED_IN.drawn()} onCommit={(disbursed) => update((x) => ({ ...x, loan: { ...x.loan, disbursed } }))} done={done} />;
@@ -518,10 +518,10 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
     if (box === 'fld-unsecured') return (done) => <InlineText label="Unsecured loans" unit="₹" inputMode="decimal" value={s.unsecured} onCommit={(unsecured) => update((x) => ({ ...x, unsecured }))} done={done} />;
     if (box === 'fld-cashAtStart') return (done) => <InlineText label="Additional cash buffer kept in business" unit="₹" inputMode="decimal" value={s.cashAtStart ?? ''} onCommit={(cashAtStart) => update((x) => ({ ...x, cashAtStart }))} done={done} />;
     if (box === 'fld-collateral') return (done) => <InlineText label="Market value of collateral" unit="₹" inputMode="decimal" value={s.collateral} onCommit={(collateral) => update((x) => ({ ...x, collateral }))} done={done} />;
-    if (box === 'fld-feeRate') return (done) => <InlineText label="Guarantee fee (% a year)" unit="%" inputMode="decimal" value={s.feeRate} onCommit={(feeRate) => update((x) => ({ ...x, feeRate }))} done={done} />;
+    if (box === 'fld-feeRate') return (done) => <InlineText label="Guarantee fee (% p.a.)" unit="%" inputMode="decimal" value={s.feeRate} onCommit={(feeRate) => update((x) => ({ ...x, feeRate }))} done={done} />;
     if (box.startsWith('fld-wcBy-')) return (done) => <InlineChoice label="Working capital" value={by} options={WC_CHOICES} onPick={(wcBy) => update((x) => ({ ...x, wcBy: wcBy as WcBy }))} done={done} />;
     if (box === 'fld-wcLimit') return (done) => <InlineText label="Working-capital limit" unit="₹" inputMode="decimal" value={s.wcLimit} onCommit={(wcLimit) => update((x) => ({ ...x, wcLimit }))} done={done} />;
-    if (box === 'fld-wcRate') return (done) => <InlineText box={box} label="Interest rate on the limit (% a year)" unit="%" inputMode="decimal" value={s.wcRate} placeholder={rateText(s) || undefined} onCommit={(wcRate) => update((x) => ({ ...x, wcRate }))} done={done} />;
+    if (box === 'fld-wcRate') return (done) => <InlineText box={box} label="Interest rate on the limit (% p.a.)" unit="%" inputMode="decimal" value={s.wcRate} placeholder={rateText(s) || undefined} onCommit={(wcRate) => update((x) => ({ ...x, wcRate }))} done={done} />;
     const dayMatch = /^fld-days-(stock|debtors|creditors)$/.exec(box);
     if (dayMatch) {
       const k = dayMatch[1] as 'stock' | 'debtors' | 'creditors';
@@ -535,7 +535,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
       if (pr && u) {
         return (done) => (
           <div class="space-y-3">
-            <InlineText label={`${pr.name || `${lineWord(s)} ${idx + 1}`}: ${u.many} a month`} inputMode="decimal" value={pr.units}
+            <InlineText label={`${pr.name || `${lineWord(s)} ${idx + 1}`}: ${u.many} per month`} inputMode="decimal" value={pr.units}
               onCommit={(t) => update((x) => ({ ...x, products: x.products.map((q, i) => (i === idx ? { ...q, units: t } : q)) }))} done={done} />
             <InlineText label={`${pr.name || `${lineWord(s)} ${idx + 1}`}: price ${u.per}`} unit="₹" inputMode="decimal" value={pr.price}
               onCommit={(t) => update((x) => ({ ...x, products: x.products.map((q, i) => (i === idx ? { ...q, price: t } : q)) }))} done={done} />
@@ -711,7 +711,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
             {by === 'typed' && amount('fld-wcLimit', 'Working-capital limit applied for', s.wcLimit, (x, wcLimit) => ({ ...x, wcLimit }))}
             {/* UX-72.1: a stock held from the start (a layer farm's first flock), part of the stock every year and so of the gap the limit funds. */}
             {s.standingStock && amount('fld-standing', `Stock kept every year: ${s.standingStock.label}`, s.standingStock.amount, (x, amount) => ({ ...x, standingStock: { label: x.standingStock?.label ?? '', amount } }))}
-            {pro && by !== 'none' && !out.has('wcRate') && percent('fld-wcRate', 'Interest rate on the limit (% a year)', s.wcRate, (x, wcRate) => ({ ...x, wcRate }), '%', undefined, reasonOf('simpleWcRate'),
+            {pro && by !== 'none' && !out.has('wcRate') && percent('fld-wcRate', 'Interest rate on the limit (% p.a.)', s.wcRate, (x, wcRate) => ({ ...x, wcRate }), '%', undefined, reasonOf('simpleWcRate'),
               { pro: true, byDefault: rateText(s), keepBlank: true })}
           </div>
           {/* BAL1: the three days side by side, never two and one alone under them. */}
@@ -738,12 +738,12 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
           {s.scheme === 'mudra' && <div data-testid="rep-mudra">
             <p class={`mt-2 ${HINT}`}>Mudra lends up to ₹{tidyAmount(String(MUDRA.mostInAll))} in total, the term loan and the working-capital limit together, at the bank's own rate: {MUDRA.levels.map((v) => `${v.label} up to ₹${tidyAmount(String(v.upTo))}`).join(', ')}.</p>
             <p data-testid="rep-mudra-level" class="mt-2 font-medium text-ink">{mudraLine(s)}</p>
-            <p data-testid="rep-mudra-collateral" class={`mt-2 ${HINT}`}>No collateral needed up to ₹{tidyAmount(String(MUDRA.collateralFreeUpTo))}: {CGFMU.label.split(',')[0]} guarantees the loan, for a fee of {CGFMU.ratePct}% a year, in the projections as a finance cost. Apply on <a class="text-link underline underline-offset-4" href={MUDRA.apply.url} target="_blank" rel="noopener noreferrer">{MUDRA.apply.label}</a>.</p>
+            <p data-testid="rep-mudra-collateral" class={`mt-2 ${HINT}`}>No collateral needed up to ₹{tidyAmount(String(MUDRA.collateralFreeUpTo))}: {CGFMU.label.split(',')[0]} guarantees the loan, for a fee of {CGFMU.ratePct}% p.a., in the projections as a finance cost. Apply on <a class="text-link underline underline-offset-4" href={MUDRA.apply.url} target="_blank" rel="noopener noreferrer">{MUDRA.apply.label}</a>.</p>
             {tarunAsked(s) && tick('fld-tarun', 'The borrower has taken and repaid a Tarun loan', !!s.tarunRepaid, (x, tarunRepaid) => ({ ...x, tarunRepaid }), `Only then Tarun Plus, above ₹${tidyAmount(String(MUDRA.levels[MUDRA.levels.length - 2].upTo))}.`)}
           </div>}
           <div class="mt-4 grid gap-4 @md:grid-cols-2">
             {amount('fld-tl-amount', 'Term loan amount', s.loan.amount, (x, t) => ({ ...x, loan: { ...x.loan, amount: t } }), undefined, share ? { below: <LoanShare v={share} /> } : {})}
-            {percent('fld-tl-rate', 'Interest rate (% a year)', s.loan.ratePct, (x, ratePct) => ({ ...x, loan: { ...x.loan, ratePct } }), '%', String(GOING_RATE.pct), W.goingRate, { suggested: true, keepBlank: true })}
+            {percent('fld-tl-rate', 'Interest rate (% p.a.)', s.loan.ratePct, (x, ratePct) => ({ ...x, loan: { ...x.loan, ratePct } }), '%', String(GOING_RATE.pct), W.goingRate, { suggested: true, keepBlank: true })}
             {/* PR-02 (D-POL-87): the whole tenure, the moratorium inside it, as a sanction letter states it; its instalments follow. */}
             {percent('fld-tenure', 'Total loan tenure (including moratorium)', tenureText(s), withTenure, 'months', undefined, tenure ?? 'From the first disbursement to the last instalment.')}
             {pro && percent('fld-bankMargin', 'Bank’s required margin %', s.bankMargin ?? '', (x, bankMargin) => ({ ...x, bankMargin }), '%', marginAssumed(s), W.bankMargin, { pro: true, keepBlank: true })}
@@ -834,7 +834,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
                   {percent(`fld-product-${k}-units`, two('Quantity a month', `${u.many}, at full capacity`), pr.units, set('units'))}
                   {amount(`fld-product-${k}-price`, two('Price', u.per), pr.price, set('price'))}
                 </div>
-                {month !== undefined && <p data-testid={`rep-product-month-${k}`} class="mt-2 text-ink"><span class="tabular-nums text-ink-muted">{tidyAmount(pr.units)} × ₹{tidyAmount(pr.price)} = </span><strong class="font-semibold tabular-nums">₹{tidyAmount(String(Math.round(month)))}</strong> a month</p>}
+                {month !== undefined && <p data-testid={`rep-product-month-${k}`} class="mt-2 text-ink"><span class="tabular-nums text-ink-muted">{tidyAmount(pr.units)} × ₹{tidyAmount(pr.price)} = </span><strong class="font-semibold tabular-nums">₹{tidyAmount(String(Math.round(month)))}</strong> per month</p>}
                 {k > 0 && <button type="button" data-testid={`rep-product-remove-${k}`} class="mt-2 inline-flex min-h-11 items-center justify-center rounded-full bg-ink/6 px-4 text-sm font-medium text-ink hover:bg-ink/12"
                   onClick={() => update((x) => ({ ...x, products: x.products.filter((_, i) => i !== k) }))}>Remove this line</button>}
               </fieldset>;
@@ -882,7 +882,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
             <div class="mt-2 grid gap-4 @md:grid-cols-2">
               {COST_HEADS.variable.map((h) => <Fragment key={h.id}>{percent(`fld-head-${h.id}`, `${h.label} (% of sales)`, s.heads?.variable?.[h.id] ?? '',
                 (x, t) => ({ ...x, heads: { ...x.heads, variable: { ...x.heads?.variable, [h.id]: t } } }), '%', undefined, 'hint' in h ? h.hint : undefined)}</Fragment>)}
-              {COST_HEADS.fixed.map((h) => <Fragment key={h.id}>{amount(`fld-head-${h.id}`, `${h.label} a month`, s.heads?.fixed?.[h.id] ?? '',
+              {COST_HEADS.fixed.map((h) => <Fragment key={h.id}>{amount(`fld-head-${h.id}`, `${h.label} per month`, s.heads?.fixed?.[h.id] ?? '',
                 (x, t) => ({ ...x, heads: { ...x.heads, fixed: { ...x.heads?.fixed, [h.id]: t } } }))}
                 {h.id === 'wages' && <TextField id="fld-employees" label="Number of employees" inputMode="numeric" value={s.employees ?? ''} hint="Shown with the wages in the report." invalid={!!s.employees?.trim() && employeesOf(s) === undefined}
                   said={s.employees?.trim() && employeesOf(s) === undefined ? 'Type the number of people, such as 12.' : undefined} onCommit={(employees) => update((x) => ({ ...x, employees }))} />}</Fragment>)}

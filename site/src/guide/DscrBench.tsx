@@ -82,12 +82,12 @@ function CaseBench({ id, who, cta, profitLabel }: { id: DscrGuideId; who: string
       <Bench>
         <Controls who={who} changed={changed} reset={() => setO(start)}>
           <Typed id="db-amount" label="Loan asked" value={o.amount} set={put('amount')} bad={!(money(o.amount)! > 0)} />
-          <Typed id="db-rate" label="Interest rate" value={o.rate} set={put('rate')} unit="% a year" bad={rate(o.rate) === undefined} />
+          <Typed id="db-rate" label="Interest rate" value={o.rate} set={put('rate')} unit="% p.a." bad={rate(o.rate) === undefined} />
           <Slider id="db-years" label="Loan tenure" shown={`${years} ${years === 1 ? 'year' : 'years'}`} spoken={`${years} years`} value={years} min={1} max={20} set={(n) => put('years')(String(Math.round(n)))} />
           <Typed id="db-profit" label={profitLabel} value={o.profit} set={put('profit')} bad={money(o.profit) === undefined}
             hint={plan ? 'The first year’s, from the plan.' : 'From the latest audited accounts.'} />
           <MoreOptions what="how fast the profit grows" class="-mt-px">
-            <Typed id="db-growth" label="Profit grows" value={o.growth} set={put('growth')} unit="% a year" bad={rate(o.growth) === undefined} hint="Each year after the first." />
+            <Typed id="db-growth" label="Profit grows" value={o.growth} set={put('growth')} unit="% p.a." bad={rate(o.growth) === undefined} hint="Each year after the first." />
           </MoreOptions>
         </Controls>
         <div aria-live="polite" class="min-w-0">

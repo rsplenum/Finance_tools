@@ -165,7 +165,7 @@ const S = MORE_CASES.salary, BANDS = [50000, 85000, 125000, 200000];
 const home = (x: Partial<typeof S> & { foirPct?: number } = {}) => must(salaryHome({ ...S, ...x }), 'the salary’s home loan');
 const salarySet = (net: number) => ({ net, running: S.running, rate: S.ratePct, years: S.years, value: S.value, co: 0, foir: 'rule' });
 /** The rule in the words of the reader: a share of income up to a sum a month. */
-const KEEP = `${TAKE_HOME.pct}% of income, up to ${rs(TAKE_HOME.aboveMonth)} a month`;
+const KEEP = `${TAKE_HOME.pct}% of income, up to ${rs(TAKE_HOME.aboveMonth)} per month`;
 export const salaryProps = () => ({ start: salarySet(S.net) as Record<'net' | 'running' | 'rate' | 'years' | 'value' | 'co' | 'foir', string | number>, keepRule: `The living costs rule keeps ${KEEP}, for the household. Your lender’s own FOIR may differ.` });
 
 export function bySalary(): RulePage {
@@ -200,11 +200,11 @@ export function bySalary(): RulePage {
         cols: ['Property value (₹)', 'Largest loan (₹)', 'Largest loan, % of value', 'Your contribution (margin money, ₹)'], rows: values.map(ltv),
         note: `Stamp duty, registration and documentation charges are not part of the value, so you pay them on top. A home costing up to ${lakh(RBI_LTV.chargesUpTo)} is the exception.` },
       { id: 'raise', head: 'Raising the income-based limit', caption: 'The change in the income-based limit from one change at a time',
-        text: `Starting from a net salary of ${rs(S.net)} a month, an existing EMI of ${rs(S.running)} and a tenure of ${S.years} years, each row makes one change. The calculator counts a co-applicant’s whole salary; some lenders count only part of it.`,
+        text: `Starting from a net salary of ${rs(S.net)} per month, an existing EMI of ${rs(S.running)} and a tenure of ${S.years} years, each row makes one change. The calculator counts a co-applicant’s whole salary; some lenders count only part of it.`,
         cols: ['Change', 'Income-based limit (₹)', 'Gain (₹)'], rows: ([
           [`Rate ${S.ratePct - 0.5}%, not ${S.ratePct}%`, cheap], [`${rs(S.running)} EMI closed`, alone], ['30 years, not 20', long], [`Co-applicant earning ${rs(co)}`, joint],
         ] as const).map(([name, x]) => ({ cells: [name, fig(x.bySalary), gain(x)] })) },
-      { id: 'foir', head: 'The same salary at different FOIRs', caption: `Loan supported by ${rs(S.net)} a month at five FOIRs`,
+      { id: 'foir', head: 'The same salary at different FOIRs', caption: `Loan supported by ${rs(S.net)} per month at five FOIRs`,
         text: `Lenders’ FOIRs differ, and many allow a higher one as income rises. The existing EMI of ${rs(S.running)} comes out of the same share.`,
         cols: ['FOIR (%)', 'Left for the new EMI (₹)', 'Income-based limit (₹)'], rows: [40, 50, 55, 60, 65].map((f) => { const x = home({ foirPct: f }); return { cells: [String(f), fig(x.room), fig(x.bySalary)] }; }) },
     ],
@@ -255,7 +255,7 @@ export function breakEven(): RulePage {
   const seven = emi(s.loan, B.ratePct, 84) * 12, withInterest = three({ ...x, depreciation: x.depreciation + s.interest }).accounting;
   const mended = [
     ['As it stands', x], ['Price up ₹5 a kg', { ...x, price: x.price + 5 }], ['Variable cost down ₹4 a kg', { ...x, variable: x.variable - 4 }],
-    ['Fixed costs down ₹10,000 a month', { ...x, fixedMonth: x.fixedMonth - 10000 }], ['Loan over 7 years, not 5', { ...x, instalments: seven }]] as [string, ThreeIn][];
+    ['Fixed costs down ₹10,000 per month', { ...x, fixedMonth: x.fixedMonth - 10000 }], ['Loan over 7 years, not 5', { ...x, instalments: seven }]] as [string, ThreeIn][];
   return {
     path: '/break-even/',
     h1: 'Break-even point calculator: accounting, cash and loan EMI',
@@ -286,7 +286,7 @@ export function breakEven(): RulePage {
         cols: ['Change', 'Contribution (₹ a kg)', 'Accounting (%)', 'With loan EMIs (%)'], rows: mended.map(([name, m], i) => { const q = three(m); return { cells: [name, fig(q.unit), q.accounting.capacityPct.toFixed(2), q.loan.capacityPct.toFixed(2)], ...(i ? {} : { kind: 'muted' as const }) }; }) },
     ],
     faqs: [
-      { q: 'What is the break-even formula?', a: `Break-even units = fixed costs ÷ (selling price − variable cost a unit). For the snack unit: ${rs(t.accounting.load)} ÷ (${rs(x.price)} − ${rs(x.variable)}) = ${up(t.accounting.units)} kg a year. Multiply by the price for sales in rupees.` },
+      { q: 'What is the break-even formula?', a: `Break-even units = fixed costs ÷ (selling price − variable cost a unit). For the snack unit: ${rs(t.accounting.load)} ÷ (${rs(x.price)} − ${rs(x.variable)}) = ${up(t.accounting.units)} kg per year. Multiply by the price for sales in rupees.` },
       { q: 'What is the difference between cash and accounting break-even?', a: `Depreciation. It is an expense but no money leaves the bank for it, so cash break-even leaves it out. The snack unit covers its cash costs at ${pct(t.cash.capacityPct)} of capacity and its depreciation too at ${pct(t.accounting.capacityPct)}.` },
       { q: 'Why can a profitable business miss its EMI?', a: `Because the principal in each EMI is not an expense. The snack unit pays ${rs(x.instalments)} of EMIs a year against ${rs(x.depreciation)} of depreciation, so it must sell ${pct(t.loan.capacityPct)} of capacity, not ${pct(t.accounting.capacityPct)}, to pay on time.` },
       { q: 'What is a good margin of safety?', a: `No fixed figure applies to every business; the more your sales swing, the more you need. At ${at[3].p}% of capacity the snack unit could lose ${pct(at[3].q.loan.safetyPct)} of its sales and still pay its EMIs.` },

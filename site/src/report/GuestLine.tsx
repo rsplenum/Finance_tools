@@ -54,7 +54,7 @@ export default function GuestLine() {
     </ul>
 
     <figcaption class="mt-2 max-w-prose text-sm text-ink-muted">
-      Guests a day for {g.seats} seats, before tax; the loan’s instalments are {`₹${inr(Math.round(g.instalments))}`} a year.
+      Guests a day for {g.seats} seats, before tax; the loan’s instalments are {`₹${inr(Math.round(g.instalments))}`} per year.
     </figcaption>
 
     <div class="mt-8">

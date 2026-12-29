@@ -16,7 +16,7 @@ export function RunningLoans({ running, kept, onDone }: { running?: LoanCard[]; 
     <h3 id="fld-running-h" class="text-base font-semibold text-ink">Existing loans</h3>
     {asking ? <>
       <p class="text-sm text-ink-muted">Each term loan the business is repaying today, on its own terms: its interest is charged to profit before tax, and its instalments count in the DSCR until it ends.
-        {kept?.trim() ? ` You gave ₹${kept} a year of instalments before; give each loan here instead.` : ''}</p>
+        {kept?.trim() ? ` You gave ₹${kept} per year of instalments before; give each loan here instead.` : ''}</p>
       <LoansAsk cards={running ?? []} now={thisMonth()} label="Keep these loans" onDone={(cards) => { setOpen(false); onDone(cards); }} />
     </> : <p data-testid="rep-running-read" class="flex flex-wrap items-center gap-x-2 text-ink">
       {(running as LoanCard[]).length ? `${(running as LoanCard[]).length === 1 ? 'One loan' : `${(running as LoanCard[]).length} loans`} already running, by ${(running as LoanCard[]).length === 1 ? 'its' : 'their'} terms` : 'None'}

@@ -291,7 +291,7 @@ const MISFIT_STEP: Record<ScheduleMisfit['field'], AskId> = { tenure: 'long', sh
 /** What to type where a box holds what the schedule cannot take (REVIEW3); a need not here says its own words, as does an
  * empty amount box (COPY2, P0-07: empty is not misread). */
 const TYPED_FIX: Partial<Record<Need, string>> = {
-  amount: amountFix(), rate: `A rate up to ${MOST.ratePct}% a year: type 9.5 for 9.5%.`,
+  amount: amountFix(), rate: `A rate up to ${MOST.ratePct}% p.a.: type 9.5 for 9.5%.`,
   tenure: `Up to ${MOST.tenureMonths} months: type the months, or type 7 years.`, holiday: 'The months before the first instalment: type 6, or 0 for none.',
 };
 /** The step a box is asked on, by its id. */
@@ -446,7 +446,7 @@ export function RepaySchedule() {
 
   const schedInline = (key: string): ((done: () => void) => preact.ComponentChildren) | undefined => {
     if (key === 'amount') return (done) => <InlineText box="fld-amount" label="Loan amount" unit="₹" inputMode="decimal" value={f.amount} onCommit={(t) => put(amountTyped(f, t))} done={done} />;
-    if (key === 'rate') return (done) => <InlineText box="fld-rate" label="Rate of interest (% a year)" unit="%" inputMode="decimal" value={f.rate} onCommit={(rate) => put({ rate })} done={done} />;
+    if (key === 'rate') return (done) => <InlineText box="fld-rate" label="Rate of interest (% p.a.)" unit="%" inputMode="decimal" value={f.rate} onCommit={(rate) => put({ rate })} done={done} />;
     if (key === 'tenure') return (done) => <InlineText box="fld-tenure" label="Total tenure" value={f.tenure} hint="In months, or type 7 years" onCommit={(tenure) => put({ tenure })} done={done} />;
     if (key === 'holiday') return (done) => <InlineText box="fld-holiday" label="Moratorium before first instalment" unit="months" inputMode="numeric" value={f.holiday} onCommit={(holiday) => put({ holiday })} done={done} />;
     if (key === 'holidayInterest') return (done) => <InlineChoice label="The moratorium interest" value={f.holidayInterest || undefined} options={[{ value: 'paid', label: 'Paid each month' }, { value: 'added', label: 'Added to the loan' }]} onPick={(v) => put({ holidayInterest: v as Facts['holidayInterest'] })} done={done} />;

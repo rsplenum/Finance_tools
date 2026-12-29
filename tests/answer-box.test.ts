@@ -32,7 +32,7 @@ const STEPS: Record<string, RegExp[]> = {
   '/project-report/dairy-farm/': [/must still be fed/, /two batches/],
 };
 /** The older guides, whose first paragraph is their lead. */
-const LEADS = (['cma', 'schedule', 'estimate', 'report', 'dscr'] as const).flatMap((hub) => guidesUnder(hub).map((g) => ({ path: `${hub}/${g.slug}`, answer: g.lead })));
+const LEADS = (['cma', 'schedule', 'estimate', 'report', 'eligibility', 'projections'] as const).flatMap((hub) => guidesUnder(hub).map((g) => ({ path: `${hub}/${g.slug}`, answer: g.lead })));
 
 describe('the Answer Boxes', () => {
   it('stand on twenty pages, one each', () => {

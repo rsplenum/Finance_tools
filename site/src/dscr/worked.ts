@@ -258,10 +258,10 @@ export function factsOf(c: Case): FactView[] {
     borrower: { text: who ? N.who[who.id as keyof typeof N.who] : N.who.none },
     profit: own ? { text: N.facts.ownYears, before: ' with ' } : { text: n(factText(s, 'profit')) === undefined ? '—' : rupees(n(factText(s, 'profit'))!), before: ' making ', after: N.facts.before },
     fy: { text: s.latestFy ? `FY ${s.latestFy}` : '—', before: ' in ' },
-    growth: { text: g === undefined ? '—%' : pctText(g), before: ', growing ', after: ' a year' },
+    growth: { text: g === undefined ? '—%' : pctText(g), before: ', growing ', after: ' per year' },
     interest: wc ? { text: rupees(wc), before: '; ', after: N.facts.wc } : { text: N.facts.noWc, before: '; ' },
     depreciation: dep ? { text: rupees(dep), before: ' and ', after: N.facts.depreciation } : { text: N.facts.noDep, before: ' and ' },
-    emis: s.modes.otherLoans === 'emi' ? { text: `${rupees(n(s.running[0]?.emi ?? '') ?? 0)} a month`, before: '; ', after: `${N.facts.onOther}.` }
+    emis: s.modes.otherLoans === 'emi' ? { text: `${rupees(n(s.running[0]?.emi ?? '') ?? 0)} per month`, before: '; ', after: `${N.facts.onOther}.` }
       : { text: loans ? N.facts.loans(loans) : N.facts.noLoans, before: '; ', after: '.' },
     amount: { text: n(s.loan.amount) === undefined ? '—' : rupees(n(s.loan.amount)!), before: ' It borrows ' },
     rate: { text: `${s.loan.ratePct || '—'}%`, before: ' at ' },

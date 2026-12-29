@@ -220,14 +220,14 @@ function property(): RulePage {
         cols: ['Interest rate (%)', '5 years (₹)', '10 years (₹)', '15 years (₹)'], rows: LAP_RATES.map((r) => ({ cells: [String(r), ...[5, 10, 15].map((y) => fig(emi(c.loan, r, y * 12)))] })) },
       { id: 'levels', head: 'The limits lenders commonly set', caption: 'Limits commonly set on a loan against property', words: true, cols: ['Limit', 'Commonly set', 'Purpose', 'In the example'], rows: [
         { cells: ['Loan to value (LTV)', `${N.ltvFrom}% to ${N.ltvTo}% of market value`, 'Protects the lender if the property sells for less', `${c.ltvPct}% of ${rs(c.value)} = ${rs(l.cap)}`] },
-        { cells: ['Income for EMIs (FOIR)', 'Each lender’s own share of net income', 'Keeps enough of the month’s income for the household', `${c.foirPct}% of ${rs(c.income)} less ${rs(c.running)} = ${rs(l.room)} a month`] },
+        { cells: ['Income for EMIs (FOIR)', 'Each lender’s own share of net income', 'Keeps enough of the month’s income for the household', `${c.foirPct}% of ${rs(c.income)} less ${rs(c.running)} = ${rs(l.room)} per month`] },
         { cells: ['Tenure', `Up to ${N.years} years`, 'A longer one lowers the EMI, so the income supports a larger loan', `${c.years} years`] },
       ], note: 'A lender’s valuer sets the market value, and it can come in below the price an owner expects.' },
     ],
     faqs: [
-      { q: 'How is the EMI on a loan against property calculated?', a: `By the reducing balance: EMI = P × r × (1 + r)ⁿ ÷ ((1 + r)ⁿ − 1), where P is the loan, r the monthly rate and n the months. ${lakh(c.loan)} at ${c.ratePct}% over ${c.years} years is ${rs(l.emi)} a month, rounded up to the next rupee.` },
+      { q: 'How is the EMI on a loan against property calculated?', a: `By the reducing balance: EMI = P × r × (1 + r)ⁿ ÷ ((1 + r)ⁿ − 1), where P is the loan, r the monthly rate and n the months. ${lakh(c.loan)} at ${c.ratePct}% over ${c.years} years is ${rs(l.emi)} per month, rounded up to the next rupee.` },
       { q: 'How much loan can I get against my property?', a: `The lower of two figures: the lender’s share of the property’s value, and the loan your income can repay after existing EMIs. In the example the property allows ${rs(l.cap)} and the income ${rs(l.carries)}, so the property limit applies.` },
-      { q: 'Is a shorter tenure better for a loan against property?', a: `It costs less. Over 10 years in place of ${c.years}, the example pays ${rs(l.interest - quick.interest)} less interest, and its EMI rises by ${rs(quick.emi - l.emi)} a month.` },
+      { q: 'Is a shorter tenure better for a loan against property?', a: `It costs less. Over 10 years in place of ${c.years}, the example pays ${rs(l.interest - quick.interest)} less interest, and its EMI rises by ${rs(quick.emi - l.emi)} per month.` },
       { q: 'Which income counts for a business owner?', a: 'Commonly the profit in the income tax return, after tax, with depreciation added back. Some lenders average the last two or three years.' },
     ],
     next: { head: 'Full eligibility report', text: 'Add a co-applicant, more than one income and each running loan with its end date, and download the eligibility report in PDF.', cta: 'Open the eligibility calculator', href: '/eligibility/' },

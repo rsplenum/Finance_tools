@@ -139,7 +139,7 @@ export function yearsTable(id: DscrGuideId, name: string): YearsTable {
     cells: [String(y), instalment(p).value.replace(/ a month$/, ''), p.average, oneFy ? p.lowest : `${p.lowest} in ${p.lowestYear}`, ...(misses ? [missOf(p)] : [])] }));
   const each = instalment(runs[0]?.p ?? ({} as Preview)).label;
   return {
-    head: ['Tenure (years)', `${each} a month`, 'Average DSCR', oneFy ? `Lowest, ${oneFy}` : 'Lowest year', ...(misses ? ['Benchmark missed'] : [])],
+    head: ['Tenure (years)', `${each} per month`, 'Average DSCR', oneFy ? `Lowest, ${oneFy}` : 'Lowest year', ...(misses ? ['Benchmark missed'] : [])],
     rows, note: misses ? `Where nothing is missed, ${name} meets both benchmarks, ${AVERAGE_TEXT} on average and ${LEVEL_TEXT} in the lowest year.` : `${name} meets both benchmarks on every row.`,
   };
 }

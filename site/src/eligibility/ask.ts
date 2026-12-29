@@ -143,7 +143,7 @@ export function D(q: Question, I: EligInput, today: string): Def {
     case 'card': return choice('On a credit card', 'On a credit card', yn, () => I.noCost?.card, (v) => { I.noCost = { ...I.noCost, card: v as boolean }; }, 'A card charges GST on each month’s interest');
     case 'fee': return money('The processing fee', 'Processing fee', () => I.noCost?.fee, (v) => { I.noCost = { ...I.noCost, fee: v as number }; }, undefined, '0 if none; GST in it');
     case 'rate': {
-      const d = num(I.loan === 'nce' ? 'The rate the lender charges' : 'The rate of interest', 'Rate of interest', () => I.ratePct, (v) => { I.ratePct = v as number; }, '% a year');
+      const d = num(I.loan === 'nce' ? 'The rate the lender charges' : 'The rate of interest', 'Rate of interest', () => I.ratePct, (v) => { I.ratePct = v as number; }, '% p.a.');
       if (!q.optional) return d;
       // ELIG23 point 11: blank, the dated rate from `eligibility.json` stands, said under the box; typed over, the borrower's own.
       const r = I.loan === 'home' ? RATES.home : RATES.other;
@@ -192,7 +192,7 @@ export function D(q: Question, I: EligInput, today: string): Def {
     case 'prior2Amount': x = prior2('amount'); return { ...money(`${incomeRule(q.kind!).label}, ${before2}`, `${incomeRule(q.kind!).label}, ${before2}`, x.get, x.set, 'a year', 'For a three-year average'), skip: 'Two years only' };
     case 'basis': {
       // Each pick with its figure a year, as the engine works it (rule 12): a profit's after its tax, any other before it.
-      const l = lineOf(I, q), profit = PROFIT.kinds.includes(l.kind), tail = profit ? ' a year, after tax' : ' a year';
+      const l = lineOf(I, q), profit = PROFIT.kinds.includes(l.kind), tail = profit ? ' per year, after tax' : ' per year';
       // A profit's figure waits for its year's tax, asked after the incomes (D-POL-63): until then the pick shows without one,
       // never the profit before tax under "after tax".
       const o: Partial<BasisFigures> = profit ? (profitParts(l, () => {}, a).options ?? {}) : yearsOf(l).options;
@@ -305,7 +305,7 @@ export function D(q: Question, I: EligInput, today: string): Def {
     // EL-28 point 2: the rent expected, or the value's 4%; the bank counts 60% of either.
     case 'letRent': return { ...money('The rent you expect a month, once it is let', 'Rent expected', () => I.letRent, (v) => { I.letRent = v as number; }, 'a month'),
       said: `Banks count ${FUTURE_RENT.countedPct}% of it: they take ${FUTURE_HAIRCUT}% off for taxes, upkeep and months it stands empty. Your take-home comes out of the income after that.`,
-      skip: `${FUTURE_RENT.yieldPct}% of its value`, blank: `Left blank: ${FUTURE_RENT.yieldPct}% a year of its market value, asked next.` };
+      skip: `${FUTURE_RENT.yieldPct}% of its value`, blank: `Left blank: ${FUTURE_RENT.yieldPct}% per year of its market value, asked next.` };
     case 'letValue': return money('The market value of the home you will let', 'Its market value', () => I.letValue, (v) => { I.letValue = v as number; });
     case 'value': {
       const label = I.loan === 'home' && I.purpose ? purposeRule(I.purpose).costLabel : I.loan === 'vehicle' ? 'The vehicle’s purchase price' : I.loan === 'consumer' ? 'The purchase price' : 'The property’s market value';
@@ -333,10 +333,10 @@ export function D(q: Question, I: EligInput, today: string): Def {
       // EL-28 point 3: every loan an income repays may give the lender's own figure; blank, the rule.
       if (I.loan !== 'pension') return { ...money('What the lender leaves you each month, after every EMI', 'Take-home the lender leaves', () => I.takeHome, (v) => { I.takeHome = v as number; }, 'a month',
         'If your lender has specified its own take-home or FOIR (the share of monthly income that goes to EMIs), type the take-home here; the answer shows the resulting FOIR'),
-        skip: 'The usual rule', blank: `Left blank: ${TAKE_HOME.pct}% of the income counted, up to ${rs(TAKE_HOME.upToYear)} a year; ${rs(TAKE_HOME.aboveMonth)} a month above.` };
+        skip: 'The usual rule', blank: `Left blank: ${TAKE_HOME.pct}% of the income counted, up to ${rs(TAKE_HOME.upToYear)} per year; ${rs(TAKE_HOME.aboveMonth)} per month above.` };
       const k = pensionKeep({ ...I, takeHome: undefined });
       return { ...money('Household expenses each month', 'Household expenses', () => I.takeHome, (v) => { I.takeHome = v as number; }, 'a month', `The EMIs take what is left. Not sure? We keep ${PENSION_KEEP.shown}`),
-        skip: k.keep > 0 ? `We assume ${rs(k.keep)} a month` : `We assume ${PENSION_KEEP.shown}` };
+        skip: k.keep > 0 ? `We assume ${rs(k.keep)} per month` : `We assume ${PENSION_KEEP.shown}` };
     }
     // ELIG22: the EMI the applicants can afford a month (the canvas's "In mind"); blank, no limit but the bank's.
     case 'afford': return { ...money('EMI you can afford a month', 'EMI you can afford', () => I.afford, (v) => { I.afford = v as number; }), skip: 'No limit of your own' };
@@ -379,7 +379,7 @@ export function shown(d: Def, v: unknown, per = true): string {
   if (d.type === 'money') return `${rs(v as number)}${per && d.per ? ` ${d.per}` : ''}`;
   if (d.type === 'date' || d.type === 'month') return dateWords(v as string);
   if (d.type === 'text' || !d.unit) return String(v);
-  return `${v}${d.unit === '%' || d.unit === '% a year' ? d.unit : ` ${d.unit}`}`;
+  return `${v}${d.unit === '%' || d.unit === '% p.a.' ? d.unit : ` ${d.unit}`}`;
 }
 
 /** An answer as its box shows it again: the figure without ₹, a date as typed, a choice by its value. */
@@ -409,7 +409,7 @@ export function readAnswer(d: Def, t: string, today: string): { v?: unknown; pro
   if (d.type === 'month') { const v = parseMonth(s); return v ? { v } : { problem: 'Type the month as 04-2029' }; }
   const v = Number(s.replace(/[,%\s]|years?|months?/gi, ''));
   if (!s || !Number.isFinite(v) || v < 0) return { problem: d.unit === 'years' || d.unit === 'months' ? 'Type a whole number' : 'Type a number, such as 8.5' };
-  if ((d.unit === '%' || d.unit === '% a year') && v >= 100) return { problem: 'Type a figure under 100%' };
+  if ((d.unit === '%' || d.unit === '% p.a.') && v >= 100) return { problem: 'Type a figure under 100%' };
   if (d.most !== undefined && v > d.most) {
     // A tenure in years typed as months: say so, with the years it comes to.
     // Whole years only here, so a part year names the whole years either side (99 months: 8.25 years, type 8 or 9).

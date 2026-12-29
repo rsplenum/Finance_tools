@@ -57,8 +57,8 @@ export default function ThreeBreakEvenBench({ start, who, rows, units, cta }: { 
               </table>
             </div>
             <p class="mt-4 text-sm text-ink">Each unit leaves a contribution of {whole(a.unit)}, {pct(a.pvPct)} of the price. {a.left >= 0
-              ? `At today’s sales, ${whole(a.left)} a year is left after the loan instalments, before tax and drawings.`
-              : `At today’s sales, the cash is ${whole(-a.left)} a year short of the loan instalments, before tax and drawings.`}</p>
+              ? `At today’s sales, ${whole(a.left)} per year is left after the loan instalments, before tax and drawings.`
+              : `At today’s sales, the cash is ${whole(-a.left)} per year short of the loan instalments, before tax and drawings.`}</p>
             <Go href="/project-report/" cta={cta} />
           </>}
       </div>

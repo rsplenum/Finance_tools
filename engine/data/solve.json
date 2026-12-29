@@ -12,7 +12,7 @@
   "salesMostPct": 15,
   "salesMostWhy": "A placeholder (MEND1, 10-12-2026): the most a plan raises typed sales, every year by the same share, where no capacity says how far they can go; a larger rise is the business's own to type, with its reason",
   "priceGrowthMostPct": 5,
-  "priceGrowthMostWhy": "A placeholder: the most a plan lets prices rise a year, about the pace of costs (the page's fixed costs grow 5% a year by default)",
+  "priceGrowthMostWhy": "A placeholder: the most a plan lets prices rise a year, about the pace of costs (the page's fixed costs grow 5% per year by default)",
   "moratoriumMostMonths": 24,
   "moratoriumMostWhy": "A placeholder: the longest moratorium before the first instalment a plan asks for (a longer one typed is kept)",
   "gridSteps": 20,
@@ -21,7 +21,7 @@
   "operating": {
     "date": "2026-12-25",
     "sure": "illustrative",
-    "source": "The cover and the growth from the owner's review of 25-12-2026 (PR-22: 1.25 times the first year's debt service; growth of 15 to 20% a year at most, the lower end taken); the rest are placeholders set by Claude for the same point, not from a lender or a publication",
+    "source": "The cover and the growth from the owner's review of 25-12-2026 (PR-22: 1.25 times the first year's debt service; growth of 15 to 20% per year at most, the lower end taken); the rest are placeholders set by Claude for the same point, not from a lender or a publication",
     "coverTimes": 1.25,
     "coverWhy": "What a full first year should leave after its costs and drawings, as times the first twelve months of instalments",
     "salesUpMostPct": 25,

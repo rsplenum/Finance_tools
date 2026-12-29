@@ -52,7 +52,7 @@ export function restaurantView(v: RestaurantInputs, today: Date): RestaurantView
     turns: `${one(d.guests)} guests a day, ${one((d.guests * RESTAURANT_FACTS.firstYearPct) / 100)} in the first year`,
     bill: `Sales a day: ${rs(d.sales)}`,
     foodPct: `Food takes ₹${one(Math.round(s.food * 10) / 10)} of each ₹100 of sales`,
-    rentSqft: `Rent ${rs(d.rentMonth)} a month, ${one(Math.round(d.rentPct * 10) / 10)}% of sales`,
+    rentSqft: `Rent ${rs(d.rentMonth)} per month, ${one(Math.round(d.rentPct * 10) / 10)}% of sales`,
   };
   return { ...c, under: { ...under, marginPct: c.own }, query: queryOf(v) };
 }

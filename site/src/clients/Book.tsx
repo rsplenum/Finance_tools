@@ -242,7 +242,7 @@ function People({ c, id, work, preview }: { c: Client; id: string; work: Project
         {ps.map(({ p, got }) => <li key={p.id} class="min-w-0">
           <p class="flex flex-wrap items-baseline justify-between gap-x-4 text-sm">
             <span class="font-medium text-ink [overflow-wrap:anywhere]">{p.name.trim()}{got && <span class="font-normal text-ink-muted">, {fyOf(got.year, 4)}</span>}</span>
-            {got && got.total > 0 && <span class="figure whitespace-nowrap text-ink">{lakhCrore(got.total)} a year</span>}</p>
+            {got && got.total > 0 && <span class="figure whitespace-nowrap text-ink">{lakhCrore(got.total)} per year</span>}</p>
           {!got ? <p class="mt-1 text-sm text-ink-muted">No income typed yet.</p> : <>
             {got.total > 0 && <span aria-hidden="true" class="mt-1 block h-2.5 rounded-full bg-ink" style={{ width: `${Math.max(2, (got.total / top) * 70).toFixed(1)}%` }} />}
             <p class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm">
@@ -320,7 +320,7 @@ function PeopleForm({ c, set, bad }: { c: Client; set: (c: Client) => void; bad:
         said={bad[`p:${p.id}:name`]} invalid={!!bad[`p:${p.id}:name`]} />
       {kinds.map((kd) => { const t = p.income[y]?.[kd] ?? '', n = parseAmount(t), e = bad[`p:${p.id}:${kd}`];
         return <TextField key={kd} id={`cl-p${k}-${kd}`} label={kd === 'commission' ? 'Commission or share of profit' : PERSON_LABELS[kd]} unit="₹" value={t} invalid={!!e}
-          said={e ?? (n !== undefined && t.trim() ? `${n < 0 ? 'A loss of ' : ''}${lakhCrore(Math.abs(n))} a year` : undefined)}
+          said={e ?? (n !== undefined && t.trim() ? `${n < 0 ? 'A loss of ' : ''}${lakhCrore(Math.abs(n))} per year` : undefined)}
           hint={kd === 'share' ? 'A year; a share of a loss with a minus' : 'A year'}
           onCommit={(v) => put({ ...p, income: { ...p.income, [y]: { ...p.income[y], [kd]: v } } })} />; })}
       {(c.people?.length ?? 0) > 0 && <button type="button" class={`${LINK_BUTTON} justify-self-start sm:col-span-2`} data-testid="client-person-remove"

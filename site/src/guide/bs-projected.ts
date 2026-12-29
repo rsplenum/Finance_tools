@@ -80,7 +80,7 @@ export function bsProjectedGuide(): Guide {
       { label: 'Books', value: 'Audited, 2025-26' },
       { label: 'Sales in 2025-26', value: rs(BS_CASE.past.last!.sales!) },
       { label: `Sales expected in ${est.fy}`, value: rs(BS_CASE.estSales!) },
-      { label: `Sales growth after ${est.fy}`, value: `${g}% a year` },
+      { label: `Sales growth after ${est.fy}`, value: `${g}% p.a.` },
       { label: 'Bank borrowing now', value: rs(BS_CASE.existingLimit!) },
       { label: 'Term loan', value: `${rs(BS_CASE.past.last!.termLoans!)}, ${rs(BS_CASE.past.last!.tlDue12!)} repaid a year` },
     ],

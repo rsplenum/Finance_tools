@@ -63,7 +63,7 @@ export default function CgtmseBench({ calc: c, who, go }: { calc: C; who: string
           hint={`${G.concessionPct}% off the rate for each.${s.groups.some(Boolean) ? ' ' + G.groups.filter((_, k) => s.groups[k]).join('. ') + '.' : ''}`} />
         <MoreOptions what="the loan’s rate and dates" class="mt-2">
           <Typed id="cg-limit" label="Working-capital limit, part of the loans covered" value={s.limit} set={put('limit')} bad={limit === undefined} />
-          <Typed id="cg-rate" label="Interest rate on the term loan" value={s.rate} set={put('rate')} unit="% a year" bad={rate === undefined} />
+          <Typed id="cg-rate" label="Interest rate on the term loan" value={s.rate} set={put('rate')} unit="% p.a." bad={rate === undefined} />
           <Typed id="cg-hold" label="Moratorium" value={s.hold} set={put('hold')} unit="months" bad={hold === undefined} hint={`Disbursed in ${drawn}, as in the example.`} />
         </MoreOptions>
       </Controls>

@@ -28,6 +28,12 @@ const SIGNS: [RegExp, string][] = [
  * label is matched whole (`^…$`), a sentence by its own words, so a borrower's name or address passes untouched.
  */
 export const VOICE: [RegExp, string][] = [
+  // The screens write a rate as "% p.a." and an amount as "per month" or "per year" (skill plain-finance-copy, Rule C);
+  // the issued papers keep the words they were approved with, so none of the 71 moves.
+  [/(₹[\d,.]+(?: (?:lakh|crore))?) per (month|year)\b/g, '$1 a $2'],
+  [/ per month(?= at ₹|; \d)/g, ' a month'],
+  [/\b(growing [\d.]+%) per year\b/g, '$1 a year'],
+  [/^(Net present value at [\d.]+%) p\.a\./, '$1 a year'],
   // The loan and its repayment.
   [/^Loan (?:asked|applied for|wanted)$/, 'Term loan sought'],
   [/^The loan wanted$/, 'Loan sought'],

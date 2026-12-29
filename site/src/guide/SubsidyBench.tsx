@@ -26,7 +26,7 @@ export default function SubsidyBench({ start, who, rows, base, holiday, cta }: {
         <Choice id="su-activity" label="Activity" value={s.activity} items={[['manufacturing', 'Manufacturing'], ['service', 'Service or trading']]} set={put('activity')} />
         <Choice id="su-category" label="Applicant" value={s.category} items={[['general', 'General'], ['special', 'Special']]} set={put('category')} hint="Special: women, SC, ST, OBC, minorities, ex-servicemen, transgender persons, persons with disabilities, and the North-East, hill and border areas." />
         <Choice id="su-area" label="Area" value={s.area} items={[['urban', 'Urban'], ['rural', 'Rural']]} set={put('area')} />
-        <Slider id="su-rate" label="Interest rate" shown={`${rate}% a year`} spoken={`${rate}% a year`} value={rate} min={7} max={18} step={0.25} set={put('rate')} />
+        <Slider id="su-rate" label="Interest rate" shown={`${rate}% p.a.`} spoken={`${rate}% p.a.`} value={rate} min={7} max={18} step={0.25} set={put('rate')} />
         <Slider id="su-years" label="Repayment after the moratorium" shown={`${years} years`} spoken={`${years} years`} value={years} min={Y.from} max={Y.to} set={(n) => put('years')(Math.round(n))} />
       </Controls>
       <div aria-live="polite" class="min-w-0 lg:sticky lg:top-6">

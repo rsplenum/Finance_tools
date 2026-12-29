@@ -58,7 +58,7 @@ export function hotelView(v: HotelInputs, today: Date): HotelView | { reason: st
     occupancyPct: `${inr(Math.round(nights.year))} room nights a year, ${inr(Math.round(nights.first))} in the first year`,
     adr: `Room sales a year: ${rs(nights.roomSales)}`,
     fbPct: `The restaurant adds ${rs(n.fb)} to each room night`,
-    staffRoom: `Total staff cost: ${rs(staff.month)} a month`,
+    staffRoom: `Total staff cost: ${rs(staff.month)} per month`,
   };
   return { ...c, under: { ...under, marginPct: c.own }, query: queryOf(v) };
 }

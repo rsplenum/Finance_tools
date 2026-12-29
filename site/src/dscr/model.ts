@@ -789,7 +789,7 @@ export function assumedIn(s: State, y: Years = yearsOf(s)): AssumedLine[] {
   // loan's card left on EMI is the one exception: the card asks no more, so the assumption is listed however the page began.
   // The rate an estimate implies (REV7) is a stated assumption however the page began: shown with the rate.
   const g = s.ahead?.by === 'estimate' && !setOf(s) ? growthOf(s).pct : undefined, ahead = ASSUMPTION.aheadEstimate;
-  const implied: AssumedLine[] = g === undefined ? [] : [{ id: ahead.id, what: ahead.what, shown: `${ahead.shown}: ${pctText(g)} a year`, brief: `${ahead.brief}: ${pctText(g)} a year`, why: ahead.why, reason: ahead.reason, where: WHERE.aheadEstimate }];
+  const implied: AssumedLine[] = g === undefined ? [] : [{ id: ahead.id, what: ahead.what, shown: `${ahead.shown}: ${pctText(g)} per year`, brief: `${ahead.brief}: ${pctText(g)} per year`, why: ahead.why, reason: ahead.reason, where: WHERE.aheadEstimate }];
   if (!s.assume) {
     const a = DEFAULTS.assumptions.find((x) => x.id === 'runningEmi');
     return [...implied, ...(a && runningTermsOf(s).some((t) => t.repaymentAssumed) ? [{ id: a.id, what: a.what, shown: a.shown, brief: a.brief, why: a.why, reason: a.reason, where: WHERE[a.id] }] : [])];
@@ -1373,7 +1373,7 @@ export function preview(state: State, opt: { profitPct?: number; light?: boolean
     };
     const first = am.months.find((m) => m.instalment), perYear = loan.frequency === 'quarterly' ? 4 : 12;
     p.loanLine = {
-      instalment: loan.style === 'emi' ? `EMI ${rs(am.level)} a month` : loan.style === 'stepped' ? `${rs(am.level)} a month in the first year, rising ${stepWords(step)} a year` : `First instalment ${rs(first?.paid ?? 0)}, then less as the balance falls`,
+      instalment: loan.style === 'emi' ? `EMI ${rs(am.level)} per month` : loan.style === 'stepped' ? `${rs(am.level)} per month in the first year, rising ${stepWords(step)} per year` : `First instalment ${rs(first?.paid ?? 0)}, then less as the balance falls`,
       totalInterest: rs(am.totalInterest),
     };
     const count = new Map<string, number>();
@@ -1618,7 +1618,7 @@ export function lenderLine(label: string, x: Summary, target?: Target): LenderLi
 /** The levers the DSCR offers a scenario: the loan's amount, rate and whole tenure, and the profit. */
 export const DSCR_LEVERS: ScenariosView['levers'] = [
   { key: 'amount', label: 'Loan', hint: 'The loan amount, as 40 L or 40,00,000', unit: '₹' },
-  { key: 'ratePct', label: 'Rate', hint: '% a year', unit: '%' },
+  { key: 'ratePct', label: 'Rate', hint: '% p.a.', unit: '%' },
   { key: 'tenure', label: 'Tenure', hint: 'Total tenure in months, including the moratorium', unit: 'months' },
   { key: 'profitPct', label: 'Profit', hint: 'Profit before interest, depreciation and tax, every year: % higher, or a minus for lower; lower makes a loss larger', unit: '%' },
 ];
@@ -1836,7 +1836,7 @@ export const FRONT: [RegExp, string, string][] = [
   [/^(This year’s profit|Profit before interest, depreciation and tax (in|for) )/, 'This year’s profit before interest, depreciation and tax', 'fld-fd-profit'],
   [/^(Growth in sales|Profit before interest, depreciation and tax: growth)/, 'Growth in sales a year (%)', 'fld-fd-growth'],
   [/^Loan amount$/, 'Loan amount', 'fld-fd-amount'],
-  [/^Interest rate/, 'Interest rate (% a year)', 'fld-fd-rate'],
+  [/^Interest rate/, 'Interest rate (% p.a.)', 'fld-fd-rate'],
   [/^(Number of instalments$|Total tenure in months)/, 'Repayment period', 'fld-fd-years'],
 ];
 export const frontAt = (n: string, first?: string) => FRONT.findIndex(([m], i) => m.test(n) && (i !== 1 || !first || !/\d{4}-\d{2}$/.test(n) || n.endsWith(first)));

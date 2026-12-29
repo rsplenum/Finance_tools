@@ -50,8 +50,8 @@ function EmiSteps({ steps }: { steps: { emi: number; months: number }[] }) {
 function MonthWalk({ e, loan, onTakeHome }: { e: Eligibility; loan?: string; onTakeHome?: () => void }) {
   const s = e.split!;
   const kept = s.keepBy === 'own' ? 'As you set it'
-    : s.keepBy === 'pct' ? `${TAKE_HOME.pct}% of the income counted, under ${rs(TAKE_HOME.upToYear)} a year`
-    : s.keepBy === 'most' ? `Maximum take-home kept, for income over ${rs(TAKE_HOME.upToYear)} a year`
+    : s.keepBy === 'pct' ? `${TAKE_HOME.pct}% of the income counted, under ${rs(TAKE_HOME.upToYear)} per year`
+    : s.keepBy === 'most' ? `Maximum take-home kept, for income over ${rs(TAKE_HOME.upToYear)} per year`
     : s.keepBy === 'pension' ? PENSION_KEEP.shown : 'Share of the rent kept back';
   const rows: [string, number, string, string?][] = [
     ['In-hand income', s.income, 'bg-ink/10'],
@@ -162,8 +162,8 @@ export function Answer({ input, e, many, all, whole, open, first: firstOpen, ope
     {/* EL-28 point 15: one line under the figure; the steps are drawn once, under "How you repay it". */}
     {!pick && !whole && <p data-testid="elig-largest-line" class="mt-3 text-ink-muted text-pretty">
       {(() => { const at = `at ${input.ratePct}% interest`, hold = e.hold ? `, repaid after ${span(e.hold)} to possession` : '';
-        return stepped ? `First EMI ${rs(main.tiers[0].first)} a month ${at}, over ${span(main.instalments)}${hold}; ${main.retire ? 'it changes at retirement, once part of the loan is repaid' : tierTurn(main)}.`
-          : main.first === main.last ? `An EMI of ${rs(main.first)} a month ${at}, for ${span(main.instalments)}${hold}.` : `An EMI of ${rs(main.first)} a month at first and ${rs(main.last)} at the end, ${at}, over ${span(main.instalments)}${hold}.`; })()}</p>}
+        return stepped ? `First EMI ${rs(main.tiers[0].first)} per month ${at}, over ${span(main.instalments)}${hold}; ${main.retire ? 'it changes at retirement, once part of the loan is repaid' : tierTurn(main)}.`
+          : main.first === main.last ? `An EMI of ${rs(main.first)} per month ${at}, for ${span(main.instalments)}${hold}.` : `An EMI of ${rs(main.first)} per month at first and ${rs(main.last)} at the end, ${at}, over ${span(main.instalments)}${hold}.`; })()}</p>}
     {e.provisional && <><p class="mt-3 text-sm text-ink-muted">It leaves out:</p>{chips}</>}
     {open > 0 && <p class="mt-3 text-sm text-ink-muted">So far: <button type="button" data-testid="elig-open" class={LINK} onClick={goOpen}>{open === 1 ? '1 box' : `${open} boxes`} still to fill</button></p>}
 
@@ -171,7 +171,7 @@ export function Answer({ input, e, many, all, whole, open, first: firstOpen, ope
     <p data-testid="elig-say" class="mt-4 text-ink text-pretty">
       {e.limit === 'property' ? 'The limit is the property: your income alone would support more.' : cap ? 'The limit is your income: the property would allow more.' : 'The limit is your income.'}
       {e.wanted && (e.wanted.fits ? (pick ? ` The ${rs(e.wanted.amount)} you want fits.` : ` The ${rs(e.wanted.amount)} you want fits, at an EMI of ${rs(e.wanted.emi)}.`)
-        : ` The ${rs(e.wanted.amount)} you want needs an EMI of ${rs(e.wanted.emi)}: ${rs(e.wanted.incomeNeeded)} a month of income counted, ${rs(e.wanted.more)} more than now.${e.wanted.overCap ? ' It is over the property’s limit too.' : ''}`)}
+        : ` The ${rs(e.wanted.amount)} you want needs an EMI of ${rs(e.wanted.emi)}: ${rs(e.wanted.incomeNeeded)} per month of income counted, ${rs(e.wanted.more)} more than now.${e.wanted.overCap ? ' It is over the property’s limit too.' : ''}`)}
 </p></>}
     {/* Short of the loan wanted with a figure still provisional: the questions whose answers can close the gap. */}
     {gap.length > 0 && <div data-testid="elig-gap" class="mt-6"><p class="text-sm font-medium text-ink">Ways to reach {rs(e.wanted!.amount)}</p>
@@ -186,7 +186,7 @@ export function Answer({ input, e, many, all, whole, open, first: firstOpen, ope
     <section class="cock-repay" aria-labelledby="elig-ways-h">
       <h3 id="elig-ways-h" tabIndex={-1} class={H3}>{pick ? 'Repayment options for the maximum loan' : 'Repayment options'}</h3>
       <WayList rows={rows} onPick={pickWay} plan={repayPlan(main, e, many, 'page')} />
-      {main.retire && <p data-testid="elig-retire-line" class="mt-1 text-sm text-ink text-pretty">At retirement, month {main.retire.month}, {rs(main.retire.balance)} is left. Repaid then: {rs(main.retire.prepaid)}{main.retire.lump > 0 ? ` = ${rs(main.retire.fromBenefits)} from the retirement benefits + ${rs(main.retire.lump)}, the commuted pension’s lump sum` : ' from the retirement benefits'}{input.benefits ? (main.retire.byBenefits ? ', all they allow' : '') : ', so check they cover it'}; then {rs(main.tiers[1].first)} a month from the pension.</p>}
+      {main.retire && <p data-testid="elig-retire-line" class="mt-1 text-sm text-ink text-pretty">At retirement, month {main.retire.month}, {rs(main.retire.balance)} is left. Repaid then: {rs(main.retire.prepaid)}{main.retire.lump > 0 ? ` = ${rs(main.retire.fromBenefits)} from the retirement benefits + ${rs(main.retire.lump)}, the commuted pension’s lump sum` : ' from the retirement benefits'}{input.benefits ? (main.retire.byBenefits ? ', all they allow' : '') : ', so check they cover it'}; then {rs(main.tiers[1].first)} per month from the pension.</p>}
       {bulletNotes(main, e).map((t) => <p key={t} data-testid="elig-bullets-note" class="mt-1 text-sm text-bad text-pretty">{t}.</p>)}
       <details class="cock-fold" data-testid="elig-ways-more"><summary><span>{needs.length ? `+ ${customWords(needs)}` : 'EMI over the years'}</span></summary>
         <div class="cock-fold-in">
@@ -202,7 +202,7 @@ export function Answer({ input, e, many, all, whole, open, first: firstOpen, ope
         <output for="elig-rate" data-testid="elig-rate-value" class="text-lg font-semibold num text-ink">{r.toFixed(2)}%</output>
       </div>
       <input id="elig-rate" data-testid="elig-rate" type="range" min={Math.max(0, r0 - 3)} max={r0 + 3} step="0.05" value={r} style={rangeFill(r, Math.max(0, r0 - 3), r0 + 3)}
-        aria-valuetext={`${r.toFixed(2)}% a year${r === r0 ? ', the rate given' : ''}`} onInput={(ev) => setRate(Math.round(Number(ev.currentTarget.value) * 100) / 100)}
+        aria-valuetext={`${r.toFixed(2)}% p.a.${r === r0 ? ', the rate given' : ''}`} onInput={(ev) => setRate(Math.round(Number(ev.currentTarget.value) * 100) / 100)}
         class="mt-2 h-11 w-full cursor-pointer accent-[var(--ink)] [--range:var(--ink)]" />
       <p aria-hidden="true" class="flex justify-between text-sm text-ink-muted num"><span>{Math.max(0, r0 - 3).toFixed(2)}%</span><span>{r0.toFixed(2)}% given</span><span>{(r0 + 3).toFixed(2)}%</span></p>
       <div data-testid="elig-rate-out" aria-live="polite" class="mt-4">
@@ -234,16 +234,16 @@ export function Answer({ input, e, many, all, whole, open, first: firstOpen, ope
 function NoCost({ e, chips }: { e: Eligibility; chips?: ComponentChildren }) {
   const n = e.noCost;
   if (!n || n.cost === undefined) return <div data-testid="elig-nce"><p class="text-sm text-ink-muted">No-cost EMI</p>
-    <p class="mt-2 font-display text-xl text-ink text-balance">{n ? `${rs(n.emi)} a month for ${n.months} months. Its real cost shows once the rest is in.` : 'The real cost shows once the price and the months are entered.'}</p>{chips}</div>;
+    <p class="mt-2 font-display text-xl text-ink text-balance">{n ? `${rs(n.emi)} per month for ${n.months} months. Its real cost shows once the rest is in.` : 'The real cost shows once the price and the months are entered.'}</p>{chips}</div>;
   return <div data-testid="elig-nce">
     <p class="text-sm text-ink-muted">No-cost EMI</p>
-    <p data-testid="elig-nce-emi" class="mt-1 text-figure leading-none text-ink num">{rs(n.emi)}<span class="text-base text-ink-muted"> a month</span></p>
+    <p data-testid="elig-nce-emi" class="mt-1 text-figure leading-none text-ink num">{rs(n.emi)}<span class="text-base text-ink-muted"> per month</span></p>
     <p class="mt-3 text-ink-muted">For {n.months} months · it costs you <b class="font-medium text-ink">{rs(n.cost)}</b> more than the price</p>
     <p class="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-muted">
       <span>Price {rs(n.price)}</span>
       {n.card && <span>GST on the interest {rs(n.gst)}</span>}
       <span>Fee {rs(n.fee)}</span></p>
-    <p class="mt-4 text-ink text-pretty">Loan = price {rs(n.price)} − {rs(n.discount)} the seller takes off to pay the lender’s interest = {rs(n.loan)}. {n.card ? `On a credit card, GST of ${n.gstPct}% falls on each month’s interest.` : 'Not on a card: no GST on the interest.'} With the fee, it costs {pct(n.ratePct!, 2)} a year.</p>
+    <p class="mt-4 text-ink text-pretty">Loan = price {rs(n.price)} − {rs(n.discount)} the seller takes off to pay the lender’s interest = {rs(n.loan)}. {n.card ? `On a credit card, GST of ${n.gstPct}% falls on each month’s interest.` : 'Not on a card: no GST on the interest.'} With the fee, it costs {pct(n.ratePct!, 2)} per year.</p>
     {n.rows && <><h3 class={`mt-8 ${H3}`}>Each month</h3>
       {(() => {
         // Whole rupees, the unit once in the head, and a ruled total (POL3): each column cast (engine/cast.ts), so the months add to it.

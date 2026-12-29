@@ -253,7 +253,7 @@ function Grid({ p, s }: { p: BoxProps; s: Stop }) {
         {row === 'total' ? <span style={{ fontSize: '13px', color: 'var(--ink-muted)' }}>{per === 'month' ? 'A month' : 'A year'}</span>
           : <Per label={label} per={per} onPick={(x) => p.edit((I) => { const m = I.applicants[w - 1]; if (row === 'tax') { if (x === 'year') delete m.itrPer; else m.itrPer = x; } else m.otherPer = x; })} />}</span>
         <span style={{ fontSize: '13px', color: 'var(--ink-muted)' }}>{row === 'total' ? '' : otherOf(first, per)}</span></span>
-      <span class="x" />{cells(row, label, per === 'month' ? ' a month' : '')}</span>;
+      <span class="x" />{cells(row, label, per === 'month' ? ' per month' : '')}</span>;
   };
   return <div data-testid="walk-grid" class="grid gap-5">
     {lines.length > 0 && <div class="elig-years">
@@ -269,7 +269,7 @@ function Grid({ p, s }: { p: BoxProps; s: Stop }) {
             {rule.period !== 'value' && l.kind !== 'cash' && <Per label={label} per={per} onPick={(x) => p.edit((I) => { const m = I.applicants[w - 1].incomes[k]; if (x === own) delete m.per; else m.per = x; })} />}</span>
             <span data-testid="grid-yearly" style={{ fontSize: '13px', color: status ? 'var(--warn)' : 'var(--ink-muted)' }}>{status ?? shown}</span></span>
           <button type="button" class="x" data-testid="walk-remove-income" aria-label={`Remove ${label}`} onClick={() => p.edit((I) => { I.applicants[w - 1].incomes.splice(k, 1); })}>{X}</button>
-          {cells('figure', label, per === 'month' ? ' a month' : '', k)}
+          {cells('figure', label, per === 'month' ? ' per month' : '', k)}
           {dep && <><span class="lb" style={{ paddingLeft: '12px', fontSize: '14px', color: 'var(--ink-muted)' }}>Depreciation</span><span class="x" />{cells('dep', `${label} depreciation`, '', k)}</>}
           {extra.length > 0 && <span class="sub" style={{ padding: '4px 0 8px' }}><Asks p={p} qs={extra} /></span>}
           {!simple && ticksFor(l.kind) && <span class="sub" data-testid="grid-ticks" style={{ display: 'flex', gap: '20px', flexWrap: 'wrap', margin: '-4px 0 4px' }}>

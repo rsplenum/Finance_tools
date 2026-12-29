@@ -364,7 +364,7 @@ export const REPORT_SCENE: ToolScene = (() => {
   return {
     id: 'report', inputsLabel: 'The project\'s answers',
     inputs: [{ k: 'Assets and set-up', v: lakhCrore(assets) }, { k: 'Loan', v: lc(l.amount) }, { k: 'Rate', v: `${l.ratePct}%` }, { k: 'Term', v: `${l.instalments} instalments` },
-      { k: 'Variable costs', v: `${REPORT_CASE.variablePct}% of sales` }, { k: 'Fixed costs', v: `${lc(REPORT_CASE.fixed)} a year` },
+      { k: 'Variable costs', v: `${REPORT_CASE.variablePct}% of sales` }, { k: 'Fixed costs', v: `${lc(REPORT_CASE.fixed)} per year` },
       { k: 'Sales, year 1', v: lc(REPORT_FIX.from), to: lc(REPORT_FIX.sales) }],
     level, hub: { from: String(rows.length), to: String(rows.length), unit: 'years', work: 'projected' }, panel: 'DSCR, year by year', rows,
     weakest: { typed: weakestOf(rows, 'typed', 'least'), fixed: weakestOf(rows, 'fixed', 'least') },

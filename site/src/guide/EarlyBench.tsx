@@ -26,7 +26,7 @@ export default function EarlyBench({ start, month, who, rows, cta }: { start: Ca
     <Bench>
       <Controls told who={who} changed={changed} reset={reset}>
         <Typed id="ea-amount" label="Loan amount" value={s.amount} set={put('amount')} bad={!amount} />
-        <Slider id="ea-rate" label="Interest rate" shown={`${rate}% a year`} spoken={`${rate}% a year`} value={rate} min={KINDS.rate.min} max={KINDS.rate.max} step={0.05} set={(n) => put('rate')(+n.toFixed(2))} />
+        <Slider id="ea-rate" label="Interest rate" shown={`${rate}% p.a.`} spoken={`${rate}% p.a.`} value={rate} min={KINDS.rate.min} max={KINDS.rate.max} step={0.05} set={(n) => put('rate')(+n.toFixed(2))} />
         <Slider id="ea-years" label="Original tenure" shown={`${years} years`} spoken={`${years} years`} value={years} min={KINDS.years.min} max={KINDS.years.max} set={(n) => put('years')(Math.round(n))} />
         <Typed id="ea-lump" label="One-time prepayment" value={s.lump} set={put('lump')} bad={lump === undefined} />
         <Slider id="ea-at" label="Prepayment month" shown={`Month ${at} (year ${Math.ceil(at / 12)})`} spoken={after(at)} value={at} min={1} max={last} set={(n) => put('at')(Math.round(n))} />
@@ -58,7 +58,7 @@ export default function EarlyBench({ start, month, who, rows, cta }: { start: Ca
               ? `Reducing the tenure saves ${whole(e.sooner.saves - e.smaller.saves)} more, because the EMI stays at ${rs(e.emi)} and clears the balance faster.`
               : 'With this little of the loan left, both ways save about the same.'}</p>
             <Go href={scheduleHref({ amount: amount!, rate, tenure: years * 12, holiday: 0, treat: 'paid', ...(lump ? { prepay: { at, amount: lump, then: tenure ? 'sooner' as const : 'smaller' as const } } : {}) })} cta={cta} />
-            {yearly! > 0 && <p class="mt-2 text-sm text-ink-muted">The schedule opens with the one-time prepayment. Add the {rs(Math.round(yearly!))} a year there as further lump sums.</p>}
+            {yearly! > 0 && <p class="mt-2 text-sm text-ink-muted">The schedule opens with the one-time prepayment. Add the {rs(Math.round(yearly!))} per year there as further lump sums.</p>}
           </>}
       </div>
     </Bench>

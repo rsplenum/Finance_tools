@@ -168,14 +168,14 @@ const financeRows = (printed: Report, grant: string): Row[] => {
 const lowestFact = (r: Report): Fact => ({ label: `Lowest DSCR${r.lowest ? `, ${r.lowest.fy}` : ''}`, value: ratio(r.lowest?.dscr) });
 const termsFacts = (s: ReportState, exact: Report): Fact[] => [
   { label: 'Term loan applied for', value: rs(exact.loanTerms.amount as number + (exact.scheme?.subsidy ?? 0)) },
-  { label: 'Rate', value: `${rateText(s)}% a year` },
+  { label: 'Rate', value: `${rateText(s)}% p.a.` },
   { label: 'Repayment', value: `${exact.loanTerms.instalments} monthly instalments, after a ${exact.loanTerms.moratoriumMonths}-month moratorium` },
 ];
 const PLURAL: Record<string, string> = { piece: 'pieces', order: 'orders', box: 'boxes', kg: 'kg' };
 /** What the case sells, and its costs, as the borrower typed them, printed in full. */
 const productFacts = (s: ReportState): Fact[] => [
   ...s.products.flatMap((p) => [
-    { label: `${p.name} a month, at full output`, value: `${p.units} ${PLURAL[p.unit ?? ''] ?? p.unit}` },
+    { label: `${p.name} per month, at full output`, value: `${p.units} ${PLURAL[p.unit ?? ''] ?? p.unit}` },
     { label: `Price per ${p.unit}`, value: `₹${p.price}` },
   ]),
   { label: 'Variable costs', value: `${s.variablePct}% of sales` },
@@ -507,12 +507,12 @@ function emiGuide(): Guide {
     question: 'Loan repayment schedule for a term loan with a moratorium',
     title: 'Term loan repayment schedule: EMI, moratorium and interest',
     description: 'See how a 0 to 24 month moratorium changes a term loan’s EMI, total interest and DSCR, with the yearly split of principal and interest.',
-    lead: `A ${rs(c.amount)} term loan at ${c.ratePct}% over ${c.years} years costs ${rs(e.emi)} a month. Over the loan the business pays ${rs(e.interest)} in interest.`,
+    lead: `A ${rs(c.amount)} term loan at ${c.ratePct}% over ${c.years} years costs ${rs(e.emi)} per month. Over the loan the business pays ${rs(e.interest)} in interest.`,
     notes: [],
     who: { name: 'a machine shop', line: 'It is buying a CNC lathe on a term loan, with the first EMI due at the end of the month of disbursement.' },
     facts: [
       { label: 'Loan', value: rs(c.amount) },
-      { label: 'Rate', value: `${c.ratePct}% a year, monthly rest` },
+      { label: 'Rate', value: `${c.ratePct}% p.a., monthly rest` },
       { label: 'Tenure', value: `${c.years} years, ${e.months} instalments` },
       { label: 'Disbursed', value: monthName(c.start) },
       { label: 'Last instalment', value: rs(e.years.length ? last.paid - (last.instalments - 1) * e.emi : 0) },
@@ -557,9 +557,9 @@ function breakEvenGuide(): Guide {
     facts: [
       { label: 'Selling price', value: `${rs(x.price)} a kg` },
       { label: 'Variable cost', value: `${rs(x.variable)} a kg` },
-      { label: 'Full capacity', value: `${inr(x.capacity)} kg a month` },
-      { label: 'Sold', value: `${inr(x.sold)} kg a month` },
-      { label: 'Fixed cash costs', value: `${rs(x.fixedMonth)} a month` },
+      { label: 'Full capacity', value: `${inr(x.capacity)} kg per month` },
+      { label: 'Sold', value: `${inr(x.sold)} kg per month` },
+      { label: 'Fixed cash costs', value: `${rs(x.fixedMonth)} per month` },
       { label: 'Project cost', value: rs(s.cost) },
       { label: 'Term loan', value: rs(s.loan) },
       { label: 'EMI', value: rs(s.emi) },
@@ -587,12 +587,12 @@ function bizEmiGuide(): Guide {
     question: 'Business loan EMI, worked on one ₹10 lakh loan',
     title: 'Business loan EMI calculator: EMI, APR and total interest',
     description: 'Business loan EMI calculator: enter the amount, rate, tenure and processing fee to see the EMI, total interest, the APR and a yearly repayment schedule.',
-    lead: `${rs(c.amount)} borrowed by a shop at ${c.ratePct}% over ${c.years} years costs ${rs(e.emi)} a month, and ${rs(e.interest)} in interest by the last instalment: ${pct(share)} on top of the loan.`,
+    lead: `${rs(c.amount)} borrowed by a shop at ${c.ratePct}% over ${c.years} years costs ${rs(e.emi)} per month, and ${rs(e.interest)} in interest by the last instalment: ${pct(share)} on top of the loan.`,
     notes: [],
     who: { name: 'a cloth shop', line: 'It is borrowing to stock up before the wedding season, repaid in equal monthly instalments.' },
     facts: [
       { label: 'Loan', value: rs(c.amount) },
-      { label: 'Rate', value: `${c.ratePct}% a year, on the reducing balance` },
+      { label: 'Rate', value: `${c.ratePct}% p.a., on the reducing balance` },
       { label: 'Tenure', value: `${c.years} years, ${e.months} instalments` },
       { label: 'Disbursed', value: monthName(c.start) },
       { label: `Instalments in ${first.year}`, value: String(first.instalments) },
@@ -611,7 +611,7 @@ function bizEmiGuide(): Guide {
       ], text: [`Interest is charged each month on the outstanding balance, so ${c.ratePct}% over ${c.years} years adds ${pct(share)}, not ${c.ratePct * c.years}%. The EMI here is rounded up to the next rupee, and the last instalment takes only what is left.`] },
       { head: 'The EMI at other rates and tenures', table: { caption: `EMI on ${rs(c.amount)} by rate and tenure`, head: ['Tenure (years)', ...c.rates.map((r) => `${r}%`)], rows: grid.map(({ t, row }) => ({
         cells: [String(t), ...row.map((x) => rs(x.emi))], ...(t === c.years ? { kind: 'mark' as const } : {}),
-      })) }, text: [`Read a lender’s quote against the row of its tenure. Two points less on the rate saves ${rs(e.emi - lower.emi)} a month here; a longer tenure lowers the EMI further but adds interest, as the comparison above shows.`] },
+      })) }, text: [`Read a lender’s quote against the row of its tenure. Two points less on the rate saves ${rs(e.emi - lower.emi)} per month here; a longer tenure lowers the EMI further but adds interest, as the comparison above shows.`] },
       { head: 'Interest over the loan', table: { caption: `Interest paid on ${rs(c.amount)} by rate and tenure`, head: ['Tenure (years)', ...c.rates.map((r) => `${r}%`)], rows: grid.map(({ t, row }) => ({
         cells: [String(t), ...row.map((x) => rs(x.interest))], ...(t === c.years ? { kind: 'mark' as const } : {}),
       })) } },
@@ -638,8 +638,8 @@ function cgtmseGuide(): Guide {
     question: 'CGTMSE loan: guarantee cover, yearly fee and real cost',
     title: 'CGTMSE scheme: guarantee cover, fee and ₹10 crore limit',
     description: 'CGTMSE cover from 75% to 90% and the yearly fee by loan slab, with a calculator for the fee, the EMI and the yearly cost of a loan up to ₹10 crore.',
-    scheme: `CGTMSE guarantees a bank’s loans to a micro or small enterprise, up to ${rs(last.upTo)} at a commercial bank, so the bank can lend without collateral or with less. The enterprise pays a fee of ${rate(G.slabs[0].ratePct)} to ${rate(last.ratePct)} a year by loan size. The fee is ${G.concessionPct}% less for a woman or Agniveer; for an SC, ST or transgender owner or a person with a disability; and for a ZED-certified business or one in an aspirational district. In the North-East, Jammu and Kashmir or Ladakh it is ${G.concessionPct}% less on loans up to ₹50 lakh.`,
-    lead: `A woman’s printing unit borrows ${rs(cover.total)} without collateral. CGTMSE charges ${rate(g.ratePct)} a year: ${rs(firstFull.total)} in its first full year and ${rs(fees.total)} over the loan.`,
+    scheme: `CGTMSE guarantees a bank’s loans to a micro or small enterprise, up to ${rs(last.upTo)} at a commercial bank, so the bank can lend without collateral or with less. The enterprise pays a fee of ${rate(G.slabs[0].ratePct)} to ${rate(last.ratePct)} per year by loan size. The fee is ${G.concessionPct}% less for a woman or Agniveer; for an SC, ST or transgender owner or a person with a disability; and for a ZED-certified business or one in an aspirational district. In the North-East, Jammu and Kashmir or Ladakh it is ${G.concessionPct}% less on loans up to ₹50 lakh.`,
+    lead: `A woman’s printing unit borrows ${rs(cover.total)} without collateral. CGTMSE charges ${rate(g.ratePct)} per year: ${rs(firstFull.total)} in its first full year and ${rs(fees.total)} over the loan.`,
     notes: [],
     who: { name: 'a packaging unit', line: 'A woman proprietor’s new unit printing pouches for snack makers, with no property to offer the bank.' },
     facts: [

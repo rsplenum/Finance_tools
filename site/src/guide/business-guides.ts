@@ -63,7 +63,7 @@ function dairyGuide(m: BusinessModel): Guide {
       { label: 'Milk price', value: `${rs(w.product.price)} a litre` },
       { label: 'Feed cost a day', value: `${rs(herd.feed.lactation)} in milk, ${rs(herd.feed.dry)} when dry` },
       { label: 'Margin on funded items', value: pct(w.marginPct) },
-      { label: 'Term loan', value: `${rs(w.loan)} at ${pct(w.ratePct)} a year, ${terms.instalments} monthly instalments` },
+      { label: 'Term loan', value: `${rs(w.loan)} at ${pct(w.ratePct)} per year, ${terms.instalments} monthly instalments` },
     ],
     answer: [
       { label: 'Project cost', value: rs(printed.projectCost) },
@@ -107,8 +107,8 @@ function poultryGuide(m: BusinessModel): Guide {
       { label: 'Birds', value: birds },
       { label: f.kind === 'layer' ? 'Egg price' : 'Live bird price a kg', value: rs(w.product.price) },
       { label: 'Margin on funded items', value: pct(w.marginPct) },
-      { label: 'Term loan', value: `${rs(w.loan)} at ${pct(w.ratePct)} a year, ${terms.instalments} monthly instalments` },
-      ...(w.cashCredit ? [{ label: 'Cash credit limit', value: `${rs(w.cashCredit.limit)} at ${pct(w.cashCredit.ratePct)} a year, for the first flock` }] : []),
+      { label: 'Term loan', value: `${rs(w.loan)} at ${pct(w.ratePct)} per year, ${terms.instalments} monthly instalments` },
+      ...(w.cashCredit ? [{ label: 'Cash credit limit', value: `${rs(w.cashCredit.limit)} at ${pct(w.cashCredit.ratePct)} per year, for the first flock` }] : []),
     ],
     answer: [
       { label: 'Project cost', value: rs(printed.projectCost) },
@@ -141,7 +141,7 @@ function restaurantGuide(m: BusinessModel): Guide {
       { label: 'Seats', value: seats },
       { label: 'Average bill per guest', value: rs(w.product.price) },
       { label: 'Margin on funded items', value: pct(w.marginPct) },
-      { label: 'Term loan', value: `${rs(w.loan)} at ${pct(w.ratePct)} a year, ${terms.instalments} monthly instalments` },
+      { label: 'Term loan', value: `${rs(w.loan)} at ${pct(w.ratePct)} per year, ${terms.instalments} monthly instalments` },
     ],
     answer: [
       { label: 'Project cost', value: rs(printed.projectCost) },
@@ -174,7 +174,7 @@ function hotelGuide(m: BusinessModel): Guide {
       { label: 'Rooms', value: rooms },
       { label: 'Average room tariff a night', value: rs(w.product.price) },
       { label: 'Margin on funded items', value: pct(w.marginPct) },
-      { label: 'Term loan', value: `${rs(w.loan)} at ${pct(w.ratePct)} a year, ${terms.instalments} monthly instalments` },
+      { label: 'Term loan', value: `${rs(w.loan)} at ${pct(w.ratePct)} per year, ${terms.instalments} monthly instalments` },
     ],
     answer: [
       { label: 'Project cost', value: rs(printed.projectCost) },

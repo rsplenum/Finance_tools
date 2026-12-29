@@ -25,7 +25,7 @@ export default function PmfmeBench({ start, who, rows, base, holiday, cta }: Pro
       <Controls told who={who} changed={changed} reset={reset}>
         <Choice id="pf-unit" label="Applicant" value={s.unit} items={[['unit', 'One food unit'], ['group', 'Group facility']]} set={put('unit')} hint="A group facility is shared processing, storage or packing run by a farmer producer organisation (FPO), a self-help group or a co-operative." />
         <Typed id="pf-cost" label="Eligible project cost" value={s.cost} set={put('cost')} bad={!cost} hint={`Machinery, and a building of up to ${PMFME.civilMaxPct}% of this cost. Leave out land and working capital.`} />
-        <Slider id="pf-rate" label="Interest rate" shown={`${rate}% a year`} spoken={`${rate}% a year`} value={rate} min={KINDS.rate.min} max={KINDS.rate.max} step={0.25} set={put('rate')} />
+        <Slider id="pf-rate" label="Interest rate" shown={`${rate}% p.a.`} spoken={`${rate}% p.a.`} value={rate} min={KINDS.rate.min} max={KINDS.rate.max} step={0.25} set={put('rate')} />
         <Slider id="pf-years" label="Repayment after the moratorium" shown={`${years} years`} spoken={`${years} years`} value={years} min={KINDS.years.min} max={KINDS.years.max} set={(n) => put('years')(Math.round(n))} />
       </Controls>
       <div aria-live="polite" class="min-w-0 lg:sticky lg:top-6">

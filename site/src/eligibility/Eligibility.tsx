@@ -234,7 +234,7 @@ export function EligibilityTool({ given }: { given?: Given } = {}) {
     { id: 'years', label: 'Tenure', value: input.years !== undefined ? `${input.years} yrs` : undefined },
     { id: 'wanted', label: 'Wanted', value: input.wanted !== undefined ? rs(input.wanted) : undefined },
   ];
-  const figure = !e?.check.ok ? undefined : input.loan === 'nce' ? (e.noCost ? `No-cost EMI ${rs(e.noCost.emi)} a month` : undefined) : main ? `${open || e.provisional ? 'So far, m' : 'M'}aximum ${loan} ${rs(main.largest)}` : undefined;
+  const figure = !e?.check.ok ? undefined : input.loan === 'nce' ? (e.noCost ? `No-cost EMI ${rs(e.noCost.emi)} per month` : undefined) : main ? `${open || e.provisional ? 'So far, m' : 'M'}aximum ${loan} ${rs(main.largest)}` : undefined;
   const pane = desk.pane({
     queries: live, parts, left: open, figures: ready, stuck: whyNone(input, e), gate: gated ? (trial?.ok ? GATE.meets : GATE.shut) : undefined,
     ...(figure ? { verdict: figure } : {}), ...(trial ? { preview: { ...(tryGlance ? { glance: tryGlance } : {}) } } : {}),

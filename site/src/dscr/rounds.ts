@@ -24,7 +24,7 @@ const typedOf = (c: DscrCase): LinkTerms => ({ amount: c.loan.amount, instalment
 function instalment(c: DscrCase, t: LinkTerms): { level: number; text: string; interest: number } | undefined {
   const a = amortization({ ...c.loan, ...t });
   if (!('months' in a)) return undefined;
-  const text = c.loan.style === 'emi' ? `EMI ${rs(a.level)} a month` : c.loan.style === 'stepped' ? `${rs(a.level)} a month in the first year`
+  const text = c.loan.style === 'emi' ? `EMI ${rs(a.level)} per month` : c.loan.style === 'stepped' ? `${rs(a.level)} per month in the first year`
     : `Principal ${rs(a.level)} a ${c.loan.frequency === 'quarterly' ? 'quarter' : 'month'}`;
   return { level: a.level, text, interest: a.totalInterest };
 }

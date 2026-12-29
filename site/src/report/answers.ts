@@ -36,7 +36,7 @@ function rowsOf(s: ReportState): Record<string, Row[]> {
     : kept([
       ...(s.salesBy === 'expansion' ? [row('Existing sales in a full first year', rupees(s.sales), 'fld-sales')] : []),
       ...s.products.flatMap((p, k) => [
-        row(p.name.trim() || `${lineWord(s)} ${k + 1}`, p.units.trim() && p.price.trim() ? `${tidyPlain(p.units, true)} a month at ₹${tidyAmount(p.price.trim())}` : p.units.trim() ? `${tidyPlain(p.units, true)} a month` : rupees(p.price), `fld-product-${k}-${p.units.trim() ? 'units' : 'price'}`),
+        row(p.name.trim() || `${lineWord(s)} ${k + 1}`, p.units.trim() && p.price.trim() ? `${tidyPlain(p.units, true)} per month at ₹${tidyAmount(p.price.trim())}` : p.units.trim() ? `${tidyPlain(p.units, true)} per month` : rupees(p.price), `fld-product-${k}-${p.units.trim() ? 'units' : 'price'}`),
       ]),
     ]);
   return {
@@ -56,7 +56,7 @@ function rowsOf(s: ReportState): Record<string, Row[]> {
       ...(s.scheme === 'pmfme' ? [row('District', [s.district?.trim(), s.state].filter(Boolean).join(', ') || undefined, s.state ? 'fld-odop-state' : 'fld-district'), row('ODOP product', s.odopProduct?.trim() || undefined, s.state ? 'fld-odop-state' : 'fld-odop-product')] : []),
       row('Term loan', rupees(l.amount), 'fld-tl-amount'),
       ...(ruledOut(s).has('subsidy') ? [] : [row('Capital subsidy', rupees(s.scheme === 'other' ? otherText(s) : s.subsidy), 'fld-subsidy')]), row('Unsecured loans', rupees(s.unsecured), 'fld-unsecured'),
-      row('Interest rate', l.ratePct.trim() ? figure(l.ratePct, '% a year') : l.amount.trim() ? `${rateText(s)}% a year, suggested` : undefined, 'fld-tl-rate'),
+      row('Interest rate', l.ratePct.trim() ? figure(l.ratePct, '% p.a.') : l.amount.trim() ? `${rateText(s)}% p.a., suggested` : undefined, 'fld-tl-rate'),
       row('Moratorium', figure(l.moratoriumMonths, ' months'), 'fld-tl-moratorium'),
       row('Total loan tenure (including moratorium)', figure(tenureText(s), ' months'), 'fld-tenure'),
       row('Repayment method', picked(REPAYMENT_CHOICES, l.repayment), `fld-tl-repayment-${l.repayment}`),
@@ -71,7 +71,7 @@ function rowsOf(s: ReportState): Record<string, Row[]> {
       ...sales,
       row('Sales start', s.sellFrom?.trim() ? (parseMonth(s.sellFrom) ? monthText(parseMonth(s.sellFrom) as string) : s.sellFrom.trim()) : undefined, 'fld-sellFrom'),
       row('Variable costs', figure(s.variablePct, '% of sales'), 'fld-variablePct'),
-      row('Fixed costs', fixed.trim() ? `${rupees(fixed)} a month` : undefined, 'fld-fixedMonth'),
+      row('Fixed costs', fixed.trim() ? `${rupees(fixed)} per month` : undefined, 'fld-fixedMonth'),
       row('Number of employees', employeesOf(s) === undefined ? undefined : String(employeesOf(s)), 'fld-employees'),
       ...(s.borrower === 'proprietor' ? [row('Drawings a month', rupees(s.drawings ?? ''), 'fld-drawings')] : []),
     ]),

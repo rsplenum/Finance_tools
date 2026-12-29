@@ -284,10 +284,10 @@ function viewOfProj(p: Projection, x: ProjInput): ProjView {
     ...(need ? { collateral: `Security cover: collateral with a market value of ${rs(need)} or more brings it to ${two(sc?.level ?? 0)}.` } : {}),
     used, ...(mend ? { mend } : {}),
     rates: { tl: `${p.rates.tlFrom === 'books' ? 'From the books' : 'As entered'}: ${share(p.rates.tl)}%`, wc: p.rates.wcFrom === 'unused' ? 'Not needed: no year ahead borrows from the bank' : p.rates.wcFrom === 'missing' ? 'Still needed: your books do not show one' : `${p.rates.wcFrom === 'books' ? 'From the books' : 'As entered'}: ${share(p.rates.wc)}%` },
-    loans: p.loans.by === 'books' ? (p.loans.due > 0 ? `Blank: they repay ${rs(p.loans.due)} a year, as due in your books, until fully repaid.` : 'Your books show no term loan outstanding.')
-      : `They are repaid in ${p.loans.months} months at ${rs(p.loans.emi)} a month.`,
+    loans: p.loans.by === 'books' ? (p.loans.due > 0 ? `Blank: they repay ${rs(p.loans.due)} per year, as due in your books, until fully repaid.` : 'Your books show no term loan outstanding.')
+      : `They are repaid in ${p.loans.months} months at ${rs(p.loans.emi)} per month.`,
     taxBy: borrowerOf(p.borrower)?.label ?? '',
-    repaid: p.loans.by === 'books' ? (p.loans.due > 0 ? `${rs(p.loans.due)} a year, as the books show due` : 'None outstanding') : `${rs(p.loans.emi)} a month for ${p.loans.months} months`,
+    repaid: p.loans.by === 'books' ? (p.loans.due > 0 ? `${rs(p.loans.due)} per year, as the books show due` : 'None outstanding') : `${rs(p.loans.emi)} per month for ${p.loans.months} months`,
     growth: { est: `${two(p.estGrowthPct)}%`, ahead: `${two(p.growthPct)}%` },
   };
 }

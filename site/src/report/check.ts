@@ -61,7 +61,7 @@ export function summaryOf(s: ReportState, p: ReportPreview): SumSection[] {
         if (/^Unsecured/.test(l.label)) return { ...base, id: 'unsecured', edit: { boxes: [box('unsecured', l.label, 'amount', s.unsecured, (x, t) => ({ ...x, unsecured: t }))] } };
         return worked();
       case 'loan':
-        if (l.label === 'Interest rate') return { ...base, id: 'rate', edit: { boxes: [box('rate', 'Interest rate', 'percent', rateText(s), (x, t) => ({ ...x, loan: { ...x.loan, ratePct: t } }), '% a year')] } };
+        if (l.label === 'Interest rate') return { ...base, id: 'rate', edit: { boxes: [box('rate', 'Interest rate', 'percent', rateText(s), (x, t) => ({ ...x, loan: { ...x.loan, ratePct: t } }), '% p.a.')] } };
         if (l.label === 'Loan tenure') return { ...base, id: 'period', edit: { boxes: simple(s)
           ? [box('sellFrom', 'Sales start month', 'month', s.sellFrom ?? '', (x, t) => ({ ...x, sellFrom: t })), box('tenure', 'Total loan tenure (including moratorium)', 'number', tenureText(s), withTenure, 'months')]
           : [box('moratorium', 'Moratorium before the first instalment', 'number', s.loan.moratoriumMonths, (x, t) => ({ ...x, loan: { ...x.loan, moratoriumMonths: t } }), 'months'),
@@ -95,7 +95,7 @@ export function summaryOf(s: ReportState, p: ReportPreview): SumSection[] {
         if (l.label === 'Working-capital limit') return { ...base, id: 'wcLimit', edit: { pick: { key: 'wcBy', label: 'Working-capital limit',
           options: [{ value: 'worked', label: 'Calculated' }, { value: 'typed', label: 'My own' }, { value: 'none', label: 'None' }], value: wcByOf(s) ?? '', set: (x, v) => ({ ...x, wcBy: v as ReportState['wcBy'] }) },
           ...(wcByOf(s) === 'typed' ? { boxes: [box('wcLimit', 'Limit applied for', 'amount', s.wcLimit, (x, t) => ({ ...x, wcLimit: t }))] } : {}) } };
-        if (l.label === 'Interest rate on the limit') return { ...base, id: 'wcRate', edit: { boxes: [{ ...box('wcRate', 'Interest rate on the limit', 'percent', s.wcRate, (x, t) => ({ ...x, wcRate: t }), '% a year'), ...(s.mode === 'simple' ? { blank: 'Blank: the term loan’s rate.' } : {}) }] } };
+        if (l.label === 'Interest rate on the limit') return { ...base, id: 'wcRate', edit: { boxes: [{ ...box('wcRate', 'Interest rate on the limit', 'percent', s.wcRate, (x, t) => ({ ...x, wcRate: t }), '% p.a.'), ...(s.mode === 'simple' ? { blank: 'Blank: the term loan’s rate.' } : {}) }] } };
         return base;
       case 'document': {
         const f = l.label === 'Business name' ? 'name' : l.label === 'Business activity' ? 'activity' : l.label === 'Business address' ? 'address'

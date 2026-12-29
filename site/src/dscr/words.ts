@@ -63,7 +63,7 @@ export const W = {
   depreciation: 'Depreciation a year, if any',
   empty: 'Leave empty if none.',
   amount: 'Loan amount',
-  rate: 'Interest rate (% a year)',
+  rate: 'Interest rate (% p.a.)',
   rateHint: 'Like 12.',
   years: 'Loan tenure (years)',
   yearsHint: 'Like 5.',
@@ -186,8 +186,8 @@ export const W = {
   },
   paper: {
     /** DSCR8 B3 (D-12 points 21, 24, 28, 36): the paper's lines on what was entered, said as what they are. */
-    set: (first: string, fy: string, rate: string) => `${first} in ${fy}, then growing ${rate} a year, as projected`,
-    grows: (first: string, fy: string, rate: string) => `${first} in ${fy}, then growing ${rate} a year: the sales growth given, with the margin as in ${fy}`,
+    set: (first: string, fy: string, rate: string) => `${first} in ${fy}, then growing ${rate} per year, as projected`,
+    grows: (first: string, fy: string, rate: string) => `${first} in ${fy}, then growing ${rate} per year: the sales growth given, with the margin as in ${fy}`,
     running: 'Term loans already running',
     noRunning: (wc: boolean) => `Nil. No vehicle, equipment, unsecured or related-party loan is repayable in instalments. ${wc ? 'Interest on working capital (cash credit, overdraft) is shown separately' : 'No working-capital limit (cash credit, overdraft) is furnished'}.`,
     audited: ['Audited years', 'None furnished; every year is projected.'] as const,
@@ -272,7 +272,7 @@ export const N = {
   },
   label: {
     fy: 'Latest audited year', sizing: 'Size on the last three audited years',
-    profit: 'Profit before interest, depreciation and tax, latest audited year', amount: 'Loan amount', years: 'Loan tenure (years)', rate: 'Interest rate (% a year)',
+    profit: 'Profit before interest, depreciation and tax, latest audited year', amount: 'Loan amount', years: 'Loan tenure (years)', rate: 'Interest rate (% p.a.)',
     borrower: 'Borrower', growth: 'Growth in sales a year (%)', emis: 'Existing loans', depreciation: 'Depreciation a year',
     interest: 'Interest on working capital a year', repayment: 'Disbursement and repayment',
     books: 'Latest audited accounts', ahead: 'The year ahead',
@@ -295,7 +295,7 @@ export const N = {
   },
   kindSpoken: { ink: 'yours', open: 'not yet given', assumed: 'assumed' },
   facts: {
-    ownYears: 'its own yearly figures', before: ' a year before interest, depreciation and tax', noLoans: 'no other loans', onOther: ' on other loans',
+    ownYears: 'its own yearly figures', before: ' per year before interest, depreciation and tax', noLoans: 'no other loans', onOther: ' on other loans',
     loans: (n: number) => (n === 1 ? 'one existing loan' : `${n} existing loans`),
     noDep: 'no depreciation', depreciation: ' depreciation', noWc: 'no working-capital interest', wc: ' working-capital interest',
     how: { emi: 'by EMI', monthly: 'equal principal monthly', quarterly: 'equal principal quarterly', stepped: 'by stepped EMI' },
@@ -354,13 +354,13 @@ export const N = {
     count: (all: number) => `${all} ${all === 1 ? 'fact' : 'facts'}`,
     whose: { yours: 'Yours', assumed: 'Assumed', needed: 'Needed' },
     whoseLong: { yours: 'yours', assumed: 'assumed', needed: 'still needed' },
-    add: 'Add', change: 'Change', done: 'Done', print: 'Print your case', mine: 'Set by you', aMonth: (x: string) => `${x} a month`, none: 'None',
+    add: 'Add', change: 'Change', done: 'Done', print: 'Print your case', mine: 'Set by you', aMonth: (x: string) => `${x} per month`, none: 'None',
     sheet: (what: string) => `Change: ${what}`,
     years: 'The audited years', yearHead: 'Line', loans: 'Existing loans', loanHead: (i: number) => `Loan ${i}`,
     loan: { amount: 'Original amount', rate: 'Rate', taken: 'Disbursed in', tenure: 'Tenure' },
     noLoans: 'None running.',
-    set: (x: string, g: string) => `${x} in the first year, then growing ${g} a year`,
-    estimate: (x: string) => `An estimate of ${x}`, growth: (x: string) => `Growing ${x} a year`,
+    set: (x: string, g: string) => `${x} in the first year, then growing ${g} per year`,
+    estimate: (x: string) => `An estimate of ${x}`, growth: (x: string) => `Growing ${x} per year`,
     books: (n: number) => `${n} audited ${n === 1 ? 'year' : 'years'}`,
     next: 'See the answer', toCase: 'Your case',
     paper: { title: 'Borrower and loan particulars', lead: 'The facts this statement rests on, as given.', what: 'Fact', value: 'As taken', whose: 'Assumed, because', needed: 'Still needed' },
@@ -480,7 +480,7 @@ export const N = {
   /** Each loan already running, on its own card (Rahul, 21-11-2026, points 9 and 14; 22-11-2026, point 13: only the minimum). */
   loans: {
     card: (i: number) => `Loan ${i}`, month: 'Month', year: 'Year', add: 'Add a loan', addAnother: 'Add another loan', remove: 'Remove', none: 'No existing loans',
-    amount: 'Original loan amount', rate: 'Interest rate (% a year)', taken: 'Disbursed in', tenure: 'Tenure', holiday: 'Moratorium', months: 'months',
+    amount: 'Original loan amount', rate: 'Interest rate (% p.a.)', taken: 'Disbursed in', tenure: 'Tenure', holiday: 'Moratorium', months: 'months',
     repayment: 'Repaid by', assumed: 'Repaid by EMI every month, as most are.', other: 'Repaid another way',
     ways: { emi: 'EMI', monthly: 'Equal principal, monthly', quarterly: 'Equal principal, quarterly' } as Record<'emi' | 'monthly' | 'quarterly', string>,
     holidayInterest: 'During the moratorium, its interest was', paid: 'Paid each month', added: 'Added to the loan',
@@ -792,7 +792,7 @@ export const STORY = {
     working: 'How it is calculated', workingSub: (n: number) => `${n} years, line by line`,
     filled: 'What we filled in', filledSub: (n: number) => `${n} standard ${n === 1 ? 'assumption' : 'assumptions'}`,
     sheet: 'Statement of debt service cover (DSCR)',
-    sub: (who: string, amount: string, rate: string, term: string, how: string) => `${who}. A term loan of ${amount} at ${rate} a year, repaid over ${term}, ${how.replace(/\.$/, '')}.`,
+    sub: (who: string, amount: string, rate: string, term: string, how: string) => `${who}. A term loan of ${amount} at ${rate} per year, repaid over ${term}, ${how.replace(/\.$/, '')}.`,
     tall: {
       unit: (u: string) => `In ${u}`, all: 'Total',
       cols: { pbdit: { head: 'Profit' }, tax: { head: 'Tax' }, available: { head: 'Cash', small: 'A' }, service: { head: 'Due on', small: 'loans, B' }, dscr: { head: 'DSCR', small: 'A ÷ B' } },
