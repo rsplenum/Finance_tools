@@ -221,10 +221,7 @@ html:has([data-home]) { --page-w: 64rem; }
   .explainer-controls .ln { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
   .explainer:not([data-playing]) [data-i='pause'], .explainer[data-playing] [data-i='play'],
   .explainer:not([data-sounding]) [data-i='on'], .explainer[data-sounding] [data-i='off'] { display: none; }
-  /* What is being said, under the picture: its lines are held, so the page keeps still as they change. */
-  .explainer-said { min-height: 3em; margin-top: 0.75rem; font-size: 1rem; line-height: 1.5; color: var(--ink-muted); text-wrap: balance; }
-  @media (min-width: 64rem) { .explainer-said { min-height: 1.5em; font-size: 1.125rem; } }
-  .explainer + .read-line { margin-top: 0.75em; }
+  .explainer + .read-line { margin-top: 1.25em; }
 
   /* ---- The seven tool tiles (HOME6, D-UX-442; HOME9; POLISH1: "stretched far too tall … skinny vertical pillars"): one
      frame deep, the picture on the tile's own ground. A narrow screen lays each tile on its side, the figure beside its

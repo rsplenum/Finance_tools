@@ -25,9 +25,8 @@ export function explainer() {
   const bar = root?.querySelector<HTMLElement>('[data-controls]');
   const play = bar?.querySelector<HTMLButtonElement>('[data-toggle]');
   const sound = bar?.querySelector<HTMLButtonElement>('[data-sound]');
-  const said = root?.querySelector<HTMLElement>('[data-said]');
   const room = frame?.parentElement;
-  if (!root || !frame || !video || !bar || !play || !sound || !said || !room) return;
+  if (!root || !frame || !video || !bar || !play || !sound || !room) return;
 
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const saving = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
@@ -83,12 +82,6 @@ export function explainer() {
   sound.addEventListener('click', () => { video.muted = !video.muted; });
   for (const ev of ['play', 'pause', 'ended', 'volumechange'] as const) video.addEventListener(ev, say);
   document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!video.paused) video.pause(); running = false; } else kick(); });
-
-  const track = video.textTracks[0];
-  if (track) {
-    track.mode = 'hidden';
-    track.addEventListener('cuechange', () => { said.textContent = [...(track.activeCues ?? [])].map((c) => (c as VTTCue).text).join(' '); });
-  }
 
   addEventListener('scroll', onScroll, { passive: true });
   addEventListener('resize', kick, { passive: true });
