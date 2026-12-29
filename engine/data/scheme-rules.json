@@ -214,10 +214,15 @@
     "what": "The standard GST rate; air conditioners came down to it from 28%",
     "source": "56th GST Council, PIB PRID 2163555 of 03-09-2025, https://www.pib.gov.in/PressReleasePage.aspx?PRID=2163555"
   },
+  "rentGst": {
+    "sure": "verified", "read": "2026-12-29", "date": "2017-06-28", "from": "2017-07-01", "pct": 18, "heading": "9972", "sac": "997212",
+    "what": "GST on the rent of commercial premises: 9% central tax and 9% State tax, under real estate services other than those listed before it",
+    "source": "Notification No. 11/2017-Central Tax (Rate) of 28-06-2017, S. No. 16(iii), Heading 9972, https://cbic-gst.gov.in/hindi/pdf/central-tax-rate/Notification11-CGST.pdf; the same entry in CBIC's list of rates, https://cbic-gst.gov.in/hindi/gst-goods-services-rates.html; SAC 997212 in its annexure, https://cbic-gst.gov.in/hindi/pdf/central-tax-rate/Notification11-CGST-Annexure.pdf"
+  },
   "hotelGst": {
     "sure": "verified", "read": "2026-12-29", "date": "2025-09-03", "from": "2025-09-22", "dayRate": 7500, "lowPct": 5, "highPct": 18,
     "what": "GST on a hotel room by its price a day: up to the limit 5% with no input tax credit and no option of 18%; above it 18% with credit",
-    "source": "56th GST Council, PIB PRID 2163555 of 03-09-2025, https://www.pib.gov.in/PressReleasePage.aspx?PRID=2163555, and its FAQs, PIB PRID 2167151, https://www.pib.gov.in/PressReleasePage.aspx?PRID=2167151"
+    "source": "56th GST Council, PIB PRID 2163555 of 03-09-2025, https://www.pib.gov.in/PressReleasePage.aspx?PRID=2163555, and its FAQs, PIB PRID 2167151, https://www.pib.gov.in/PressReleasePage.aspx?PRID=2167151; Notification No. 15/2025-Central Tax (Rate) of 17-09-2025, in force from 22-09-2025, https://taxinformation.cbic.gov.in/view-pdf/1010453/ENG/Notifications"
   },
   "restaurantGst": {
     "sure": "verified", "read": "2026-12-29", "date": "2025-01-16", "from": "2025-04-01", "standalonePct": 5, "specifiedPct": 18, "dayRate": 7500,
@@ -232,8 +237,9 @@
   "fssai": {
     "sure": "verified", "read": "2026-12-29", "date": "2026-03-13", "from": "2026-04-01",
     "registration": { "upTo": 15000000, "fee": 100 }, "state": { "upTo": 500000000, "fee": 2000, "starHotelFee": 5000 }, "central": { "fee": 7500 },
-    "what": "Which FSSAI approval a food business needs by its yearly turnover, and the fee a year; from 01-04-2026, in place of ₹12 lakh and ₹20 crore",
-    "source": "FSSAI order F. No. RCD-01002/1/2021-Regulatory-FSSAI-Part(1) of 13-03-2026, https://fssai.gov.in/docs/food-law/advisory/69b4054bb6cd6Order%20dated%2013thMarch2026_Revised%20Turnover%20threshold.pdf; fees: Food Safety and Standards (Licensing and Registration of Food Businesses) Regulations, compendium of 04-12-2026, Schedule 3, https://www.fssai.gov.in/docs/food-law/regulations/Comp_Licensing_Registration_Version_III_04_12_2026.pdf"
+    "perpetualFrom": "2026-04-01",
+    "what": "Which FSSAI approval a food business needs by its yearly turnover, and the fee a year; from 01-04-2026, in place of ₹12 lakh and ₹20 crore; one issued from that date is valid in perpetuity, with the fee payable for any number of years at once",
+    "source": "FSSAI order F. No. RCD-01002/1/2021-Regulatory-FSSAI-Part(1) of 13-03-2026, https://fssai.gov.in/docs/food-law/advisory/69b4054bb6cd6Order%20dated%2013thMarch2026_Revised%20Turnover%20threshold.pdf; validity: FSSAI's FAQ of 27-03-2026, questions 4, 5 and 12, https://www.fssai.gov.in/upload/advisories/2026/03/69c6a23234827order_27032026.pdf; fees: Food Safety and Standards (Licensing and Registration of Food Businesses) Regulations, compendium of 04-12-2026, Schedule 3, https://www.fssai.gov.in/docs/food-law/regulations/Comp_Licensing_Registration_Version_III_04_12_2026.pdf"
   },
   "starClass": {
     "sure": "verified", "read": "2026-12-29", "projectYears": 5, "applyMonths": 3, "classYears": 5,

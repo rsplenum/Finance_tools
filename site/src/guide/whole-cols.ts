@@ -25,6 +25,25 @@ export function share(room: number, need: number, cols: number): { n: number; wi
  */
 export const cellFlow = (c: string) => (c.length <= 14 || !/\s/.test(c) ? 'whitespace-nowrap' : /\d{2}/.test(c) && !/[a-z]{3}\S*\s+\S*[a-z]{2}/i.test(c) ? 'sm:whitespace-nowrap' : 'min-w-24 sm:min-w-28');
 
+/** The room a closed-up table has to spare, shared evenly: each figure column's least width plus an equal part of what the label and those widths leave. */
+export const evenWidths = (room: number, label: number, least: number[]): number[] => {
+  const spare = Math.max(0, Math.floor((room - label - least.reduce((a, b) => a + b, 0)) / Math.max(1, least.length)));
+  return least.map((w) => w + spare);
+};
+
+/** A table that fits only at its closest: the browser gives its spare room to the columns with the longest heads, which left 10,00,000 6 px from 3,42,857 (PMFME, Rahul 29-12-2026, UX-106). */
+function* even(table: HTMLElement, heads: HTMLElement[], room: number): Generator<undefined, void, undefined> {
+  yield;
+  const label = heads[0].getBoundingClientRect().width;
+  yield;
+  table.style.width = 'min-content';
+  yield;
+  const least = heads.slice(1).map((h) => h.getBoundingClientRect().width);
+  yield;
+  table.style.width = '';
+  evenWidths(room, Math.ceil(label), least).forEach((w, i) => { heads[i + 1].style.minWidth = `${w}px`; });
+}
+
 /**
  * One table's measuring, in turns: each `yield` stands between changing the page and reading it. `fitAll` takes every table
  * through a turn before the next, so the browser lays the page out about ten times in all, not ten times a table: the
@@ -46,7 +65,7 @@ function* fit(box: HTMLElement, phone: boolean): Generator<undefined, void, unde
     for (const t of ['cells', 'snug', 'close']) {
       box.dataset.tight = t;
       yield;
-      if (fits()) return;
+      if (fits()) { if (t === 'close') yield* even(table, heads, room); return; }
       yield;
     }
     delete box.dataset.tight;

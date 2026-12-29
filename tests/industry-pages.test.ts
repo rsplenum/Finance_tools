@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { SCHEME_RULES as R } from '../engine/scheme-bench';
 import { livePages } from '../site/src/seo/catalog';
 import { GUARANTEE, industryPage, industryPages, pmegpPause } from '../site/src/guide/industry-pages';
 
@@ -77,7 +78,7 @@ describe(HOTEL, () => {
   });
   it('gives the restaurant’s GST rule and the star rating’s times', () => {
     const t = JSON.stringify(industryPage(HOTEL));
-    for (const w of ['₹7,500', '1 January and 31 March', '15 days', 'Valid for 5 years', 'within 3 months of opening', '22-09-2025', 'section 17(5)']) expect(t).toContain(w);
+    for (const w of ['₹7,500', '1 January and 31 March', '15 days', 'Valid for 5 years', 'within 3 months of opening', '22-09-2025', 'section 17(5)', 'Notification No. 15/2025-Central Tax (Rate) of 17-09-2025', '/1010453/']) expect(t).toContain(w);
   });
 });
 
@@ -85,6 +86,14 @@ describe(TABLE, () => {
   it('works the GST on the air conditioning and the rent', () => {
     const [ac, rent] = tab(TABLE, 'gst'); expect(ac.slice(1).map(n)).toEqual([375000, 67500, 442500]); expect(rent.slice(1).map(n)).toEqual([120000, 21600, 141600]);
     expect(industryPage(TABLE).tables[0].note).toContain('₹2,59,200'); expect(21600 * 12).toBe(259200);
+    // Rent and equipment stand under one heading, GST at 18%: 9% central and 9% State tax on rent (No. 11/2017, S. No. 16(iii)).
+    expect(R.rentGst.pct).toBe(9 + 9); expect(R.gstRate.standardPct).toBe(R.rentGst.pct);
+    expect(industryPage(TABLE).tables[0].note).toContain('Commercial rent carries 18% GST (SAC 997212)');
+    expect(industryPage(TABLE).source).toContain('Notification No. 11/2017-Central Tax (Rate), S. No. 16(iii), Heading 9972 (SAC 997212)');
+  });
+  it('says a registration or licence from 01-04-2026 needs no renewal', () => {
+    expect(R.fssai.perpetualFrom).toBe('2026-04-01');
+    expect(industryPage(TABLE).tables[1].note).toContain('issued from 01-04-2026 carry perpetual validity'); expect(industryPage(TABLE).source).toContain('FSSAI FAQ of 27-03-2026');
   });
   it('sends 60 seats to a registration and 80 to a State licence', () => {
     // 90 guests at ₹350 on 360 days; 120 guests at 80 seats.

@@ -104,6 +104,11 @@ describe('PMFME, the building cap and the grant cap', () => {
     const { exact } = caseReport(CASES.pmfme);
     expect(exact.scheme!.subsidy).toBe(1000000);
     expect(exact.finance.termLoan).toBe(3200000 - 1000000);
+    // The line under the case's name (UX-106): the whole ₹38,00,000, against 90% of the eligible cost, which is 24,00,000 ÷ 0.7.
+    expect(Math.round((0.9 * 2400000) / 0.7)).toBe(3085714);
+    const pmfme = reportGuides().find((x) => x.slug === 'pmfme')!;
+    for (const w of ['₹32,00,000', '₹38,00,000', '30%', '₹34,28,571', '90%', '₹30,85,714']) expect(pmfme.who.line).toContain(w);
+    for (const slug of ['pmfme', 'pmegp']) expect(reportGuides().find((x) => x.slug === slug)!.source, slug).not.toMatch(/rates:/); // said once, in the paragraph under it
   });
   it('Gita (ODOP): the building is within the 30%, so the grant is 35% of all of it', () => {
     expect(200000 / (800000 + 200000)).toBeLessThanOrEqual(0.3);

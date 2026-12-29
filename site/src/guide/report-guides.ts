@@ -11,6 +11,7 @@ import { withOver, reportHref, type CaseId, type BenchId, type Over } from '../r
 import { projectReport, PMEGP, PMFME, MUDRA, type Report } from '../../../engine/report';
 import { castReport, castWithTotal } from '../../../engine/cast';
 import { loanEmi, pmegpList, LIST_WORDS, breakEven, cgtmseFee, CGTMSE_RULES, type Category, type Area, type Activity } from '../../../engine/guide-schemes';
+import { pmfmeBench } from '../../../engine/scheme-bench';
 import { inr } from '../../../engine/util';
 import { parseAmount } from '../../../engine/parse';
 import { GUIDE_MONTH } from './cases';
@@ -237,7 +238,7 @@ function pmegpGuide(): Guide {
         key: `${c}-${a}`, set: { category: c, area: a },
         cells: (e, p) => [label, pct(e.scheme!.ratePct), pct(e.scheme!.ownMinPct), rs(p.finance.subsidy), ratio(e.lowest?.dscr)],
       })) }),
-    source: `${reportSource('Meena Leaf Plates')} PMEGP’s rates: the guidelines as revised on ${dmy('2023-12-07')}, read ${dmy(PMEGP.date)}.`,
+    source: reportSource('Meena Leaf Plates'),
     own: carried('pmegp', 'Your own unit in place of Meena Leaf Plates: the project report calculates the margin money, the loan and the DSCR, ready for the bank.'),
   };
 }
@@ -390,6 +391,9 @@ function pmfmeGuide(): Guide {
   // The page prints whole rupees, in its summary and in the grant's working alike: the two parts of the eligible cost are
   // cast to the rupee so the sum adds up as printed, and the grant before the cap is shown to the rupee beside its cap.
   const cost = castWithTotal([civil.machinery, civil.allowed]);
+  // The calculator above the case lends on the eligible cost; the case applies for a loan on the whole of it (UX-106).
+  const onEligible = pmfmeBench(sc.base, 'unit', Number(s.loan.ratePct), (exact.loanTerms.instalments as number) / 12)?.loan;
+  if (!onEligible) throw new Error('the PMFME case has no loan on its eligible cost');
   return {
     slug: 'pmfme', hub: 'report',
     question: 'PMFME project report, worked on one unit',
@@ -399,7 +403,7 @@ function pmfmeGuide(): Guide {
     notes: [
       PMFME.notice,
     ],
-    who: { name: 'Asha Fruit Products', line: 'A proprietor’s new unit pulping mangoes for juice makers; its building costs more than PMFME allows.' },
+    who: { name: 'Asha Fruit Products', line: `A proprietor’s new unit pulping mangoes for juice makers. It applies for a term loan of ${rs(parseAmount(s.loan.amount)!)} on the full ${rs(civil.machinery + civil.building)} of machinery and building. PMFME counts a building only up to ${PMFME.civilMaxPct}% of the eligible cost, which makes that cost ${rs(cost.total)}. The PMFME-eligible loan is ${100 - PMFME.ownPct}% of it, ${rs(Math.round(onEligible))}.` },
     facts: [
       { label: 'Plant and machinery', value: rs(civil.machinery) },
       { label: 'Building', value: rs(civil.building) },
@@ -436,7 +440,7 @@ function pmfmeGuide(): Guide {
         key: inr(parseAmount(machinery)!), set: { machinery, loan },
         cells: (e, p) => [rs(e.scheme!.civil!.machinery), rs(Math.round(e.scheme!.civil!.allowed)), rs(Math.round(e.scheme!.worked!)), rs(p.finance.subsidy), rs(p.finance.termLoan)],
       })) }),
-    source: `${reportSource('Asha Fruit Products')} PMFME’s rates: the ministry’s guidelines and its FAQ of 09-09-2025, read ${dmy(PMFME.date)}.`,
+    source: reportSource('Asha Fruit Products'),
     own: carried('pmfme', 'Your own food unit in place of Asha Fruit Products: the project report calculates the PMFME grant from your machinery and building, then the loan and the DSCR.'),
   };
 }
