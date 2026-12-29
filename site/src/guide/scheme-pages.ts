@@ -359,7 +359,7 @@ function bizEmi(): RulePage {
   return {
     path: '/repayment-schedule/business-loan-emi/',
     h1: 'Business loan EMI calculator',
-    answer: 'A business loan EMI rises with the loan amount and the interest rate. A longer tenure lowers the EMI but raises the total interest. The processing fee is deducted upfront, so you receive less cash but pay interest on the full sanctioned loan. The fee therefore lifts the annual percentage rate (APR), the yearly cost with the fee included, above the stated interest rate. Compare lenders by the APR in each lender’s Key Facts Statement.',
+    answer: 'A business loan EMI depends on the loan amount, the interest rate and the tenure. A larger loan or a higher rate raises the EMI. A longer tenure lowers it, but you pay interest for more months, so the loan costs more in total.\n\nThe processing fee is usually deducted before the loan reaches your account, so you receive less cash. You still repay the full sanctioned amount, with interest on all of it. Paying the same EMIs for less cash makes the true yearly cost, the annual percentage rate (APR), higher than the stated interest rate. Compare lenders by the APR in each lender’s Key Facts Statement.',
     calc: 'Business loan calculator: EMI, APR and total interest',
     live: 'Change any figure. The EMI, the APR and the yearly split update as you type.',
     bench: {
@@ -369,7 +369,7 @@ function bizEmi(): RulePage {
     },
     tables: [
       { id: 'apr', head: 'APR with the processing fee', caption: `APR on a ${c.rate}% loan by processing fee and tenure`,
-        text: `The bank takes the fee on day one, but the EMI is still charged on the full loan. With a ${c.fee}% fee you receive ${rs(own.received)} and repay ${rs(c.amount)} with interest. The shorter the loan, the more the fee adds to its yearly cost.`,
+        text: `Example: a ${c.fee}% processing fee. Of every ${lakh(100000)} sanctioned, the lender keeps ${rs((100000 * c.fee) / 100)} and ${rs(100000 - (100000 * c.fee) / 100)} reaches you, but the EMI is worked out on the full ${lakh(100000)}. So on a loan of ${rs(c.amount)} you receive ${rs(own.received)} and repay ${rs(c.amount)} with interest. A short loan spreads the fee over fewer months, so the fee adds more to its yearly cost.`,
         cols: ['Fee (% of loan)', 'Fee (₹)', 'APR over 1 year (%)', 'APR over 3 years (%)', 'APR over 5 years (%)'], rows: [0, 1, 2, 3].map((f): Row => ({ cells: [String(f), fig(blOf(c.rate, 3, f).fee), ...[1, 3, 5].map((y) => pc(blOf(c.rate, y, f).aprPct))], ...(f === c.fee ? { kind: 'mark' as const } : {}) })),
         note: `Checked against RBI’s own illustration: ${rs(ex.loan)} at ${ex.ratePct}% over ${ex.months} months with ${rs(ex.fees)} of charges has an EMI of ${rs(ex.emi)} and an APR of ${pc(ex.aprPct)}%.` },
       { id: 'kfs', head: 'Key Facts Statement', caption: 'What a lender’s Key Facts Statement must give before a business loan is signed', words: true,
@@ -415,7 +415,7 @@ function pmfme(): RulePage {
   return {
     path: '/project-report/pmfme/',
     h1: 'PMFME subsidy calculator and project report',
-    answer: `PMFME gives a micro food processing unit a credit-linked grant, paid only with a bank loan: ${PMFME.subsidyPct}% of the eligible project cost, up to ${lakh(PMFME.ceiling)}. The owner brings at least ${PMFME.ownPct}% and the bank lends the rest. The grant is not cash in hand: the bank holds it in a separate account for a ${PMFME.lockInYears}-year lock-in, then uses it to repay part of the loan. Until then, the unit’s sales must cover the EMIs.`,
+    answer: `PMFME is a government scheme that gives an individual micro food processing unit a grant of ${PMFME.subsidyPct}% of its eligible project cost, up to ${lakh(PMFME.ceiling)}. Eligible cost means the machinery and the building work for it. The grant is credit-linked, which means it comes only with a bank loan. The owner brings at least ${PMFME.ownPct}% of the cost, and the bank lends the rest, including the amount the grant will later repay.\n\nThe grant does not reach the owner as cash. The bank keeps it in a separate account for ${PMFME.lockInYears} years and charges no interest on an equal amount of the loan. After ${PMFME.lockInYears} years, if the unit is running and the loan is regular, the grant is set off against the loan. The unit’s sales must pay the EMIs on the remaining loan, so the bank still checks its repayment capacity.`,
     calc: 'PMFME calculator: grant, own contribution, bank loan and EMI',
     live: 'Change any figure, or choose a group facility. The grant, the loan and the EMI update as you type.',
     bench: {
@@ -436,11 +436,11 @@ function pmfme(): RulePage {
           { cells: ['EMI without the grant', fig(own.emiWithout)] }],
         note: 'If the loan turns into an NPA (a bad loan) before then, the bank adjusts the grant against the outstanding amount.' },
       { id: 'group', head: 'Individual units and group facilities', caption: 'PMFME for one food unit and for a group’s shared facility', words: true, cols: ['Item', 'One food unit', 'Group facility'], rows: [
-        { cells: ['Who applies', 'A proprietor, firm, company or other owner of a micro food unit; one person a family', 'A farmer producer organisation, self-help group, co-operative or government agency'] },
+        { cells: ['Who applies', 'A proprietor, firm, company or other owner of a micro food unit; one person per family', 'A farmer producer organisation, self-help group, co-operative or government agency'] },
         { cells: ['Grant', `${PMFME.subsidyPct}%, up to ${rs(PMFME.ceiling)}`, `${g.subsidyPct}%, up to ${lakh(g.ceiling)}`] },
         { cells: ['Own contribution', `At least ${PMFME.ownPct}%`, `At least ${g.ownPct}%`] },
         { cells: ['Items covered', 'The unit’s own machinery and technical civil work', 'Shared processing, storage, packing or testing that other units can also hire'] },
-        { cells: ['Seed capital', 'Not available', `${rs(g.seed.member)} for each self-help group member in food processing, up to ${rs(g.seed.federation)} a federation`] }],
+        { cells: ['Seed capital', 'Not available', `${rs(g.seed.member)} for each self-help group member in food processing, up to ${rs(g.seed.federation)} per federation`] }],
         links: [{ text: 'One District One Product', href: '/project-report/odop/' }, { text: 'PMEGP subsidy', href: '/project-report/pmegp/' }] },
     ],
     faqs: [

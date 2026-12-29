@@ -1,8 +1,10 @@
 ---
-/** The page's answer in 50 to 75 words, set apart under the title (Gate 2): the paragraph an answer engine quotes. */
+/** The page's answer, set apart under the title (Gate 2): what an answer engine quotes. A long answer is two short paragraphs,
+ * or a lead and two or three bullets, 75 words a paragraph at most (D-UX-466); its structured data says the same words. */
+import { answerBlocks } from '../seo';
 interface Props { text: string }
-const { text } = Astro.props;
+const blocks = answerBlocks(Astro.props.text);
 ---
-<div class="mt-5 rounded-card border border-line bg-marigold/10 p-4 sm:p-5">
-  <p data-answer class="text-pretty text-ink sm:text-lg sm:leading-relaxed">{text}</p>
+<div data-answer class="mt-5 space-y-3 rounded-card border border-line bg-marigold/10 p-4 text-ink sm:p-5 sm:text-lg sm:leading-relaxed">
+  {blocks.map((b) => <>{typeof b === 'string' ? <p class="text-pretty">{b}</p> : <ul class="list-disc space-y-1.5 pl-5">{b.map((l) => <><li>{l}</li>{' '}</>)}</ul>}{' '}</>)}
 </div>

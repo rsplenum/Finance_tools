@@ -118,7 +118,7 @@ export function averageOrLowest(): RulePage {
   return {
     path: '/dscr/average-or-lowest/',
     h1: 'Average DSCR and lowest-year DSCR calculator',
-    answer: 'Banks test both average and lowest-year DSCR, because a healthy average can hide one tight year. Lenders usually want an average near 1.50 (₹1.50 of cash for every ₹1 due) and at least 1.25 in the weakest year. Strong later years lift the average, but each year must pay its own EMIs. If one year, often right after a moratorium ends, falls below 1.25, the bank may reduce the loan or extend its tenure.',
+    answer: 'Banks check two figures for the debt service coverage ratio (DSCR): the average and the lowest single year. The average divides the total cash available over the tenure by the total debt service, which is the interest and principal due. It shows whether the whole loan can be repaid. The lowest year is checked separately because cash earned later cannot pay an EMI due now.\n\nLenders commonly want an average near 1.50 and at least 1.25 in every year: ₹1.25 of cash for every ₹1 due. A healthy average can hide one tight year. When a moratorium ends, full EMIs begin while sales may still be growing, so that year’s DSCR can dip even if later years look strong. If it falls below 1.25, the bank may raise a query, sanction a smaller loan or ask for a longer tenure.',
     calc: 'Average and lowest DSCR calculator',
     live: 'Pick a loan pattern or change any figure. The average and the lowest year update as you type.',
     bench: {
@@ -251,6 +251,9 @@ export const breakProps = () => ({ start: breakSet(snack().x) as Record<'price' 
 export function breakEven(): RulePage {
   const s = snack(), { x, t } = s, year = x.fixedMonth * 12, all = breakRows(), up = (n: number) => inr(Math.ceil(n - 1e-9));
   if (!(t.soldPct > t.accounting.capacityPct && t.soldPct < t.loan.capacityPct)) throw new Error('/break-even/: the case no longer clears the accounting break-even and misses the loan’s');
+  /** What ₹100 of sales leaves after its variable cost. */
+  const kept = Math.round((t.unit * 100) / x.price);
+  if (kept * x.price !== t.unit * 100) throw new Error('/break-even/: ₹100 of sales no longer leaves whole rupees');
   const at = [45, 60, 70, 80, 100].map((p) => { const sold = (x.capacity * p) / 100, q = three({ ...x, sold }); return { p, sold, q, profit: q.contribution - year - x.depreciation }; });
   const seven = emi(s.loan, B.ratePct, 84) * 12, withInterest = three({ ...x, depreciation: x.depreciation + s.interest }).accounting;
   const mended = [
@@ -259,7 +262,7 @@ export function breakEven(): RulePage {
   return {
     path: '/break-even/',
     h1: 'Break-even point calculator: accounting, cash and loan EMI',
-    answer: 'A business breaks even when its sales cover all fixed and variable costs, with no profit and no loss. Each unit sold contributes its price minus its variable cost, so the units needed are the fixed costs divided by this contribution per unit. A loan raises the target: principal repayments take cash but are not an expense in the profit and loss account, so the sales needed to pay the EMIs are usually higher.',
+    answer: 'A business breaks even when its sales exactly cover its costs, with no profit and no loss. Each unit sold first pays its own variable costs, such as raw material and packing. What is left of the price, the contribution per unit, goes towards fixed costs such as rent and salaries. Sales reach break-even once these contributions add up to the fixed costs.\n\nA loan usually raises this target. Part of each EMI is principal, which takes cash but is not an expense in the profit and loss account. Depreciation is the opposite: an expense that takes no cash. So the sales needed to pay the EMIs are usually higher than the accounting break-even, unless the year’s depreciation is larger than its EMIs.',
     calc: 'Break-even calculator with loan EMIs',
     live: 'Change any figure. The three break-evens and the margin of safety update as you type.',
     bench: {
@@ -270,7 +273,7 @@ export function breakEven(): RulePage {
     },
     tables: [
       { id: 'three', head: 'Cash, accounting and loan break-even', caption: 'What each break-even covers and the sales it needs, for the snack unit',
-        text: `The snack unit costs ${lakh(s.cost)} to set up, ${lakh(s.loan)} of it a ${B.years}-year loan at ${B.ratePct}% with an EMI of ${rs(s.emi)}. After its ${rs(x.variable)} variable cost, each kilo leaves ${rs(t.unit)}, its contribution. Divide each yearly cost by that and you get the kilos it must sell.`,
+        text: `The snack unit costs ${lakh(s.cost)} to set up. It borrows ${lakh(s.loan)} of this for ${B.years} years at ${B.ratePct}% p.a., with an EMI of ${rs(s.emi)}. A kilo sells for ${rs(x.price)} and its variable cost is ${rs(x.variable)}, which leaves a contribution of ${rs(t.unit)}. So of every ₹100 of sales, ${rs(100 - kept)} pays the variable cost and ${rs(kept)} is left for the other costs and the EMIs. The table gives the sales at which the amount left covers each yearly cost.`,
         cols: ['Break-even', 'Yearly cost covered (₹)', 'Sold per month (kg)', 'Annual sales (₹)', 'Capacity needed (%)'], rows: [
           { cells: ['Cash', fig(t.cash.load), up(t.cash.unitsMonth), fig(t.cash.sales), t.cash.capacityPct.toFixed(2)] },
           { cells: ['Accounting', fig(t.accounting.load), up(t.accounting.unitsMonth), fig(t.accounting.sales), t.accounting.capacityPct.toFixed(2)] },

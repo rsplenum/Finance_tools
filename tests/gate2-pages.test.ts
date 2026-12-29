@@ -6,6 +6,7 @@
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { readProblems } from './readable';
 import { payload } from '../scripts/indexnow-ping.mjs';
 import { LEAKS } from '../scripts/seo-guard.mjs';
 import { dscrExcel } from '../site/src/guide/dscr-excel';
@@ -21,16 +22,14 @@ const inr = (n: number) => Math.round(n).toLocaleString('en-IN');
 const page = (path: string) => { const p = rulePage(path); if (!p) throw new Error(`no page ${path}`); return p; };
 const table = (path: string, id: string) => { const t = page(path).tables.find((x) => x.id === id); if (!t) throw new Error(`no table ${id}`); return t.rows.map((r) => r.cells); };
 const bench = (path: string) => page(path).bench.table.rows.map((r) => r.cells);
-const words = (s: string) => s.trim().split(/\s+/).length;
 
 describe('the answer pages', () => {
-  it('are the fifteen rule pages, each with a direct answer of 45 to 80 words, a table to tap and its questions', () => {
+  it('are the fifteen rule pages, each with a direct answer in short paragraphs, a table to tap and its questions', () => {
     expect(rulePages().map((p) => p.path)).toEqual(['/dscr/iscr/', '/cma/working-capital/', '/eligibility/loan-against-property/', '/dscr/gross-and-net/',
       '/project-report/mudra/', '/project-report/cgtmse/', '/project-report/pmegp/', '/project-report/msme-loan/', '/repayment-schedule/term-loan-emi/', '/repayment-schedule/business-loan-emi/', '/project-report/pmfme/',
       '/repayment-schedule/prepayment/', '/dscr/average-or-lowest/', '/eligibility/by-salary/', '/break-even/']);
     for (const p of [...rulePages(), { path: '/dscr/excel/', ...dscrExcel() }]) {
-      expect(words(p.answer), `${p.path}: ${p.answer}`).toBeGreaterThanOrEqual(45);
-      expect(words(p.answer), `${p.path}: ${p.answer}`).toBeLessThanOrEqual(80);
+      expect(readProblems(p.answer), p.path).toEqual([]);
       expect(p.faqs.length, p.path).toBeGreaterThanOrEqual(3);
       for (const f of p.faqs) expect(f.q, p.path).toMatch(/\?$/);
     }

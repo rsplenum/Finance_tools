@@ -197,15 +197,16 @@ function restaurant(): IndustryAnswers {
   const S = RESTAURANT_START, rows = seatRows(FROM), row = pick(rows, (r) => r.seats === S.seats, 'the restaurant'), even = must(seatEven(S), 'the break-even'), F = R.fssai, five = R.restaurantGst.standalonePct;
   const d = dayOf(S), days = RESTAURANT_FACTS.openDays, year = d.sales * days, over = S.seats + 20, more = dayOf({ ...S, seats: over }).sales * days;
   const ac = pick(seatKit(S.seats), (x) => x.line === 'Air conditioning', 'the air conditioning').amount, tax = (n: number) => (n * std) / 100, small = pick(rows, (r) => r.seats === 20, 'the small restaurant');
+  const lakh1 = big(100000);
   const need = more > F.registration.upTo && year <= F.registration.upTo;
   if (!need) throw new Error('the FSSAI example no longer crosses the registration limit');
   return {
     path: '/project-report/restaurant/',
-    answer: `A restaurant project report shows a bank that daily sales can cover food, rent, staff and EMIs. Rent and most wages are fixed costs, due even on a quiet day, so a small fall in guests can turn a profit into a loss. A restaurant outside a hotel charges ${five}% GST but cannot claim back the GST it pays on fit-out, equipment and rent. The report must count that GST as part of these costs.`,
+    answer: `A bank checks three things in a restaurant project report: the cost of the fit-out and kitchen, the number of guests (covers) needed each day to pay for food, rent, staff and EMIs, and whether the cash left after tax covers the EMIs every year. Rent and most wages are due even on a quiet day, so a small fall in guests can turn a profit into a loss.\n\nGST also affects how much you need to borrow. A standalone restaurant, one outside a hotel, charges ${five}% GST and cannot claim input tax credit, so the GST it pays on its own purchases is a real cost. GST on kitchen equipment and interiors adds to the project cost. GST on commercial rent adds to every month’s expenses. A report that leaves out this GST asks for too small a loan.`,
     calc: 'Restaurant loan and DSCR calculator',
     tables: [
       { id: 'gst', head: 'GST in a restaurant’s costs', caption: `GST a ${S.seats}-seat restaurant pays and cannot claim back`, cols: ['Cost', 'Before GST (₹)', `GST at ${std}% (₹)`, 'Cost to the restaurant (₹)'],
-        text: `A restaurant outside a hotel charges ${five}% GST on its bills and cannot claim back the GST it pays on its fit-out, equipment and rent. So enter the project cost and the monthly rent with GST included.`,
+        text: `Most businesses set off the GST they pay on purchases against the GST they collect. This is input tax credit. A standalone restaurant collects ${five}% GST on its bills without this credit, so the GST on its purchases stays a cost. Equipment priced at ${lakh1} costs ${rs(100000 + tax(100000))} with ${std}% GST, and the loan and margin money must cover the full amount. Enter the project cost and the monthly rent with GST included.`,
         rows: [{ cells: ['Air conditioning (one-time)', fig(ac), fig(tax(ac)), fig(ac + tax(ac))] }, { cells: ['Monthly rent', fig(d.rentMonth), fig(tax(d.rentMonth)), fig(d.rentMonth + tax(d.rentMonth))] }],
         note: `Over a year the GST on this rent alone is ${rs(tax(d.rentMonth) * 12)}. Commercial rent carries ${R.rentGst.pct}% GST (SAC ${R.rentGst.sac}); for the rest, use the rates on your own quotations. The calculator adds no GST to the prices you enter.` },
       { id: 'fssai', head: 'FSSAI registration and licence', caption: 'FSSAI approval a food business needs by annual turnover, and its fee', cols: ['Annual turnover', 'Approval', 'Annual fee (₹)'],

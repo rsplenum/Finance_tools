@@ -4,6 +4,7 @@
  * down month by month; the rules' figures are typed from the official releases read on 29-12-2026, never from the data file.
  */
 import { describe, expect, it } from 'vitest';
+import { readProblems } from './readable';
 import { readFileSync } from 'node:fs';
 import { SCHEME_RULES as R } from '../engine/scheme-bench';
 import { livePages } from '../site/src/seo/catalog';
@@ -20,11 +21,10 @@ const emi = (P: number, pct: number, months: number) => {
 const FARM = '/project-report/poultry-farm/', HOTEL = '/project-report/hotel/', TABLE = '/project-report/restaurant/';
 
 describe('the three industry pages', () => {
-  it('answer in 45 to 80 words, with four or five questions, a source and links that exist', () => {
+  it('answer in paragraphs a phone can show, with four or five questions, a source and links that exist', () => {
     const live = livePages().map((e) => e.path);
     for (const p of industryPages()) {
-      const words = p.answer.split(/\s+/).length;
-      expect(words, p.path).toBeGreaterThanOrEqual(45); expect(words, p.path).toBeLessThanOrEqual(80);
+      expect(readProblems(p.answer), p.path).toEqual([]);
       expect(p.faqs.length).toBeGreaterThanOrEqual(4); expect(p.faqs.length).toBeLessThanOrEqual(5);
       expect(p.cites.length).toBeGreaterThan(2); expect(p.source).toContain('29-12-2026');
       for (const s of p.siblings) { expect(live, s.href).toContain(s.href); expect(s.href).not.toBe(p.path); }

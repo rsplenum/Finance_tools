@@ -31,6 +31,19 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-108 (29-12-2026), Rahul's calibration pass on PR #717: the standard locked on five pages first.** "Stop bulk-editing all 20 pages for now. We are going to lock our writing standard once and for all using a strict 5-page calibration pass". The other fifteen pages' words, all 71 issued papers, `video/`, payment and Worker files, `robots.txt` and the calculators' maths are untouched in this pass. "Stop Here — Do NOT Merge".
+
+| # | In Rahul's words | Seen before | Answer | Skill | State |
+|---|---|---|---|---|---|
+| 1a | "Kill hard failing total-word-count caps in CI … guard paragraph readability" | UX-107 2a: "Do NOT force every box into 67–75 words" | The 45 to 80 range is gone from all five test files. A paragraph of an Answer Box over 75 words fails (`npm run slop`, `tests/readable.ts`); over 160 in a box is a note (D-UX-466). `AnswerBox.astro` sets two paragraphs, or a lead and bullets | plain-finance-copy | done |
+| 1b | "Simple language & easy causal chains (never skip a step)" | D-UX-464 Rule A | In the skill, section 0 | plain-finance-copy | done |
+| 1c | "Bridge-or-Cut: Don’t cram everything into the Answer Box" | D-UX-465 One-Layer Depth | In the skill; PMFME's 30% building cap now goes step by step in its own section | plain-finance-copy | done |
+| 1d | "Forward rupee intuition, never backward algebra" | | In the skill; ₹1 lakh for the fee, the grant and the GST, ₹100 of sales for break-even | plain-finance-copy | done |
+| 1e | "Original copy, zero fictional names, natural rate phrasing"; "Embed 4 Bad → Good pairs" | UX-107 1b, 2b | Kept; the break-even and EMI pairs now quote the pages' new words | plain-finance-copy | done |
+| 1f | "Confirm old skill cleanup" | UX-107 1c | `no-ai-slop` and `eval.md` are in no folder of the repo; `show-dont-tell` and `no-slop` read as asked | show-dont-tell | done |
+| 2 | "Calibrate ONLY These 5 Diverse Pages" | UX-107 2a | Five boxes and their structured data rewritten, with the stiff or skipped lines in their sections; no invented name found on the five | plain-finance-copy | for Rahul's review |
+| 3 | "Capture Before (main) vs. After (PR #717) screenshots for all 5 pages at 390 px and 1440 px" | | In `docs/rows/copy-one/`, linked in the PR | take-a-review | for Rahul's review |
+
 **UX-107 (29-12-2026), Rahul's third message on PR #717: the cut-off half of COPY-ONE.** "Good catches on PR #717 … Do NOT redo work already completed". Kept on their word: "usually higher" on Break-Even, the take-home cap's wording, the "a year / a month" guard. All 71 issued papers stay byte for byte.
 
 | # | In Rahul's words | Seen before | Answer | Skill | State |

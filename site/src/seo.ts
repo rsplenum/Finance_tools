@@ -98,6 +98,11 @@ export function answerData(site: string, path: string, name: string, description
   };
 }
 
+/** An answer's blocks, parted by a blank line: a paragraph, or a list whose every line opens "- " (D-UX-466). */
+export const answerBlocks = (answer: string): (string | string[])[] => answer.split('\n\n').map((b) => (b.startsWith('- ') ? b.slice(2).split('\n- ') : b));
+/** The same words in one line, for the structured data. */
+export const oneLine = (answer: string) => answerBlocks(answer).flat().join(' ');
+
 /** A question a reader asks and its answer in plain text, printed by Faq.astro and marked up by `ruleData` from one list. */
 export interface Faq { q: string; a: string }
 
@@ -111,7 +116,7 @@ export function ruleData(site: string, x: { path: string; name: string; answer: 
   return {
     '@context': 'https://schema.org',
     '@graph': [
-      { '@type': 'WebPage', '@id': url, name: x.name, description: x.answer, url, inLanguage: 'en-IN', ...(x.checked ? { dateModified: x.checked } : {}), reviewedBy: reviewer(site), isPartOf: { '@id': siteId(site) }, publisher },
+      { '@type': 'WebPage', '@id': url, name: x.name, description: oneLine(x.answer), url, inLanguage: 'en-IN', ...(x.checked ? { dateModified: x.checked } : {}), reviewedBy: reviewer(site), isPartOf: { '@id': siteId(site) }, publisher },
       { '@type': 'BreadcrumbList', itemListElement: [
         { '@type': 'ListItem', position: 1, name: 'Home', item: `${base(site)}/` },
         { '@type': 'ListItem', position: 2, name: x.hub.name, item: `${base(site)}${x.hub.href}` },

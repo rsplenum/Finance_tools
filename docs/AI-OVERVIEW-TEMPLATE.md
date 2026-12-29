@@ -14,7 +14,7 @@ Every guide is built or upgraded to this. It sets out in detail what `CLAUDE.md`
 
 ## The seven layers
 
-### 1. Answer Box, 50 to 75 words
+### 1. Answer Box, in paragraphs of 75 words at most
 
 Straight under the `<h1>` and `Reviewed by Rahul Sharma` (linked to `/about/`), in the first HTML. It must read as a clear, complete answer if Google lifts it word for word onto a search page (Rahul, 29-12-2026, D-UX-463):
 
@@ -111,7 +111,7 @@ Four or five questions people type, each answered in two or three sentences with
 | Write to a word count | No preferred count | [Helpful content guide](https://developers.google.com/search/docs/fundamentals/creating-helpful-content) |
 | Change the date to look fresh | A warning sign when the content has not changed | Helpful content guide |
 
-Our 50 to 75 words (the tests allow 45 to 80) leaves room for every step of the reason. It is not a Google rule, and a step is never cut to meet it.
+We hold each paragraph to 75 words so a phone never shows a wall, and set no limit on the box (D-UX-466). Neither is a Google rule, and a step is never cut to meet one.
 
 ## Checks before the draft PR
 

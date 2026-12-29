@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error a plain ES module with no types
-import { KNOWN, PAPER_VOICE, SOURCE, addedStrings, flowText, pointSpaces, splitWord, branchStrings, bareRoomNights, brokenWords, bundleViolations, isWords, mixedPaise, newWords, pageCountViolations, paperVoiceHits, scriptQuestions, scriptStrings, serviceUnitHit, sourceQuestions, slopViolations, sourceStrings, spaceBeforePoint, stackedPossessive, stalePages, stockHit, wordHits, workerViolations } from '../scripts/slop.mjs';
+import { ANSWER_LONG, ANSWER_PARA, KNOWN, PAPER_VOICE, SOURCE, addedStrings, answerNotes, flowText, pointSpaces, splitWord, branchStrings, bareRoomNights, brokenWords, bundleViolations, isWords, mixedPaise, newWords, pageCountViolations, paperVoiceHits, scriptQuestions, scriptStrings, serviceUnitHit, sourceQuestions, slopViolations, sourceStrings, spaceBeforePoint, stackedPossessive, stalePages, stockHit, wordHits, workerViolations } from '../scripts/slop.mjs';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -137,6 +137,18 @@ describe('the slop check', () => {
   it('finds a paragraph over 120 words', () => {
     expect(run('/x/', `<p>${'word '.repeat(121)}</p>`)[0]).toMatch(/paragraph of 121 words/);
     expect(run('/x/', `<p>${'word '.repeat(120)}</p>`)).toEqual([]);
+  });
+  it('holds a paragraph of an Answer Box to 75 words, never the box itself (D-UX-466)', () => {
+    const w = (n: number) => 'word '.repeat(n), box = (...ps: number[]) => `<div data-answer class="x">${ps.map((n) => `<p>${w(n)}</p>`).join(' ')}</div>`;
+    expect([ANSWER_PARA, ANSWER_LONG]).toEqual([75, 160]);
+    expect(run('/x/', box(76))[0]).toMatch(/paragraph of 76 words in its Answer Box/);
+    expect(run('/x/', `<p data-answer class="x">${w(76)}</p>`), 'an older guide’s lead').toEqual([]);
+    expect(run('/x/', `<div data-answer><p>${w(20)}</p><ul><li>${w(80)}</li></ul></div>`)[0]).toMatch(/80 words in its Answer Box/);
+    for (const ok of [box(8), box(75, 75), box(75, 75, 75)]) expect(run('/x/', ok)).toEqual([]);
+    // Over 160 words it is said, and never fails.
+    expect(answerNotes([page('/x/', box(75, 75, 11))])[0]).toMatch(/runs 161 words/);
+    expect(answerNotes([page('/x/', box(75, 75, 10))])).toEqual([]);
+    expect(answerNotes([page('/x/', `<article data-guide-page><p>${w(80)}</p></article>`)])[0]).toMatch(/^1 paragraph on the guide pages runs over 75 words/);
   });
   it('finds "Rs." before a figure', () => {
     expect(run('/x/', '<p>The DSCR statement, Rs. 199.</p>')[0]).toMatch(/write ₹/);

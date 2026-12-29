@@ -421,13 +421,17 @@ function pmfmeGuide(): Guide {
       { label: 'Average DSCR', value: ratio(exact.average) },
     ],
     blocks: [
-      { head: 'The grant', equations: [
-        { name: 'Eligible building cost, at most', op: '×', terms: [`machinery ${rs(cost.parts[0])}`, `${PMFME.civilMaxPct} ÷ ${100 - PMFME.civilMaxPct}`], result: rs(cost.parts[1]) },
-        { name: 'Eligible project cost', op: '+', terms: [`machinery ${rs(cost.parts[0])}`, `eligible building cost ${rs(cost.parts[1])}`], result: rs(cost.total) },
-        { name: 'Grant before the cap', op: '×', terms: [pct(sc.ratePct), rs(cost.total)], result: rs(Math.round(worked)) },
-        { name: 'Grant', op: 'lower', terms: [{ label: 'Grant before the cap', value: rs(Math.round(worked)) }, { label: 'Cap', value: rs(sc.ceiling) }], result: rs(sc.subsidy) },
-      ], text: [
-        `PMFME’s grant is on the machinery and the building that houses it, with the building limited to ${PMFME.civilMaxPct}% of the eligible project cost; land, furniture and working capital are excluded. The grant stays with the bank for ${PMFME.lockInYears} years and is then adjusted against the loan, so the report calculates repayment on the loan net of the grant.`,
+      { head: 'The grant', steps: [
+        { say: `PMFME’s grant counts two costs only: machinery and technical civil work, which is the building that houses the machinery. Land, furniture and working capital are left out. This unit spends ${rs(civil.machinery)} on machinery and ${rs(civil.building)} on its building.` },
+        { say: `The building counts only up to ${PMFME.civilMaxPct}% of the eligible project cost, so machinery makes up at least ${100 - PMFME.civilMaxPct}%. For every ₹${100 - PMFME.civilMaxPct} of machinery, PMFME counts up to ₹${PMFME.civilMaxPct} of building.`,
+          eq: { name: 'Eligible building cost, at most', op: '×', terms: [`machinery ${rs(cost.parts[0])}`, `${PMFME.civilMaxPct} ÷ ${100 - PMFME.civilMaxPct}`], result: rs(cost.parts[1]) } },
+        { say: `The remaining ${rs(civil.building - cost.parts[1])} of building cost earns no grant. The machinery and the eligible part of the building make the eligible project cost.`,
+          eq: { name: 'Eligible project cost', op: '+', terms: [`machinery ${rs(cost.parts[0])}`, `eligible building cost ${rs(cost.parts[1])}`], result: rs(cost.total) } },
+        { say: `The grant is ${pct(sc.ratePct)} of this cost: each ₹1 lakh of eligible cost brings ${rs(sc.ratePct * 1000)} of grant.`,
+          eq: { name: 'Grant before the cap', op: '×', terms: [pct(sc.ratePct), rs(cost.total)], result: rs(Math.round(worked)) } },
+        { say: `One unit can get ${rs(sc.ceiling)} at most, so the grant is the lower of this cap and the figure just worked out.`,
+          eq: { name: 'Grant', op: 'lower', terms: [{ label: 'Grant before the cap', value: rs(Math.round(worked)) }, { label: 'Cap', value: rs(sc.ceiling) }], result: rs(sc.subsidy) } },
+        { say: `The bank holds this grant for ${PMFME.lockInYears} years and charges no interest on an equal amount of the loan. It then sets the grant off against the loan. So the report calculates the EMI on the loan less the grant.` },
       ] },
       { head: 'Cost and finance', table: { caption: 'The unit’s cost and means of finance', head: ['', 'Amount'], rows: [...costTable(printed, '').rows, ...financeRows(printed, 'PMFME grant')] } },
       { head: 'Sales, profit and DSCR by year', table: yearsTable(exact, printed, 'Sales, profit and the DSCR each year') },

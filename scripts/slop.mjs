@@ -505,6 +505,23 @@ export const chromeOf = (html) => {
 };
 
 /** @param {{ path: string, html: string }[]} pages @returns {string[]} */
+/** Each paragraph and bullet of a page's Answer Box (the `data-answer` box of AnswerBox.astro; an older guide's one-line lead is not one). */
+const answerParts = (main) => { const box = main.match(/<div\b[^>]*\sdata-answer\b(?!-)[^>]*>([\s\S]*?)<\/div>/i)?.[1] ?? ''; return [...all(box, 'p'), ...all(box, 'li')].map(text); };
+/** A paragraph of an Answer Box a phone can show without a wall, in words; the box itself has no limit (Rahul, 29-12-2026, D-UX-466). */
+export const ANSWER_PARA = 75;
+/** Said, never failed: a box long enough to look at again, and the guides' other paragraphs longer than one of a box. */
+export const ANSWER_LONG = 160;
+export function answerNotes(pages) {
+  const out = []; let long = 0;
+  for (const { path, html } of pages) {
+    const main = mainOf(html), n = answerParts(main).reduce((t, p) => t + wordsOf(p).length, 0);
+    if (n > ANSWER_LONG) out.push(`${path}: its Answer Box runs ${n} words. Could a step move to its own section?`);
+    if (/data-guide-page/.test(html)) long += all(main, 'p').map(text).filter((p) => wordsOf(p).length > ANSWER_PARA).length;
+  }
+  if (long) out.push(`${long} paragraph${long === 1 ? '' : 's'} on the guide pages run${long === 1 ? 's' : ''} over ${ANSWER_PARA} words. Split each when its page is next edited.`);
+  return out;
+}
+
 export function slopViolations(pages) {
   const v = [];
   const found = new Set();
@@ -562,7 +579,11 @@ export function slopViolations(pages) {
       const tail = rows[0].slice(-3).join(' ');
       if (rows[0].length >= 3 && rows.every((r) => r.length >= 3 && r.slice(-3).join(' ') === tail)) flag(path, 'list', `${path}: a list of ${rows.length} rows all ending "${tail}": say it once, above the list (UX-50.4)`);
     }
-    // 6. A wall of text.
+    // 6. A wall of text: in an Answer Box, sooner.
+    for (const p of answerParts(main)) {
+      const n = wordsOf(p).length;
+      if (n > ANSWER_PARA) v.push(`${path}: a paragraph of ${n} words in its Answer Box ("${cut(p, 50)}"): ${ANSWER_PARA} at most; split it in two, or make it a lead and two or three bullets (D-UX-466)`);
+    }
     for (const p of all(main, 'p').map(text)) {
       const n = wordsOf(p).length;
       if (n > 120) flag(path, 'wall', `${path}: a paragraph of ${n} words ("${cut(p, 50)}"): 120 at most; split it, or make it a list (UX-50.11)`);
@@ -976,5 +997,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const v = [...slopViolations(pages), ...bundleViolations(chunks), ...worker.v, ...asked, ...pageCountViolations(pages, built)];
   const read = `${pages.length} pages, ${chunks.length} scripts (${strings} strings of two words or more), ${worker.read} replies of the Worker, the labels of ${own.length} source files, the page counts of ${Object.keys(built).length} built samples`;
   if (v.length) { console.error(`slop: ${v.length} finding${v.length === 1 ? '' : 's'} in ${read} (skill no-slop says how to fix each):\n- ${v.join('\n- ')}`); process.exit(1); }
+  for (const n of answerNotes(pages)) console.log(`slop, info: ${n}`);
   console.log(`slop: read ${read}; none reads as machine copy.`);
 }

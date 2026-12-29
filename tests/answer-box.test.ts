@@ -1,7 +1,7 @@
 /**
  * The Answer Boxes of the twenty guides, and the first paragraph of the older ones (Rahul, 29-12-2026, D-UX-463 to D-UX-465;
- * skill plain-finance-copy, Rules A and B): they aim for 50 to 75 words and may run 45 to 80, so no step of the reason is cut to
- * pass. They stand alone when a search page quotes them: no pointer to the page's layout, no figure from the page's worked
+ * skill plain-finance-copy, Rules A and B): no paragraph runs over 75 words, and the box has no limit of its own, so no step of the
+ * reason is cut to pass (D-UX-466). They stand alone when a search page quotes them: no pointer to the page's layout, no figure from the page's worked
  * example, no invented name; a rule's limit quoted in one is the data file's.
  */
 import { describe, expect, it } from 'vitest';
@@ -9,6 +9,8 @@ import { rulePages } from '../site/src/guide/rule-pages';
 import { industryPages } from '../site/src/guide/industry-pages';
 import { dscrExcel } from '../site/src/guide/dscr-excel';
 import { guidesUnder } from '../site/src/guide/report-guides';
+import { oneLine } from '../site/src/seo';
+import { readProblems } from './readable';
 import eligibility from '../engine/data/eligibility.json';
 
 const BOXES = [...rulePages(), ...industryPages(), { path: '/dscr/excel/', answer: dscrExcel().answer }].map((p) => ({ path: p.path, answer: p.answer }));
@@ -23,19 +25,19 @@ const NAMES = /\b(?:Iyer|Divya|Karthik|Patil|Noor Fabrics|Vega|Bhatia|Lakshmi|Ni
 
 /** The step each answer must not skip, in Rahul's words of 29-12-2026: the cause beside the figure, the second of two limits. */
 const STEPS: Record<string, RegExp[]> = {
-  '/repayment-schedule/business-loan-emi/': [/fee is deducted upfront/, /receive less cash but pay interest on the full sanctioned loan/, /\bAPR\b.*above the stated interest rate/],
-  '/break-even/': [/price minus its variable cost/, /principal repayments take cash but are not an expense/],
+  '/repayment-schedule/business-loan-emi/': [/fee is usually deducted before the loan reaches your account, so you receive less cash\. You still repay the full sanctioned amount, with interest on all of it/, /annual percentage rate \(APR\), higher than the stated interest rate/],
+  '/break-even/': [/variable costs/, /contribution per unit, goes towards fixed costs/, /principal, which takes cash but is not an expense/, /usually higher than the accounting break-even, unless the year’s depreciation is larger than its EMIs/],
   '/eligibility/by-salary/': [/40% to 60%/, /existing EMI/, /90%.*80%.*75%/],
   '/repayment-schedule/prepayment/': [/keeping your EMI unchanged saves far more interest than lowering the EMI/, /more of every instalment goes toward the principal/, /balance falls faster/],
-  '/dscr/average-or-lowest/': [/healthy average can hide one tight year/, /1\.50 .*at least 1\.25/, /each year must pay its own EMIs/, /after a moratorium ends/],
+  '/dscr/average-or-lowest/': [/total cash available over the tenure by the total debt service/, /near 1\.50 and at least 1\.25 in every year: ₹1\.25 of cash for every ₹1 due/, /healthy average can hide one tight year\. When a moratorium ends, full EMIs begin/, /smaller loan or ask for a longer tenure/],
   '/dscr/gross-and-net/': [/outside the business/, /income tax/, /drawings/, /existing loans/],
   '/project-report/cgtmse/': [/amount in default/, /protects the lender, not you/],
   '/project-report/pmegp/': [/holds the subsidy for 3 years/],
   '/project-report/dairy-farm/': [/must still be fed/, /two batches/, /cash still covers the EMIs in the dry months/],
   '/project-report/poultry-farm/': [/about five months before its first egg/, /cash goes out while no sales come in/],
   '/project-report/hotel/': [/₹7,500 a night carry 5% GST/, /cannot claim back the GST it pays on their interiors, furniture and equipment/],
-  '/project-report/restaurant/': [/charges 5% GST/, /cannot claim back the GST it pays on fit-out, equipment and rent/],
-  '/project-report/pmfme/': [/credit-linked grant, paid only with a bank loan: 35%.*up to ₹10 lakh/, /at least 10%/, /3-year lock-in/],
+  '/project-report/restaurant/': [/charges 5% GST and cannot claim input tax credit, so/, /kitchen equipment and interiors adds to the project cost/, /commercial rent adds to every month’s expenses/],
+  '/project-report/pmfme/': [/grant of 35% of its eligible project cost, up to ₹10 lakh/, /credit-linked, which means it comes only with a bank loan/, /at least 10%/, /separate account for 3 years and charges no interest/, /set off against the loan/],
 };
 /** The older guides, whose first paragraph is their lead. */
 const LEADS = (['cma', 'schedule', 'estimate', 'report', 'eligibility', 'projections'] as const).flatMap((hub) => guidesUnder(hub).map((g) => ({ path: `${hub}/${g.slug}`, answer: g.lead }))).filter((g) => !BOXES.some((b) => b.path === `/project-report/${g.path.split('/')[1]}/`));
@@ -44,12 +46,14 @@ describe('the Answer Boxes', () => {
   it('stand on twenty pages, one each', () => {
     expect(BOXES).toHaveLength(20); expect(new Set(BOXES.map((b) => b.answer)).size).toBe(20);
   });
-  it('run 45 to 80 words in three to five sentences', () => {
-    for (const { path, answer } of BOXES) {
-      const n = answer.trim().split(/\s+/).length, sentences = answer.split(/(?<=\.)\s+(?=[A-Z])/).length;
-      expect(n, `${path}: ${n} words`).toBeGreaterThanOrEqual(45); expect(n, `${path}: ${n} words`).toBeLessThanOrEqual(80);
-      expect(sentences, path).toBeGreaterThanOrEqual(3); expect(sentences, path).toBeLessThanOrEqual(5);
-    }
+  /** One word over, and left as it is: Rahul paused every page but the five (UX-108). Split it in the sweep and drop this line. */
+  const WAITS: Record<string, string[]> = { 'schedule/emi-or-equal-principal': ['a paragraph of 76 words'] };
+  it('read on a phone: no paragraph over 75 words, whatever the box runs to', () => {
+    for (const { path, answer } of [...BOXES, ...LEADS]) expect(readProblems(answer), path).toEqual(WAITS[path] ?? []);
+    const w = (n: number) => Array(n).fill('word').join(' ');
+    expect(readProblems(w(76))).toEqual(['a paragraph of 76 words']); expect(readProblems(`${w(75)}\n\n${w(75)}\n\n${w(75)}`)).toEqual([]);
+    expect(readProblems(`${w(30)}\n\n- ${w(9)}\n- ${w(9)}`)).toEqual([]); expect(readProblems(`${w(30)}\n\n- one`)).toEqual(['a list of 1']);
+    expect(oneLine('Lead.\n\n- One.\n- Two.\n\nEnd.')).toBe('Lead. One. Two. End.');
   });
   it('stand alone: no pointer to the page, no worked output, no invented name', () => {
     for (const { path, answer } of BOXES) {
