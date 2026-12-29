@@ -9,8 +9,9 @@ import { inputOf, rateText, type ReportState } from '../report/model';
 import { CASES, EMI_CASE, BIZ_CASE, WC_CASE } from './report-cases';
 import { withOver, reportHref, type CaseId, type BenchId, type Over } from '../report/carry';
 import { projectReport, PMEGP, PMFME, MUDRA, type Report } from '../../../engine/report';
+import { snack } from './break-case';
 import { castReport, castWithTotal } from '../../../engine/cast';
-import { loanEmi, pmegpList, LIST_WORDS, breakEven, cgtmseFee, CGTMSE_RULES, type Category, type Area, type Activity } from '../../../engine/guide-schemes';
+import { loanEmi, pmegpList, LIST_WORDS, cgtmseFee, CGTMSE_RULES, type Category, type Area, type Activity } from '../../../engine/guide-schemes';
 import { pmfmeBench } from '../../../engine/scheme-bench';
 import { inr } from '../../../engine/util';
 import { parseAmount } from '../../../engine/parse';
@@ -72,7 +73,7 @@ export type Calc =
   | { kind: 'cgtmse'; cover: number; concessions: boolean[]; /** The case's loan, for the fee over its years: the working-capital limit inside the cover, the rate, the years of EMIs, the months before the first and the month drawn. */ limit: number; ratePct: number; years: number; holidayMonths: number; disbursed: string }
   | { kind: 'prepay'; amount: number; ratePct: number; years: number; start: string; at: number; lump: number }
   | { kind: 'ways'; amount: number; ratePct: number; years: number; start: string; flatPct: number }
-  | { kind: 'elig-salary'; gross: number; deductions: number; age: number; retireAge: number; running: number; ratePct: number; value: number; marginPct: number; today: string }
+  | { kind: 'elig-salary'; net: number; co: number; running: number; ratePct: number; years: number; value: number }
   | { kind: 'elig-lap'; profit: number; depreciation: number; tax: number; age: number; running: number; ratePct: number; years: number; value: number; marginPct: number; today: string }
   | { kind: 'sqft'; city: string; area: number; floors: number; level: 1 | 2 | 3 | 4 | 5 };
 export interface Guide {
@@ -543,73 +544,34 @@ function emiGuide(): Guide {
 const fullYear = (r: Report) => { const k = r.years.findIndex((y) => y.months === 12); if (k < 0) throw new Error('A guide’s case has no full year'); return k; };
 
 function breakEvenGuide(): Guide {
-  const s = CASES.breakEven, { exact, printed } = caseReport(s), k = fullYear(exact), y = exact.years[k], p = printed.years[k];
-  const product = s.products[0], price = Number(product.price), unit = product.unit ?? 'unit', many = PLURAL[unit] ?? unit;
-  const be = breakEven({ sales: y.sales, contribution: y.contribution, fixed: y.fixedAll, cashFixed: y.fixedAll - y.depreciation - y.preliminary, price });
-  if (!be || be.units === undefined || Math.abs(be.bepSales - (y.bepSales as number)) > 1e-6) throw new Error('The break-even guide’s two workings disagree');
-  // The page prints whole rupees, so its break-even is worked on the parts cast to the rupee: each equation then adds up as printed, and the calculator, fed the same whole rupees, gives the same answer.
-  const whole = (x: Report['years'][number]) => {
-    const parts = castWithTotal([x.fixed, x.depreciation, x.preliminary, x.tlInterest + x.wcInterest + x.guaranteeFee]), paper = castWithTotal([x.depreciation, x.preliminary]);
-    return { parts, paper, be: breakEven({ sales: Math.round(x.sales), contribution: Math.round(x.contribution), fixed: parts.total, cashFixed: parts.total - paper.total, price }) };
-  };
-  const { parts, paper, be: shown } = whole(y);
-  if (!shown || shown.units === undefined || Math.abs(shown.bepSales - be.bepSales) > 2) throw new Error('The break-even guide’s whole rupees drift from the engine’s');
-  const sold = y.sales / price / 12, beMonth = shown.units / 12, full = parseAmount(product.units) ?? 0;
-  const amount = (n: number) => `${inr(Math.round(n))} ${many}`;
-  // The workbench's table: the same year at five variable-cost shares, two points either side of the case's.
-  const sales = Math.round(y.sales), cashFixed = parts.total - paper.total, vp = Number(s.variablePct);
-  const shares = [vp - 4, vp - 2, vp, vp + 2, vp + 4].map((v) => ({ v, b: breakEven({ sales, contribution: (sales * (100 - v)) / 100, fixed: parts.total, cashFixed, price }) }));
+  const s = snack(), { x, t } = s, sales = x.price * x.sold * 12;
   return {
     slug: 'break-even', at: '/break-even/', hub: 'report',
-    question: 'Break-even point, worked on one snack unit',
-    title: 'Break-even point calculator: sales, units and the margin of safety',
-    description: 'The break-even point for a namkeen unit: the contribution, the fixed costs with interest and depreciation, the sales and kilos to break even, and the cash break-even.',
-    lead: `A namkeen unit breaks even at ${rs(shown.bepSales)} of sales in its first full year, ${pct(shown.bepPct)} of the ${rs(p.sales)} it expects to sell. That is ${amount(beMonth)} a month against the ${amount(sold)} it sells.`,
+    question: 'Break-even point: accounting, cash and loan EMI',
+    title: 'Break-even point calculator: accounting, cash and loan EMI break-even',
+    description: `Find break-even units, sales and % of capacity, with and without depreciation and loan EMIs. A snack unit breaks even at ${`${t.accounting.capacityPct.toFixed(2)}%`} and pays its EMIs at ${`${t.loan.capacityPct.toFixed(2)}%`}.`,
+    lead: `A snack unit reaches accounting break-even at ${pct(t.accounting.capacityPct)} of capacity and needs ${pct(t.loan.capacityPct)} to pay its loan EMIs too.`,
     notes: [],
-    who: { name: 'Patil Namkeen', line: 'A proprietor’s new unit frying and packing namkeen, on a term loan with no scheme.' },
+    who: { name: 'Patil Namkeen', line: 'A proprietor’s new unit frying and packing namkeen on a five-year term loan, with no scheme.' },
     facts: [
-      { label: 'Plant and machinery', value: rs(exact.cost.find((c) => c.id === 'machinery')!.amount) },
-      { label: 'Building', value: rs(exact.cost.find((c) => c.id === 'building')!.amount) },
-      ...productFacts(s),
-      ...termsFacts(s, exact),
+      { label: 'Selling price', value: `${rs(x.price)} a kg` },
+      { label: 'Variable cost', value: `${rs(x.variable)} a kg` },
+      { label: 'Full capacity', value: `${inr(x.capacity)} kg a month` },
+      { label: 'Sold', value: `${inr(x.sold)} kg a month` },
+      { label: 'Fixed cash costs', value: `${rs(x.fixedMonth)} a month` },
+      { label: 'Project cost', value: rs(s.cost) },
+      { label: 'Term loan', value: rs(s.loan) },
+      { label: 'EMI', value: rs(s.emi) },
     ],
     answer: [
-      { label: `Break-even sales, ${y.fy}`, value: rs(shown.bepSales) },
-      { label: 'Share of the year’s sales', value: pct(shown.bepPct) },
-      { label: 'Monthly sales needed', value: amount(beMonth) },
-      { label: 'Margin of safety', value: `${rs(shown.safety)} (${pct(shown.safetyPct)})` },
-      { label: 'Cash break-even', value: pct(shown.cashBepPct) },
+      { label: 'Cash break-even', value: pct(t.cash.capacityPct) },
+      { label: 'Accounting break-even', value: pct(t.accounting.capacityPct) },
+      { label: 'Break-even with loan EMIs', value: pct(t.loan.capacityPct) },
     ],
-    blocks: [
-      { head: 'Calculation', equations: [
-        { name: 'Contribution', op: '−', terms: [`sales ${rs(p.sales)}`, `variable costs ${rs(p.variable)}`], result: rs(p.contribution) },
-        { name: 'Contribution margin ratio', op: '÷', terms: [rs(p.contribution), rs(p.sales)], result: pct(shown.pvPct) },
-        { name: 'Fixed costs', op: '+', terms: [`rent, wages and other overheads ${rs(parts.parts[0])}`, `depreciation ${rs(parts.parts[1])}`, ...(parts.parts[2] ? [`preliminary write-off ${rs(parts.parts[2])}`] : []), `interest ${rs(parts.parts[3])}`], result: rs(parts.total) },
-        { name: 'Break-even sales', op: '÷', terms: [`fixed costs ${rs(parts.total)}`, `contribution margin ratio ${pct(shown.pvPct)}`], result: rs(shown.bepSales) },
-        { name: `${product.name} to sell`, op: '÷', terms: [rs(shown.bepSales), `₹${product.price} a ${unit}`], result: `${amount(shown.units)} a year` },
-        { name: 'Margin of safety', op: '−', terms: [`sales ${rs(p.sales)}`, `break-even ${rs(shown.bepSales)}`], result: rs(shown.safety) },
-      ], text: [
-        `Every rupee of namkeen sold leaves ${pct(shown.pvPct)} after the oil, gram flour and packing it uses. That share pays the fixed costs, which stay the same whatever is sold, interest and depreciation among them; sales above the break-even are profit. The unit can make ${amount(full)} a month at full output, so it breaks even at ${pct((beMonth / full) * 100)} of its capacity.`,
-      ] },
-      { head: 'The cash break-even', equations: [
-        { name: 'Fixed costs paid in cash', op: '−', terms: [`fixed costs ${rs(parts.total)}`, `${paper.parts[1] ? 'depreciation and write-off' : 'depreciation'} ${rs(paper.total)}`], result: rs(parts.total - paper.total) },
-        { name: 'Cash break-even sales', op: '÷', terms: [rs(parts.total - paper.total), `contribution margin ratio ${pct(shown.pvPct)}`], result: rs(shown.cashBepSales) },
-      ], text: [`${paper.parts[1] ? 'Depreciation and the preliminary write-off are non-cash costs. Leave them out' : 'Depreciation is a non-cash cost. Leave it out'} and the unit covers every cost it pays out at ${pct(shown.cashBepPct)} of its sales: below that it has to borrow to pay its bills.`] },
-      { head: 'Year by year', table: { caption: 'Break-even sales and their share of sales each year', head: ['Year', 'Sales', 'Fixed costs', 'Break-even sales', 'Break-even', 'Cash break-even'], rows: exact.years.map((x, i) => {
-        const w = whole(x), b = w.be;
-        return { cells: [x.fy, rs(x.sales), rs(w.parts.total), b ? rs(b.bepSales) : 'Not set', b ? pct(b.bepPct) : 'Not set', b ? pct(b.cashBepPct) : 'Not set'], ...(i === k ? { kind: 'mark' as const } : {}) };
-      }) }, text: ['The share falls as sales climb to full output while the fixed costs hardly change, and falls a little more each year as the loan’s interest shrinks with its balance.'] },
-    ],
-    calc: { kind: 'breakeven', sales, variablePct: vp, fixed: parts.total, price, unit, many, nonCash: paper.total },
-    bench: { head: 'Break-even as the variable cost changes', on: String(vp), text: `The same year, ${y.fy}, with the oil, flour and packing taking a little more or less of each rupee of sales. Tap a row to try it above.`, table: {
-      caption: 'Break-even at five shares of variable cost', head: ['Variable cost (% of sales)', 'Contribution margin', 'Break-even sales', 'Share of sales', 'Margin of safety'],
-      rows: shares.map(({ v, b }) => ({
-        cells: [String(v), pct(100 - v), b ? rs(b.bepSales) : 'Not set', b ? pct(b.bepPct) : 'Not set', b ? pct(b.safetyPct) : 'Not set'],
-        snap: { key: String(v), set: { sales, variablePct: v, cash: cashFixed, nonCash: paper.total, price } },
-      })),
-    } },
-    source: `${reportSource('Patil Namkeen')} Break-even sales are fixed costs ÷ contribution margin ratio, as in the project report.`,
-    own: { text: 'Your own unit in place of Patil Namkeen: the project report calculates the break-even each year alongside the profit, the cash flow and the DSCR.', href: '/project-report/', cta: 'Open the project report' },
+    blocks: [],
+    calc: { kind: 'breakeven', sales, variablePct: (x.variable * 100) / x.price, fixed: t.accounting.load, price: x.price, unit: 'kg', many: 'kg', nonCash: x.depreciation },
+    source: 'Break-even sales are fixed costs ÷ contribution margin ratio. The prices and costs are 2026 example figures.',
+    own: { text: 'The project report calculates the break-even each year alongside the profit, the cash flow and the DSCR.', href: '/project-report/', cta: 'Build your project report' },
   };
 }
 

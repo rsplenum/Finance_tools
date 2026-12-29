@@ -3,7 +3,7 @@
  * farm's "workbench first, proof below" (site/src/report/DairyCase.tsx): the controls on the left, opened on the page's
  * worked case, and the answer on the right, a large figure with its badge, one bar and the way into the full tool. Every
  * figure comes from the island's engine call; these parts only lay figures out. Shared by every workbench island
- * (BreakEvenBench.tsx, CgtmseBench.tsx), so a fix to one is a fix to all.
+ * (ThreeBreakEvenBench.tsx, CgtmseBench.tsx), so a fix to one is a fix to all.
  */
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { parseAmount } from '../../../engine/parse';

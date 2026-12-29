@@ -21,6 +21,7 @@ import type { RuleBench, Row } from './report-guides';
 import { CYCLE_CASE, CYCLE_NAME, dayFigure } from './wc-cycle';
 import { ISCR_CASE, ISCR_PRINCIPALS, LAP_CASE, LAP_RATES, LAP_YEARS, NET_CASE } from './rule-cases';
 import { NORMS_VARY } from './source-words';
+import { averageOrLowest, breakEven, bySalary, prepayment } from './loan-pages';
 import { schemePages } from './scheme-pages';
 
 /** A reference table: `words` when its cells are sentences, else figures set right. */
@@ -75,8 +76,8 @@ function iscr(): RulePage {
       }) },
     },
     tables: [
-      { id: 'formulas', head: 'ISCR and DSCR formulas, with the levels banks commonly ask', caption: 'ISCR and DSCR formulas and the levels commonly asked', words: true,
-        cols: ['Ratio', 'Formula', 'In the example', 'Commonly asked'], rows: [
+      { id: 'formulas', head: 'ISCR and DSCR formulas, with the levels banks commonly ask for', caption: 'ISCR and DSCR formulas and the levels banks commonly ask for', words: true,
+        cols: ['Ratio', 'Formula', 'In the example', 'Banks commonly ask for'], rows: [
           { cells: ['ISCR on PBDIT', 'PBDIT ÷ interest', `${lakh(c.pbdit)} ÷ ${lakh(c.interest)} = ${ratio(i)}`, `About ${RANGE}`] },
           { cells: ['ISCR on EBIT', '(PBDIT − depreciation) ÷ interest', `${lakh(y.ebit)} ÷ ${lakh(c.interest)} = ${ratio(e)}`, `About ${RANGE}`] },
           { cells: ['DSCR', '(Profit after tax + depreciation + interest) ÷ (interest + principal)', `${lakh(y.cash)} ÷ ${lakh(y.service)} = ${ratio(d, LEVEL)}`, `${AVERAGE.toFixed(2)} on average, ${LEVEL_SAID} in the lowest year`] },
@@ -91,7 +92,7 @@ function iscr(): RulePage {
           { cells: ['Principal', 'Not counted', fig(c.principal)] },
           { cells: ['Due in the year', fig(c.interest), fig(y.service)], kind: 'total' },
           { cells: ['Ratio', ratio(i), ratio(d, LEVEL)], kind: 'total' },
-          { cells: ['Commonly asked', RANGE, LEVEL_SAID] },
+          { cells: ['Banks commonly ask for', RANGE, LEVEL_SAID] },
           { cells: ['Result', 'Passes', 'Falls short'] },
         ], note: `Tax is on the profit after depreciation and interest: ${rs(y.pbt)} at ${ASSUMED_TAX.pct}%.` },
     ],
@@ -131,7 +132,7 @@ function grossAndNet(): RulePage {
           { cells: ['Partners’ or owner’s drawings', 'The capital account in the balance sheet', 'The owner or partners take it home, so it cannot repay the loan'] },
           { cells: ['EMIs on existing loans', 'Bank statements and the credit report', 'Those lenders are paid from the same cash; the EMIs join the instalments due'] },
         ] },
-      { id: 'levels', head: 'Levels commonly asked', caption: 'DSCR levels commonly asked in India, against the example', cols: ['DSCR', 'Commonly asked', 'Gross', 'Net'], rows: [
+      { id: 'levels', head: 'Levels banks commonly ask for', caption: 'DSCR levels banks commonly ask for in India, against the example', cols: ['DSCR', 'Commonly asked', 'Gross', 'Net'], rows: [
         { cells: ['Average over the loan', AVERAGE.toFixed(2), ratio(gross.dscr, AVERAGE), ratio(net.dscr, AVERAGE)] },
         { cells: ['Lowest single year', LEVEL_SAID, ratio(gross.dscr, LEVEL), ratio(net.dscr, LEVEL)] },
       ], note: 'Gross and net are the example’s, for its one year. Each lender sets its own levels.' },
@@ -235,5 +236,5 @@ function property(): RulePage {
 
 let made: RulePage[] | undefined;
 /** The four pages, built once a build. */
-export const rulePages = (): RulePage[] => (made ??= [iscr(), workingCapital(), property(), grossAndNet(), ...schemePages()]);
+export const rulePages = (): RulePage[] => (made ??= [iscr(), workingCapital(), property(), grossAndNet(), ...schemePages(), prepayment(), averageOrLowest(), bySalary(), breakEven()]);
 export const rulePage = (path: string): RulePage | undefined => rulePages().find((p) => p.path === path);

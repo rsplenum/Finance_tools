@@ -52,21 +52,6 @@ describe('CGTMSE’s fee over a loan', () => {
   });
 });
 
-describe('the break-even table', () => {
-  it('works each row as fixed costs ÷ (1 − the variable share)', () => {
-    const g = guide('break-even'), c = g.calc;
-    if (c.kind !== 'breakeven') throw new Error('not a break-even page');
-    expect(c.fixed).toBe(1137222);
-    // By hand: 11,37,222 ÷ 0.34, 0.32, 0.30, 0.28, 0.26.
-    const hand = ['₹33,44,771', '₹35,53,819', '₹37,90,740', '₹40,61,507', '₹43,73,931'];
-    expect(g.bench!.table.rows.map((r) => r.cells[2])).toEqual(hand);
-    expect(g.bench!.table.rows.map((r) => r.cells[0])).toEqual(['66', '68', '70', '72', '74']);
-    for (const r of g.bench!.table.rows) expect(Number(r.snap!.set.cash) + Number(r.snap!.set.nonCash)).toBe(c.fixed);
-    expect(g.bench!.on).toBe('70');
-    expect(g.answer.length).toBeGreaterThan(0);
-  });
-});
-
 describe('the PMEGP list’s filter', () => {
   it('counts each chip from the rows it filters', () => {
     const g = guide('pmegp/list'), b = g.blocks.find((x) => x.filter)!, l = pmegpList();

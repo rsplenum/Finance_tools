@@ -143,3 +143,45 @@ export function sqftLevels(city: string, area: number, floors: number): number[]
 }
 export const SQFT_CITIES = CITIES;
 export const SQFT_RANGE = ARCH.cities.range;
+
+/** What a reader repays early (AIO3): one lump with instalment `at`, and the same extra sum with every twelfth instalment. */
+export interface EarlyIn { amount: number; ratePct: number; years: number; at: number; lump: number; yearly?: number; start: string }
+/** One way of using it: how many instalments are paid, the EMI after the lump, the interest, and what that saves. */
+export interface EarlyWay { count: number; fewer: number; emi: number; interest: number; saves: number }
+export interface Early { emi: number; months: number; interest: number; balance: number; sooner: EarlyWay; smaller: EarlyWay }
+
+/**
+ * A prepayment both ways, with an optional extra payment every year: the repayment schedule's figures (engine/schedule.ts),
+ * and again by a plain run of the balance month by month at the exact interest, the instalment worked again from the
+ * annuity formula where it is lowered. Withheld when the two part by more than a rupee an instalment, the schedule's
+ * rounding. A yearly payment stops once it would clear the loan; the last instalment then clears it.
+ */
+export function earlyRepayment(x: EarlyIn): Early | undefined {
+  const { amount, ratePct, at, lump, start } = x, n = Math.round(x.years * 12), extra = x.yearly ?? 0, r = ratePct / 1200;
+  if (!(amount > 0) || !(ratePct > 0) || !(n > 1) || !(lump >= 0) || !(extra >= 0) || !(lump + extra > 0) || !Number.isInteger(at) || at < 1 || at >= n) return undefined;
+  const e = emi(amount, ratePct, n), balance = outstandingAfter(amount, ratePct, n, at, e), base = level({ amount, ratePct, tenureMonths: n, start });
+  if (!base || base.first !== e || (lump > 0 && lump >= balance)) return undefined;
+  const paidAt = (k: number) => (k === at ? lump : 0) + (k % 12 === 0 && k < n ? extra : 0);
+  const way = (then: 'sooner' | 'smaller'): EarlyWay | undefined => {
+    // The plain run, which also says at which instalments an extra sum is still due.
+    const prepay: { at: number; amount: number; then: 'sooner' | 'smaller' }[] = [];
+    let b = amount, pay = e, sum = 0, k = 0, before = e;
+    while (b > 0.005 && k < n) {
+      k++;
+      const i = b * r, last = k === n || b + i <= pay;
+      sum += i;
+      b = last ? 0 : b + i - pay;
+      const p = last ? 0 : paidAt(k);
+      if (p > 0 && p < b) {
+        b -= p; prepay.push({ at: k, amount: p, then });
+        if (then === 'smaller') pay = emi(b, ratePct, n - k);
+      }
+      if (k === at) before = pay;
+    }
+    const s = level({ amount, ratePct, tenureMonths: n, start, prepay });
+    if (!s || Math.abs(s.interest - sum) > n || Math.abs(s.count - k) > (then === 'sooner' ? 0 : 1)) return undefined;
+    return { count: s.count, fewer: n - s.count, emi: before, interest: s.interest, saves: base.interest - s.interest };
+  };
+  const sooner = way('sooner'), smaller = way('smaller');
+  return sooner && smaller ? { emi: e, months: n, interest: base.interest, balance, sooner, smaller } : undefined;
+}

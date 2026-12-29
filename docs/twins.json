@@ -523,6 +523,10 @@
         {
           "file": "site/src/eligibility/steps.ts",
           "why": "names the step where past years’ income is typed (“… income, year by year”); it draws no table of years"
+        },
+        {
+          "file": "site/src/guide/loan-pages.ts",
+          "why": "the average-or-lowest page names a loan’s years in words and a table; no year cards or chart"
         }
       ]
     },
@@ -702,6 +706,10 @@
         {
           "file": "site/src/guide/SchemePage.astro",
           "why": "only the name of the closing card into the schedule tool"
+        },
+        {
+          "file": "site/src/guide/loan-pages.ts",
+          "why": "the prepayment page names the schedule tool its button opens; no schedule of its own"
         }
       ]
     },
@@ -1522,6 +1530,26 @@
         {
           "file": "site/src/guide/industry-pages.ts",
           "why": "the poultry page’s answer tells the owner to ask for a moratorium until the first egg; it asks and draws none"
+        },
+        {
+          "file": "site/src/guide/EarlyBench.tsx",
+          "why": "the calculator hands the schedule tool a loan with no moratorium; it asks for none"
+        },
+        {
+          "file": "site/src/guide/break-case.ts",
+          "why": "the snack unit’s own loan has no moratorium and hands the schedule a nil one; nothing is asked"
+        },
+        {
+          "file": "site/src/guide/loan-pages.ts",
+          "why": "the average-or-lowest page works one loan’s moratorium year in words and a table; the tenure is not asked"
+        },
+        {
+          "file": "site/src/guide/rule-cases.ts",
+          "why": "the four loan patterns’ months of interest only are fixed in the case; nothing is asked"
+        },
+        {
+          "file": "site/src/pages/dscr/[guide].astro",
+          "why": "a case’s interest-only months printed as one line of its facts"
         }
       ]
     },
@@ -1594,12 +1622,21 @@
           "file": "site/src/guide/LapBench.tsx",
           "kind": "shared",
           "where": "/eligibility/loan-against-property/’s workbench: the lender’s LTV and FOIR, closed (MoreOptions)"
+        },
+        {
+          "file": "site/src/guide/SalaryBench.tsx",
+          "kind": "shared",
+          "where": "/eligibility/by-salary/’s workbench: the FOIR the lender allows, closed (MoreOptions)"
         }
       ],
       "skip": [
         {
           "file": "site/src/doc/doc.ts",
           "why": "paperLine names the screen words only to cut them from a paper (COPY3)"
+        },
+        {
+          "file": "site/src/guide/loan-pages.ts",
+          "why": "the by-salary page’s words name the control; the control is SalaryBench’s"
         }
       ]
     },
@@ -1837,11 +1874,6 @@
           "file": "site/src/pages/project-report/specimen.astro",
           "kind": "shared",
           "where": "the project report samples"
-        },
-        {
-          "file": "site/src/pages/project-report/dairy-farm.astro",
-          "kind": "shared",
-          "where": "the dairy page (DAIRY2): under the h1"
         },
         {
           "file": "site/src/guide/IndustryWorkbench.astro",
@@ -2999,11 +3031,6 @@
           "where": "repayment schedule: “Still needed for the schedule” over its chips, the count said once, in the rail (UXR1 B10)"
         },
         {
-          "file": "site/src/guide/BreakEvenBench.tsx",
-          "kind": "copy",
-          "where": "the break-even workbench: the figures still needed before the answer shows"
-        },
-        {
           "file": "site/src/guide/CgtmseBench.tsx",
           "kind": "copy",
           "where": "the CGTMSE workbench: the figures still needed before the fee shows"
@@ -3082,6 +3109,26 @@
           "file": "site/src/guide/PmfmeBench.tsx",
           "kind": "copy",
           "where": "the PMFME workbench (AIO2): the figures still needed before the answer shows"
+        },
+        {
+          "file": "site/src/guide/EarlyBench.tsx",
+          "kind": "copy",
+          "where": "the prepayment workbench: the figures still needed before the saving shows"
+        },
+        {
+          "file": "site/src/guide/SalaryBench.tsx",
+          "kind": "copy",
+          "where": "the by-salary workbench: the figures still needed before the loan shows"
+        },
+        {
+          "file": "site/src/guide/ThreeBreakEvenBench.tsx",
+          "kind": "copy",
+          "where": "the break-even workbench: the figures still needed before the three break-evens show"
+        },
+        {
+          "file": "site/src/guide/YearsBench.tsx",
+          "kind": "copy",
+          "where": "the average-or-lowest workbench: the years’ figures still needed before a DSCR shows"
         }
       ]
     },
@@ -3749,6 +3796,11 @@
           "file": "site/src/eligibility/desk.tsx",
           "kind": "shared",
           "where": "the eligibility’s notes and assumptions changed in place through InlineText, so the part’s keypad"
+        },
+        {
+          "file": "site/src/guide/YearsBench.tsx",
+          "kind": "copy",
+          "where": "the average-or-lowest workbench: each year’s cash and debt service, a grid of amounts"
         }
       ],
       "skip": [
@@ -4272,6 +4324,12 @@
           "kind": "shared",
           "where": "the AIO1 workbenches: the moratorium’s cost through the schedule, checked against the closed form",
           "at": "moratoriumCost"
+        },
+        {
+          "file": "engine/dscr-years.ts",
+          "kind": "shared",
+          "where": "the average-or-lowest page: what each year of a loan pays, added from the schedule",
+          "at": "dueByYear"
         }
       ],
       "skip": [
@@ -5459,11 +5517,6 @@
           "where": "the scheme guides’ page: the workbench when a guide has a bench"
         },
         {
-          "file": "site/src/guide/BreakEvenBench.tsx",
-          "kind": "shared",
-          "where": "/break-even/: Patil Namkeen"
-        },
-        {
           "file": "site/src/guide/CgtmseBench.tsx",
           "kind": "shared",
           "where": "/project-report/cgtmse/: Kiran Packaging"
@@ -5567,6 +5620,16 @@
           "file": "site/src/guide/use-bench.ts",
           "kind": "part",
           "where": "the AIO1 workbenches’ one state: read from the URL, snapped by a row, kept in the link"
+        },
+        {
+          "file": "site/src/guide/YearsBench.tsx",
+          "kind": "shared",
+          "where": "/dscr/average-or-lowest/: five years’ cash and debt service, four loan patterns to tap"
+        },
+        {
+          "file": "site/src/guide/loan-pages.ts",
+          "kind": "shared",
+          "where": "the four AIO3 pages’ tables, each row the same engine call its tap makes"
         }
       ]
     },

@@ -62,9 +62,9 @@ export default function NetBench({ start: c, who, rows, level, go }: { start: Ne
         {missing.length ? <p class="text-ink">Still needed: {missing.join(', ')}. Type an amount such as 6 L or 6,00,000, or 0 for none.</p>
           : !steps || !gross || !net ? <p class="text-ink">Not calculated: this loan’s instalments must be above nil, and no other amount can be below nil. Check those figures.</p> : <>
           <Headline label="Net DSCR" value={ratio(net.dscr, level)} tone={net.dscr >= level ? 'good' : 'bad'}
-            badge={net.dscr >= level ? `At or above ${level.toFixed(2)}` : net.dscr < 1 ? 'Cash does not cover the instalments' : `Below the ${level.toFixed(2)} commonly asked`} />
+            badge={net.dscr >= level ? `At or above ${level.toFixed(2)}` : net.dscr < 1 ? 'Cash does not cover the instalments' : `Below the ${level.toFixed(2)} banks commonly ask for`} />
           <figure class="mt-6 space-y-3">
-            <figcaption class="flex items-center gap-2 text-sm text-ink-muted"><span class="h-4 border-l-2 border-dashed border-ink/60" aria-hidden="true" />The dashed line is {level.toFixed(2)}, the lowest year’s level commonly asked.</figcaption>
+            <figcaption class="flex items-center gap-2 text-sm text-ink-muted"><span class="h-4 border-l-2 border-dashed border-ink/60" aria-hidden="true" />The dashed line is {level.toFixed(2)}, the minimum banks commonly ask for in any year.</figcaption>
             {steps.map((x) => <RatioBar key={x.id} name={STEP[x.id]} said={x.id === 'gross' ? undefined : `${x.id === 'running' ? '+' : '−'} ${whole(x.moves)}`} shown={ratio(x.dscr, level)} value={x.dscr} level={level} scale={scale} />)}
           </figure>
           <Figures items={[['Gross DSCR', ratio(gross.dscr, level)], ['Net cash available', whole(net.cash)], ['Instalments due', whole(net.service)]]} />

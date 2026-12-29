@@ -43,3 +43,26 @@ export function breakEven(x: BreakEvenIn): BreakEven | undefined {
   if (units !== undefined && !near(units * x.price! - bepSales, bepSales)) return undefined;
   return { pvPct: pv * 100, bepPct, bepSales, cashBepPct, cashBepSales, safety: x.sales - bepSales, safetyPct: ((x.sales - bepSales) / x.sales) * 100, ...(units !== undefined ? { units } : {}) };
 }
+
+/** A business by its unit (AIO3): what a unit sells for and costs, a month's sales and full capacity, and the year's loads. */
+export interface ThreeIn { price: number; variable: number; sold: number; capacity: number; fixedMonth: number; depreciation: number; instalments: number }
+/** One break-even: the fixed load it covers in a year, the units and sales a year, and the share of capacity. */
+export interface Level { load: number; units: number; unitsMonth: number; sales: number; capacityPct: number; /** Units sold above it, as a share of units sold (%); below nil, the shortfall. */ safetyPct: number }
+export interface Three { unit: number; pvPct: number; soldPct: number; cash: Level; accounting: Level; loan: Level; /** The year's contribution, and what is left after the fixed cash costs and the instalments, before tax. */ contribution: number; left: number }
+/**
+ * The three break-evens of one business in a settled year: cash (the fixed costs paid out), accounting (depreciation too,
+ * before loan interest) and with the loan (the fixed cash costs and the year's instalments, principal and interest). Each
+ * is a load ÷ the contribution of a unit, and is checked as `breakEven` works it, as a share of the sales at full capacity.
+ */
+export function threeBreakEvens(x: ThreeIn): Three | undefined {
+  const unit = x.price - x.variable, fixed = x.fixedMonth * 12;
+  if (!Object.values(x).every(Number.isFinite) || !(x.price > 0) || !(x.variable >= 0) || !(unit > 0) || !(x.sold > 0) || !(x.capacity > 0) || Math.min(x.fixedMonth, x.depreciation, x.instalments) < 0) return undefined;
+  const full = x.capacity * 12 * x.price, level = (load: number): Level | undefined => {
+    const units = load / unit, two = breakEven({ sales: full, contribution: x.capacity * 12 * unit, fixed: load, cashFixed: load, price: x.price });
+    const pct = (units * 100) / (x.capacity * 12);
+    if (!two || Math.abs(two.bepPct - pct) > 1e-6 * Math.max(1, pct) || Math.abs(two.bepSales - units * x.price) > 0.01 + 1e-9 * two.bepSales) return undefined;
+    return { load, units, unitsMonth: units / 12, sales: units * x.price, capacityPct: pct, safetyPct: ((x.sold * 12 - units) * 100) / (x.sold * 12) };
+  };
+  const cash = level(fixed), accounting = level(fixed + x.depreciation), loan = level(fixed + x.instalments), contribution = x.sold * 12 * unit;
+  return cash && accounting && loan ? { unit, pvPct: (unit * 100) / x.price, soldPct: (x.sold * 100) / x.capacity, cash, accounting, loan, contribution, left: contribution - fixed - x.instalments } : undefined;
+}
