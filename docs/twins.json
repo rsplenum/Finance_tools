@@ -2647,6 +2647,11 @@
           "where": "home: the words lit as read, each sentence's object popping in; still under reduced motion"
         },
         {
+          "file": "site/src/home/explainer.ts",
+          "kind": "copy",
+          "where": "home: the explainer film grows with the scroll and plays muted once large (POLISH1); full size and never by itself under reduced motion"
+        },
+        {
           "file": "site/src/home/scene.ts",
           "kind": "copy",
           "where": "home: the scene"
