@@ -1008,52 +1008,30 @@ summary.tune-row::after { content: ''; flex: none; width: 0.5rem; height: 0.5rem
   font-family: 'Anek Artha'; font-style: normal; font-weight: 500; font-display: swap;
   src: url('/fonts/anek-artha.woff2') format('woff2'); unicode-range: U+0905, U+0925, U+0930, U+094D;
 }
-/* The box is as wide as the wider word, and both words are always in it (the one away hidden), so it never changes width as
-   the word turns and "ganit" never moves (HOME3). अर्थ is scaled (`--hs`, logo.ts) to Artha's width, on Artha's baseline;
+/* The box is as wide as "Artha" alone, and both words are always in it (the one away hidden), so it never changes width as
+   the word turns and "ganit" never moves (HOME3). अर्थ is taken out of the width (its negative margin) and stands on the
+   box's right edge, against "ganit": it was the wider word that set the box, so a browser that measured अर्थ before its font
+   had come (Safari) set it too big and pushed "ganit" away from "Artha" (POLISH1). Now a wrong size can never open a gap. अर्थ is scaled (`--hs`, logo.ts) to Artha's width, on Artha's baseline;
    its line is held to Artha's so the bar's height does not change. The box clips above and below, where the words slide in
    and out, with room (`--lc`) for अर्थ's mark above its line. */
 .logo-a { --lc: 0.35em; position: relative; display: inline-grid; align-items: baseline; overflow: visible;
   vertical-align: bottom; padding-block: var(--lc); margin-block: calc(var(--lc) * -1); }
-/* Sleek ink-writing reveal: the incoming word writes itself smoothly left-to-right while the outgoing word softly fades out. */
-.logo-a > span { grid-area: 1 / 1; justify-self: start; white-space: nowrap; will-change: clip-path, opacity; }
-.logo-a > [lang='en'] {
-  clip-path: inset(-0.35em -0.05em -0.35em 0);
-  opacity: 1;
-  visibility: visible;
-  transition:
-    clip-path 0.58s cubic-bezier(0.22, 1, 0.36, 1) 0.04s,
-    opacity 0.24s ease-out,
-    visibility 0s 0.04s;
-}
+/* One edge sweeps across the word: अर्थ is drawn up to it from the left while "Artha" is taken away to its right, and back
+   the same way, so some letter always stands against "ganit" (POLISH1: अर्थ written over a faded "Artha" left the right
+   half empty for a moment). Both words are one width, so the two cuts are one line; they must share their timing. */
+.logo-a > span { grid-area: 1 / 1; justify-self: start; white-space: nowrap; will-change: clip-path;
+  transition: clip-path 0.7s cubic-bezier(0.45, 0, 0.2, 1), visibility 0s; }
+.logo-a > [lang='en'] { clip-path: inset(-0.35em -0.05em -0.35em 0); }
 .logo-a > [lang='hi'] {
+  justify-self: end; margin-inline-start: -20em;
   font-family: 'Anek Artha', var(--font-brand);
   font-size: calc(var(--hs, 1.27) * 1em);
   line-height: calc(1em / var(--hs, 1.27));
   clip-path: inset(-0.35em 100% -0.35em 0);
-  opacity: 0;
-  visibility: hidden;
-  transition:
-    clip-path 0.34s ease-in,
-    opacity 0.26s ease-out,
-    visibility 0s 0.34s;
+  visibility: hidden; transition-delay: 0s, 0.7s;
 }
-[data-logo][data-hi] .logo-a > [lang='en'] {
-  clip-path: inset(-0.35em -0.05em -0.35em 0);
-  opacity: 0;
-  visibility: hidden;
-  transition:
-    opacity 0.24s ease-out,
-    visibility 0s 0.24s;
-}
-[data-logo][data-hi] .logo-a > [lang='hi'] {
-  clip-path: inset(-0.35em -0.05em -0.35em 0);
-  opacity: 1;
-  visibility: visible;
-  transition:
-    clip-path 0.58s cubic-bezier(0.22, 1, 0.36, 1) 0.04s,
-    opacity 0.22s ease-out 0.04s,
-    visibility 0s 0.04s;
-}
+[data-logo][data-hi] .logo-a > [lang='en'] { clip-path: inset(-0.35em -0.05em -0.35em 100%); visibility: hidden; transition-delay: 0s, 0.7s; }
+[data-logo][data-hi] .logo-a > [lang='hi'] { clip-path: inset(-0.35em -0.05em -0.35em 0); visibility: visible; transition-delay: 0s; }
 
 @media (prefers-reduced-motion: reduce) { .logo-a, .logo-a > span { transition: none !important; clip-path: none !important; transform: none !important; } }
 

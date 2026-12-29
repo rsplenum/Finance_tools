@@ -45,6 +45,8 @@ export function logo() {
     addEventListener('resize', read, { passive: true });
     read();
     document.fonts?.ready.then(read);
+    // `ready` can settle before अर्थ's own file is asked for (Safari), so its arrival is waited for by name.
+    document.fonts?.load("500 1em 'Anek Artha'", 'अर्थ').then(read, () => {});
   }
   if (!names.length) return;
   document.addEventListener('visibilitychange', () => tick(hi ? HI_MS : EN_MS));

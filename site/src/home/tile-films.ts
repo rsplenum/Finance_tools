@@ -16,7 +16,7 @@ import type { FilmData } from './tiles';
 const mix = (pc: number) => `color-mix(in oklch, currentColor ${pc}%, transparent)`;
 export const FILM_C = { ink: 'currentColor', mari: 'var(--fig)', red: 'currentColor', muted: mix(72), line: mix(22), blue: mix(50), ground: 'var(--bg)' };
 const C = FILM_C;
-const W = 520, H = 290;
+// Every picture is drawn on one sheet, 520 by 290; `CROP` below cuts it to its shapes.
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const n2 = (x: number) => +x.toFixed(2);
@@ -171,8 +171,16 @@ function schedule(f: Extract<FilmData, { id: 'schedule' }>): string {
 
 const DRAW: { [K in FilmData['id']]: (f: Extract<FilmData, { id: K }>) => string } = { dscr, report, cma, estimate, projections, eligibility, schedule };
 
+/** Each picture's own edges when its words are off, as [x, y, width, height]: a tile shows the shapes alone, so it is cut to
+ *  them and never keeps the empty room its words stood in. The project report's key names its shapes, so it is cut the same. */
+export const CROP: Record<FilmData['id'], readonly [number, number, number, number]> = {
+  report: [14, 26, 486, 258], dscr: [10, 52, 446, 204], cma: [12, 6, 496, 264], estimate: [20, 34, 478, 234],
+  projections: [20, 40, 490, 200], eligibility: [14, 52, 494, 202], schedule: [20, 56, 484, 196],
+};
+
 /** The film as an SVG, `label` read by a screen reader in place of the picture. */
 export function filmSvg(f: FilmData, label: string): string {
   const body = (DRAW[f.id] as (x: FilmData) => string)(f);
-  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}" font-family="Inter, sans-serif" class="block h-auto w-full overflow-visible">${body}</svg>`;
+  const [x, y, w, h] = CROP[f.id];
+  return `<svg viewBox="${x} ${y} ${w} ${h}" preserveAspectRatio="xMinYMax meet" role="img" aria-label="${esc(label)}" font-family="Inter, sans-serif" class="block size-full overflow-visible">${body}</svg>`;
 }

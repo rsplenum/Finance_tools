@@ -11,6 +11,7 @@
  */
 import { CARDS, type TileId } from '../tool-cards';
 import type { Tile } from './tiles';
+import Explainer from './Explainer.astro';
 
 interface Props { tiles: Tile[] }
 const { tiles } = Astro.props;
@@ -118,6 +119,9 @@ const chars = (s: string) => [...s].map((ch, j) => ({ ch, j }));
       <g class="b-2"><path d="M42 24H26a4 4 0 0 0-4 4v8a4 4 0 0 0 4 4h9l5 4.5V40h2a4 4 0 0 0 4-4v-8a4 4 0 0 0-4-4z" fill="url(#gl-mari)" /><circle cx="29" cy="32" r="1.6" fill="var(--t-ink)" /><circle cx="34" cy="32" r="1.6" fill="var(--t-ink)" /><circle cx="39" cy="32" r="1.6" fill="var(--t-ink)" /></g>
     </svg></span></span>
   </p>
+
+  {/* The explainer film, small under the last words and growing with the scroll (POLISH1). */}
+  <Explainer />
 
   {/* 4. The closing action, underlined as reboot.studio's "Book a call"; the arrow rides with the last word. */}
   <p class="read-line" data-line>

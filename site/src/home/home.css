@@ -199,44 +199,72 @@ html:has([data-home]) { --page-w: 64rem; }
 }
 
 @layer components {
-  /* ---- The seven tool tiles (HOME6, D-UX-442; HOME9): one frame deep, the picture on the tile's own ground. On a phone one
-     column, the name and its line over the figure beside its picture; from 40rem two across and from 64rem four, each tile
-     stacked; the project report two wide with its picture beside. A tap opens the tool; the picture plays once as its tile
+  /* ---- The explainer film (POLISH1, Explainer.astro, explainer.ts): its full size is held from the first paint (`-room`),
+     as wide as the page's column and never taller than the screen has room for; only the picture's scale (`--s`) moves,
+     from its top left corner, under the first letter of the words above. The two buttons undo that scale, so they stay a
+     finger's size. ---- */
+  .explainer { margin-top: 1.75rem; font-size: 1rem; line-height: 1.5; }
+  .explainer-room { aspect-ratio: 16 / 9; }
+  @media (min-width: 64rem) { .explainer { margin-top: 2.5rem; } .explainer, .explainer-room { width: min(57rem, 100vw - 7rem, max(36rem, (100svh - 9rem) * 16 / 9)); } }
+  .explainer-frame { --s: 1; position: relative; height: 100%; overflow: clip; border-radius: calc(1rem / var(--s)); transform: scale(var(--s)); transform-origin: 0 0; will-change: transform;
+    background: oklch(0.93 0.008 85); box-shadow: 0 0 0 1px color-mix(in oklch, var(--ink) 12%, transparent), 0 24px 48px -28px oklch(0.2 0.04 268 / 0.45); }
+  .js .explainer-frame { --s: 0.42; }
+  @media (max-width: 40rem) { .js .explainer-frame { --s: 0.62; } }
+  .explainer video { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .js .explainer video { cursor: pointer; }
+  .explainer-controls { position: absolute; right: 0; bottom: 0; display: flex; padding: 0.375rem; transform: scale(calc(1 / var(--s))); transform-origin: 100% 100%; }
+  .explainer-controls[hidden] { display: none; }
+  .explainer-controls button { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 99px; color: oklch(1 0 0); cursor: pointer; }
+  .explainer-controls svg { grid-area: 1 / 1; width: 2.25rem; height: 2.25rem; padding: 0.5rem; border-radius: 99px; background: oklch(0.24 0.04 268 / 0.72); fill: currentColor; transition: background-color 0.2s ease; }
+  .explainer-controls button:hover svg { background: oklch(0.24 0.04 268 / 0.92); }
+  .explainer-controls button:focus-visible { outline: 2px solid oklch(1 0 0); outline-offset: -3px; box-shadow: 0 0 0 2px oklch(0.24 0.04 268); }
+  .explainer-controls .ln { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+  .explainer:not([data-playing]) [data-i='pause'], .explainer[data-playing] [data-i='play'],
+  .explainer:not([data-sounding]) [data-i='on'], .explainer[data-sounding] [data-i='off'] { display: none; }
+  .explainer + .read-line { margin-top: 1.25em; }
+
+  /* ---- The seven tool tiles (HOME6, D-UX-442; HOME9; POLISH1: "stretched far too tall … skinny vertical pillars"): one
+     frame deep, the picture on the tile's own ground. A narrow screen lays each tile on its side, the figure beside its
+     picture: one column, then two from 48rem. From 72rem four across, each about as wide as it is tall: the row steps out
+     past the reading column by the same room on both sides, so a name takes one line and what it does two. The project
+     report is two wide, its key and figure beside its picture. A tap opens the tool; the picture plays once as its tile
      comes into view (tile-play.ts). ---- */
   .tiles { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
-  @media (min-width: 40rem) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  @media (min-width: 64rem) { .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; } }
   .tile {
     --tc: var(--fg); background: var(--bg); color: var(--fg); box-shadow: var(--ring, none);
-    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr); column-gap: 1rem;
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.85fr); column-gap: 1rem;
     grid-template-areas: 'name name' 'does does' 'fig film' 'label film';
     grid-template-rows: auto auto auto 1fr; align-items: start;
-    border-radius: 1rem; padding: 1rem 1rem 1.125rem; transition: translate 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+    border-radius: 1rem; padding: 0.9375rem 1rem 1rem; transition: translate 0.6s cubic-bezier(0.16, 1, 0.3, 1);
   }
-  /* From 40rem each tile takes five rows of the grid as its own (subgrid), so across a row of tiles the names, their lines,
-     the pictures and the figures stand on shared edges whatever a line's length. */
-  @media (min-width: 40rem) {
-    .tiles { row-gap: 0; }
-    .tile { grid-row: span 5; grid-template-rows: subgrid; margin-bottom: 0.75rem; grid-template-columns: minmax(0, 1fr); grid-template-areas: 'name' 'does' 'film' 'fig' 'label'; }
-    .tile-wide { grid-column: span 2; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); grid-template-areas: 'name film' 'does film' 'key film' 'fig film' 'label film'; }
-    .tile-wide .tile-film { align-self: center; margin-top: 0; }
-    .tile-wide .tile-key { align-self: center; margin-top: 1.25rem; }
-  }
-  @media (min-width: 64rem) { .tile-name { font-size: 17px; } .tile { border-radius: 1.25rem; padding: 1.25rem 1.25rem 1.375rem; margin-bottom: 1rem; } .tile-wide { column-gap: 1.5rem; } }
-  @media (hover: hover) { a.tile:hover { translate: 0 -4px; } a.tile:hover .tile-name { text-decoration: underline; text-underline-offset: 0.2em; text-decoration-thickness: 1.5px; } }
-  .tile-name { grid-area: name; font-size: 18px; line-height: 1.25; font-weight: 600; }
-  .tile-does { grid-area: does; margin-top: 0.25rem; font-size: 15.5px; line-height: 1.4; text-wrap: pretty; color: var(--tc); }
+  .tile-name { grid-area: name; font-size: 17px; line-height: 1.25; font-weight: 600; }
+  .tile-does { grid-area: does; margin-top: 0.1875rem; font-size: 14.5px; line-height: 1.4; text-wrap: pretty; color: var(--tc); }
+  .tile-film { grid-area: film; container-type: inline-size; align-self: end; margin-top: 0.75rem; height: 4rem; }
+  .tile-fig { grid-area: fig; margin-top: 0.75rem; color: var(--fig); font-size: 28px; line-height: 1; letter-spacing: -0.015em; white-space: nowrap; }
+  .tile-label { grid-area: label; margin-top: 0.3125rem; font-size: 13.5px; line-height: 1.35; font-weight: 500; text-wrap: balance; }
   /* The project report's key: a mark and its words a row, the picture's own colours (HOME9, UX-59.6). */
-  @media (max-width: 39.99rem) { .tile-wide { grid-template-areas: 'name name' 'does does' 'fig film' 'label film' 'key key'; } }
-  .tile-key { grid-area: key; display: grid; gap: 0.375rem; margin-top: 1rem; font-size: 14px; line-height: 1.35; color: var(--tc, currentColor); }
-  .tile-key > span { display: grid; grid-template-columns: 1.875rem minmax(0, 1fr); align-items: baseline; }
-  .tile-key b { display: flex; gap: 0.1875rem; }
-  .tile-key i { flex: none; width: 0.75rem; height: 0.5rem; border-radius: 2px; }
+  .tile-wide { grid-template-areas: 'name name' 'does does' 'fig film' 'label film' 'key key'; grid-template-rows: auto; }
+  .tile-key { grid-area: key; display: grid; gap: 0.1875rem; margin-top: 0.75rem; font-size: 13.5px; line-height: 1.35; color: var(--tc, currentColor); }
+  .tile-key > span { display: grid; grid-template-columns: 1.375rem minmax(0, 1fr); align-items: baseline; }
+  .tile-key i { display: block; width: 0.75rem; height: 0.5rem; border-radius: 2px; }
   .tile-key .tile-key-bars { height: 0.75rem; background: linear-gradient(to right, currentColor 0 25%, transparent 25% 37.5%, currentColor 37.5% 62.5%, transparent 62.5% 75%, currentColor 75%); clip-path: polygon(0 50%, 25% 50%, 25% 30%, 62.5% 30%, 62.5% 0, 100% 0, 100% 100%, 0 100%); }
-  .tile-film { grid-area: film; container-type: inline-size; align-self: end; margin-top: 0.875rem; }
-  .tile-fig { grid-area: fig; margin-top: 0.875rem; color: var(--fig); font-size: 30px; line-height: 1; letter-spacing: -0.015em; white-space: nowrap; }
-  .tile-label { grid-area: label; margin-top: 0.375rem; font-size: 14.5px; line-height: 1.35; font-weight: 500; text-wrap: pretty; }
-  @media (min-width: 40rem) { .tile-film { margin-top: 1.25rem; } .tile-fig { margin-top: 1.25rem; } .tile-wide .tile-fig { font-size: 38px; } }
+  @media (min-width: 48rem) and (max-width: 71.99rem) {
+    .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tile-wide { grid-column: span 2; grid-template-areas: 'name film' 'does film' 'key film' 'fig film' 'label film'; }
+    .tile-wide .tile-film { align-self: center; margin-top: 0; height: 10rem; }
+  }
+  /* Four across, each tile takes five rows of the grid as its own (subgrid), so across a row of tiles the names, their lines,
+     the pictures and the figures stand on shared edges whatever a line's length. */
+  @media (min-width: 72rem) {
+    .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 1rem; margin-inline: calc(50% - min(35rem, 50vw - 2rem)); }
+    .tile { grid-row: span 5; grid-template-rows: subgrid; grid-template-columns: minmax(0, 1fr); grid-template-areas: 'name' 'does' 'film' 'fig' 'label'; margin-bottom: 1rem; border-radius: 1.25rem; padding: 1.125rem 1.25rem 1.1875rem; }
+    .tile-film { height: 5rem; margin-top: 0.875rem; }
+    .tile-fig { margin-top: 0.875rem; }
+    .tile-wide { grid-column: span 2; column-gap: 1.5rem; grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr); grid-template-areas: 'name name' 'does does' 'key film' 'fig film' 'label film'; }
+    .tile-wide .tile-key { align-self: end; margin-top: 0.875rem; }
+    .tile-wide .tile-film { align-self: stretch; height: auto; }
+  }
+  @media (hover: hover) { a.tile:hover { translate: 0 -4px; } a.tile:hover .tile-name { text-decoration: underline; text-underline-offset: 0.2em; text-decoration-thickness: 1.5px; } }
   /* The small words by a figure (about, lakh, a year) take the tile's own colour: at their size the figure's colour may not read. */
   .tile-fig small { font-size: 0.45em; letter-spacing: normal; color: var(--tc); }
   /* Words in a picture show where it is wide enough to read them: on a small tile the shapes speak and the figure answers. */
