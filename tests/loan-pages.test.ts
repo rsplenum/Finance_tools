@@ -33,10 +33,10 @@ function ledger(P: number, ratePct: number, n: number, x: { at?: number; lump?: 
 }
 
 describe('every page of the four', () => {
-  it('opens with an answer of 45 to 60 words, four or five questions and a primary source', () => {
+  it('opens with an answer of 45 to 80 words, four or five questions and a primary source', () => {
     for (const p of [...PATHS, '/project-report/dairy-farm/']) {
       const x = p.includes('dairy') ? industryPage(p) : page(p), n = x.answer.split(/\s+/).length;
-      expect(n, p).toBeGreaterThanOrEqual(45); expect(n, p).toBeLessThanOrEqual(60);
+      expect(n, p).toBeGreaterThanOrEqual(45); expect(n, p).toBeLessThanOrEqual(80);
       expect(x.faqs.length, p).toBeGreaterThanOrEqual(4); expect(x.faqs.length, p).toBeLessThanOrEqual(5);
       expect(x.source.length, p).toBeGreaterThan(80);
       for (const c of x.cites ?? []) expect(new URL(c.href).hostname, c.href).toMatch(/(^|\.)(gov\.in|nic\.in|rbi\.org\.in|bank\.in)$/);

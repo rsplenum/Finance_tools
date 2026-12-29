@@ -77,14 +77,15 @@ describe('the page', () => {
     expect(g.bench!.on).toBe('52000000');
     expect(g.bench!.table.rows.some((r) => r.snap?.key === g.bench!.on)).toBe(true);
   });
-  it('quotes the engine’s figures in the lead, within 40 to 60 words', () => {
-    for (const s of ['₹5,20,00,000', '₹1,30,00,000', '₹1,04,00,000', '₹73,60,000']) expect(g.lead).toContain(s);
+  it('opens on the rule and not on case K, in 45 to 80 words, and works case K in its steps', () => {
+    for (const s of ['25% of a year’s sales', '20%', '25% of current assets']) expect(g.lead).toContain(s);
+    expect(g.lead).not.toMatch(/₹/);
     // The 5% margin short is drawn in the workbench and said under the turnover method, where it is worked.
     const walk = g.blocks[0].steps!, last = walk.at(-1)!.eq!;
     expect([last.name, last.terms.join(' '), last.result]).toEqual(['Margin short', 'margin ₹26,00,000 net working capital ₹23,80,000', '₹2,20,000']);
     const words = g.lead.split(/\s+/).filter(Boolean).length;
-    expect(words).toBeGreaterThanOrEqual(40);
-    expect(words).toBeLessThanOrEqual(60);
+    expect(words).toBeGreaterThanOrEqual(45);
+    expect(words).toBeLessThanOrEqual(80);
   });
   it('is live, not planned', () => {
     const e = catalog().filter((p) => p.path === '/cma/cc-limit/');

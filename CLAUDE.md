@@ -49,7 +49,7 @@ Every SEO page must earn a second visit and outperform generic AI Mode calculato
    - **Archetype 3 — Format Showcase / Directory** (`FormatShowcase`): Live search/filter bar (directories) or crisp static HTML preview of real bank tables + downloadable `.xlsx`/watermarked `.pdf` specimen + CTA to browser generator.
 
 2. **Plain Finance Copy (mandatory skill `.claude/skills/plain-finance-copy/SKILL.md`):**
-   - Open every page with a 45–60 word Answer Box that answers the question in its first sentence, gives the mechanism or the official limit in its second and the decision in its third. It stands alone if Google quotes it: no "below" or "above", no figure from the page’s example. Use the standard terms (variable cost, principal, existing EMI, loan-to-value). Never use the phrase "first principles" in user-facing copy.
+   - Open every page with a 50–75 word Answer Box (the tests allow 45–80) that answers the question first, then gives the cause or the official limit, then the decision, with no step skipped: each number, limit and term has its reason beside it (Rule A). It stands alone if Google quotes it: no "below" or "above", no figure from the page’s example. Use the standard terms (variable cost, principal, existing EMI, loan-to-value). Never use the phrase "first principles" in user-facing copy.
    - Beat generic calculators by surfacing real Indian underwriting edge cases (moratorium / part-year distortion, CC vs. term-loan interest, 5% NWC shortfall, PMEGP ₹3L/₹4.5L per-worker cap, non-linear herd/capacity steps).
 
 3. **One Signature Visual Mechanism + One Clickable Table:**

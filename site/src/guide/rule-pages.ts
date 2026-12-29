@@ -1,5 +1,5 @@
 /**
- * The four answer pages of Gate 2 (Rahul, 28-12-2026): the answer in 45 to 60 words, the calculator's heading and its
+ * The four answer pages of Gate 2 (Rahul, 28-12-2026): the answer in 50 to 75 words, the calculator's heading and its
  * table, the levels and the case line by line, the questions, and the way into the builder. Read only when the site is
  * built: SchemePage.astro and pages/dscr/[guide].astro print it, and `ruleData` (seo.ts) marks up the same strings. Every
  * figure is the engine's (cover.ts, wc-limit.ts, lap.ts, guide-schemes.ts) on the cases of rule-cases.ts and the
@@ -65,7 +65,7 @@ function iscr(): RulePage {
   if (!(i >= ISCR_NORM.from && d < LEVEL && d > 1)) throw new Error('/dscr/iscr/: the case no longer passes the ISCR and misses the DSCR');
   return {
     path: '/dscr/iscr/',
-    answer: `The Interest Service Coverage Ratio (ISCR) shows how many times a year’s operating profit covers that year’s loan interest: EBIT or PBDIT divided by interest. Interest falls due even when sales drop, so lenders commonly look for about ${RANGE} times. With less cover, a small fall in profit could leave interest unpaid, and the bank may lend less.`,
+    answer: `The Interest Service Coverage Ratio (ISCR) shows how many times a year’s operating profit covers that year’s loan interest. Divide the profit before interest and tax (EBIT) by the interest; lenders who add depreciation back use PBDIT instead. Interest falls due even when sales drop, so lenders commonly look for about ${RANGE} times: at ${NORMS.iscr.from.toFixed(1)}, profit could fall by half and still pay the interest.`,
     calc: 'ISCR and DSCR calculator',
     live: 'Change any figure. Both ratios update live in your browser.',
     bench: {
@@ -115,7 +115,7 @@ function grossAndNet(): RulePage {
   if (!(gross.dscr >= AVERAGE && net.dscr < LEVEL && steps.find((s) => s.dscr < LEVEL)?.id === 'drawings')) throw new Error('/dscr/gross-and-net/: the case no longer drops through the level');
   return {
     path: '/dscr/gross-and-net/',
-    answer: `Gross DSCR divides all the cash a business earns in a year by its loan instalments; net DSCR first deducts cash that cannot repay the loan. Outside income, tax, owners’ drawings and existing EMIs all come out. Banks rely on net DSCR, because a loan that passes on gross DSCR can fail the usual ${LEVEL_SAID} on net.`,
+    answer: `Gross DSCR divides all the cash a business earns in a year by the principal and interest due that year. Net DSCR first deducts the cash that cannot repay the loan: income from outside the business, income tax, the owners’ drawings and the EMIs on existing loans. Only what remains can pay the new instalment, so a loan can pass on gross DSCR and still fall below the usual ${LEVEL_SAID} on net.`,
     calc: 'Gross and net DSCR calculator',
     live: 'Change any figure or switch off a deduction. Both ratios update live in your browser.',
     bench: {
@@ -156,7 +156,7 @@ function workingCapital(): RulePage {
   if (w.aboveLine || !(w.turnover.limit > w.second.limit) || !(w.overGap > 0)) throw new Error('/cma/working-capital/: the case no longer fits its text');
   return {
     path: '/cma/working-capital/',
-    answer: `A working capital limit lends a business the cash tied up in stock and unpaid customer bills. For limits up to ₹${crore} crore, the turnover method gives ${lendPct}% of projected sales and the owner brings ${T.marginPct}%. The second method (MPBF) takes a ${M.marginPct}% margin on current assets, so too little net working capital means a smaller limit or fresh capital.`,
+    answer: `A working capital limit (cash credit) funds the money tied up in stock and unpaid bills until customers pay. For limits up to ₹${crore} crore, the turnover method takes that need as ${T.needPct}% of projected annual sales: the bank lends ${lendPct}% and the owner brings ${T.marginPct}%. The second method (MPBF) asks the owner’s long-term funds to cover ${M.marginPct}% of current assets, so a business with less gets a smaller limit.`,
     calc: 'Working capital limit calculator',
     live: 'Change any figure. Both limits update live in your browser.',
     bench: {
@@ -204,7 +204,7 @@ function property(): RulePage {
   const quick = on({ years: 10 });
   return {
     path: '/eligibility/loan-against-property/',
-    answer: `A loan against property is capped at the lower of two limits: the property’s value and your repayment capacity. Lenders commonly finance ${N.ltvFrom}% to ${N.ltvTo}% of market value for up to ${N.years} years, and all EMIs together must stay within a share of net monthly income (FOIR). A valuable property cannot make up for low income.`,
+    answer: `A loan against property is the lower of two limits. The first is the property’s value: lenders commonly finance ${N.ltvFrom}% to ${N.ltvTo}% of the market price, which leaves room if the price falls or the property must be sold. The second is your income: the new EMI and your existing EMIs must together stay within a set share of net monthly income (FOIR). A valuable property cannot make up for low income.`,
     calc: 'Loan against property EMI calculator',
     live: 'Change any figure. The EMI, the interest and both limits update live in your browser.',
     bench: {

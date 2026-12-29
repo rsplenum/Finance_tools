@@ -171,7 +171,7 @@ export function dscrExcel(): DscrExcel {
     { q: 'Which Excel function gives a year’s loan interest?', a: `CUMIPMT, and CUMPRINC for the principal. =-CUMIPMT(${RAVI.rate}%/12,${months},${Number(num(RAVI.amount.replace(/\s*L$/, '')) * 100000)},${from},${from + 11},0) adds the interest in instalments ${from} to ${from + 11}: ₹${intNew.values[i]} in ${fy}. Excel returns it as a negative, so the minus sign turns it round.` },
     { q: 'Do banks accept a DSCR calculated in Excel?', a: 'Practice differs, so ask the branch. A workbook with its formulas in place lets the credit officer trace each total. Send it along with the signed statement as a PDF.' },
   ];
-  const answer = `To calculate DSCR in Excel, divide each year’s cash available for debt service by that year’s principal and interest. Cash available is profit after tax with depreciation and interest added back, because depreciation takes no cash and interest is already in the instalment. Divide the totals for the average, then check that no single year falls below the usual ${LEVEL_TEXT}.`;
+  const answer = `To calculate DSCR in Excel, divide each year’s cash available for debt service by that year’s principal and interest. Cash available is profit after tax with depreciation and interest added back, because depreciation takes no cash and interest is already in the instalment. For the average DSCR, divide the total cash by the total debt service. Then check that no year falls below the usual ${LEVEL_TEXT}, because that year’s instalments still fall due.`;
 
   const doc = markExample(statementDoc(c.s, p, `${GUIDE_MONTH}-01`, caseOf(c, p))!);
   const sheets = doc.parts.map((x) => x.name);

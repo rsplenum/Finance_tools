@@ -258,7 +258,7 @@ function pmegpListGuide(): Guide {
     question: 'PMEGP project list: which businesses fit',
     title: 'PMEGP project list: businesses allowed, with conditions or not',
     description: `${l.rows.length} common businesses, each checked against PMEGP’s guidelines: allowed, allowed with a condition, to be confirmed with the office, or on the negative list.`,
-    lead: `${l.count.yes} of the ${l.rows.length} businesses below are allowed under PMEGP as they stand, ${l.count.condition} are allowed with a condition, ${l.count.ask} need the office’s confirmation and ${l.count.no} are on the negative list.`,
+    lead: `PMEGP funds a new manufacturing, service or trading unit unless its activity is on the scheme’s negative list. Of ${l.rows.length} common businesses checked against the guidelines, ${l.count.yes} are allowed as they stand and ${l.count.no} are on the negative list. Another ${l.count.condition} are allowed with a condition, and ${l.count.ask} need the PMEGP office to confirm, as the guidelines do not settle them. Check the activity first, because a bank cannot sanction a unit the scheme excludes.`,
     notes: ['New PMEGP applications are on hold until the scheme is renewed with revised guidelines (the PMEGP portal, October 2026); this list follows the 2023 guidelines, which may change.'],
     who: { name: 'The scheme’s limits', line: `Read from the PMEGP guidelines, paragraph by paragraph, on ${dmy(l.date)}.` },
     facts: [
@@ -454,7 +454,7 @@ function odopGuide(): Guide {
     question: 'ODOP project report, worked on one unit',
     title: 'ODOP project report: a district’s product under PMFME',
     description: 'A One District One Product project report for a small raisin unit: the PMFME grant for its district’s product, the loan after subsidy and the DSCR year by year.',
-    lead: `A new raisin unit makes its district’s ODOP product. PMFME’s grant of ${rs(sc.subsidy)} is ${pct(sc.ratePct)} of its ${rs(sc.base)} of machinery and building, so it repays ${rs(f.termLoan)}.`,
+    lead: `One District One Product (ODOP) names one farm or food product for each district, and PMFME backs units making it first. The scheme pays ${PMFME.subsidyPct}% of the eligible machinery and building cost as a grant, up to ${rs(PMFME.ceiling)}, which reduces the loan the unit must repay. The project report must still show that the unit’s own sales cover the EMIs, because the grant is adjusted against the loan only after ${PMFME.lockInYears} years.`,
     notes: [
       'PMFME, the scheme that funds ODOP units, is open to 31-03-2027, or until its next scheme is approved if that comes first (the Ministry of Food Processing Industries’ O.M. of 30-09-2026).',
       'Each district’s ODOP product is from the ministry’s list of 713 districts, which the project report picks by state and district or by product. This case names no real district.',

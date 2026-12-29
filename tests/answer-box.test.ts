@@ -1,12 +1,14 @@
 /**
- * The Answer Boxes of the twenty guides (Rahul, 29-12-2026, D-UX-463; skill plain-finance-copy, rule 4): 45 to 60 words that
- * stand alone when a search page quotes them. No pointer to the page's layout, no figure from the page's worked example, no
- * invented name; a rule's limit quoted in one is the data file's.
+ * The Answer Boxes of the twenty guides, and the first paragraph of the older ones (Rahul, 29-12-2026, D-UX-463, D-UX-464;
+ * skill plain-finance-copy, Rules A and B): they aim for 50 to 75 words and may run 45 to 80, so no step of the reason is cut to
+ * pass. They stand alone when a search page quotes them: no pointer to the page's layout, no figure from the page's worked
+ * example, no invented name; a rule's limit quoted in one is the data file's.
  */
 import { describe, expect, it } from 'vitest';
 import { rulePages } from '../site/src/guide/rule-pages';
 import { industryPages } from '../site/src/guide/industry-pages';
 import { dscrExcel } from '../site/src/guide/dscr-excel';
+import { guidesUnder } from '../site/src/guide/report-guides';
 import eligibility from '../engine/data/eligibility.json';
 
 const BOXES = [...rulePages(), ...industryPages(), { path: '/dscr/excel/', answer: dscrExcel().answer }].map((p) => ({ path: p.path, answer: p.answer }));
@@ -17,24 +19,30 @@ const LAYOUT = /\b(?:(?:shown|worked|table|calculator|example|figures?|loan|farm
 const OUTPUT = /₹(?!50,000,)\d{1,3}(?:,\d{2,3})+|₹\d+\.\d+ (?:lakh|crore)|\d{2}\.\d{2}%/;
 const NAMES = /\b(?:Iyer|Divya|Karthik|Patil|Noor Fabrics|Vega|Bhatia|Lakshmi|Nirmala|Ravi|Sana|Kiran|Meena|Shree|Kaveri|Asha|Meera|Tarang)\b/;
 
-/** Five texts Rahul wrote out, word for word. */
-const EXACT: Record<string, string> = {
-  '/eligibility/by-salary/': "Banks cap a home loan at the lower of two limits: your repayment capacity and the property's value. Lenders limit total EMIs to a share of net monthly salary (typically 40%–60% after existing loans), while RBI caps loan-to-value at 90% for loans up to ₹30 lakh, 80% up to ₹75 lakh, and 75% above ₹75 lakh.",
-  '/dscr/average-or-lowest/': "Banks test both average DSCR (total cash available divided by total debt service across the loan) and the lowest single-year DSCR. A healthy average around 1.50 can hide one tight year—often right after a moratorium ends—where cash falls below the usual 1.25 floor and risks default, prompting lenders to cut the loan or extend tenure.",
-  '/repayment-schedule/prepayment/': "When you prepay a loan, keeping your EMI unchanged saves far more interest than lowering the EMI. Prepayment cuts your principal immediately; keeping the same monthly payment puts more of every future instalment toward principal, shrinking the balance years faster instead of letting interest run over the original tenure.",
-  '/project-report/dairy-farm/': "A dairy farm project report proves to a bank that milk sales can cover feed, upkeep, and EMIs even when animals go dry. Lenders focus on herd cost, staggered two-batch buying to keep milk flowing year-round, realistic yield and feed rates, and whether cash surplus holds a safe DSCR in the weakest year.",
-  '/break-even/': "A business breaks even when sales cover all fixed and variable costs, leaving zero profit and zero loss—computed as fixed costs divided by contribution per unit (price minus variable cost). With a bank loan, accounting break-even is not enough: principal repayments drain cash without appearing as an expense, so true loan break-even is always higher."
+/** The step each answer must not skip, in Rahul's words of 29-12-2026: the cause beside the figure, the second of two limits. */
+const STEPS: Record<string, RegExp[]> = {
+  '/repayment-schedule/business-loan-emi/': [/fee is deducted upfront/, /receive less cash but repay interest on the full sanctioned amount/, /\bAPR\b/],
+  '/break-even/': [/price minus its variable cost/, /principal repayments take cash but are not an expense/],
+  '/eligibility/by-salary/': [/40% to 60%/, /existing EMI/, /90%.*80%.*75%/],
+  '/repayment-schedule/prepayment/': [/keeping your EMI unchanged saves far more interest than lowering the EMI/, /more of every instalment goes toward the principal/],
+  '/dscr/average-or-lowest/': [/an average can hide a year that falls short/, /strong later years lift it/, /after a moratorium/],
+  '/dscr/gross-and-net/': [/outside the business/, /income tax/, /drawings/, /existing loans/],
+  '/project-report/cgtmse/': [/amount in default/, /protects the lender, not you/],
+  '/project-report/pmegp/': [/holds the subsidy for 3 years/],
+  '/project-report/dairy-farm/': [/must still be fed/, /two batches/],
 };
+/** The older guides, whose first paragraph is their lead. */
+const LEADS = (['cma', 'schedule', 'estimate', 'report', 'dscr'] as const).flatMap((hub) => guidesUnder(hub).map((g) => ({ path: `${hub}/${g.slug}`, answer: g.lead })));
 
 describe('the Answer Boxes', () => {
   it('stand on twenty pages, one each', () => {
     expect(BOXES).toHaveLength(20); expect(new Set(BOXES.map((b) => b.answer)).size).toBe(20);
   });
-  it('run 45 to 60 words in two to four sentences', () => {
+  it('run 45 to 80 words in three to five sentences', () => {
     for (const { path, answer } of BOXES) {
       const n = answer.trim().split(/\s+/).length, sentences = answer.split(/(?<=\.)\s+(?=[A-Z])/).length;
-      expect(n, `${path}: ${n} words`).toBeGreaterThanOrEqual(45); expect(n, `${path}: ${n} words`).toBeLessThanOrEqual(60);
-      expect(sentences, path).toBeGreaterThanOrEqual(2); expect(sentences, path).toBeLessThanOrEqual(4);
+      expect(n, `${path}: ${n} words`).toBeGreaterThanOrEqual(45); expect(n, `${path}: ${n} words`).toBeLessThanOrEqual(80);
+      expect(sentences, path).toBeGreaterThanOrEqual(3); expect(sentences, path).toBeLessThanOrEqual(5);
     }
   });
   it('stand alone: no pointer to the page, no worked output, no invented name', () => {
@@ -47,11 +55,11 @@ describe('the Answer Boxes', () => {
     for (const s of ['a loan of ₹49,54,000', '₹16.62 lakh', '58.02%']) expect(s).toMatch(OUTPUT);
     expect('falls below the usual 1.25 floor').not.toMatch(LAYOUT); expect('₹10 crore at a commercial bank').not.toMatch(OUTPUT);
   });
-  it('carry Rahul’s five texts word for word', () => {
-    for (const [path, text] of Object.entries(EXACT)) expect(box(path), path).toBe(text);
+  it('skip no step: each limit, fee and term has its cause beside it', () => {
+    for (const [path, steps] of Object.entries(STEPS)) for (const re of steps) expect(box(path), path).toMatch(re);
   });
   it('quote RBI’s home loan limits as the data file holds them', () => {
     const [a, b, c] = eligibility.rbiLtv.bands;
-    expect(box('/eligibility/by-salary/')).toContain(`${a.pct}% for loans up to ₹${a.upTo! / 1e5} lakh, ${b.pct}% up to ₹${b.upTo! / 1e5} lakh, and ${c.pct}% above ₹${b.upTo! / 1e5} lakh`);
+    expect(box('/eligibility/by-salary/')).toContain(`${a.pct}% of the property’s value for loans up to ₹${a.upTo! / 1e5} lakh, ${b.pct}% up to ₹${b.upTo! / 1e5} lakh, and ${c.pct}% above that`);
   });
 });

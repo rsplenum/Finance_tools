@@ -20,11 +20,11 @@ const emi = (P: number, pct: number, months: number) => {
 const FARM = '/project-report/poultry-farm/', HOTEL = '/project-report/hotel/', TABLE = '/project-report/restaurant/';
 
 describe('the three industry pages', () => {
-  it('answer in 45 to 60 words, with four or five questions, a source and links that exist', () => {
+  it('answer in 45 to 80 words, with four or five questions, a source and links that exist', () => {
     const live = livePages().map((e) => e.path);
     for (const p of industryPages()) {
       const words = p.answer.split(/\s+/).length;
-      expect(words, p.path).toBeGreaterThanOrEqual(45); expect(words, p.path).toBeLessThanOrEqual(60);
+      expect(words, p.path).toBeGreaterThanOrEqual(45); expect(words, p.path).toBeLessThanOrEqual(80);
       expect(p.faqs.length).toBeGreaterThanOrEqual(4); expect(p.faqs.length).toBeLessThanOrEqual(5);
       expect(p.cites.length).toBeGreaterThan(2); expect(p.source).toContain('29-12-2026');
       for (const s of p.siblings) { expect(live, s.href).toContain(s.href); expect(s.href).not.toBe(p.path); }

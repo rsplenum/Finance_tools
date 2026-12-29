@@ -84,7 +84,7 @@ function waysGuide(): Guide {
     question: 'EMI, equal principal or a flat rate: one loan, three methods',
     title: 'Flat rate EMI calculator: one ₹12 lakh loan by EMI, equal principal and flat rate',
     description: 'A ₹12 lakh loan at 10% over 5 years, three repayment methods: one EMI, equal principal with falling instalments, and a 5.5% flat rate, which costs about the same as 10% on the reducing balance.',
-    lead: `A loan of ${rs(c.amount)} at ${c.ratePct}% over ${c.years} years costs ${rs(w.emi.interest)} in interest with a fixed EMI of ${rs(w.emi.emi)}. With equal principal the instalments start at ${rs(w.principal.first)} and fall to ${rs(w.principal.last)}, and the interest is ${rs(w.principal.interest)}. A ${c.flatPct}% flat rate sounds like half the rate, yet its EMI of ${rs(w.flat.emi)} equals ${onBalance} on the reducing balance.`,
+    lead: 'Of the three ways to repay a loan at the same interest rate, equal principal costs the least interest, because it repays the principal faster: the instalments start high and fall as interest is charged on a smaller balance. A fixed EMI is easier to plan for but costs more. A flat rate charges interest on the original amount throughout, so its true cost is far above the quoted rate. Compare loans on their reducing-balance rate.',
     notes: [],
     who: { name: 'a pathology lab', line: 'It is buying an analyser on a five-year loan, and comparing a bank’s offer with a dealer’s flat-rate scheme.' },
     facts: [
@@ -143,7 +143,7 @@ function sqftGuide(): Guide {
     question: 'Construction cost per sq ft, worked on one 1,000 sq ft house',
     title: 'House construction cost per sq ft in 2026: a 1,000 sq ft house in six cities',
     description: 'House construction cost per sq ft for a 1,000 sq ft 2BHK in Bengaluru at a standard finish: the cost of each part, how it compares with the city’s prevailing rate, and the same house in six cities and at five finishes.',
-    lead: `A ${inr(c.area)} sq ft 2BHK house on one floor in ${e.cityName}, built to a ${level.toLowerCase()} finish, costs ${rs(e.total)}: ${rs(e.perSqft)} per sq ft of built-up area. The prevailing rate in ${e.cityName} is ${band} per sq ft. Excluding the kitchen, the outside works, the water and the lights, this house comes to ${rs(houseSum / c.area)} per sq ft.`,
+    lead: 'The construction cost per sq ft of a house is its total cost divided by its built-up area. Three things decide it: the city, because labour and material rates differ; the finish, because better tiles, doors and fittings cost more; and what the rate includes. A rate that leaves out the kitchen, compound wall, water or lights looks lower, but you still pay for them. Compare quotes only when they cover the same work.',
     notes: [`The city rates are prevailing market prices, and the estimate flags a house that falls outside its city’s band. Not yet included in the estimate: a borewell, plan approval fees, the labour cess and the electricity and water connections.`],
     who: { name: 'a 2BHK house', line: `A family is building it on its own plot in ${e.cityName}, ground floor only, at the ${level} level.` },
     facts: [
@@ -286,7 +286,7 @@ function cmaGuide(): Guide {
     question: 'CMA data: what the six forms hold, worked on one firm',
     title: 'Credit monitoring arrangement (CMA) data: the six forms worked on one plastics firm',
     description: 'CMA data for a plastics moulding firm: three audited years, this year’s estimate and next year’s projection, the ratios a bank checks, and the limit by the turnover method in Form V.',
-    lead: `A plastic crate manufacturer applies to renew its cash credit next year with a limit of ${rs(r.proposed)}. Its CMA data, five years of financials set out in six forms, supports a limit of ${rs(r.limit)} by the turnover method: ${rs(r.over)} short of the requested limit.`,
+    lead: 'CMA data is five years of a business’s accounts set out in six forms, which a bank reads before it sets a cash credit limit. Three audited years show what the business has done; this year’s estimate and next year’s projection show what it expects. The bank checks that the projected sales follow from the past, then works the limit from them. A request above that figure is usually reduced to it.',
     notes: [],
     who: { name: 'a plastic crate manufacturer', line: 'It is renewing its cash credit with three years of audited accounts.' },
     facts: [

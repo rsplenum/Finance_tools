@@ -19,7 +19,7 @@ How to work:
 The marks to read for (the two skills have them in full):
 - A riddle in place of a standard term: "the costs that rise with sales" for variable costs, "with an ₹8,000 EMI running" for an ₹8,000 existing EMI. Variable cost, fixed cost, principal, existing EMI, loan-to-value, repayment capacity, contribution margin, margin money and moratorium are plain words and always pass.
 - An invented business or person name on a page, a calculator, a heading or a table. Give the plain type in its place: "a snack unit", "a salaried borrower". Only an issued sample document keeps its borrower’s name.
-- An Answer Box (a guide’s `answer`) that is not 45 to 60 words, points at the page ("below", "above"), or quotes a figure from the page’s example.
+- An Answer Box (a guide’s `answer`) that is not 45 to 80 words, skips a step (a number, limit or term with no cause beside it, or a list named and not explained), points at the page ("below", "above"), or quotes a figure from the page’s example.
 - A house idiom: a short phrase made up for a plain thing ("funds to find", "errs low", "in pencil", "keeping in step" for synced). Plain words are the words the reader already uses: synced, encrypted, moratorium, funding gap, create an account.
 - A heading put as a question, or built "What / Why / How", or "X, never Y". A report names its parts: "Repayment capacity", "Cost of project".
 - A stock phrase of machine copy (seamless, unlock, empower, tailored, journey, peace of mind), and "paper" for report, statement, document or PDF.

@@ -9,7 +9,6 @@ import { sentence } from './walk';
 import { previewOf, exampleLoaded } from '../dscr/worked';
 import { type Line, type Preview, type State, type StatementView } from '../dscr/model';
 import { running, MACHINE, OFFICE, FIRM, LLP, type Running } from '../dscr/examples';
-import { EXAMPLE } from '../dscr/words';
 import { POOJA, LAKSHMI, GUIDE_MONTH } from './cases';
 import type { YearIn } from '../../../engine/guide';
 import { inr } from '../../../engine/util';
@@ -28,7 +27,7 @@ export interface Guide {
   /** The closing card's line (OwnCard.astro); blank on a rule page, which has its own. */
   own: string;
   slug: string; question: string; title: string; description: string;
-  /** The plain cash logic, in 45 to 60 words, before any formula or case (the SEO page standard, rule 2). */
+  /** The plain cash logic, in 50 to 75 words, before any formula or case (the SEO page standard, rule 2). */
   capsule: string;
   who: { name: string; line: string };
   /** The case's facts the bench does not change. */

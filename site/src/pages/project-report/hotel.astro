@@ -44,7 +44,7 @@ const bankAll = rows.every((r) => r.fit.includes('bank’s term loan'));
 const X = industryPage('/project-report/hotel/');
 const data = ruleData(String(Astro.site), { path: X.path, name: g.question, answer: X.answer, hub: { name: hub.name, href: hub.path }, calc: X.calc, anchor: 'calculator', faqs: X.faqs });
 
-// The hotel's own chain, money first, the term last (D-UX-453): the building, the rooms sold, what a room night brings,
+// The hotel's own chain, each step with its standard term (D-UX-453, D-UX-463): the building, the rooms sold, what a room night brings,
 // what goes out with it, what is due regardless, and the season that decides the lean months.
 const steps = [
   { name: 'Building and rooms', text: `Before the first guest arrives, the hotel is built and fitted out: about ${F.sqftPerRoom} sq ft per room, so ${S.rooms} rooms need ${inr(areaOf(S.rooms))} sq ft. In an owned building these assets cost ${rs(owned.total)}, of which the building is ${rs(building.amount)}; in a leased one, ${rs(leased.total)}. Adding the opening stock and cash and, for an owned building, the interest until the first guest gives the project cost.`, kit: 'Building, interiors, beds, AC', icon: '<path d="M7 27V6h18v21"/><path d="M4 27h24"/><path d="M11 10h3M18 10h3M11 15h3M18 15h3M11 20h3M18 20h3"/><path d="M14 27v-3h4v3"/>' },

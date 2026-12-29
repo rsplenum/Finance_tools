@@ -43,7 +43,7 @@ const smallLower = low(20) < low(S.seats);
 const X = industryPage('/project-report/restaurant/');
 const data = ruleData(String(Astro.site), { path: X.path, name: g.question, answer: X.answer, hub: { name: hub.name, href: hub.path }, calc: X.calc, anchor: 'calculator', faqs: X.faqs });
 
-// The restaurant's own chain, money first, the term last (D-UX-453): the fit-out, the guests, the kitchen, the rent and staff, the bill.
+// The restaurant's own chain, each step with its standard term (D-UX-453, D-UX-463): the fit-out, the guests, the kitchen, the rent and staff, the bill.
 const steps = [
   { name: 'Fit-out', text: `Before the first guest arrives, the restaurant is fitted out: interiors, kitchen, air-conditioning and tables. It needs about ${F.sqftPerSeat} sq ft per seat, so ${S.seats} seats need about ${inr(areaOf(S.seats))} sq ft. The project cost is this fit-out, a generator, a billing system and the interest until the first sale.`, kit: 'Interiors, kitchen line, AC', icon: '<path d="M5 27V12l11-7 11 7v15"/><path d="M11 27v-8h10v8"/><path d="M5 27h22"/>' },
   { name: 'Guests a day', text: `Seats multiplied by the guests each seat serves in a day, lunch and dinner together: ${S.seats} seats at ${one(S.turns)} is ${one(d.guests)} guests a day, known as covers.`, kit: 'Lunch and dinner', icon: '<circle cx="11" cy="11" r="4"/><circle cx="22" cy="11" r="4"/><path d="M4 26c0-4 3-7 7-7s7 3 7 7M15 26c0-4 3-7 7-7s7 3 7 7"/>' },

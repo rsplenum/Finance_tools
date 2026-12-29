@@ -49,7 +49,7 @@ export function prepayment(): RulePage {
   return {
     path: '/repayment-schedule/prepayment/',
     h1: 'Loan prepayment calculator: reduce tenure or reduce EMI',
-    answer: 'When you prepay a loan, keeping your EMI unchanged saves far more interest than lowering the EMI. Prepayment cuts your principal immediately; keeping the same monthly payment puts more of every future instalment toward principal, shrinking the balance years faster instead of letting interest run over the original tenure.',
+    answer: 'When you prepay a loan, keeping your EMI unchanged saves far more interest than lowering the EMI. A prepayment cuts your principal at once, so less interest is charged each month. If you keep paying the same EMI, more of every instalment goes toward the principal and the loan ends early. If you lower the EMI instead, the loan runs its full tenure and interest keeps adding up on a larger balance.',
     calc: 'Loan prepayment savings calculator',
     live: 'Change any figure. The interest saved, the months saved and the new EMI update as you type.',
     bench: {
@@ -118,7 +118,7 @@ export function averageOrLowest(): RulePage {
   return {
     path: '/dscr/average-or-lowest/',
     h1: 'Average DSCR and lowest-year DSCR calculator',
-    answer: 'Banks test both average DSCR (total cash available divided by total debt service across the loan) and the lowest single-year DSCR. A healthy average around 1.50 can hide one tight year—often right after a moratorium ends—where cash falls below the usual 1.25 floor and risks default, prompting lenders to cut the loan or extend tenure.',
+    answer: 'Banks test both the average and the lowest-year DSCR, because an average can hide a year that falls short. The average divides the total cash by the total principal and interest, so strong later years lift it. One tight year, often the first after a moratorium, can still fall below the usual 1.25 while the average meets 1.50. That year’s EMIs are due all the same, so the bank may cut the loan or extend its tenure.',
     calc: 'Average and lowest DSCR calculator',
     live: 'Pick a loan pattern or change any figure. The average and the lowest year update as you type.',
     bench: {
@@ -177,7 +177,7 @@ export function bySalary(): RulePage {
   return {
     path: '/eligibility/by-salary/',
     h1: 'Home loan eligibility calculator by salary',
-    answer: "Banks cap a home loan at the lower of two limits: your repayment capacity and the property's value. Lenders limit total EMIs to a share of net monthly salary (typically 40%–60% after existing loans), while RBI caps loan-to-value at 90% for loans up to ₹30 lakh, 80% up to ₹75 lakh, and 75% above ₹75 lakh.",
+    answer: "A home loan is the lower of two limits: what your salary can repay and what the property is worth. On salary, lenders commonly keep all your EMIs, existing ones included, within 40% to 60% of net pay (FOIR), so an existing EMI leaves less for the new one. On value, RBI caps the loan at 90% of the property’s value for loans up to ₹30 lakh, 80% up to ₹75 lakh, and 75% above that.",
     calc: 'Home loan calculator by salary and property value',
     live: 'Change any figure. Both limits, the EMI and the maximum loan update as you type.',
     bench: {
@@ -259,7 +259,7 @@ export function breakEven(): RulePage {
   return {
     path: '/break-even/',
     h1: 'Break-even point calculator: accounting, cash and loan EMI',
-    answer: 'A business breaks even when sales cover all fixed and variable costs, leaving zero profit and zero loss—computed as fixed costs divided by contribution per unit (price minus variable cost). With a bank loan, accounting break-even is not enough: principal repayments drain cash without appearing as an expense, so true loan break-even is always higher.',
+    answer: 'A business breaks even when its sales cover all fixed and variable costs, with no profit and no loss. Each unit sold contributes its price minus its variable cost, so the units needed are the fixed costs divided by this contribution per unit. A loan raises the target: principal repayments take cash but are not an expense in the profit and loss account, so the sales needed to pay the EMIs are usually higher.',
     calc: 'Break-even calculator with loan EMIs',
     live: 'Change any figure. The three break-evens and the margin of safety update as you type.',
     bench: {

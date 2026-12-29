@@ -20,7 +20,7 @@ import type { RuleTable } from './rule-pages';
 
 export interface IndustryAnswers {
   path: string;
-  /** 45 to 60 words under the title. */
+  /** 50 to 75 words under the title. */
   answer: string;
   /** The calculator's heading, on the page and in its data. */
   calc: string;
@@ -62,7 +62,7 @@ function dairy(): IndustryAnswers {
   const prices = [0, 3, 6, 9].map((off) => S.milkPrice - off), less = S.litresDay - 1;
   return {
     path: '/project-report/dairy-farm/',
-    answer: 'A dairy farm project report proves to a bank that milk sales can cover feed, upkeep, and EMIs even when animals go dry. Lenders focus on herd cost, staggered two-batch buying to keep milk flowing year-round, realistic yield and feed rates, and whether cash surplus holds a safe DSCR in the weakest year.',
+    answer: 'A dairy farm project report shows a bank that milk sales can cover feed, upkeep and EMIs even when some animals are dry. An animal gives no milk for a few months before each calving but must still be fed, so farms buy the herd in two batches to keep some animals in milk all year. Lenders check the herd’s cost, realistic milk yield and feed rates, and the DSCR in the weakest year.',
     calc: 'Dairy farm loan and DSCR calculator',
     tables: [
       { id: 'milk-price', head: 'Milk price and the loan', caption: `Lowest DSCR of the ${S.herd}-buffalo farm as the milk price and yield fall`, cols: ['Milk price (₹ a litre)', `DSCR at ${S.litresDay} litres a day`, `DSCR at ${less} litres a day`],
@@ -111,7 +111,7 @@ function poultry(): IndustryAnswers {
   const L = POULTRY_FACTS.layer, rear = layerRearing(POULTRY_START), P = R.poultryBreed, farm = R.farmCollateral, sub = (c: number) => Math.min((c * P.subsidyPct) / 100, P.ceiling), top = P.ceiling / (P.subsidyPct / 100), r = PMEGP.subsidyPct;
   return {
     path: '/project-report/poultry-farm/',
-    answer: 'A poultry farm project report proves to a bank that egg or bird sales can cover feed, chicks and EMIs. Feed is the largest cost and a new layer flock eats for months before its first egg, so cash is tightest at the start. Lenders focus on shed cost, laying rate, feed and egg prices, and the lowest-year DSCR.',
+    answer: 'A poultry farm project report shows a bank that egg or bird sales can cover feed, chicks and EMIs. Feed is the largest cost, and a new layer flock eats for about five months before its first egg, so the project needs cash for feed before any sales come in. Lenders check the shed cost, the laying rate, feed and egg prices, and the DSCR in the weakest year.',
     calc: 'Poultry farm loan and DSCR calculator',
     tables: [
       { id: 'kinds', head: 'Layer and broiler farms compared', caption: 'Project cost and lowest DSCR of a layer farm and a broiler farm by flock size', cols: ['Flock size (birds)', 'Layer cost (₹)', 'Layer DSCR', 'Broiler cost (₹)', 'Broiler DSCR'],
@@ -158,7 +158,7 @@ function hotel(): IndustryAnswers {
   const total = kit.reduce((t, x) => t + x.amount, 0), borrowed = total * (1 - S.marginPct / 100), low = (G.lowPct * S.adr) / 100;
   return {
     path: '/project-report/hotel/',
-    answer: 'A hotel project report proves to a bank that room sales can cover staff, power and EMIs in slow months as well as busy ones. Most hotel costs stay fixed however many rooms sell, so repayment depends on occupancy. Lenders focus on cost per room, a realistic tariff, break-even occupancy and the DSCR in the weakest year.',
+    answer: 'A hotel project report shows a bank that room sales can cover staff, power and EMIs in slow months as well as busy ones. Most hotel costs stay the same however many rooms sell, so repayment depends on occupancy, the share of rooms sold. Lenders check the cost per room, a realistic room rate, the break-even occupancy at which sales just cover all costs, and the DSCR in the weakest year.',
     calc: 'Hotel loan and DSCR calculator',
     tables: [
       { id: 'gst', head: 'GST on hotel rooms', caption: `Cost of ${rs(ac)} of air conditioners to the hotel, by room tariff`, cols: ['Room tariff a night', 'GST on the room (%)', 'GST paid on ACs (₹)', 'GST claimed back (₹)', 'Cost to the hotel (₹)'],
@@ -201,7 +201,7 @@ function restaurant(): IndustryAnswers {
   if (!need) throw new Error('the FSSAI example no longer crosses the registration limit');
   return {
     path: '/project-report/restaurant/',
-    answer: 'A restaurant project report proves to a bank that daily sales can cover food, rent, staff and EMIs. Rent and most wages are fixed costs, so a few guests fewer each day can turn a profit into a loss. Lenders focus on fit-out cost, guests a day, the average bill and the DSCR in the weakest year.',
+    answer: 'A restaurant project report shows a bank that daily sales can cover food, rent, staff and EMIs. Rent and most wages are fixed costs, due even on a quiet day, so a small fall in guests per day can turn a profit into a loss. Lenders check the fit-out cost, the guests per day, the average bill, food cost as a share of sales, and the DSCR in the weakest year.',
     calc: 'Restaurant loan and DSCR calculator',
     tables: [
       { id: 'gst', head: 'GST in a restaurant’s costs', caption: `GST a ${S.seats}-seat restaurant pays and cannot claim back`, cols: ['Cost', 'Before GST (₹)', `GST at ${std}% (₹)`, 'Cost to the restaurant (₹)'],

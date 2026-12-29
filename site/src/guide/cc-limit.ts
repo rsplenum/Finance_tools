@@ -12,7 +12,6 @@ import { ccLimit, CC_RULES, type CcLimit } from '../../../engine/guide-schemes';
 import { inr } from '../../../engine/util';
 import { inputOf, startYearOf } from '../cma/model';
 import { cmaHref } from '../cma/carry';
-import { EXAMPLE_CLIENT } from '../clients/client';
 import { caseState } from './cma-excel';
 import type { Guide, Row } from './report-guides';
 import { RBI_WC } from './rbi';
@@ -60,7 +59,7 @@ export function ccLimitGuide(): Guide {
     question: 'CMA data for a cash credit limit, by the turnover and second methods',
     title: 'CMA data format for CC limit: the turnover and second methods worked',
     description: 'A cash credit limit from CMA data, worked on a steel furniture maker: 25% of sales less the 5% margin, the gap less 25% of current assets, and each margin shortfall.',
-    lead: `A business pays for stock before it sells and waits to be paid after, so money stays tied up. RBI puts that at ${pct(T.needPct)} of a year’s sales: the owner brings ${pct(T.marginPct)}, the bank lends ${pct(T.needPct - T.marginPct)}. A business that expects ${rs(c.sales)} of sales in ${c.fy} needs ${rs(t.need)}; the bank lends ${rs(t.limit)}, or ${rs(s.limit)} by the second method.`,
+    lead: `A business pays for stock before it sells and waits to be paid after, so money stays tied up. RBI’s turnover method puts that need at ${pct(T.needPct)} of a year’s sales: the owner brings ${pct(T.marginPct)}, the bank lends ${pct(T.needPct - T.marginPct)}. The second method asks the owner’s long-term funds to cover ${pct(S.marginPct)} of current assets. Where those funds fall short, it gives a smaller limit, so the bank may lend less than ${pct(T.needPct - T.marginPct)} of sales.`,
     notes: [],
     who: { name, line: `Its sales and balance sheet for ${c.fy}, as its CMA data projects them.` },
     facts: [

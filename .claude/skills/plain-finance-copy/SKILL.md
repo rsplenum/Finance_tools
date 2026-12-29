@@ -7,9 +7,46 @@ description: Mandatory writing standard for all user-facing copy on ArthaGanit, 
 
 Every word on a finance website has one job: help an Indian borrower, salaried earner, business owner, or CA understand a rule and act on it in seconds. Write like a sharp, calm Indian credit officer explaining a rule across a desk—never like a textbook, never like a marketing brochure, and never like an AI trying to dodge a ban list.
 
-## 1. The Five Non-Negotiable Rules
+## 0. The Three Binding Rules (they win over everything after them)
 
-1. **First-principles clarity (skip distant setup).**
+### Rule A: no skipped steps, for a smart beginner (overrides any word count)
+
+- **The reader** is an intelligent everyday Indian business owner or salaried borrower who understands rupees and percentages. Not a CA reading shorthand; not a child.
+- **Never jump from step A to step D.** Every number, threshold or banking term in an Answer Box or an explanation has its plain-English cause right beside it. If there is no room for the cause, move that point to its own step further down the page.
+- **Close every list you open.** If the first sentence names two or three limits or factors, explain every one of them.
+- **Clarity beats a cramped count.** An Answer Box aims for **50 to 75 words**; the tests allow 45 to 80, so a middle step is never cut to pass one.
+
+| Skips a step | Keeps it |
+|---|---|
+| "Processing fees add a cost the interest rate does not show." | "The processing fee is deducted upfront, so you receive less cash but repay interest on the full sanctioned amount." |
+| "True loan break-even is higher." | "Principal repayments take cash but are not an expense in the profit and loss account, so the sales needed to pay the EMIs are usually higher." |
+
+### Rule B: general topic pages and specific-amount pages; no invented names
+
+- **A general topic page** (every standard guide and calculator page): the Answer Box states the rule, its cause and the official thresholds (RBI's loan-to-value bands, CGTMSE's ₹10 crore cap, the usual 1.50 average and 1.25 lowest-year DSCR). Never a figure from the page's own example (₹16.62 lakh, ₹49,54,000, 58.02%), and never a pointer such as "the loan below" or "the 25-room hotel below".
+- **A specific-amount page** (only when the address or the search itself asks for a rupee figure, such as "EMI on a ₹50 lakh home loan"): lead with the calculated figure for that amount, state the rate and tenure assumed in the same sentence, then explain the threshold that decides it.
+- **No invented person or business name** on a guide, a calculator, an Answer Box or a worked table. Use the plain type: *a salaried borrower, a dairy farm, a restaurant business, a 25-room hotel, a snack unit, a textile shop, a mango pulp unit, a packaging unit, a tailoring unit, a beauty parlour*. The issued sample documents and `/project-report/specimen/` keep theirs.
+
+### Rule C: plain Indian banking English and natural rates
+
+- **The standard term**, with a short gloss beside it when it helps: *variable costs, fixed costs, principal, existing EMI, loan-to-value, repayment capacity, moratorium, processing fee*. Never a riddle such as "sales, less the costs that rise with them".
+- **An interest rate is `p.a.` or `per year`:** "10.25% p.a.", never "10.25% a year".
+- **A label, a table header or a figure standing alone** uses the adjective or `per month`:
+
+| Never | Write |
+|---|---|
+| Fee a year | Annual fee |
+| Turnover a year | Annual turnover |
+| EMI and fee a month | Monthly EMI + fee |
+| Staff cost per room a month | Monthly staff cost per room |
+| Rent per sq ft a month | Monthly rent per sq ft |
+| ₹41,822 a month | ₹41,822 per month |
+
+- **In a sentence** prefer *per month* and *per year*. "A month" and "a year" are fine when they belong to a natural verb ("falls due once a year"), never stacked across sentences that follow each other.
+
+## 1. The Five Rules They Rest On
+
+1. **Answer first (skip distant setup).**
    - Answer the user's exact question in Sentence 1.
    - Explain the causal mechanism or official threshold in Sentence 2 (why the rule works or what limit governs it).
    - State the practical decision or consequence in Sentence 3.
@@ -28,7 +65,7 @@ Every word on a finance website has one job: help an Indian borrower, salaried e
      - **Individuals:** *a salaried borrower, a homebuyer, a self-employed proprietor, a taxpayer*.
    - **Strict exception:** Issued downloadable sample/specimen bank documents (PDF, Word, Excel) that demonstrate a completed lender submission keep their existing sample borrower blocks untouched so issued papers remain byte-identical.
 
-4. **Self-contained, quotable Answer Boxes (45–60 words).**
+4. **Self-contained, quotable Answer Boxes (50–75 words; Rules A and B).**
    - Every SEO guide's top Answer Box must make 100% sense if lifted verbatim into a Google AI Overview or AI Mode citation.
    - **Never** reference the page layout (*"the loan below"*, *"the 10-buffalo farm below"*, *"in the calculator above"*).
    - **Never** dump arbitrary example outputs (*₹49,54,000, ₹16.62 lakh, 58.02%, 71.92%*) into the Answer Box. Leave worked examples in the calculator and tables right below it.
@@ -46,10 +83,12 @@ Every word on a finance website has one job: help an Indian borrower, salaried e
 
 ## 3. Pre-Ship Human Read Check (Mandatory Before Every PR)
 
-Before running screenshots or opening a PR, read every new or edited Answer Box, heading, and calculator label aloud and verify all 5 checks pass:
+Before running screenshots or opening a PR, read every new or edited Answer Box, heading, and calculator label aloud and verify all 7 checks pass:
 
 1. **Out-of-context test:** If Google lifts the Answer Box verbatim onto a search page, does it read like a clear, complete answer with zero references to "below" or fictional numbers?
 2. **Human-speech test:** Would a sharp Indian banker or CA actually say this sentence out loud? (If it sounds like a riddle or a translated rule, rewrite it.)
 3. **Zero-fiction test:** Are all fake names (*Rohan Iyer, Patil Namkeen*, etc.) completely absent from web copy, labels, and tables?
 4. **No-repeat test:** Does the calculator `<h2>` add value instead of repeating the `<h1>` word-for-word?
 5. **No-hype test:** Zero banned AI buzzwords, zero throat-clearing openers, zero fake-profound endings.
+6. **Skipped-step test:** Does each number, threshold and term carry its cause, and is every item of a list explained?
+7. **Rate-and-label test:** Is every interest rate "p.a." or "per year", and is every label free of "a month" and "a year"?
