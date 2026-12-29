@@ -23,7 +23,7 @@ export default function SubsidyBench({ start, who, rows, base, holiday, cta }: {
     <Bench>
       <Controls told who={who} changed={changed} reset={reset}>
         <Typed id="su-cost" label="Project cost, without land" value={s.cost} set={put('cost')} bad={!cost} hint="Machines, building and working capital." />
-        <Choice id="su-activity" label="Activity" value={s.activity} items={[['manufacturing', 'Manufacturing'], ['service', 'Service or trading']]} set={put('activity')} />
+        <Choice id="su-activity" label="Activity" value={s.activity} items={[['manufacturing', 'Manufacturing'], ['service', 'Business or service']]} set={put('activity')} />
         <Choice id="su-category" label="Applicant" value={s.category} items={[['general', 'General'], ['special', 'Special']]} set={put('category')} hint="Special: women, SC, ST, OBC, minorities, ex-servicemen, transgender persons, persons with disabilities, and the North-East, hill and border areas." />
         <Choice id="su-area" label="Area" value={s.area} items={[['urban', 'Urban'], ['rural', 'Rural']]} set={put('area')} />
         <Slider id="su-rate" label="Interest rate" shown={`${rate}% p.a.`} spoken={`${rate}% p.a.`} value={rate} min={7} max={18} step={0.25} set={put('rate')} />

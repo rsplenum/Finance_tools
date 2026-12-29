@@ -19,7 +19,7 @@ function Pmegp({ c, who }: { c: Extract<Calc, { kind: 'pmegp' }>; who: string })
   return (<Shell kind={c.kind} who={who} changed={changed}>
     <div class="mt-5 grid gap-x-6 gap-y-4 sm:grid-cols-2">
       <Box id="cost" label="Eligible project cost" value={cost} set={setCost} bad={n === undefined} />
-      <Pick id="activity" label="Sector" value={activity} set={setActivity} options={[['manufacturing', 'Manufacturing'], ['service', 'Service or trading']]} />
+      <Pick id="activity" label="Sector" value={activity} set={setActivity} options={[['manufacturing', 'Manufacturing'], ['service', 'Business or service']]} />
       <Pick id="category" label="Applicant category" value={category} set={setCategory} options={[['general', 'General category'], ['special', 'Special category']]} />
       <Pick id="area" label="Location of the unit" value={area} set={setArea} options={[['urban', 'Urban area'], ['rural', 'Rural area']]} />
     </div>

@@ -178,7 +178,7 @@ function pmegp(): RulePage {
   });
   return {
     path: '/project-report/pmegp/',
-    answer: `PMEGP gives a new unit set up with a bank loan a subsidy of 15% to 35% of the project cost, higher in villages and for women, SC, ST, OBC and other special categories. You bring 10% of the cost, or 5% in a special category, and the bank lends the rest, including the subsidy amount. The eligible cost is limited to ${lakh(most.manufacturing)} in manufacturing and ${lakh(most.service)} in service or trading.\n\nThe subsidy never reaches you as cash. The bank holds the subsidy for ${R.pmegp.lockYears} years, charges no interest on an equal part of the loan, and then sets it against what you owe if the unit is running. Your sales must pay the EMIs before and after that. New applications were paused in late December 2026, so check the PMEGP portal before you count on the subsidy.`,
+    answer: `PMEGP gives a new unit set up with a bank loan a subsidy of 15% to 35% of the project cost, higher in villages and for women, SC, ST, OBC and other special categories. You bring 10% of the cost, or 5% in a special category, and the bank lends the rest, including the subsidy amount. The eligible cost is limited to ${lakh(most.manufacturing)} in manufacturing and ${lakh(most.service)} in the business or service sector.\n\nThe subsidy never reaches you as cash. The bank holds the subsidy for ${R.pmegp.lockYears} years, charges no interest on an equal part of the loan, and then sets it against what you owe if the unit is running. Your sales must pay the EMIs before and after that. New applications were paused in late December 2026, so check the PMEGP portal before you count on the subsidy.`,
     calc: 'PMEGP calculator: subsidy, own contribution, bank loan and EMI',
     live: 'Change any figure, or the category and area. The subsidy, the loan and the EMI update as you type.',
     bench: {
@@ -203,13 +203,14 @@ function pmegp(): RulePage {
         text: 'A unit set up under PMEGP, REGP or Mudra that has repaid its first loan and earns a profit can apply once more, to expand.',
         cols: ['Item', 'New unit', 'Expansion of an existing unit'], rows: [
           { cells: ['Project cost, manufacturing', `Up to ${rs(most.manufacturing)}`, `Up to ${rs(s.ceiling.manufacturing)}`] },
-          { cells: ['Project cost, service or trading', `Up to ${rs(most.service)}`, `Up to ${rs(s.ceiling.service)}`] },
+          { cells: ['Project cost, business or service', `Up to ${rs(most.service)}`, `Up to ${rs(s.ceiling.service)}`] },
           { cells: ['Own contribution', '10%, or 5% in a special category', `${s.ownPct}% for everyone`] },
           { cells: ['Subsidy', '15% or 25% urban, 25% or 35% rural', `${s.subsidyPct}%, or ${s.hillSubsidyPct}% in the North-East and hill States`] }],
         note: `Older pages still show ceilings of ${lakh(old.manufacturing)} and ${lakh(old.service)}. Those applied before the present guidelines.` },
       { id: 'checks', head: 'PMEGP eligibility limits', caption: 'Common reasons a PMEGP loan is reduced or returned', words: true, cols: ['Check', 'Rule'], rows: [
         { cells: ['Fixed capital per worker', `At most ${rs(R.pmegp.perWorker.plains)} for each full-time job, or ${rs(R.pmegp.perWorker.hills)} in the hills. A plant of ₹24,00,000 in the plains needs eight jobs.`] },
-        { cells: ['Working capital', `At most ${R.pmegp.wcMostPct.manufacturing}% of the cost in manufacturing and ${R.pmegp.wcMostPct.service}% in service or trading. A project with no fixed assets is not eligible.`] },
+        { cells: ['Working capital', `At most ${R.pmegp.wcMostPct.manufacturing}% of the cost in manufacturing and ${R.pmegp.wcMostPct.service}% in the business or service sector. A project with no fixed assets is not eligible.`] },
+        { cells: ['Trading', `A sales outlet may be allowed in the North-East, districts affected by left-wing extremism, and the Andaman and Nicobar Islands. Anywhere in India, a shop may be allowed if it is backed by manufacturing or service facilities, or if it sells only khadi and village-industry products from KVIC-certified institutions, or products made by PMEGP units and SFURTI clusters.`] },
         { cells: ['Land', 'Its price is left out of the project cost, so it earns no subsidy.'] },
         { cells: ['Education', `Class VIII is needed above ${rs(R.pmegp.classEightAbove.manufacturing)} in manufacturing and ${rs(R.pmegp.classEightAbove.service)} in service.`] },
         { cells: ['One applicant per family', 'A husband and wife count as one family, and only one of them can apply.'] },

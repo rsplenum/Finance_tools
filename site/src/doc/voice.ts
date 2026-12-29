@@ -24,15 +24,13 @@ const SIGNS: [RegExp, string][] = [
 ];
 
 /**
- * The screen's words and the paper's, in the order they are tried. A pattern is as narrow as the phrase it replaces: a
- * label is matched whole (`^…$`), a sentence by its own words, so a borrower's name or address passes untouched.
+ * The screens write a rate as "% p.a." and an amount as "per month" or "per year" (skill plain-finance-copy, Rule C);
+ * the issued papers keep the words they were approved with, so none of the 71 moves.
  */
-export const VOICE: [RegExp, string][] = [
-  // The screens write a rate as "% p.a." and an amount as "per month" or "per year" (skill plain-finance-copy, Rule C);
-  // the issued papers keep the words they were approved with, so none of the 71 moves.
+const RATES: [RegExp, string][] = [
   [/(₹[\d,.]+(?: (?:lakh|crore))?) per (month|year)\b/g, '$1 a $2'],
   [/ per month(?= at ₹|; \d)/g, ' a month'],
-  [/\b(growing [\d.]+%) per year\b/g, '$1 a year'],
+  [/\b([Gg]rowing [\d.]+%) per year\b/g, '$1 a year'],
   [/^(Net present value at [\d.]+%) p\.a\./, '$1 a year'],
   [/^per year(?=, on (?:project cost|margin money|their own money)|; worth )/, 'a year'],
   [/^Internal rate of return, per year$/, 'Internal rate of return, a year'],
@@ -42,6 +40,15 @@ export const VOICE: [RegExp, string][] = [
   [/^Today(['’])s annual sales growth$/, 'Today$1s sales growth a year'],
   [/^Annual price growth$/, 'Price growth a year'],
   [/^Annual fixed-cost growth$/, 'Fixed costs growth a year'],
+  [/^Interest rate \(% p\.a\.\)$/, 'Interest rate (% a year)'],
+];
+
+/**
+ * The screen's words and the paper's, in the order they are tried. A pattern is as narrow as the phrase it replaces: a
+ * label is matched whole (`^…$`), a sentence by its own words, so a borrower's name or address passes untouched.
+ */
+export const VOICE: [RegExp, string][] = [
+  ...RATES,
   // The loan and its repayment.
   [/^Loan (?:asked|applied for|wanted)$/, 'Term loan sought'],
   [/^The loan wanted$/, 'Loan sought'],
@@ -300,6 +307,9 @@ export const voiceOf = (s: string): string => VOICE.reduce((t, [re, to]) => t.re
 
 const plain = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && Object.getPrototypeOf(v) === Object.prototype;
 const deep = (v: unknown, say: (s: string) => string): unknown => (typeof v === 'string' ? say(v) : Array.isArray(v) ? v.map((x) => deep(x, say)) : plain(v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, deep(x, say)])) : v);
+
+/** Only the rates and units as the issued papers write them: for a sample built from the screen's own document (guide/report-excel.ts). */
+export const ratesOf = (d: Doc): Doc => deep(d, (s) => RATES.reduce((t, [re, to]) => t.replace(re, to), s)) as Doc;
 
 /** The paper on the screen: the website's own words, its figures signed as the PDF's are. */
 export const signsOf = (d: Doc): Doc => deep(d, (s) => SIGNS.reduce((t, [re, to]) => t.replace(re, to), s)) as Doc;

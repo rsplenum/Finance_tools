@@ -18,7 +18,7 @@ const box = (path: string) => BOXES.find((b) => b.path === path)!.answer;
 /** The page's own layout, which a quoted answer leaves behind. A DSCR "below the usual 1.25 floor" is a level, not a place. */
 const LAYOUT = /\b(?:(?:shown|worked|table|calculator|example|figures?|loan|farm|case|see|listed|given) (?:below|above)|(?:below|above)[.,;]|this page|the calculator|the table|the example)/i;
 /** A worked output: whole rupees with commas, or lakhs and percentages of two digits carried to two places. Shishu’s ₹50,000, the ₹7,500 room of GST’s 5% rate and CGTMSE’s fee are rules. */
-const OUTPUT = /₹(?!50,000\b|7,500 a night)\d{1,3}(?:,\d{2,3})+|₹\d+\.\d+ (?:lakh|crore)|\d{2}\.\d{2}%/;
+const OUTPUT = /₹(?!50,000\b|7,500 per night)\d{1,3}(?:,\d{2,3})+|₹\d+\.\d+ (?:lakh|crore)|\d{2}\.\d{2}%/;
 /** A figure the reader cannot place: "That is ₹40,000" after two things were named (the No Orphan Numbers test, D-UX-465). */
 const ORPHAN = /\b(?:That|This|It) (?:is|means|comes to|works out to|equals|leaves) (?:about )?(?:₹|\d)/;
 const NAMES = /\b(?:Iyer|Divya|Karthik|Patil|Noor Fabrics|Vega|Bhatia|Lakshmi|Nirmala|Ravi|Sana|Kiran|Meena|Shree|Kaveri|Asha|Meera|Tarang)\b/;
@@ -39,10 +39,10 @@ const STEPS: Record<string, RegExp[]> = {
   '/project-report/mudra/': [/Shishu.*Kishor.*Tarun/s, /loan, not a grant/, /guarantees the loan to the bank/, /must cover both the EMI and this fee/],
   '/project-report/msme-loan/': [/₹1\.25 of cash for every ₹1 due/, /RBI does not let banks take collateral/, /usually secured on property/],
   '/project-report/cgtmse/': [/because it stands to lose only the rest/, /amount in default/, /protects the lender, not you: after the trust pays, you still owe the full amount/, /rising with the loan to 1\.20%/],
-  '/project-report/pmegp/': [/higher in villages/, /holds the subsidy for 3 years/, /sets it against what you owe/, /applications were paused/],
+  '/project-report/pmegp/': [/higher in villages/, /₹20 lakh in the business or service sector\./, /holds the subsidy for 3 years/, /sets it against what you owe/, /applications were paused/],
   '/project-report/dairy-farm/': [/must still be fed/, /two batches/, /cash still covers the EMIs in the dry months/],
   '/project-report/poultry-farm/': [/about five months before its first egg/, /cash goes out while no sales come in/, /through a cash credit limit/, /runs out of cash before its first sale/],
-  '/project-report/hotel/': [/every unsold room takes away income but saves very little cost/, /₹7,500 a night carry 5% GST/, /cannot claim back the GST it pays on their interiors, furniture and equipment/],
+  '/project-report/hotel/': [/every unsold room takes away income but saves very little cost/, /₹7,500 per night carry 5% GST/, /cannot claim back the GST it pays on its interiors, furniture and equipment/],
   '/project-report/restaurant/': [/charges 5% GST and cannot claim input tax credit, so/, /kitchen equipment and interiors adds to the project cost/, /commercial rent adds to every month’s expenses/],
   '/project-report/pmfme/': [/grant of 35% of its eligible project cost, up to ₹10 lakh/, /credit-linked, which means it comes only with a bank loan/, /at least 10%/, /separate account for 3 years and charges no interest/, /set off against the loan/],
 };

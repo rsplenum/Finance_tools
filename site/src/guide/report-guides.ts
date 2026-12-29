@@ -258,7 +258,7 @@ function pmegpListGuide(): Guide {
     question: 'PMEGP project list: which businesses fit',
     title: 'PMEGP project list: businesses allowed, with conditions or not',
     description: `${l.rows.length} common businesses, each checked against PMEGP’s guidelines: allowed, allowed with a condition, to be confirmed with the office, or on the negative list.`,
-    lead: `PMEGP funds a new manufacturing, service or trading unit unless its activity is on the scheme’s negative list. Of ${l.rows.length} common businesses checked against the guidelines, ${l.count.yes} are allowed as they stand and ${l.count.no} are on the negative list. Another ${l.count.condition} are allowed with a condition, and ${l.count.ask} need the PMEGP office to confirm, as the guidelines do not settle them. Check the activity first, because a bank cannot sanction a unit the scheme excludes.`,
+    lead: `PMEGP funds a new manufacturing or service unit unless its activity is on the scheme’s negative list. Trading may be allowed only in some regions or for certain shops. Of ${l.rows.length} common businesses checked against the guidelines, ${l.count.yes} are allowed as they stand and ${l.count.no} are on the negative list. Another ${l.count.condition} are allowed with a condition, and ${l.count.ask} need the PMEGP office to confirm, as the guidelines do not settle them. Check the activity first, because a bank cannot sanction a unit the scheme excludes.`,
     notes: ['New PMEGP applications are on hold until the scheme is renewed with revised guidelines (the PMEGP portal, October 2026); this list follows the 2023 guidelines, which may change.'],
     who: { name: 'The scheme’s limits', line: `Read from the PMEGP guidelines, paragraph by paragraph, on ${dmy(l.date)}.` },
     facts: [
@@ -266,7 +266,7 @@ function pmegpListGuide(): Guide {
       { label: 'Fixed capital per worker, plains', value: rs(l.perWorker.plains) },
       { label: 'Fixed capital per worker, hills', value: rs(l.perWorker.hills) },
       { label: 'Maximum project cost, manufacturing', value: rs(PMEGP.ceiling.manufacturing) },
-      { label: 'Maximum project cost, service or trading', value: rs(PMEGP.ceiling.service) },
+      { label: 'Maximum project cost, business or service', value: rs(PMEGP.ceiling.service) },
     ],
     // The counts show once, on the chips above the list.
     answer: [],

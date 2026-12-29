@@ -31,6 +31,14 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-110 (29-12-2026), Rahul's last two polishes on PR #717.** "make **2 tiny wording/accuracy polishes** (and sync matching JSON-LD), then confirm GitHub CI is green"; "then wait for my "merge"".
+
+| # | In Rahul's words | Seen before | Answer | Skill | State |
+|---|---|---|---|---|---|
+| 1 | "`/project-report/hotel/` Answer Box (Para 2)": "₹7,500 per night"; "the GST it pays on its interiors" | UX-109 2a (the unit) | Both, on the page and in its structured data; "per night" too in the GST section and its question | plain-finance-copy | done |
+| 2 | "fix `"service or trading"` on PMEGP": "₹20 lakh in the business or service sector"; the trading conditions belong "in the details below" | | The Answer Box and its structured data; as a class, both calculators' sector choice, two tables and the PMEGP list page. A "Trading" row in the limits table gives para 4.1 (iv)'s conditions | plain-finance-copy | done |
+| 3 | "Confirm all 71 issued bank papers (213 files) remain byte-identical" | UX-109 7 | The 71 are. The wider check found nine reworded lines in the two Excel samples of `/dscr/excel/` and `/project-report/excel/`: mended in `site/src/doc/voice.ts`, held by `tests/paper-voice.test.ts` | lender-documents | done |
+
 **UX-109 (29-12-2026), Rahul's sign-off on the five calibrated pages of PR #717, with three fixes and the sweep.** "Business loan EMI, Average DSCR, PMFME, and Restaurant are crisp, human, and completely free of riddles. This is our approved pattern for `arthaganit.com`." `llms.txt` keeps "annual fee". "Stop for my \"merge\"."
 
 | # | In Rahul's words | Seen before | Answer | Skill | State |

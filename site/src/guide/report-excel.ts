@@ -14,6 +14,7 @@ import { fileName, paperDoc } from '../report/document';
 import { reportExample } from '../report/example';
 import { markExample } from '../LoadExample';
 import type { Doc } from '../doc/doc';
+import { ratesOf } from '../doc/voice';
 import type { FormatShowcase, PreviewTable } from './format-showcase';
 
 export const XLSX_FILE = 'project-report-meera-foods.xlsx';
@@ -112,7 +113,7 @@ export function reportExcel(today = new Date()): ReportExcel {
   });
   const lowest = cover.reduce((m, c) => (Number(c.dscr) < Number(m.dscr) ? c : m), cover[0]);
 
-  const doc = markExample(paperDoc(s, p, day));
+  const doc = markExample(ratesOf(paperDoc(s, p, day)));
   const sheets = doc.parts.map((x) => x.name);
 
   // The cost and its finance on one sheet, as the workbook's "Cost and finance" holds them; then the profit and loss and the DSCR.
