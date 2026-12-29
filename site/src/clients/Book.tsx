@@ -321,7 +321,7 @@ function PeopleForm({ c, set, bad }: { c: Client; set: (c: Client) => void; bad:
       {kinds.map((kd) => { const t = p.income[y]?.[kd] ?? '', n = parseAmount(t), e = bad[`p:${p.id}:${kd}`];
         return <TextField key={kd} id={`cl-p${k}-${kd}`} label={kd === 'commission' ? 'Commission or share of profit' : PERSON_LABELS[kd]} unit="₹" value={t} invalid={!!e}
           said={e ?? (n !== undefined && t.trim() ? `${n < 0 ? 'A loss of ' : ''}${lakhCrore(Math.abs(n))} per year` : undefined)}
-          hint={kd === 'share' ? 'A year; a share of a loss with a minus' : 'A year'}
+          hint={kd === 'share' ? 'Per year; a share of a loss with a minus' : 'Per year'}
           onCommit={(v) => put({ ...p, income: { ...p.income, [y]: { ...p.income[y], [kd]: v } } })} />; })}
       {(c.people?.length ?? 0) > 0 && <button type="button" class={`${LINK_BUTTON} justify-self-start sm:col-span-2`} data-testid="client-person-remove"
         onClick={() => set({ ...c, people: rows.filter((x) => x.id !== p.id) })}>Remove {p.name.trim() || `this ${role.one}`}</button>}

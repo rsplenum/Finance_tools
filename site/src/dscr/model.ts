@@ -506,7 +506,7 @@ export function rowValues(s: State, r: RowDef, years: string[]): RowValues {
     // The profit's own rule: its growth is the sales growth (margin as this year), so its missing rate is asked once, on its row.
     const grows = (s.modes.pbdit ?? 'grow') === 'grow', g = growthOf(s), pct = g.pct;
     if (grows && g.blocked) return { values: missing, needs: [], blocked: g.blocked };
-    if (grows && pct === undefined) return { values: missing, needs: read(text[0]) === undefined ? [`${r.label} in ${from}`] : g.needs ?? [`${PROJECTION_LABELS.pbdit}: growth a year (%)`] };
+    if (grows && pct === undefined) return { values: missing, needs: read(text[0]) === undefined ? [`${r.label} in ${from}`] : g.needs ?? [`${PROJECTION_LABELS.pbdit}: annual growth (%)`] };
     const base = run({ kind: grows ? 'grow' : 'same', first: read(text[0]), pct });
     const out = set && Array.isArray(base) && base.length ? series({ kind: 'grow', first: base[0], pct: set.pct }, n, r.label, years[0] ?? '') : base;
     return 'needs' in out ? { values: missing, needs: out.needs } : 'blocked' in out ? { values: missing, needs: [], blocked: out.blocked } : { values: out, needs: [] };
@@ -1834,7 +1834,7 @@ export function barText(p: Preview): string {
 export const FRONT: [RegExp, string, string][] = [
   [/^Type of borrower/, 'Borrower', 'fld-fd-borrower'],
   [/^(This year’s profit|Profit before interest, depreciation and tax (in|for) )/, 'This year’s profit before interest, depreciation and tax', 'fld-fd-profit'],
-  [/^(Growth in sales|Profit before interest, depreciation and tax: growth)/, 'Growth in sales a year (%)', 'fld-fd-growth'],
+  [/^(Growth in sales|Annual sales growth|Profit before interest, depreciation and tax: growth)/, 'Annual sales growth (%)', 'fld-fd-growth'],
   [/^Loan amount$/, 'Loan amount', 'fld-fd-amount'],
   [/^Interest rate/, 'Interest rate (% p.a.)', 'fld-fd-rate'],
   [/^(Number of instalments$|Total tenure in months)/, 'Repayment period', 'fld-fd-years'],

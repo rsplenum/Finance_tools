@@ -82,7 +82,7 @@ export function bsProjectedGuide(): Guide {
       { label: `Sales expected in ${est.fy}`, value: rs(BS_CASE.estSales!) },
       { label: `Sales growth after ${est.fy}`, value: `${g}% p.a.` },
       { label: 'Bank borrowing now', value: rs(BS_CASE.existingLimit!) },
-      { label: 'Term loan', value: `${rs(BS_CASE.past.last!.termLoans!)}, ${rs(BS_CASE.past.last!.tlDue12!)} repaid a year` },
+      { label: 'Term loan', value: `${rs(BS_CASE.past.last!.termLoans!)}, ${rs(BS_CASE.past.last!.tlDue12!)} repaid per year` },
     ],
     answer: [
       { label: `Balance sheet total, ${z.fy}`, value: rs(z.owns.total) },

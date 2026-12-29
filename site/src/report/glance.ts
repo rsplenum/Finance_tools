@@ -69,8 +69,8 @@ export function glanceReturns(p: ReportPreview): GlanceReturn[] | undefined {
   const r = p.view && !p.blocked ? p.view.returns : undefined;
   if (!r) return undefined;
   return [
-    { id: 'irr', label: 'Project return (IRR)', value: r.projectIrr ?? '—', sub: 'a year, on project cost' },
-    { id: 'own', label: 'Promoters’ return (IRR)', value: r.promotersIrr ?? '—', sub: 'a year, on margin money' },
+    { id: 'irr', label: 'Project return (IRR)', value: r.projectIrr ?? '—', sub: 'per year, on project cost' },
+    { id: 'own', label: 'Promoters’ return (IRR)', value: r.promotersIrr ?? '—', sub: 'per year, on margin money' },
     { id: 'npv', label: 'Net present value (NPV)', value: r.npv ?? '—', sub: `at ${r.ratePct}%, term loan rate` },
   ];
 }

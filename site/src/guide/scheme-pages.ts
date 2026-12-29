@@ -71,7 +71,7 @@ function mudra(): RulePage {
           { cells: [TARUN.label, `Above ${rs(KISHOR.upTo)}, up to ${rs(TARUN.upTo)}`, 'A new or running micro business', 'A workshop, a vehicle, a larger shop'] },
           { cells: [PLUS.label, `Above ${rs(TARUN.upTo)}, up to ${rs(PLUS.upTo)}`, 'Only a borrower who took a Tarun loan and repaid it', 'Expansion of a business with a repayment record'] }],
         note: 'Tarun Plus was added in October 2024.' },
-      { id: 'drawings', head: 'Household drawings and repayment capacity', caption: 'How household drawings change the cash cover on a ₹3,00,000 Mudra loan', cols: ['On a loan of ₹3,00,000 over 5 years', 'A month (₹)'],
+      { id: 'drawings', head: 'Household drawings and repayment capacity', caption: 'How household drawings change the cash cover on a ₹3,00,000 Mudra loan', cols: ['On a loan of ₹3,00,000 over 5 years', 'Per month (₹)'],
         text: `A family living on the business takes household expenses out of the surplus first. A surplus of ${rs(t.surplus)} per month is ${two(tight.coverBefore)} times the EMI and fee. After drawings of ${rs(t.drawings)}, it is ${two(tight.coverAfter)} times. One slow month may then leave too little for the EMI.`,
         rows: [
           { cells: ['Business surplus', fig(t.surplus)] },
@@ -119,7 +119,7 @@ function cgtmse(): RulePage {
     bench: {
       head: 'CGTMSE fee by loan size', on: slabKey(CG_START.loan),
       text: `One rate, set by the loan’s slab, applies to the whole loan. Moving to a higher slab raises the fee on the full amount. These are the standard rates; the borrowers listed under fee concessions pay ${G.concessionPct}% less. Tap a row to load that size above.`,
-      table: { caption: 'CGTMSE’s standard yearly fee at the top of each loan slab', head: ['Loan up to (₹)', 'Fee a year (%)', 'First-year fee (₹)'], rows: G.slabs.map((s) => ({
+      table: { caption: 'CGTMSE’s standard yearly fee at the top of each loan slab', head: ['Loan up to (₹)', 'Annual fee (%)', 'First-year fee (₹)'], rows: G.slabs.map((s) => ({
         cells: [fig(s.upTo), s.ratePct.toFixed(2), fig(must(cgtmseCover(s.upTo, 'general', CG_START.rate, CG_START.years), 'a slab').fee.fee)], snap: { key: String(s.upTo), set: { loan: s.upTo } } })) },
     },
     tables: [

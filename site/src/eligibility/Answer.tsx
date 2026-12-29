@@ -35,7 +35,7 @@ const sign = (n: number, f: (n: number) => string) => `${n >= 0 ? '+' : '−'}${
 function EmiSteps({ steps }: { steps: { emi: number; months: number }[] }) {
   const top = Math.max(...steps.map((s) => s.emi));
   return <table data-testid="elig-emi-steps" class="mt-4 w-full text-sm">
-    <thead><tr class="text-ink-muted"><th scope="col" class="pb-1 text-left font-normal">EMI a month</th><th scope="col" class="w-full"><span class="sr-only">Drawn to one scale</span></th><th scope="col" class="pb-1 text-right font-normal">For</th></tr></thead>
+    <thead><tr class="text-ink-muted"><th scope="col" class="pb-1 text-left font-normal">Monthly EMI</th><th scope="col" class="w-full"><span class="sr-only">Drawn to one scale</span></th><th scope="col" class="pb-1 text-right font-normal">For</th></tr></thead>
     <tbody>{steps.map((s, k) => <tr key={k}>
       <td class="py-1 pr-3 text-right font-semibold num text-ink">{rs(s.emi)}</td>
       <td class="w-full py-1" aria-hidden="true"><span class="block h-1.5 rounded-full bg-ink/40" style={{ width: `${Math.max(2, (s.emi / top) * 100)}%` }} /></td>

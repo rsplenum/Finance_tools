@@ -148,7 +148,7 @@ describe('the project report scene', () => {
     expect([p.weakest.typed, p.weakest.fixed]).toEqual([0, 0]);
   });
   it('its amounts in lakh (NUM1); the sales the one card that changes', () => {
-    expect(p.inputs.map((i) => i.v)).toEqual(['₹33 lakh', '₹25 lakh', '10%', '60 instalments', '65% of sales', '₹18 lakh a year', '₹70 lakh']);
+    expect(p.inputs.map((i) => i.v)).toEqual(['₹33 lakh', '₹25 lakh', '10%', '60 instalments', '65% of sales', '₹18 lakh per year', '₹70 lakh']);
     expect(p.inputs.filter((i) => i.to).map((i) => i.to)).toEqual(['₹91.21 lakh']);
   });
   it('each sum within a rupee of the hand-worked first year', () => {

@@ -55,7 +55,7 @@ export default function LapBench({ start: c, who, rows, go }: { start: LapStart;
         <Slider id="lp-rate" label="Interest rate" shown={`${s.rate}%`} spoken={`${s.rate} per cent per year`} value={s.rate} min={RATE.min} max={RATE.max} step={0.05} set={(n) => put('rate')(Number(n.toFixed(2)))} />
         <Slider id="lp-years" label="Tenure" shown={years} spoken={years} value={s.years} min={YEARS.min} max={YEARS.max} set={put('years')} />
         <Typed id="lp-income" label="Net monthly income" value={s.income} set={put('income')} bad={income === undefined} hint="After income tax. For a business, the yearly profit after tax with depreciation added back, divided by 12." />
-        <Typed id="lp-running" label="Existing EMIs a month" value={s.running} set={put('running')} bad={running === undefined} hint="Type 0 for none." />
+        <Typed id="lp-running" label="Existing EMIs per month" value={s.running} set={put('running')} bad={running === undefined} hint="Type 0 for none." />
         <MoreOptions what="the lender’s LTV and FOIR" class="-mt-px">
           <Typed id="lp-ltv" label="Loan to value (LTV)" unit="% of value" value={s.ltv} set={put('ltv')} bad={ltv === undefined} hint={`${c.ltvPct}% is assumed, the lower end of what lenders commonly finance.`} />
           <Typed id="lp-foir" label="Income for all EMIs (FOIR)" unit="% of income" value={s.foir} set={put('foir')} bad={foir === undefined} hint={`${c.foirPct}% is assumed. Each lender sets its own, by income.`} />

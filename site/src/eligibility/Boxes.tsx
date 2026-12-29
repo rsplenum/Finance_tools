@@ -26,7 +26,7 @@ export interface BoxProps {
   edit: (fn: (I: EligInput) => void) => void;
 }
 const RUPEE = 'pointer-events-none absolute inset-y-0 left-3 flex items-center text-ink-muted';
-const toward = (per?: string) => (per === 'a month' ? 'month' : per === 'a year' ? 'year' : undefined);
+const toward = (per?: string) => (per === 'per month' ? 'month' : per === 'per year' ? 'year' : undefined);
 const counted = (line?: CountedLine, l?: IncomeLine) => (l?.kind === 'cash' ? 'Never counts' : line?.out === 'unticked' || line?.out === 'notHome' || line?.out === 'not3' ? 'Does not count' : undefined);
 /** The three years of the grid, latest first, from the profit year: "FY 2025-26". */
 export function yearNames(input: EligInput, today: string): string[] {
@@ -96,7 +96,7 @@ export function Ask({ p, q, quiet }: { p: BoxProps; q: Question; quiet?: boolean
   const money = d.type === 'money', num = money || d.type === 'num', per = d.per ?? d.unit, n = typeof v === 'number' ? v : undefined;
   const lakhs = money && n !== undefined && n >= 100000 ? inLakhs(n) : undefined;
   const other = money && n && toward(d.per) ? otherPeriod(n, toward(d.per)!) : undefined;
-  const read = [lakhs, other ? `${other >= 100000 ? inLakhs(Math.round(other)) : rs(Math.round(other))} ${d.per === 'a month' ? 'a year' : 'a month'}` : undefined].filter(Boolean).join(', or ');
+  const read = [lakhs, other ? `${other >= 100000 ? inLakhs(Math.round(other)) : rs(Math.round(other))} ${d.per === 'per month' ? 'per year' : 'per month'}` : undefined].filter(Boolean).join(', or ');
   const ph = d.type === 'date' ? 'dd-mm-yyyy' : d.type === 'month' ? 'mm-yyyy' : d.hint && d.hint.length < 16 ? d.hint : q.optional ? (d.skip && d.skip.length < 16 ? d.skip : 'Optional') : '';
   const long = v === undefined && d.hint && !(d.hint.length < 16) ? d.hint : undefined;
   // The soft floor (RATE-FLOOR): a rate under the repo rate is asked about, never refused.
@@ -150,7 +150,7 @@ function Cellin({ p, q, cls, aria, ph }: { p: BoxProps; q: Question; cls: string
 /** Monthly or yearly, on a row of the grid: the canvas's small switch beside the row's name, smaller than the name (ELIG23 point 2). */
 function Per({ label, per, onPick }: { label: string; per: 'month' | 'year'; onPick: (x: 'month' | 'year') => void }) {
   return <span role="group" aria-label={`${label} typed as`} class="elig-per">{(['month', 'year'] as const).map((x) =>
-    <button key={x} type="button" data-testid="grid-per" aria-pressed={per === x} aria-label={`${label} ${x === 'month' ? 'a month' : 'a year'}`} onClick={() => onPick(x)}>{x === 'month' ? 'Monthly' : 'Yearly'}</button>)}</span>;
+    <button key={x} type="button" data-testid="grid-per" aria-pressed={per === x} aria-label={`${label} ${x === 'month' ? 'per month' : 'per year'}`} onClick={() => onPick(x)}>{x === 'month' ? 'Monthly' : 'Yearly'}</button>)}</span>;
 }
 
 /** Each applicant's EMIs paid now (ELIG23 point 7): one box, the EMIs typed with + between them (a + button, as a phone's
@@ -181,9 +181,9 @@ function Emis({ p, w, qs }: { p: BoxProps; w: number; qs: Question[] }) {
   const n = mine.length;
   return <div class="grid gap-3">
     <label data-cell={box ? key(box) : undefined} data-box="emis" class="grid gap-1.5">
-      <span class="text-base text-ink">EMIs paid now, a month</span>
+      <span class="text-base text-ink">Existing EMIs per month</span>
       <span class="flex max-w-md items-center gap-2"><span class="relative min-w-0 flex-1"><span aria-hidden="true" class={RUPEE}>₹</span>
-        <input ref={field} id={box ? boxOf(box) : `cell-emis-${w}`} class={`${INPUT} num pl-7 ${bad ? 'border-bad' : 'border-edge'}`} data-testid="walk-emis" type="text" autocomplete="off" inputMode={keypad(undefined, 'decimal')} aria-label="EMIs paid now, a month, each with a + between" placeholder="0 if none"
+        <input ref={field} id={box ? boxOf(box) : `cell-emis-${w}`} class={`${INPUT} num pl-7 ${bad ? 'border-bad' : 'border-edge'}`} data-testid="walk-emis" type="text" autocomplete="off" inputMode={keypad(undefined, 'decimal')} aria-label="Existing EMIs per month, each with a + between" placeholder="0 if none"
           value={t ?? text} onInput={(ev) => { setT((ev.target as HTMLInputElement).value); setBad(undefined); }} onBlur={() => t !== undefined && commit(t)}
           onKeyDown={(ev) => { if (ev.key === 'Enter' && t !== undefined) commit(t); }} aria-invalid={bad ? true : undefined} /></span>
         <button type="button" class="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-ink/6 text-ink hover:bg-ink/12" aria-label="Add another EMI" onMouseDown={(ev) => ev.preventDefault()}
@@ -196,7 +196,7 @@ function Emis({ p, w, qs }: { p: BoxProps; w: number; qs: Question[] }) {
       {mine.map(({ k }, j) => {
         const type = p.def(qOf('loanType', k)), tv = type.get(), name = `EMI ${j + 1}`;
         return <span key={k} data-testid="walk-emi-row" style={{ display: 'contents' }}>
-          <Cellbox p={p} q={qOf('loanEmi', k)} cls="c-emi" aria={`${name}, a month`} ph="₹" />
+          <Cellbox p={p} q={qOf('loanEmi', k)} cls="c-emi" aria={`${name}, per month`} ph="₹" />
           <Cellbox p={p} q={qOf('loanEnds', k)} cls="c-end" aria={`${name}, the month of its last EMI`} ph="mm-yyyy" />
           <select class="c-type" data-cell={key(qOf('loanType', k))} aria-label={`${name}, loan type`} value={tv === undefined ? '' : String(tv)}
             onChange={(ev) => { const s = (ev.target as HTMLSelectElement).value; p.put(qOf('loanType', k), s || undefined); }}>
@@ -226,7 +226,7 @@ function Grid({ p, s }: { p: BoxProps; s: Stop }) {
   const kinds = [...FIRST, ...STREAMS.groups.flatMap((g) => g.kinds).filter((k) => !FIRST.includes(k))].filter((k) => !(simple && (k === 'variable' || k === 'oldPension')));
   const others = s.qs.filter((q) => q.line === undefined && q.loan === undefined && !CELL[q.id] && q.id !== 'streams' && q.id !== 'emis');
   const hasPrior = lines.some(({ l }) => !SIMPLE.latestOnly.includes(l.kind) && yearFigure(l, 1) !== undefined);
-  const otherOf = (v: number | undefined, per: 'month' | 'year') => (typeof v === 'number' && v > 0 ? `${rs(Math.round(otherPeriod(v, per)))} ${per === 'month' ? 'a year' : 'a month'}` : '');
+  const otherOf = (v: number | undefined, per: 'month' | 'year') => (typeof v === 'number' && v > 0 ? `${rs(Math.round(otherPeriod(v, per)))} ${per === 'month' ? 'per year' : 'per month'}` : '');
   // ELIG23 point 5, said again 18-12-2026: every income shows all three years, the two before marked optional inside the
   // box. The engine asks an earlier year only once the year after it is filled; a box it has not asked yet is drawn
   // here as the same optional question, written where the engine reads it.
@@ -250,7 +250,7 @@ function Grid({ p, s }: { p: BoxProps; s: Stop }) {
     const first = row === 'tax' ? a.itr?.tax : row === 'other' ? a.itr?.other : a.itr?.total;
     return <span data-testid={tid} style={{ display: 'contents' }}>
       <span class="lb"><span class="lbn"><span class="text-base font-medium text-ink">{label}</span>
-        {row === 'total' ? <span style={{ fontSize: '13px', color: 'var(--ink-muted)' }}>{per === 'month' ? 'A month' : 'A year'}</span>
+        {row === 'total' ? <span style={{ fontSize: '13px', color: 'var(--ink-muted)' }}>{per === 'month' ? 'Per month' : 'Per year'}</span>
           : <Per label={label} per={per} onPick={(x) => p.edit((I) => { const m = I.applicants[w - 1]; if (row === 'tax') { if (x === 'year') delete m.itrPer; else m.itrPer = x; } else m.otherPer = x; })} />}</span>
         <span style={{ fontSize: '13px', color: 'var(--ink-muted)' }}>{row === 'total' ? '' : otherOf(first, per)}</span></span>
       <span class="x" />{cells(row, label, per === 'month' ? ' per month' : '')}</span>;
@@ -301,7 +301,7 @@ function Grid({ p, s }: { p: BoxProps; s: Stop }) {
 function Room({ p }: { p: BoxProps }) {
   const e = p.e!;
   return <div class="num grid gap-1.5 rounded-card bg-surface p-4 text-base text-ink" aria-live="polite">
-    <div class="flex items-baseline justify-between gap-4"><span>In-hand income a month</span><span class="font-semibold">{rs(e.counted!)}</span></div>
+    <div class="flex items-baseline justify-between gap-4"><span>Monthly in-hand income</span><span class="font-semibold">{rs(e.counted!)}</span></div>
     {e.keep !== undefined && <div class="flex items-baseline justify-between gap-4"><span>Take-home kept aside</span><span class="font-semibold">{rs(e.keep)}</span></div>}
     {(e.running ?? 0) > 0 && <div class="flex items-baseline justify-between gap-4"><span>Existing EMIs</span><span class="font-semibold">{rs(e.running!)}</span></div>}
     {e.room !== undefined && <div class="flex items-baseline justify-between gap-4 border-t border-line pt-1.5 font-semibold"><span>Left for a new EMI</span><span>{e.room < 0 ? `−${rs(-e.room)}` : rs(e.room)}</span></div>}

@@ -71,7 +71,7 @@ describe('home\'s tiles, each figure worked a second way', () => {
     expect(inr(pv(0.1))).toBe('₹28,32,015');
     expect(inr(-flows[0].amount)).toBe('₹35,49,671');
     const r = tile('report');
-    expect([r.fig.big, r.fig.unit]).toEqual([`${(a * 100).toFixed(1)}%`, 'a year']);
+    expect([r.fig.big, r.fig.unit]).toEqual([`${(a * 100).toFixed(1)}%`, 'per year']);
     expect(r.film.id === 'report' && r.film.cost).toBe('₹35,49,671');
   });
 

@@ -32,7 +32,7 @@ function rowsOf(s: ReportState): Record<string, Row[]> {
   const f = factsOf(s), l = s.loan, fixed = fixedMonthText(s);
   // Worked out for them until they choose otherwise: read back once the cost it belongs to has been begun.
   const wcBy = s.wcBy ?? (s.wcLimit.trim() || Object.values(s.cost).some((c) => c.trim()) ? wcByOf(s) : undefined);
-  const sales = s.salesBy === 'typed' ? kept([row('Sales in a full first year', rupees(s.sales), 'fld-sales'), row('Sales growth a year', figure(s.salesGrowth, '%'), 'fld-salesGrowth')])
+  const sales = s.salesBy === 'typed' ? kept([row('Sales in a full first year', rupees(s.sales), 'fld-sales'), row('Annual sales growth', figure(s.salesGrowth, '%'), 'fld-salesGrowth')])
     : kept([
       ...(s.salesBy === 'expansion' ? [row('Existing sales in a full first year', rupees(s.sales), 'fld-sales')] : []),
       ...s.products.flatMap((p, k) => [
@@ -73,7 +73,7 @@ function rowsOf(s: ReportState): Record<string, Row[]> {
       row('Variable costs', figure(s.variablePct, '% of sales'), 'fld-variablePct'),
       row('Fixed costs', fixed.trim() ? `${rupees(fixed)} per month` : undefined, 'fld-fixedMonth'),
       row('Number of employees', employeesOf(s) === undefined ? undefined : String(employeesOf(s)), 'fld-employees'),
-      ...(s.borrower === 'proprietor' ? [row('Drawings a month', rupees(s.drawings ?? ''), 'fld-drawings')] : []),
+      ...(s.borrower === 'proprietor' ? [row('Monthly drawings', rupees(s.drawings ?? ''), 'fld-drawings')] : []),
     ]),
     // The cover, asked with the write-up (POL7).
     words: kept([

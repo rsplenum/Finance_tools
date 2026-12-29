@@ -68,7 +68,7 @@ describe('who gets ₹10 crore under CGTMSE (UX-105)', () => {
     expect(at(P).tables.find((t) => t.id === 'cover')!.note).toContain('gets 85% cover up to ₹5 lakh, the rate for any micro enterprise. It gets 80% above ₹5 lakh up to ₹50 lakh, and 75% above ₹50 lakh.');
   });
   it('never gives ₹10 crore without its lender, in either page’s answer', () => {
-    for (const p of [P, '/project-report/msme-loan/']) expect(at(p).answer).toContain('₹10 crore at a commercial bank');
+    for (const p of [P, '/project-report/msme-loan/']) expect(at(p).answer).toMatch(/₹10 crore (at|from) a commercial bank/);
   });
 });
 

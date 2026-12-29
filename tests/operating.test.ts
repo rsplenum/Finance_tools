@@ -109,13 +109,13 @@ describe('“Make it work” on Rahul’s case', () => {
 describe('the page on Rahul’s case', () => {
   beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(new Date('2026-04-15T10:00:00Z')); });
   afterEach(() => { vi.useRealTimers(); });
-  const LINE = 'Your expenses exceed your revenue by ₹24,00,000 a year before loan EMIs: either sales are too low for these costs, or fixed costs or drawings are too high.';
+  const LINE = 'Your expenses exceed your revenue by ₹24,00,000 per year before loan EMIs: either sales are too low for these costs, or fixed costs or drawings are too high.';
 
   it('says it in plain words, with the year as a ledger, before the loan is typed too', () => {
     const p = preview(PAGE), early = preview({ ...PAGE, loan: { ...PAGE.loan, amount: '' } });
     expect([p.operating?.state, p.operating?.line]).toEqual(['deficit', LINE]);
     // The short line stays at the top of the sheet once the verdict, far down it, says the whole.
-    expect(p.operating?.brief).toBe('Your expenses exceed your revenue by ₹24,00,000 a year before loan EMIs');
+    expect(p.operating?.brief).toBe('Your expenses exceed your revenue by ₹24,00,000 per year before loan EMIs');
     expect(p.operating?.ledger.rows.map((r) => [r.label, r.value])).toEqual([['Sales', '₹1,50,00,000'], ['Less: variable costs', '₹90,00,000'], ['Less: fixed costs', '₹60,00,000'],
       ['Less: drawings', '₹24,00,000'], ['Loss before loan EMIs', '₹24,00,000']]);
     expect(p.operating?.ledger.short).toEqual({ label: 'Break-even sales at these costs', value: '₹2,10,00,000' });
@@ -141,7 +141,7 @@ describe('the page on Rahul’s case', () => {
   it('leads “Make it work” with the year, and a fix used ends the loss', () => {
     const w = workView(PAGE)!, cards = [...w.keep, ...w.change];
     expect(w.operating?.line).toBe(LINE);
-    expect(mendOf(PAGE)?.cause?.head).toBe('Your expenses exceed your revenue by ₹24,00,000 a year before loan EMIs');
+    expect(mendOf(PAGE)?.cause?.head).toBe('Your expenses exceed your revenue by ₹24,00,000 per year before loan EMIs');
     expect(cards.length).toBeGreaterThan(0);
     for (const c of cards) {
       expect(`${c.head} ${c.text}`).not.toMatch(/growth|instalment|moratorium|tenure/i);
@@ -158,7 +158,7 @@ describe('the page on Rahul’s case', () => {
     expect(p.operating?.ledger.rows.at(-1)?.value).toBe('₹99,00,000');
     expect(p.operating?.line).toMatch(/^Every sale loses money/);
     expect([...w.keep, ...w.change]).toEqual([]);
-    expect(w.unmet).toContain('still lose ₹64,50,000 a year before loan EMIs');
+    expect(w.unmet).toContain('still lose ₹64,50,000 per year before loan EMIs');
     expect(w.unmet).not.toContain('Sales');
   });
   it('never raises typed sales past what a lender believes in the sliders’ plan', () => {

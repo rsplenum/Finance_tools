@@ -53,7 +53,7 @@ export function wcCycleGuide(): Guide {
     notes: [],
     who: { name: CYCLE_NAME, line: `Sales of ${rs(k.sales)} per year, on credit.` },
     facts: [
-      { label: 'Sales in a year', value: rs(k.sales) },
+      { label: 'Annual sales', value: rs(k.sales) },
       { label: 'Cost of sales', value: `${k.costPct}% of sales` },
       { label: 'Stock days', value: dayWords(k.stockDays) },
       { label: 'Debtor days', value: dayWords(k.debtorDays) },

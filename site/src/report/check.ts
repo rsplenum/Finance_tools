@@ -72,7 +72,7 @@ export function summaryOf(s: ReportState, p: ReportPreview): SumSection[] {
       case 'sales': {
         if (l.label === 'Capacity utilisation') return { ...base, id: 'utilisation', edit: { boxes: [box('utilisation', 'Capacity utilisation by year (%)', 'text', s.utilisation, (x, t) => ({ ...x, utilisation: t }), '%')] } };
         if (l.label === 'Sales in a full first year' || l.label === 'Today\'s sales in a full first year') return { ...base, id: 'sales', edit: { boxes: [box('sales', l.label, 'amount', s.sales, (x, t) => ({ ...x, sales: t }))] } };
-        if (/growth a year$/.test(l.label)) return { ...base, id: 'salesGrowth', edit: { boxes: [box('salesGrowth', l.label, 'percent', s.salesGrowth, (x, t) => ({ ...x, salesGrowth: t }), '%')] } };
+        if (/annual .*growth$/i.test(l.label)) return { ...base, id: 'salesGrowth', edit: { boxes: [box('salesGrowth', l.label, 'percent', s.salesGrowth, (x, t) => ({ ...x, salesGrowth: t }), '%')] } };
         // A product's line: the count and the price, in the order checkOf lists them after today's sales.
         const k = i - (s.salesBy === 'expansion' ? 2 : 0), pr = s.products[k];
         if (!pr || s.salesBy === 'typed') return base;
@@ -86,10 +86,10 @@ export function summaryOf(s: ReportState, p: ReportPreview): SumSection[] {
         if (l.label === 'Fixed costs') {
           if (Object.values(s.heads?.fixed ?? {}).some((t) => t?.trim())) return base;
           return { ...base, id: 'fixed', edit: { boxes: [simple(s)
-            ? box('fixedMonth', 'Fixed costs a month', 'amount', s.fixedMonth ?? '', (x, t) => ({ ...x, fixedMonth: t }), 'a month')
+            ? box('fixedMonth', 'Monthly fixed costs', 'amount', s.fixedMonth ?? '', (x, t) => ({ ...x, fixedMonth: t }), 'per month')
             : box('fixed', 'Fixed costs in a full first year', 'amount', s.fixed, (x, t) => ({ ...x, fixed: t }))] } };
         }
-        if (/growth a year$/.test(l.label)) return { ...base, id: 'fixedGrowth', edit: { boxes: [box('fixedGrowth', l.label, 'percent', s.fixedGrowth, (x, t) => ({ ...x, fixedGrowth: t }), '%')] } };
+        if (/annual .*growth$/i.test(l.label)) return { ...base, id: 'fixedGrowth', edit: { boxes: [box('fixedGrowth', l.label, 'percent', s.fixedGrowth, (x, t) => ({ ...x, fixedGrowth: t }), '%')] } };
         return base;
       case 'wc':
         if (l.label === 'Working-capital limit') return { ...base, id: 'wcLimit', edit: { pick: { key: 'wcBy', label: 'Working-capital limit',

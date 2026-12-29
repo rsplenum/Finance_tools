@@ -55,7 +55,7 @@ export default function NetBench({ start: c, who, rows, level, go }: { start: Ne
         <Typed id="nt-other" label="Non-operating income in the year" value={s.other} set={put('other')} bad={v.other === undefined} hint="Interest on deposits, rent, or the sale of an old machine." />
         <Typed id="nt-tax" label="Income tax for the year" value={s.tax} set={put('tax')} bad={v.tax === undefined} />
         <Typed id="nt-draw" label="Partners’ drawings in the year" value={s.drawings} set={put('drawings')} bad={v.drawings === undefined} />
-        <Typed id="nt-run" label="Existing term-loan EMIs a month" value={s.runningMonth} set={put('runningMonth')} bad={v.runningMonth === undefined} />
+        <Typed id="nt-run" label="Existing term-loan EMIs per month" value={s.runningMonth} set={put('runningMonth')} bad={v.runningMonth === undefined} />
       </Controls>
 
       <div aria-live="polite" class="min-w-0 lg:sticky lg:top-6">

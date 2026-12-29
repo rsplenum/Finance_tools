@@ -124,7 +124,7 @@ describe('what is still needed', () => {
   });
   it('on the front door, lists every missing fact at once by the label it shows, in its order (design review 5, UX4)', () => {
     const s = frontDoor('2026-10'), p = withFrontNeeds(s, preview(s), yearsOf(s).years[0]);
-    expect(p.needs.slice(0, 4)).toEqual(['This year’s profit before interest, depreciation and tax', 'Growth in sales a year (%)', 'Loan amount', 'Interest rate (% a year)']);
+    expect(p.needs.slice(0, 4)).toEqual(['This year’s profit before interest, depreciation and tax', 'Annual sales growth (%)', 'Loan amount', 'Interest rate (% a year)']);
     expect(p.needs).toContain('Total tenure in months, including the moratorium');
   });
   it('groups a figure missing in several years into one line', () => {
@@ -200,7 +200,7 @@ describe('the repayment schedule (fictional case A)', () => {
   });
   it('an EMI is read back to the rupee, never paise on screen (POL3)', () => {
     const emi: State = { ...CASE_A, loan: { ...CASE_A.loan, amount: '10 L', moratoriumMonths: '0', instalments: '12', repayment: 'emi' } };
-    expect(preview(emi).schedule?.level).toBe('EMI ₹88,849 a month, interest included, to the nearest rupee.');
+    expect(preview(emi).schedule?.level).toBe('EMI ₹88,849 per month, interest included, to the nearest rupee.');
   });
 });
 
@@ -416,7 +416,7 @@ describe('who the borrower is, loans already running and the new asset (P1e)', (
     const nought = preview({ ...s, drawings: '0' });
     expect([nought.average, line(nought, 'drawings'), nought.assumed.some((a) => a.id.startsWith('drawings'))]).toEqual(['1.41', undefined, false]);
     // Misread: asked again, never taken as none (rule 14).
-    expect(preview({ ...s, drawings: 'lots' }).needs.some((n) => n.startsWith('Drawings a month'))).toBe(true);
+    expect(preview({ ...s, drawings: 'lots' }).needs.some((n) => n.startsWith('Monthly drawings'))).toBe(true);
     // A firm's partners draw too (DESK-DSCR, over DRAW2's proprietor alone): the same 1,80,000 off the cash each year, the tax
     // as it was without them. A company pays no drawings: what was typed is not counted.
     const firm = preview({ ...withBorrower(A2, 'firm'), drawings: '15,000' }), none = preview(withBorrower(A2, 'firm'));
@@ -429,16 +429,16 @@ describe('who the borrower is, loans already running and the new asset (P1e)', (
   });
   it('the borrower says which EMIs to give', () => {
     expect([emisAsk(A2), ...BORROWER_CHOICES.map((b) => emisAsk(withBorrower(A2, b.id)))]).toEqual([
-      'EMIs a month on loans already running: all of a proprietor\'s, business and personal; a firm\'s, LLP\'s or company\'s own loans only',
-      'All EMIs a month, business and personal (home, car, personal loans)',
-      'EMIs a month on the firm\'s own loans',
-      'EMIs a month on the company\'s own loans',
+      'EMIs per month on loans already running: all of a proprietor\'s, business and personal; a firm\'s, LLP\'s or company\'s own loans only',
+      'All EMIs per month, business and personal (home, car, personal loans)',
+      'EMIs per month on the firm\'s own loans',
+      'EMIs per month on the company\'s own loans',
     ]);
     expect(BORROWER_CHOICES.map((b) => [b.id, b.tax])).toEqual([
       ['proprietor', 'slab rates of 5% to 30% with 4% cess, nothing up to ₹12,00,000 of profit'], ['firm', '31.2%; 34.944% above ₹1,00,00,000'], ['company', '25.168%'],
     ]);
   });
-  it('EMIs a month are debt service every month, until the last EMI when it is given', () => {
+  it('EMIs per month are debt service every month, until the last EMI when it is given', () => {
     // 20,000 a month running on and 15,000 a month to June 2027: 4,20,000, then 2,40,000 + 45,000 = 2,85,000, then 2,40,000.
     // 2026-27: cash 4,00,392 (the 31.2% assumed) against 3,41,000 + 4,20,000 = 7,61,000: 0.53.
     const s: State = { ...A2, modes: { ...A2.modes, otherLoans: 'emi' }, running: [{ emi: '20,000', last: '' }, { emi: 'about 15', last: '2027-06' }] };

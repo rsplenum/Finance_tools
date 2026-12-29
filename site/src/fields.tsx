@@ -11,6 +11,7 @@ import { shortRs } from '../../engine/util';
 import { inAppBrowser, intentUrl } from './in-app';
 import { Headline, WordTick, head, rest } from './worked/answer/Headline';
 import { card, type TileId } from './tool-cards';
+import { rateWords } from './rates';
 
 // The shared parts' classes, in the tokens of docs/DESIGN.md. A field is 44 px tall and its edge 3:1 (WCAG 1.4.11); the
 // focus ring comes from global.css.
@@ -405,7 +406,7 @@ export const goTo = (id: string) => (e: Event) => {
  * pairs a need's first words with its box's id; a need with no box stays plain words. */
 export const docLink = (boxes: [string, string][]) => (n: string) => {
   const to = boxes.find(([w]) => n.startsWith(w))?.[1];
-  return <li key={n}>{to ? <a href={`#${to}`} onClick={goTo(to)} class="inline-flex min-h-6 items-center text-link">{n}</a> : n}</li>;
+  return <li key={n}>{to ? <a href={`#${to}`} onClick={goTo(to)} class="inline-flex min-h-6 items-center text-link">{rateWords(n)}</a> : rateWords(n)}</li>;
 };
 
 /** A figure not yet known (UX8, D-UX-106): "—", never 0, a link to the box that fills it when there is one. */

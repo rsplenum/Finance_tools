@@ -1,7 +1,7 @@
 /**
  * The CGTMSE workbench (/project-report/cgtmse/, RuleWorkbench.astro): the loans covered on a slider from ₹10 lakh to
  * ₹10 crore, the years of EMIs and the three groups that each take 10% off; the loan's rate, the limit inside the cover and
- * the months before the first EMI under one closed More options, opened on Kiran Packaging's. Beside them the fee a year,
+ * the months before the first EMI under one closed More options, opened on a woman-owned packaging unit’s. Beside them the fee a year,
  * the first twelve months' fee and the fee over the loan, all from engine/guide-schemes.ts `cgtmseLoan`, and the slabs
  * with the loan marked. Rates and groups come from engine/data/report.json alone (CGTMSE_RULES).
  */
@@ -70,7 +70,7 @@ export default function CgtmseBench({ calc: c, who, go }: { calc: C; who: string
 
       <div aria-live="polite" class="min-w-0 lg:sticky lg:top-6">
         {why ? <p class="text-ink">{why}</p> : !loan ? <p class="text-ink">Not calculated: check that the rate and the tenure are above nil.</p> : <>
-          <Headline label="Fee a year" value={rate2(loan.fee.ratePct)} tone="plain"
+          <Headline label="Annual fee" value={rate2(loan.fee.ratePct)} tone="plain"
             badge={`Slab ${slab + 1} of ${G.slabs.length}: up to ${lakhCrore(G.slabs[slab].upTo, { about: false })}`} />
           <SlabBar label="The slabs, by the loans covered" slabs={G.slabs.map((x) => ({ top: short(x.upTo), rate: rate2(x.ratePct) }))} at={{ slab, within }} />
           <Figures items={[
@@ -78,7 +78,7 @@ export default function CgtmseBench({ calc: c, who, go }: { calc: C; who: string
             [`Over ${s.years} ${s.years === 1 ? 'year' : 'years'} of EMIs`, rs(Math.round(loan.total))],
             ['Term loan covered', rs(Math.round(loan.termLoan))],
           ]} />
-          <Sum name="Fee a year" op="×" terms={[`slab ${rate2(loan.fee.standard)}`, count ? `${100 - G.concessionPct * count}% for ${count === 1 ? 'one group' : `${count} groups`}` : 'no group']} result={rate2(loan.fee.ratePct)} />
+          <Sum name="Annual fee" op="×" terms={[`slab ${rate2(loan.fee.standard)}`, count ? `${100 - G.concessionPct * count}% for ${count === 1 ? 'one group' : `${count} groups`}` : 'no group']} result={rate2(loan.fee.ratePct)} />
           <Sum name="First 12 months" op="×" terms={[rs(Math.round(cover!)), rate2(loan.fee.ratePct)]} result={rs(Math.round(loan.firstYear))} />
           <Go href={go.href} cta={go.cta} />
         </>}

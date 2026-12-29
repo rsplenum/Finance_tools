@@ -235,7 +235,7 @@ function FormCards({ t }: { t: ViewTable }) {
   };
   const swipe = useSwipe((by) => toCard(Math.max(0, Math.min(order.length - 1, centred + by))), true);
   // The list scrolls and snaps; it takes focus, so a keyboard can move it too (axe: scrollable-region-focusable).
-  return <div role="region" aria-label={`${t.title}, a card a year, latest first`} class="pb-4 sm:hidden">
+  return <div role="region" aria-label={`${t.title}, one card per year, latest first`} class="pb-4 sm:hidden">
   <ol ref={deck} {...swipe} tabIndex={0} data-testid={`cma-${t.id}-cards`} data-at={centred} class="relative flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 focus-visible:outline-2 focus-visible:outline-focus">
     {order.map(({ c, k }) => <li key={c} data-year={c} class="w-[85%] shrink-0 snap-start rounded-card border border-line bg-field px-4 py-3">
       <p class="flex items-baseline justify-between gap-3 border-b border-ink pb-1.5"><span class="font-semibold text-ink">{c}</span><span class="text-xs text-ink-muted">{t.first}</span></p>

@@ -72,7 +72,7 @@ export default function HotelCase(p: { month: string }) {
             {PREMISES_LABEL[k]}
           </label>)}
         </div>
-        <p class={HINT}>{v.kind === 'owned' ? `Built on the owner’s land in about a year; loan repaid over ${hotelStart('owned').years} years` : `Rent ₹${HOTEL_FACTS.rentRoom.toLocaleString('en-IN')} per room a month; loan repaid over ${hotelStart('leased').years} years`}</p>
+        <p class={HINT}>{v.kind === 'owned' ? `Built on the owner’s land in about a year; loan repaid over ${hotelStart('owned').years} years` : `Rent ₹${HOTEL_FACTS.rentRoom.toLocaleString('en-IN')} per room per month; loan repaid over ${hotelStart('leased').years} years`}</p>
       </fieldset>
       <fieldset class="border-b border-line py-3.5">
         <legend class="float-left flex w-full items-baseline justify-between gap-3 text-base font-medium text-ink"><span>Rooms</span><span class="tabular-nums">{roomsOf(v.rooms)}</span></legend>

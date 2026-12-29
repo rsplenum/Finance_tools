@@ -255,7 +255,7 @@ describe('the Mudra report (SCH1)', () => {
     expect(p.needs).toEqual([]);
     expect(inputOf(M).collateral).toBeUndefined();
     expect(p.view!.key.find((k) => k.label === 'Mudra')?.value).toBe('Tarun Plus');
-    expect(p.view!.key.find((k) => k.label === 'Guarantee fee (CGFMU)')?.value).toBe('1% a year');
+    expect(p.view!.key.find((k) => k.label === 'Guarantee fee (CGFMU)')?.value).toBe('1% p.a.');
     expect(row(p, 'pl', 'Less: guarantee fee (CGFMU)')?.values[0]).toBe('15,000');
     expect(row(p, 'finance', 'Term loan under Mudra (Tarun Plus), with no collateral')?.values).toEqual(['12,00,000']);
     expect(assumptionsOf(M).map((a) => a.id)).toContain('guaranteeFee');
@@ -373,7 +373,7 @@ describe('the lender\'s levels and make it viable, in words', () => {
     expect(viableOf(R)?.lines.map((l) => [l.move, l.text])).toEqual([
       // CONV2: the current ratio binds both (31.5% and 13.8% before); 65% × 1.137 = 73.91%, 18,00,000 × 1.137 = 20,46,600.
       ['24.0%', 'Sales in 2026-27: ₹1,20,00,000 → ₹91,20,000, and every ratio still meets its benchmark.'],
-      ['13.7%', 'Variable costs: 65% → 73.91% of sales; fixed costs: ₹18,00,000 → ₹20,46,600 a year; together, and every ratio still meets its benchmark.'],
+      ['13.7%', 'Variable costs: 65% → 73.91% of sales; fixed costs: ₹18,00,000 → ₹20,46,600 per year; together, and every ratio still meets its benchmark.'],
       ['+30.0 points or more', 'The term loan’s rate: 10% → 40%; the working-capital limit’s: 11% → 41%; and every ratio still meets its benchmark.'],
     ]);
   });
@@ -538,7 +538,7 @@ describe('Make it work on the page, used and undone (OR11d)', () => {
     // selling ₹1,44,08,467 running full. PR-22: sales alone would need ₹91,21,000, 30.3% more, past the most proposed.
     const sales = workView(REPORT_HOME)!.keep[0];
     // Sales typed as one sum a year say nothing of the plant until its own sales are given (ARCH3).
-    expect([sales.head, sales.text, sales.ask]).toEqual(['Several changes together', 'Sales in a full first year: ₹70,00,000 → ₹83,65,000. Fixed costs a month: ₹1,50,000 → ₹1,20,700.', undefined]);
+    expect([sales.head, sales.text, sales.ask]).toEqual(['Several changes together', 'Sales in a full first year: ₹70,00,000 → ₹83,65,000. Monthly fixed costs: ₹1,50,000 → ₹1,20,700.', undefined]);
     const { s, changes } = applyWay(REPORT_HOME, sales);
     expect(changes.map((c) => c.text ?? `${c.label}: ${c.was} → ${c.now}`)).toEqual(['Sales: 70,00,000 → 83,65,000', 'Fixed costs: 18 L → 14,48,400']);
     expect([preview(s).misses, preview(s).needs]).toEqual([undefined, []]);
@@ -547,7 +547,7 @@ describe('Make it work on the page, used and undone (OR11d)', () => {
     expect(answerPending({ ...s, pending: 'plantSales' }, 'a lot')).toEqual({ s: { ...s, pending: 'plantSales' }, changes: [] });
     expect(undoPlan(s, changes)).toEqual(REPORT_HOME);
     // Typed on the card, the plant's sales say whether the way is within it.
-    expect(workView({ ...REPORT_HOME, plantSales: '1.6 Cr' })!.keep[0].ask?.note).toBe('Within the plant: it needs ₹1,44,08,467 a year at full capacity.');
+    expect(workView({ ...REPORT_HOME, plantSales: '1.6 Cr' })!.keep[0].ask?.note).toBe('Within the plant: it needs ₹1,44,08,467 per year at full capacity.');
   });
   it('the larger plant\'s cost goes to its machinery, beyond the building as typed', () => {
     // 3,00,00,000 for the plant, less the building's 50,00,000: machinery of 2,50,00,000.
@@ -602,7 +602,7 @@ describe('simple and expert modes', () => {
   });
   it('asks in its own words, and never assumes the backing', () => {
     const n = preview({ ...EMPTY, mode: 'simple' }).needs;
-    expect(n).toEqual(expect.arrayContaining(['Sales start month', 'Total loan tenure (including moratorium)', 'Fixed costs a month', 'Security for the loan besides the project\'s own assets']));
+    expect(n).toEqual(expect.arrayContaining(['Sales start month', 'Total loan tenure (including moratorium)', 'Monthly fixed costs', 'Security for the loan besides the project\'s own assets']));
     // UX-96.12: the limit is worked out unless the owner chooses otherwise, so it is never the one question left at the report.
     expect(n.filter((t) => /working-capital limit/i.test(t))).toEqual([]);
     // PR-09 (D-POL-89): an empty rate box is the suggested rate, tagged on the page and listed, so it is never a need.
@@ -657,8 +657,8 @@ describe('simple and expert modes', () => {
     expect(holidayAssumed(S)).toBe('3');
     expect(w.rows.map((r) => [r.value, r.now])).toEqual([['monthly', false], ['emi', true], ['stepped', false]]);
     expect(w.rows.map((r) => r.interest)).toEqual(c.ways.map((k) => `₹${inr(k.interest)}`));
-    expect(w.rows[1].instalments).toBe(`₹${inr(c.ways[1].first)} a month`);
-    expect(w.rows[2].label).toBe('Stepped: rising 10% a year');
+    expect(w.rows[1].instalments).toBe(`₹${inr(c.ways[1].first)} per month`);
+    expect(w.rows[2].label).toBe('Stepped: rising 10% per year');
     expect(w.notes[0]).toMatch(/^A stepped instalment is level within each year and rises each new year by up to 10%\. The last year's is held to 2 times the first year's at most/);
     const p = w.rows.find((r) => r.proposed);
     expect(p).toBeUndefined();
@@ -776,18 +776,18 @@ describe('check and confirm (OR8)', () => {
     expect(g.cost).toEqual(table('cost'));
     expect(g.cost.at(-1)).toBe('Total cost of the project: ₹33,63,904'); // the sum of the lines as printed (row CAST), the ₹3,00,000 of working capital in it (PR-01: a composite loan)
     expect(g.finance).toEqual(table('finance'));
-    expect(g.loan).toEqual(['Interest rate: 10% a year', 'Loan tenure: 4 years 6 months (a moratorium of 6 months, then 4 years of instalments)', 'Repayment method: Equal principal every month']);
-    expect(g.sales).toEqual(['Roasted chana: 2,500 pieces a month at full capacity, at ₹200 a piece', 'Roasted peanuts: 1,500 pieces a month at full capacity, at ₹200 a piece',
+    expect(g.loan).toEqual(['Interest rate: 10% p.a.', 'Loan tenure: 4 years 6 months (a moratorium of 6 months, then 4 years of instalments)', 'Repayment method: Equal principal every month']);
+    expect(g.sales).toEqual(['Roasted chana: 2,500 pieces per month at full capacity, at ₹200 a piece', 'Roasted peanuts: 1,500 pieces per month at full capacity, at ₹200 a piece',
       'Capacity utilisation: 60% in 2026-27, 70% in 2027-28, 80% from 2028-29']);
-    expect(g.costs).toEqual(['Materials and other variable costs: 70% of sales', 'Fixed costs: ₹12,00,000 in a full first year', 'Fixed costs growth a year: 5%']);
-    expect(g.wc).toEqual(['Working-capital limit: ₹3,00,000, as entered', 'Interest rate on the limit: 11% a year']);
+    expect(g.costs).toEqual(['Materials and other variable costs: 70% of sales', 'Fixed costs: ₹12,00,000 in a full first year', 'Annual fixed-cost growth: 5%']);
+    expect(g.wc).toEqual(['Working-capital limit: ₹3,00,000, as entered', 'Interest rate on the limit: 11% p.a.']);
   });
   it('reads back simple mode: the fixed costs a month, the limit worked out, what backs the loan', () => {
     const g = lines(S);
     expect(g.business[2]).toBe('Security for the loan: The project’s own assets only');
     expect(g.loan[2]).toBe('Repayment method: EMI every month');
-    expect(g.costs).toEqual(['Materials and other variable costs: 70% of sales', 'Fixed costs: ₹1,00,000 a month']);
-    expect(g.wc).toEqual(['Working-capital limit: ₹3,55,068, calculated', 'Interest rate on the limit: 10% a year']);
+    expect(g.costs).toEqual(['Materials and other variable costs: 70% of sales', 'Fixed costs: ₹1,00,000 per month']);
+    expect(g.wc).toEqual(['Working-capital limit: ₹3,55,068, calculated', 'Interest rate on the limit: 10% p.a.']);
     expect(lines({ ...S, security: 'hybrid', collateral: '8 L' }).business.slice(2)).toEqual(['Security for the loan: Property and CGTMSE for the rest', 'Market value of collateral: ₹8,00,000']);
     expect(lines({ ...S, wcBy: 'none' }).wc).toEqual(['Working-capital limit: None needed']);
     expect(lines({ ...S, scheme: 'mudra', loan: { ...S.loan, amount: '5 L' }, wcBy: 'typed', wcLimit: '1 L' }).business[2]).toBe('Security for the loan: A CGFMU guarantee, under Mudra, with no collateral');

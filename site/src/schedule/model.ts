@@ -91,7 +91,7 @@ export const KIND_WORDS: Record<Kind, { label: string; hint: string }> = {
 
 /** What each missing or wrong fact asks, in plain words, and the field it points to. */
 export const NEED_WORDS: Record<Need, [string, string]> = {
-  amount: ['The loan amount', 'fld-amount'], rate: ['The rate of interest, a year', 'fld-rate'], tenure: ['The total tenure, including the moratorium', 'fld-tenure'],
+  amount: ['The loan amount', 'fld-amount'], rate: ['The rate of interest p.a.', 'fld-rate'], tenure: ['The total tenure, including the moratorium', 'fld-tenure'],
   holiday: ['The moratorium before the first instalment (0 for none)', 'fld-holiday'], holidayInterest: ['Whether the moratorium interest is paid or added to the loan', 'fld-holidayInterest'],
   every: ['How often an instalment falls', 'fld-every'], kind: ['The repayment method', 'fld-kind'],
   fit: ['A tenure that, after the moratorium, is a whole number of instalment periods', 'fld-tenure'],

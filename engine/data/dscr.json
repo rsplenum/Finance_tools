@@ -175,11 +175,11 @@
   "existingEmis": {
     "question": "Which existing EMIs count",
     "byBorrower": {
-      "proprietor": { "counts": "All of the proprietor's EMIs, business and personal: one cash flow pays them", "ask": "All EMIs a month, business and personal (home, car, personal loans)" },
-      "firm": { "counts": "The firm's or LLP's own loans only, not the partners' personal loans", "ask": "EMIs a month on the firm's own loans" },
-      "company": { "counts": "The company's own loans only, not the directors' personal loans", "ask": "EMIs a month on the company's own loans" }
+      "proprietor": { "counts": "All of the proprietor's EMIs, business and personal: one cash flow pays them", "ask": "All EMIs per month, business and personal (home, car, personal loans)" },
+      "firm": { "counts": "The firm's or LLP's own loans only, not the partners' personal loans", "ask": "EMIs per month on the firm's own loans" },
+      "company": { "counts": "The company's own loans only, not the directors' personal loans", "ask": "EMIs per month on the company's own loans" }
     },
-    "unknown": "EMIs a month on loans already running: all of a proprietor's, business and personal; a firm's, LLP's or company's own loans only",
+    "unknown": "EMIs per month on loans already running: all of a proprietor's, business and personal; a firm's, LLP's or company's own loans only",
     "source": "The owner's decision of 01-10-2026, D-POL-06",
     "sure": "illustrative",
     "date": "2026-10-01"

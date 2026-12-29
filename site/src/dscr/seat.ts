@@ -75,8 +75,8 @@ export const SEAT_WORDS: Record<DscrSeatId, { head: string; short: string }> = {
   moratorium: { head: 'Moratorium', short: 'Moratorium' },
   style: { head: 'Repayment method', short: 'Method' },
   profit: { head: 'Year 1 profit before interest, depreciation and tax', short: 'Year 1 profit' },
-  growth: { head: 'Growth a year', short: 'Growth' },
-  drawings: { head: 'Drawings a month', short: 'Drawings' },
+  growth: { head: 'Annual growth', short: 'Growth' },
+  drawings: { head: 'Monthly drawings', short: 'Drawings' },
 };
 const pct = (n: number) => `${+n.toFixed(2)}%`.replace('-', '−');
 const months = (n: number) => (n ? termWords(n) : 'None');

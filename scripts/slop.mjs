@@ -283,6 +283,26 @@ const SEAL_TRADE = /\bsealed (?:and (?:coded|fixed)|(?:[\w-]+ )?(?:floor|packs?|
 /** Someone's own words in curly quotes (Rahul's, a scheme's) are theirs, not ours: an idiom inside them passes. */
 const QUOTED = /“[^”]*”/g;
 
+/**
+ * How a rate or an amount is said on a screen (Rahul, 29-12-2026, D-UX-464, skill plain-finance-copy Rule C): an interest
+ * rate is "p.a." or "per year"; a label says "Annual fee", "Monthly EMI" or "per month", never "Fee a year". A sentence with
+ * a verb ("the firm earns ₹6 lakh a year", "sales grow 5% a year") passes. Read on the website's own pages alone: the
+ * issued papers, and the tools' scripts that carry their words, keep theirs.
+ */
+const RATE_SAID = /\b(?:interest|rate|loan|limit|charged|at)\b(?:[^.;]|\.\d){0,40}?\d% a year\b|\(% a (?:year|month)\)/i;
+const LABEL_SAID = /^(?!.*[.!?])(?=.{1,60}$).*\S a (?:year|month)(?: \((?:₹|%)\))?$/i;
+/** @param {string} main the page's main HTML @returns {string[]} the words that break the rule, once each */
+export const rateHits = (main) => {
+  const out = new Set(), plain = main.replace(/<\/?(?:b|strong|em|a|span|sup|sub|i)\b[^>]*>/g, '');
+  for (const bit of plain.replace(/<(script|style)\b[\s\S]*?<\/\1>/g, '').split(/<[^>]+>/).map(text)) {
+    const m = bit.match(RATE_SAID);
+    if (m) out.add(m[0]); else if (LABEL_SAID.test(bit) && !/^(?:or|for) /i.test(bit)) out.add(bit);
+  }
+  return [...out];
+};
+/** The pages Rule C leaves: the specimen shows issued papers as they are; Prices says what a plan buys. */
+const RATE_SKIP = ['/project-report/specimen/', '/pricing/'];
+
 /** The moratorium's first-use gloss on the website (the two voices, D-UX-455): "moratorium (a repayment holiday)" passes once a text; a second, or a holiday alone, is still the idiom. */
 const GLOSS = /\bmoratorium \(a repayment holiday\)/i;
 const NOT_UNDERSTOOD = /\bnot understood\b/i;
@@ -500,6 +520,7 @@ export function slopViolations(pages) {
     for (const [where, s] of [['its text', body], ['its title or description', head], ['its Open Graph fields', ogOf(html)], ['its labels (aria-label, title, alt, placeholder)', labels]]) {
       for (const h of wordHits(s, where)) v.push(`${path}: ${h}`);
     }
+    if (!RATE_SKIP.includes(path)) for (const h of rateHits(main).slice(0, 5)) v.push(`${path}: "${cut(h, 60)}": a rate is "p.a." or "per year"; a label is "Annual fee", "Monthly EMI" or "per month" (skill plain-finance-copy, Rule C)`);
     // Punctuation as a reader and a crawler meet it: no space before a comma or a full stop, no word split into letters.
     for (const h of [...new Set(pointSpaces(main))].slice(0, 5)) v.push(`${path}: a space before a comma or a full stop ("${cut(h, 40)}"): set the mark against its word, with no tag or line break between`);
     const letters = splitWord(body);

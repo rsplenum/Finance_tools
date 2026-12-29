@@ -63,6 +63,7 @@ import { MoreLine, ProSlot, keepPlace } from '../worked/Assumed';
 import { canon, extrasOf, factShown, hiddenFacts, moreIn, skipOf, slotsOf, type HeadId, type Slot } from './heads';
 import { booksOpen, BY_YEAR, lastOfHead, LB_KEYS, PL_KEYS, stepLeft, stepOf, stepOfSlot, stepsOf, yearOpen, type Step, type StepId } from './steps';
 import { PayReturn, toDownloads, usePayReturn } from '../PayReturn';
+import { rateWords } from '../rates';
 // The rail's stops (FLOW3, D-UX-433): the steps that ask, one question each, as this case's answers call for them; then Your
 // answer's own page, the last (UX-30.1); every fact stands in the notepad's Case notes beside each step (DESK-DSCR), so
 // Your case is no step of its own.
@@ -652,9 +653,9 @@ function Needs({ c, p, go }: { c: Case; p: Preview; go: (to: string) => void }) 
       <span class="text-lg text-ink-muted">{N.todo.left(links.length)}</span></p>
     <ul aria-label={N.todo.label} class="mt-4 flex flex-wrap gap-2">
       {links.map((l) => <li key={l.full}>{l.to
-        ? <a href={`#${l.to}`} title={l.full} onClick={(e) => { e.preventDefault(); go(l.to as string); }} class={`${EMPTY} min-h-11 text-base hover:bg-ink/6`}>
+        ? <a href={`#${l.to}`} title={rateWords(l.full)} onClick={(e) => { e.preventDefault(); go(l.to as string); }} class={`${EMPTY} min-h-11 text-base hover:bg-ink/6`}>
           {l.text}<span aria-hidden="true" class="ml-1.5 text-ink-muted">→</span></a>
-        : <span title={l.full} class={`${EMPTY} min-h-11 text-base`}>{l.text}</span>}</li>)}
+        : <span title={rateWords(l.full)} class={`${EMPTY} min-h-11 text-base`}>{l.text}</span>}</li>)}
     </ul>
   </div>;
 }

@@ -32,7 +32,7 @@ const STEPS: Record<string, RegExp[]> = {
   '/project-report/dairy-farm/': [/must still be fed/, /two batches/],
 };
 /** The older guides, whose first paragraph is their lead. */
-const LEADS = (['cma', 'schedule', 'estimate', 'report', 'eligibility', 'projections'] as const).flatMap((hub) => guidesUnder(hub).map((g) => ({ path: `${hub}/${g.slug}`, answer: g.lead })));
+const LEADS = (['cma', 'schedule', 'estimate', 'report', 'eligibility', 'projections'] as const).flatMap((hub) => guidesUnder(hub).map((g) => ({ path: `${hub}/${g.slug}`, answer: g.lead }))).filter((g) => !BOXES.some((b) => b.path === `/project-report/${g.path.split('/')[1]}/`));
 
 describe('the Answer Boxes', () => {
   it('stand on twenty pages, one each', () => {
@@ -49,6 +49,10 @@ describe('the Answer Boxes', () => {
     for (const { path, answer } of BOXES) {
       expect(answer, path).not.toMatch(LAYOUT); expect(answer, path).not.toMatch(OUTPUT); expect(answer, path).not.toMatch(NAMES);
     }
+  });
+  it('nor do the older guides’ leads point at the page or name an invented business', () => {
+    expect(LEADS.length).toBeGreaterThan(10);
+    for (const { path, answer } of LEADS) { expect(answer, path).not.toMatch(LAYOUT); expect(answer, path).not.toMatch(NAMES); }
   });
   it('know a pointer, an output and a name when they meet one', () => {
     for (const s of ['the 10-buffalo farm below', 'as the calculator shows', 'Change the figures above.']) expect(s).toMatch(LAYOUT);

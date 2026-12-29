@@ -25,7 +25,7 @@ export default function SalaryBench({ start, who, rows, keepRule, cta }: { start
     <Bench>
       <Controls told who={who} changed={changed} reset={reset}>
         <Typed id="sa-net" label="Net monthly salary" value={s.net} set={put('net')} bad={!net} hint="The amount credited to your bank account after PF and tax." />
-        <Typed id="sa-running" label="Existing EMIs a month" value={s.running} set={put('running')} bad={running === undefined} />
+        <Typed id="sa-running" label="Existing EMIs per month" value={s.running} set={put('running')} bad={running === undefined} />
         <Typed id="sa-value" label="Property value" value={s.value} set={put('value')} bad={!value} hint="Without stamp duty and registration." />
         <Slider id="sa-rate" label="Interest rate" shown={`${ratePct}% p.a.`} spoken={`${ratePct}% p.a.`} value={ratePct} min={KINDS.rate.min} max={KINDS.rate.max} step={0.05} set={(n) => put('rate')(+n.toFixed(2))} />
         <Slider id="sa-years" label="Tenure" shown={`${years} years`} spoken={`${years} years`} value={years} min={KINDS.years.min} max={KINDS.years.max} set={(n) => put('years')(Math.round(n))} />

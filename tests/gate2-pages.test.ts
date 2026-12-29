@@ -166,7 +166,7 @@ describe('/eligibility/loan-against-property/', () => {
   });
   it('ten years in place of fifteen, as the questions say it', () => {
     const a = paid(7000000, 10, 180), b = paid(7000000, 10, 120);
-    expect(page('/eligibility/loan-against-property/').faqs[2].a).toBe(`It costs less. Over 10 years in place of 15, the example pays ₹${inr(interest(7000000, 10, a) - interest(7000000, 10, b))} less interest, and its EMI rises by ₹${inr(b - a)} a month.`);
+    expect(page('/eligibility/loan-against-property/').faqs[2].a).toBe(`It costs less. Over 10 years in place of 15, the example pays ₹${inr(interest(7000000, 10, a) - interest(7000000, 10, b))} less interest, and its EMI rises by ₹${inr(b - a)} per month.`);
   });
 });
 

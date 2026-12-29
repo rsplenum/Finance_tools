@@ -42,6 +42,7 @@ import { Schedule } from './Schedule';
 import { N, STORY, W } from './words';
 import { SideBySide, Y, YearByYear, type YearItem } from '../worked/YearByYear';
 import { figureOf, misread, SHARED } from '../words';
+import { rateWords } from '../rates';
 
 export type Update = (f: (s: State) => State) => void;
 /** What round 1 had in a field a later round changed, said under it while the rounds are kept. */
@@ -185,7 +186,7 @@ function RunLine({ run }: { run: NonNullable<ReturnType<typeof runOf>> }) {
 
 const HOW: Record<RowMode, string> = {
   grow: 'Grows each year', sales: 'Grows with sales', same: 'Same every year', fall: 'Falls each year (written-down value)', years: 'Each year', none: 'None',
-  emi: 'EMIs a month', terms: 'By each loan’s terms', from: 'From the month it starts running', borrower: 'By type of borrower',
+  emi: 'EMIs per month', terms: 'By each loan’s terms', from: 'From the month it starts running', borrower: 'By type of borrower',
 };
 
 /**
@@ -285,8 +286,8 @@ function RunningFields({ s, update }: { s: State; update: Update }) {
     <p class={`text-xs ${MUTED}`}>Interest and principal together; leave their interest out of the working-capital interest. Counted every month unless the last EMI is given.</p>
     {s.running.map((l, i) => <div key={i} class="mt-2 grid gap-3 sm:grid-cols-2">
       <div>
-        <label for={`fld-emi-${i + 1}`} class={`block text-xs ${MUTED}`}>{several ? `Loan ${i + 1}: EMI a month` : 'EMI a month'}</label>
-        <CellInput id={`fld-emi-${i + 1}`} name={`${several ? `Loan ${i + 1}: ` : ''}EMI a month`} value={l.emi} onCommit={(t) => set(i, { emi: t })}
+        <label for={`fld-emi-${i + 1}`} class={`block text-xs ${MUTED}`}>{several ? `Loan ${i + 1}: Monthly EMI` : 'Monthly EMI'}</label>
+        <CellInput id={`fld-emi-${i + 1}`} name={`${several ? `Loan ${i + 1}: ` : ''}Monthly EMI`} value={l.emi} onCommit={(t) => set(i, { emi: t })}
           tidy={tidyAmount} invalid={!!l.emi.trim() && amountOf(l.emi) === undefined} />
       </div>
       <div>
@@ -413,8 +414,8 @@ function RowFields({ s, r, mode, years, update, titled, skip }: { s: State; r: R
     {mode === 'emi' && <RunningFields s={s} update={update} />}
     {mode === 'from' && <div class="mt-2 grid gap-3 sm:grid-cols-2">
       <div>
-        <label for="fld-assetIncome-yearly" class={`block text-xs ${MUTED}`}>A year</label>
-        <CellInput id="fld-assetIncome-yearly" name={`${r.label}, a year`} value={asset.yearly} onCommit={(t) => setAsset({ yearly: t })} tidy={tidyAmount}
+        <label for="fld-assetIncome-yearly" class={`block text-xs ${MUTED}`}>Per year</label>
+        <CellInput id="fld-assetIncome-yearly" name={`${r.label}, per year`} value={asset.yearly} onCommit={(t) => setAsset({ yearly: t })} tidy={tidyAmount}
           invalid={!!asset.yearly.trim() && amountOf(asset.yearly) === undefined} />
       </div>
       <div>
@@ -490,7 +491,7 @@ export const needLinks = (s: State, p: Preview): { text: string; full: string; t
     // The dues unpaid at the return's date (T6): to their box.
     const due = n.startsWith('The dues unpaid') ? 'amount' : n.startsWith('The year the unpaid dues are for') ? 'owed' : n.startsWith('The year the unpaid dues are paid') ? 'paid' : undefined;
     if (due) return { text: N.todo.short(n), full: n, to: `fld-dscr-dues-${due}` };
-    return { text: N.todo.short(n), full: n };
+    return { text: rateWords(N.todo.short(n)), full: n };
   });
 };
 
@@ -555,9 +556,9 @@ export function LenderLines({ v, openMore, edit, level, head = 'h3' }: { v: Lend
     <p role="status" class="text-sm text-ink-muted">{cleared && !typed ? C.cleared : ''}</p>
     {edit && here && <LenderHere s={edit.s} update={edit.update} id="lender-here" />}
     {v.notStressed && <p class="mt-2 text-sm text-ink-muted">{v.notStressed}.</p>}
-    {v.needs.length > 0 && <ul class="mt-1 list-disc pl-5 text-sm text-warn">{v.needs.map((n) => <li key={n}>{n}</li>)}</ul>}
+    {v.needs.length > 0 && <ul class="mt-1 list-disc pl-5 text-sm text-warn">{v.needs.map((n) => <li key={n}>{rateWords(n)}</li>)}</ul>}
     {c && ('needs' in c
-      ? <div data-testid="lender-cash-needs" class="mt-3 text-sm"><p class="font-medium">The cash check still needs</p><ul class="list-disc pl-5">{c.needs.map((n) => <li key={n}>{n}</li>)}</ul></div>
+      ? <div data-testid="lender-cash-needs" class="mt-3 text-sm"><p class="font-medium">The cash check still needs</p><ul class="list-disc pl-5">{c.needs.map((n) => <li key={n}>{rateWords(n)}</li>)}</ul></div>
       : <div data-testid="lender-cash" class="mt-3 text-sm"><p class={c.rows.some((r) => r.short) ? 'text-bad' : ''}>{c.text}</p>
         <div class="mt-1 overflow-x-auto"><table class="min-w-full text-xs"><thead><tr class="text-ink-muted">
           <th class="px-2 py-1 text-left">Year</th><th class={td}>Cash available</th><th class={td}>Increase in working capital</th><th class={td}>Replacement capex</th>
@@ -566,7 +567,7 @@ export function LenderLines({ v, openMore, edit, level, head = 'h3' }: { v: Lend
             <td class={td}>{r.wc}</td><td class={td}>{r.capex}</td><td class={td}>{r.service}</td><td class={td}>{r.left}</td><td class={td}>{r.cover}</td></tr>)}</tbody></table></div>
       </div>)}
     {a && ('needs' in a
-      ? <div data-testid="lender-audited-needs" class="mt-3 text-sm"><p class="font-medium">The last audited year still needs</p><ul class="list-disc pl-5">{a.needs.map((n) => <li key={n}>{n}</li>)}</ul></div>
+      ? <div data-testid="lender-audited-needs" class="mt-3 text-sm"><p class="font-medium">The last audited year still needs</p><ul class="list-disc pl-5">{a.needs.map((n) => <li key={n}>{rateWords(n)}</li>)}</ul></div>
       : <div data-testid="lender-audited" class="mt-3 text-sm"><div class="overflow-x-auto"><table class="min-w-full text-xs"><thead><tr class="text-ink-muted">
           <th class="px-2 py-1 text-left"></th><th class={td}>{a.fy} (audited)</th>{a.nextFy && <th class={td}>{a.nextFy} (projected)</th>}</tr></thead>
           <tbody>{a.rows.map((r) => <tr key={r.label}><td class="px-2 py-1">{r.label}</td><td class={td}>{r.audited}</td>{a.nextFy && <td class={td}>{r.next ?? ''}</td>}</tr>)}</tbody></table></div>

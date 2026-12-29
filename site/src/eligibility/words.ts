@@ -21,8 +21,8 @@ export const MISSING: Record<Missing, string> = {
   purpose: 'What the home loan is for',
   forWhom: 'Whether the loan is for your own needs or a business',
   build: 'The month of possession or finish, whether the EMIs wait for it, and if they do the interest till then paid or added',
-  leaseRent: 'The rent the lease pays a month',
-  leaseTaxes: 'The municipal taxes on the let property a year',
+  leaseRent: 'The monthly rent under the lease',
+  leaseTaxes: 'The annual municipal taxes on the let property',
   leaseLeft: 'The months left on the lease',
   price: 'The price',
   months: 'The months of EMIs',
@@ -33,21 +33,21 @@ export const MISSING: Record<Missing, string> = {
   exitAge: 'The age the loan must end by',
   years: 'The tenure you want',
   retire: 'The retirement age, for a salary',
-  deductions: 'The deductions from the salary a month (0 if none)',
-  variable: 'The variable pay a month',
+  deductions: 'The monthly deductions from the salary (0 if none)',
+  variable: 'The monthly variable pay',
   bonus: 'The last FY’s bonus, and whether it came in each of the last three FYs',
   depreciation: 'The last FY’s depreciation (0 if none)',
   itr: 'The income tax in your ITR (0 if none), and that ITR’s total income when there is tax',
   upkeep: 'The maintenance paid on a property let out (0 if none)',
   all3: 'Whether each income from the ITR came in each of the last three FYs',
   ticks: 'For each income: is it verifiable, and is it continuous',
-  interestPaid: 'The interest paid on money borrowed a year (0 if none)',
+  interestPaid: 'The annual interest paid on money borrowed (0 if none)',
   prior: 'Each earlier year you gave: its figures, and the income tax in that year’s ITR',
   basis: 'For each income with earlier years: the latest year, or two or three years’ average',
   taxes: 'The municipal taxes on a property let out (0 if none)',
   running: 'Whether any loan is running',
   loans: 'Each running loan’s EMI, last EMI and who pays it',
-  part: 'The part of a shared EMI the applicants pay a month',
+  part: 'The applicants’ monthly part of a shared EMI',
   terms: 'A running loan’s amount, balance today and the month it opened, for its interest in the books',
   ends: 'Each running loan that ends: its EMI and the EMIs left, together no more than the running EMIs',
   let: 'Whether you will let the home you are buying',
@@ -58,7 +58,7 @@ export const MISSING: Record<Missing, string> = {
   margin: 'The margin you pay yourselves',
   rate: 'The rate of interest',
   commute: 'Whether part of the pension will be commuted, and what share',
-  pensionBy: 'Whether you give the pension a month or the basic pay + DA',
+  pensionBy: 'Whether you give the monthly pension or the basic pay + DA',
   bullets: 'Each lump sum: how much, and when',
 };
 
@@ -82,7 +82,7 @@ export const interestWords = (n: number) => (n >= 0 ? `${rs(n)} more interest` :
 
 const COMMUTE_YEARS = COMMUTATION.restoreYears;
 
-export const PER = { month: 'a month', year: 'a year', value: 'market value' } as const;
+export const PER = { month: 'per month', year: 'per year', value: 'market value' } as const;
 
 /** The way picked, in a sentence's middle. */
 export const pickedName = (e: Eligibility) => (e.main === 'emi' ? 'one EMI' : e.main === 'ends' ? 'tiers that also step up as a running loan ends' : e.main === 'tiered' ? `${e.ways.tiered!.tiers.length} tiers` : WAY_NAME[e.main!].replace(/^./, (c) => c.toLowerCase()));
@@ -348,7 +348,7 @@ export function rentWords(p: NonNullable<CountedLine['rent']>): string {
  * year's ITR tax. Every figure the engine's (SalaryParts); the sum is the engine's `net`, never added here. */
 export function salaryWords(p: SalaryParts, why: string): string {
   if (p.net === undefined || p.deductions === undefined) return `${why}.`;
-  const plus = [p.variable ? `plus ${rs(Math.round(p.variable))} variable pay` : '', p.bonus ? `plus ${rs(Math.round(p.bonus))}, the bonus a month` : ''].filter(Boolean);
+  const plus = [p.variable ? `plus ${rs(Math.round(p.variable))} variable pay` : '', p.bonus ? `plus ${rs(Math.round(p.bonus))}, the monthly part of the bonus` : ''].filter(Boolean);
   const tax = p.tax !== undefined ? `, less its share of the last ITR’s income tax, ${rs(Math.round(p.tax))} per year (none of it among the deductions)` : ', the deductions holding the income tax';
   return `${rs(Math.round(p.gross))} per month before deductions, ${p.deductions > 0 ? `less ${rs(Math.round(p.deductions))} deductions` : 'with none'}${plus.length ? `, ${plus.join(', ')}` : ''}${p.tax !== undefined || p.deductions > 0 ? tax : ''}: ${rs(Math.round(Math.max(0, p.net)))} per month.`;
 }
@@ -405,14 +405,14 @@ export function profitNote(l: CountedLine): string {
 /** Under the bar of an income from the last ITR (ELIG6c): its share of that ITR's tax a year. */
 export function itrNote(l: CountedLine): string {
   const t = l.itr?.share ?? l.profit?.tax;
-  return t !== undefined && t > 0 ? `. Less ${rs(Math.round(t))} income tax a year, its share of the last ITR’s` : '';
+  return t !== undefined && t > 0 ? `. Less ${rs(Math.round(t))} income tax per year, its share of the last ITR’s` : '';
 }
 
 /** Under rent's bar (ELIG6b): the income tax taken off it a year, its share of the tax on the whole income. */
 export function rentNote(l: CountedLine): string {
   const p = l.rent;
   if (!p || !(p.tax > 0)) return '';
-  return `. Less ${rs(Math.round(p.tax))} income tax a year, its share of the income tax`;
+  return `. Less ${rs(Math.round(p.tax))} income tax per year, its share of the income tax`;
 }
 
 /** Under future rent's bar (EL-28 point 2): what it counts of, and the 40% a lender leaves out, said plainly. */

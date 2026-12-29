@@ -151,7 +151,7 @@ export function dscrExcel(): DscrExcel {
   const key = (name: string, n: number, says: string, k?: number) => { const r = cell(n, k); return { cells: [name, r.formula, says, n < 13 ? rs(r.value) : r.value], kind: n === 13 ? 'total' as const : undefined }; };
   const keys: RuleTable = {
     id: 'formulas', head: 'The DSCR formulas in Excel', caption: `The Excel formulas of a DSCR sheet, with the figures of ${fy}`, words: true,
-    text: `One column a year; these are column ${X}, ${fy}, the year with the lowest DSCR. The rows are those of the full sheet further down.`,
+    text: `One column per year; these are column ${X}, ${fy}, the year with the lowest DSCR. The rows are those of the full sheet further down.`,
     cols: ['Line', 'Excel formula', 'Calculation', 'Result'],
     rows: [
       key('Cash available', 9, 'Profit after tax, depreciation and the interest on both loans'),

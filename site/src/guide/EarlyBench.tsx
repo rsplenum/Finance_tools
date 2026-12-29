@@ -18,7 +18,7 @@ const after = (m: number) => (m % 12 ? `Month ${m} (year ${Math.ceil(m / 12)})` 
 export default function EarlyBench({ start, month, who, rows, cta }: { start: Case<K>; month: string; who: string; rows: SnapRow[]; cta: string }) {
   const { s, put, changed, reset } = useBench<K>(start, KINDS, rows);
   const amount = read(s.amount), lump = read(s.lump), yearly = read(s.yearly), rate = Number(s.rate), years = Number(s.years), last = years * 12 - 1, at = Math.min(Number(s.at), last);
-  const missing = [!amount && 'the loan amount', lump === undefined && 'the prepayment', yearly === undefined && 'the extra payment a year'].filter(Boolean) as string[];
+  const missing = [!amount && 'the loan amount', lump === undefined && 'the prepayment', yearly === undefined && 'the extra yearly payment'].filter(Boolean) as string[];
   const e = missing.length ? undefined : earlyRepayment({ amount: amount!, ratePct: rate, years, at, lump: lump!, yearly: yearly!, start: month });
   const tenure = s.use === 'tenure', w = e && (tenure ? e.sooner : e.smaller);
   const rowsOf = e ? [['EMI after the prepayment', rs(e.sooner.emi), rs(e.smaller.emi)], ['Months saved', String(e.sooner.fewer), String(e.smaller.fewer)], ['Total interest', whole(e.sooner.interest), whole(e.smaller.interest)], ['Interest saved', whole(e.sooner.saves), whole(e.smaller.saves)]] : [];
@@ -35,7 +35,7 @@ export default function EarlyBench({ start, month, who, rows, cta }: { start: Ca
       </Controls>
       <div aria-live="polite" class="min-w-0">
         {missing.length ? <p class="text-ink">Still needed: {missing.join(', ')}. Type an amount such as 5 L or 5,00,000{amount ? ', or 0 for none' : ''}.</p>
-          : lump! + yearly! === 0 ? <p class="text-ink">Enter a prepayment or an extra payment a year to see what it saves.</p>
+          : lump! + yearly! === 0 ? <p class="text-ink">Enter a prepayment or an extra yearly payment to see what it saves.</p>
           : !e || !w ? <p class="text-ink">Not calculated: the prepayment must be less than the balance left in that month. Check the amounts.</p> : <>
             <Headline label="Total interest saved" value={whole(w.saves)} tone="good" badge={tenure ? `Loan ends ${e.sooner.fewer} months early` : `EMI falls to ${rs(e.smaller.emi)}`} />
             <Figures items={tenure

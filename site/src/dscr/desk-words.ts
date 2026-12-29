@@ -16,7 +16,7 @@ export const D = {
   works: 'Works', short: 'Falls short', lowest: (x: string) => `Lowest DSCR ${x}`,
   /** Drawings at nil in the cockpit (UX-99.7). */
   noDrawings: 'Drawings are ₹0. The borrowing capacity below is overstated until living expenses are deducted.',
-  drawingsBox: 'Drawings a month', drawingsSet: 'Deduct drawings',
+  drawingsBox: 'Monthly drawings', drawingsSet: 'Deduct drawings',
 };
 
 export const WHY: Partial<Record<StepId, string>> = {

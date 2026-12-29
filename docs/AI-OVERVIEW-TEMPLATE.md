@@ -21,6 +21,8 @@ Straight under the `<h1>` and `Reviewed by Rahul Sharma` (linked to `/about/`), 
 - **Sentence 1 answers the exact question.** No distant setup, no definition the reader did not ask for.
 - **Sentence 2 gives the cause or the official limit**: why the rule works, or what governs it.
 - **Sentence 3 gives the decision or the consequence.**
+- **No skipped step** (Rule A, D-UX-464). Each number, limit and term has its plain reason beside it, and every list opened is closed.
+- **Rates and amounts** (Rule C): interest “p.a.” or “per year”; an amount “per month” or “Annual …”, never “% a year”.
 - **Self-contained.** Never "below", "above", "this page" or "the calculator".
 - **No figure from the page’s example.** Only universal statutory limits (RBI’s 90%, 80% and 75% loan-to-value bands, CGTMSE’s ₹10 crore at a commercial bank) or standard banking norms (an average DSCR of 1.50, a lowest year of 1.25).
 - **Standard terms**, never a riddle in their place: variable cost, principal, existing EMI, loan-to-value.

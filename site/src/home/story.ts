@@ -275,7 +275,7 @@ export const DSCR_SCENE: ToolScene = (() => {
   return {
     // The count is the page's own: a new business answers PLAN_WALK's questions (D-UX-384; F-1 point 4); the inputs list a few of them.
     id: 'dscr', inputsLabel: `A few of the ${said(PLAN_WALK.length)} answers`,
-    inputs: [{ k: 'Borrower', v: 'A firm' }, { k: 'Profit a year', v: lc(STORY_CASE.cells.pbdit?.[0]) }, { k: 'Growth', v: `${STORY_CASE.rates.pbdit}%` },
+    inputs: [{ k: 'Borrower', v: 'A firm' }, { k: 'Annual profit', v: lc(STORY_CASE.cells.pbdit?.[0]) }, { k: 'Growth', v: `${STORY_CASE.rates.pbdit}%` },
       { k: 'EMIs now', v: 'None' }, { k: 'Loan', v: lc(l.amount) }, { k: 'Rate', v: `${l.ratePct}%` },
       { k: 'Term', v: `${l.instalments} instalments`, to: `${f.instalments} instalments` }],
     level, hub: { from: l.instalments, to: f.instalments, unit: 'months', work: 'worked out' }, panel: 'DSCR, year by year', rows,

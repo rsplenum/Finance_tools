@@ -225,6 +225,11 @@ describe('house idioms (SLOP3, O20) and the Worker (O21)', () => {
       expect(run('/x/', `<p>${s}</p>`).join(), s).not.toMatch(/house idiom|stock phrase/);
     expect(run('/x/', '<p>A comprehensive way to foster growth.</p>')).not.toEqual([]);
   });
+  it('finds a rate or a label said "a year" or "a month", and passes the plain form, a verb’s own and an issued paper (D-UX-464)', () => {
+    for (const s of ['Fee a year', 'Turnover a year', 'Rent per sq ft a month', 'Interest rate (% a year)', 'A loan at 10.25% a year costs more.', '₹12 lakh a year']) expect(run('/x/', `<p>${s}</p>`).join(), s).toMatch(/Rule C/);
+    for (const s of ['Annual fee', 'Annual turnover', 'Monthly rent per sq ft', 'Interest rate (% p.a.)', 'A loan at 10.25% p.a. costs more.', 'The firm earns ₹6 lakh a year.', 'Sales grow 5% a year.', '₹12 lakh per year']) expect(run('/x/', `<p>${s}</p>`).join(), s).not.toMatch(/Rule C/);
+    expect(run('/project-report/specimen/', '<p>Fee a year</p>').join()).not.toMatch(/Rule C/);
+  });
   it('finds AIO3’s house idioms on the loan pages, and passes the plain words in their place', () => {
     for (const s of ['The salary’s limit', 'The lower limit is the loan', 'Share RBI allows (%)', 'Loan to look at', 'Interest still paid (₹)', 'The last adds ₹3 lakh of EMIs.', 'Because the band goes by the loan, it stops.', 'Closing an existing loan makes room.', 'The amount credited to the bank after tax.', 'It is above the 1.50 commonly asked.', 'It weighs a year of small instalments the same.', 'Year 2 is the tightest.', 'It helps when you need room each month.', 'As the bank’s policy says.', 'It helps the bank want the loan.', 'It comes straight out of the cash for the loan.']) expect(run('/x/', `<p>${s}</p>`).join(), s).toMatch(/house idiom/);
     for (const s of ['Income-based limit', 'The loan is the lower of the two limits', 'Loan to apply for', 'Total interest (₹)', 'Closing an existing loan leaves more for the new EMI.', 'It is above the 1.50 banks commonly ask for.', 'Year 2 has the lowest DSCR.', 'As per the bank’s policy.', 'A lower price reduces the cash left for the EMI.']) expect(run('/x/', `<p>${s}</p>`).join(), s).not.toMatch(/house idiom/);

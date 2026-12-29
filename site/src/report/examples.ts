@@ -30,8 +30,8 @@ export const REPORT_EXAMPLES: ReportExample[] = [
   { case: { id: 'meera', group: 'Manufacturing', ...EXAMPLE }, make: (today) => reportExample(today) },
   {
     case: {
-      id: 'salon', group: 'Services', name: 'Kavya Beauty Studio',
-      line: 'Kavya Beauty Studio, a salon in Indore run by its owner, borrowing ₹9 lakh',
+      id: 'salon', group: 'Services', name: 'a beauty parlour',
+      line: 'In Indore, run by its owner, borrowing ₹9 lakh',
       hints: {
         'fld-rep-name': 'From the Udyam registration or the shop licence, in English letters.',
         'fld-rep-activity': 'What it offers, as the Udyam registration puts it.',
@@ -71,8 +71,8 @@ export const REPORT_EXAMPLES: ReportExample[] = [
   },
   {
     case: {
-      id: 'wholesale', group: 'Trading', name: 'Patil Grain Traders',
-      line: 'Patil Grain Traders, a sample rice and pulses wholesaler in Kolhapur borrowing ₹10 lakh',
+      id: 'wholesale', group: 'Trading', name: 'a grain wholesaler',
+      line: 'Rice and pulses in Kolhapur borrowing ₹10 lakh',
       hints: {
         'fld-rep-name': 'From the Udyam registration or the partnership deed, in English letters.',
         'fld-rep-activity': 'What it sells, as the Udyam registration puts it.',
@@ -111,8 +111,8 @@ export const REPORT_EXAMPLES: ReportExample[] = [
   },
   {
     case: {
-      id: 'studio', group: 'Profession', name: 'Frameline Studios',
-      line: 'Frameline Studios, a sample photo and video company in Kochi borrowing ₹15 lakh',
+      id: 'studio', group: 'Profession', name: 'a photo and video studio',
+      line: 'A private company in Kochi borrowing ₹15 lakh',
       hints: {
         'fld-rep-name': 'From the certificate of incorporation, in English letters.',
         'fld-rep-activity': 'What it does, as the Udyam registration puts it.',
@@ -153,8 +153,8 @@ export const REPORT_EXAMPLES: ReportExample[] = [
     // WS1 (UX-53.2): one case that falls short, so the verdict, why, how far, and the ways to make it work can be seen. Its
     // loan is too large for what it is built on (the fixed-asset cover), and in most months its first year carries too little.
     case: {
-      id: 'cafe', group: 'One that falls short', name: 'Tulsi Café',
-      line: 'Tulsi Café, a sample café in Pune run by two partners, borrowing ₹20 lakh: the loan is too large for it',
+      id: 'cafe', group: 'One that falls short', name: 'a café',
+      line: 'In Pune, run by two partners, borrowing ₹20 lakh: the loan is too large for it',
       hints: {
         'fld-rep-name': 'From the Udyam registration or the partnership deed, in English letters.',
         'fld-rep-activity': 'What it serves, as the Udyam registration puts it.',

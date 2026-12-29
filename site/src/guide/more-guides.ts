@@ -208,7 +208,7 @@ function propertyGuide(): Guide {
       { label: 'Maximum loan', value: rs(f.largest) },
       { label: 'EMI', value: rs(f.emi) },
       { label: 'Loan the income can repay', value: rs(f.carries) },
-      { label: 'In-hand income a month', value: rs(f.counted) },
+      { label: 'Monthly in-hand income', value: rs(f.counted) },
       { label: 'Share of income on EMIs', value: pct(f.foirPct) },
     ],
     blocks: [
@@ -286,7 +286,7 @@ function cmaGuide(): Guide {
     question: 'CMA data: what the six forms hold, worked on one firm',
     title: 'Credit monitoring arrangement (CMA) data: the six forms worked on one plastics firm',
     description: 'CMA data for a plastics moulding firm: three audited years, this year’s estimate and next year’s projection, the ratios a bank checks, and the limit by the turnover method in Form V.',
-    lead: 'CMA data is five years of a business’s accounts set out in six forms, which a bank reads before it sets a cash credit limit. Three audited years show what the business has done; this year’s estimate and next year’s projection show what it expects. The bank checks that the projected sales follow from the past, then works the limit from them. A request above that figure is usually reduced to it.',
+    lead: 'CMA data is five years of a business’s accounts set out in six forms, which a bank checks before it sets a cash credit limit. Three audited years show what the business has done; this year’s estimate and next year’s projection show what it expects. The projected sales must follow from the past, because the bank calculates the limit from them. A request above that figure is usually reduced to it.',
     notes: [],
     who: { name: 'a plastic crate manufacturer', line: 'It is renewing its cash credit with three years of audited accounts.' },
     facts: [

@@ -20,7 +20,7 @@ const SHOWN: Record<string, Pick<Slider, 'show' | 'spoken'>> = {
   turns: { show: (n) => one(n), spoken: (n) => `${one(n)} guests a day per seat` },
   bill: { show: (n) => `₹${inr(n)}`, spoken: (n) => `${n} rupees a guest` },
   foodPct: { show: (n) => `${n}%`, spoken: (n) => `${n} percent of sales` },
-  rentSqft: { show: (n) => `₹${n}`, spoken: (n) => `${n} rupees a square foot a month` },
+  rentSqft: { show: (n) => `₹${n}`, spoken: (n) => `${n} rupees a square foot per month` },
 };
 /** The four in the order the money runs (the guests, the bill, the kitchen, the rent), then the loan. */
 export const RESTAURANT_SLIDERS: Slider[] = [

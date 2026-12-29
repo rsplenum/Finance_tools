@@ -37,7 +37,7 @@ const pct = (n: number) => `${n.toFixed(1)}%`;
  * whole cost, so its label says so and the own money in all shows under it. */
 export const LOAN_SLIDERS = [
   { key: 'marginPct', label: 'Margin on funded items', min: 5, max: 50, step: 1, show: (n: number) => `${n}%`, spoken: (n: number) => `${n} percent of the items the loan funds`, fix: 1 },
-  { key: 'ratePct', label: 'Interest rate', min: 7, max: 16, step: 0.25, show: (n: number) => `${n.toFixed(2)}%`, spoken: (n: number) => `${n} percent a year` },
+  { key: 'ratePct', label: 'Interest rate', min: 7, max: 16, step: 0.25, show: (n: number) => `${n.toFixed(2)}%`, spoken: (n: number) => `${n} percent per year` },
   // The years of EMIs, after the moratorium the building months set: the report it opens says the total tenure (PR-02).
   { key: 'years', label: 'Years of EMIs', min: 3, max: 10, step: 1, show: (n: number) => `${n} years`, spoken: (n: number) => `${n} years`, fix: 1 },
 ] as const;

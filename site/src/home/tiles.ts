@@ -138,7 +138,7 @@ export function tiles(): Tile[] {
       go: 'Open loan eligibility',
       does: 'How much you can borrow on your income',
       fig: eligFig,
-      film: { id: 'eligibility', incomes: g.lines.map((l) => ({ label: l.kind === 'business' ? 'Business' : l.kind === 'profession' ? 'Fees' : l.label, text: `${lakhCrore(l.amount)} a ${l.period}` })),
+      film: { id: 'eligibility', incomes: g.lines.map((l) => ({ label: l.kind === 'business' ? 'Business' : l.kind === 'profession' ? 'Fees' : l.label, text: `${lakhCrore(l.amount)} per ${l.period}` })),
         tiers: way.tiers.map((t) => ({ from: t.from, to: t.to, room: t.room, text: `${rs(t.room)} per month` })), largest: rs(way.largest) } },
     { ...card('schedule'),
       go: 'Open the schedule',

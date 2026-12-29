@@ -80,7 +80,7 @@ describe('the example (a firm: ₹6 lakh a year, growing 5%; ₹12 lakh at 12% o
   it('the facts as one sentence, every one the example’s; the mark; one next step', () => {
     const f = factsOf(c);
     expect(f.map((x) => `${x.before ?? ''}[${x.text}]${x.after ?? ''}`).join('')).toBe(
-      '[A firm] making [₹6,00,000] a year before interest, depreciation and tax, growing [5%] a year; [no working-capital interest] and [no depreciation]; [no other loans]. It borrows [₹12,00,000] at [12%] over [5 years], [by EMI from Nov 2026].');
+      '[A firm] making [₹6,00,000] per year before interest, depreciation and tax, growing [5%] per year; [no working-capital interest] and [no depreciation]; [no other loans]. It borrows [₹12,00,000] at [12%] over [5 years], [by EMI from Nov 2026].');
     expect(AUDITED_WALK.length).toBeLessThanOrEqual(12); // the front door's ceiling (rule 17; Rahul raised it to twelve, 22-11-2026, points 7 and 8)
     expect(PLAN_WALK.length).toBeLessThanOrEqual(12);
     expect(walkOf(c.s)).toEqual(PLAN_WALK); // the example has no audited year, so it walks the plan
@@ -127,7 +127,7 @@ describe('when it falls short: the home page’s case S (₹4,50,000 a year, no 
     // 94 EMIs (93 miss the average without 2034-35, D-POL-25), beside it: EMI 19,751.65 (₹19,752 on screen), its interest 6,56,655.35 against
     // 6,72,327.33, ₹15,672 less (closed form).
     expect(o[1].rows.find((x) => x.label === 'Tenure')).toEqual({ label: 'Tenure', was: '5 years', now: '8 years' });
-    expect(o[1].least?.line).toBe('Shortest that works: 7 years 10 months at ₹19,752 a month, ₹15,672 less interest. Banks set the tenure in whole years.');
+    expect(o[1].least?.line).toBe('Shortest that works: 7 years 10 months at ₹19,752 per month, ₹15,672 less interest. Banks set the tenure in whole years.');
     expect(o[1].least?.terms.instalments).toBe(94);
     expect(nextOf(s, readingOf(s, ps), o.length)).toEqual({ kind: 'options', label: 'See ways to make it work' });
     for (const x of o) {

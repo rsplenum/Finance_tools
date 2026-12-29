@@ -453,7 +453,7 @@ export function simpleNeeds(s: ReportState): string[] {
 const SIMPLE_WORDS: [string, string | undefined][] = [
   ['Months from first disbursement to the start of sales', 'Sales start month'], [TENURE_NEED, 'Total loan tenure (including moratorium)'],
   [TENURE_SHORT, `Total loan tenure at least ${SHORTEST_EMIS} months longer than the moratorium`],
-  ['Fixed costs in a full first year', 'Fixed costs a month'], ['The working-capital limit: its interest rate', undefined],
+  ['Fixed costs in a full first year', 'Monthly fixed costs'], ['The working-capital limit: its interest rate', undefined],
 ];
 const LIMIT_WAITS = 'The working-capital limit calculated: it needs the sales, the costs and the days';
 /** The engine's needs as the page asks them: the limit's choice in both modes, simple mode's questions in its own. */
@@ -826,7 +826,7 @@ const worthTable = (w: Worth): ViewTable => {
       ...p.slice(1, n - 1).map((f, k) => pair(`In ${f.fy}`, f.amount, at(q, k + 1))),
       pair(`Left at the end of ${last}, at book value`, at(p, n - 1), at(q, n - 1)),
       pair(`Net present value at ${w.ratePct}% p.a., the term loan’s rate`, w.project.npv, undefined, 'total'),
-      { label: 'Internal rate of return, a year', values: [pct(w.project.irrPct), pct(w.promoters.irrPct)], n: [w.project.irrPct, w.promoters.irrPct], kind: 'ratio', fig: 'ratio' },
+      { label: 'Internal rate of return, per year', values: [pct(w.project.irrPct), pct(w.promoters.irrPct)], n: [w.project.irrPct, w.promoters.irrPct], kind: 'ratio', fig: 'ratio' },
     ],
   };
 };
@@ -853,9 +853,9 @@ export function worthTiles(w: Worth | { why: string }): { tiles: WorthTile[]; wh
   const p = w.project, q = w.promoters, tiles: WorthTile[] = [], why: string[] = [];
   // Rahul's second look (16-11-2026): the tiles read as a first draft. Each now a ruled line on a phone, three across a
   // wider panel: the name, the figure with its unit, the term a banker knows it by. The NPV's sign is said in its name.
-  if (p.irrPct !== undefined) tiles.push({ id: 'irr', label: 'The project’s return', value: `${p.irrPct.toFixed(1)}%`, unit: 'a year', note: 'IRR' });
+  if (p.irrPct !== undefined) tiles.push({ id: 'irr', label: 'The project’s return', value: `${p.irrPct.toFixed(1)}%`, unit: 'per year', note: 'IRR' });
   else why.push(`The project’s return is not calculated: ${p.why}.`);
-  if (q.irrPct !== undefined) tiles.push({ id: 'own', label: 'Return on your investment', value: `${q.irrPct.toFixed(1)}%`, unit: 'a year', note: 'promoters’ IRR' });
+  if (q.irrPct !== undefined) tiles.push({ id: 'own', label: 'Return on your investment', value: `${q.irrPct.toFixed(1)}%`, unit: 'per year', note: 'promoters’ IRR' });
   else why.push(`Return on your investment is not calculated: ${q.why}.`);
   if (p.npv !== undefined) tiles.push({ id: 'npv', label: p.npv < 0 ? 'Worth less than it costs' : 'Worth more than it costs', value: `₹${rupees(Math.abs(p.npv))}`,
     note: `NPV at ${w.ratePct}%, the loan’s rate`, tone: p.npv < 0 ? 'bad' : 'good' });
@@ -1073,8 +1073,8 @@ export function viewOf(r: Report, x?: ReportInput, exact: Report = r, lv?: Level
       ...(r.average !== undefined ? [{ label: 'Average DSCR', value: avg(r.average), note: 'cash for repayment over all years ÷ all repayments', check: 'dscrAverage' }] : []),
       ...(r.without ? [{ label: `Average DSCR without ${r.without.fy}`, value: avg(r.without.average), note: 'the last part year left out: both must reach the benchmark', check: 'dscrAverage' }] : []),
       ...(r.lowest ? [{ label: 'Lowest DSCR', value: low(r.lowest.dscr), note: `in ${r.lowest.fy}`, check: 'dscrLowest' }] : []),
-      ...(worth?.project.irrPct !== undefined ? [{ label: 'The project’s return (IRR)', value: pct(worth.project.irrPct), note: `a year; worth ₹${rupees(Math.abs(worth.project.npv as number))} ${(worth.project.npv as number) >= 0 ? 'more' : 'less'} than its cost at ${worth.ratePct}%, the term loan’s rate` }] : []),
-      ...(worth?.promoters.irrPct !== undefined ? [{ label: 'The promoters’ return (IRR)', value: pct(worth.promoters.irrPct), note: 'a year, on their own money' }] : []),
+      ...(worth?.project.irrPct !== undefined ? [{ label: 'The project’s return (IRR)', value: pct(worth.project.irrPct), note: `per year; worth ₹${rupees(Math.abs(worth.project.npv as number))} ${(worth.project.npv as number) >= 0 ? 'more' : 'less'} than its cost at ${worth.ratePct}%, the term loan’s rate` }] : []),
+      ...(worth?.promoters.irrPct !== undefined ? [{ label: 'The promoters’ return (IRR)', value: pct(worth.promoters.irrPct), note: 'per year, on their own money' }] : []),
     ],
   };
 }
@@ -1535,8 +1535,8 @@ export function workView(s: ReportState): WorkView | undefined {
     ...(c.fixedCosts !== undefined ? [words.fixed(c)[1]] : []), ...(c.drawingsMonth !== undefined ? [words.drawings(c)[1]] : []), ...(c.variablePct !== undefined ? [words.variable(c)[1]] : []),
   ];
   const words: Record<WayId, (c: Change) => [string, string]> = {
-    fixed: (c) => ['Lower fixed costs', `Fixed costs a month: ${byMonth(costsOf(x).fixedCosts)} → ${byMonth(c.fixedCosts)}.`],
-    drawings: (c) => ['Lower drawings', `Drawings a month: ${rs(x.drawingsMonth)} → ${rs(c.drawingsMonth)}.`],
+    fixed: (c) => ['Lower fixed costs', `Monthly fixed costs: ${byMonth(costsOf(x).fixedCosts)} → ${byMonth(c.fixedCosts)}.`],
+    drawings: (c) => ['Lower drawings', `Monthly drawings: ${rs(x.drawingsMonth)} → ${rs(c.drawingsMonth)}.`],
     combo: (c) => ['Several changes together', partsOf(c).join(' ')],
     sales: (c) => ['Sell more', `${x.salesBy === 'expansion' ? 'Existing sales' : 'Sales'} in a full first year: ${rs(x.sales)} → ${rs(c.sales)}.`],
     salesLonger: (c) => [`Sell a little more, over a tenure of ${termOf(c.instalments as number)}`,
@@ -1545,8 +1545,8 @@ export function workView(s: ReportState): WorkView | undefined {
     use: (c) => ['Fill faster', `Capacity utilisation: ${usesOf(x.utilisationPct)} → ${usesOf(c.utilisationPct)}.`],
     price: (c) => [c.utilisationPct ? `Charge more, and run at ${most}%` : 'Charge more', `${prods.length > 1 ? 'Every price higher: ' : 'A price of '}${each(c, 'price')}${at85(c)}.`],
     capacity: (c) => [`${x.salesBy === 'expansion' ? 'A larger line' : 'A larger plant'}${c.utilisationPct ? `, run at ${most}%` : ''}`, `${each(c, 'unitsMonth')}${at85(c)}.`],
-    growth: (c) => ['Grow faster', c.salesGrowthPct !== undefined ? `Sales growth a year: ${pctOf(x.salesGrowthPct as number)} → ${pctOf(c.salesGrowthPct)}.`
-      : `Price growth a year: ${pctOf(x.priceGrowthPct as number)} → ${pctOf(c.priceGrowthPct as number)}.`],
+    growth: (c) => ['Grow faster', c.salesGrowthPct !== undefined ? `Annual sales growth: ${pctOf(x.salesGrowthPct as number)} → ${pctOf(c.salesGrowthPct)}.`
+      : `Annual price growth: ${pctOf(x.priceGrowthPct as number)} → ${pctOf(c.priceGrowthPct as number)}.`],
     cash: (c) => ['Keep a larger cash buffer', `Additional cash buffer kept in business: ${rs(x.cashAtStart ?? 0)} → ${rs(c.cashAtStart)}, over and above the project margin.`],
     variable: (c) => ['A better margin', `Materials and other variable costs: ${pctOf(costsOf(x).variablePct as number)} → ${pctOf(c.variablePct as number)} of sales.`],
     fix: (c) => [c.instalments !== undefined ? `Borrow less, over a tenure of ${termOf(c.instalments)}` : 'Borrow less',
@@ -1858,7 +1858,7 @@ const plantWord = (s: { kind?: Kind }) => (s.kind === 'trading' ? 'shop' : 'plan
 /** A question Make it work leaves open (D-UX-252 (1)): its words in the needs, its box's label and hint, in the words of the
  * kind of business. */
 export const pendingOf = (s: { kind?: Kind }): Record<NonNullable<ReportState['pending']>, { need: string; label: string; hint: string }> => ({
-  plantSales: { need: `The ${plantWord(s)}: what it can sell in a year, at full capacity (₹)`, label: `The ${plantWord(s)}: sales in a year at full capacity (₹)`, hint: `The way you used needs the busiest year at most ${LEVELS.capacity.mostUsePct}% of it.` },
+  plantSales: { need: `The ${plantWord(s)}: what it can sell in a year, at full capacity (₹)`, label: `The ${plantWord(s)}: annual sales at full capacity (₹)`, hint: `The way you used needs the busiest year at most ${LEVELS.capacity.mostUsePct}% of it.` },
   plantCost: { need: 'The larger plant: its cost of machinery and building (₹)', label: 'Cost of the larger plant (₹)', hint: 'Machinery and building together: the increase is added to machinery.' },
 });
 export const PENDING = pendingOf({});
@@ -1876,14 +1876,14 @@ export function applyWay(s: ReportState, card: { change: Change; ask?: { id: 'pl
   add('utilisation', 'fld-utilisation', 'Use of the capacity', c.utilisationPct?.join(', '));
   (c.products ?? []).forEach((p, i) => {
     const name = s.products[i]?.name.trim() || `line ${i + 1}`;
-    add(`product.${i}.units`, `fld-product-${i}-units`, `Units a month, ${name}`, String(p.unitsMonth));
+    add(`product.${i}.units`, `fld-product-${i}-units`, `Units per month, ${name}`, String(p.unitsMonth));
     add(`product.${i}.price`, `fld-product-${i}-price`, `Price, ${name}`, figText(p.price));
   });
-  add('salesGrowth', 'fld-salesGrowth', 'Sales growth a year', c.salesGrowthPct === undefined ? undefined : String(c.salesGrowthPct));
-  add('priceGrowth', 'fld-priceGrowth', 'Price growth a year', c.priceGrowthPct === undefined ? undefined : String(c.priceGrowthPct));
+  add('salesGrowth', 'fld-salesGrowth', 'Annual sales growth', c.salesGrowthPct === undefined ? undefined : String(c.salesGrowthPct));
+  add('priceGrowth', 'fld-priceGrowth', 'Annual price growth', c.priceGrowthPct === undefined ? undefined : String(c.priceGrowthPct));
   add('variablePct', heads ? 'rep-heads' : 'fld-variablePct', 'Variable costs (% of sales)', c.variablePct === undefined ? undefined : String(c.variablePct));
   add('fixed', typedHeads(s.heads?.fixed).length ? 'rep-heads' : 'fld-fixedMonth', 'Fixed costs', c.fixedCosts === undefined ? undefined : figText(c.fixedCosts));
-  add('drawings', 'fld-drawings', 'Drawings a month', c.drawingsMonth === undefined ? undefined : figText(c.drawingsMonth));
+  add('drawings', 'fld-drawings', 'Monthly drawings', c.drawingsMonth === undefined ? undefined : figText(c.drawingsMonth));
   add('cashAtStart', 'fld-cashAtStart', 'Additional cash buffer kept in business', c.cashAtStart === undefined ? undefined : figText(c.cashAtStart));
   add('cost.machinery', 'fld-cost-machinery', 'Machinery', c.machinery === undefined ? undefined : figText(c.machinery));
   add('loan.amount', 'fld-tl-amount', 'Term loan', c.amount === undefined ? undefined : figText(c.amount));
@@ -1956,7 +1956,7 @@ export function solvedOf(s: ReportState, locks: readonly LockId[] = []): FixView
           case 'use': return [`Capacity utilisation by year: ${usesOf(x.utilisationPct)} → ${usesOf(y.utilisationPct)}`];
           case 'price': return (y.products ?? []).map((n, i) => `Price${names.length > 1 ? `, ${names[i]}` : ''}: ${priceText(x.products?.[i]?.price as number)} → ${priceText(n.price as number)}`);
           case 'sales': return [`${s.salesBy === 'expansion' ? 'Existing sales' : 'Sales'} per year: ${money(m.from)} → ${money(m.to)}`];
-          default: return [`Prices rise a year: ${pctOf(m.from)} → ${pctOf(m.to)}`];
+          default: return [`Annual rise in prices: ${pctOf(m.from)} → ${pctOf(m.to)}`];
         }
       });
       const more = r.finance.promoter + r.finance.kept - p.promoters.now, n = read(d).length;
@@ -2211,8 +2211,8 @@ export function checkOf(s0: ReportState, p: ReportPreview): CheckGroup[] {
   ];
   const use = table('pl')?.rows.find((r) => r.label === 'Use of the capacity' || r.label === 'The new line\'s use');
   const sales: CheckLine[] = x.salesBy === 'typed'
-    ? [{ label: 'Sales in a full first year', value: rs(x.sales) }, { label: 'Sales growth a year', value: num(x.salesGrowthPct, '%') }]
-    : [...(x.salesBy === 'expansion' ? [{ label: 'Today\'s sales in a full first year', value: rs(x.sales) }, { label: 'Today\'s sales growth a year', value: num(x.salesGrowthPct, '%') }] : []),
+    ? [{ label: 'Sales in a full first year', value: rs(x.sales) }, { label: 'Annual sales growth', value: num(x.salesGrowthPct, '%') }]
+    : [...(x.salesBy === 'expansion' ? [{ label: 'Today\'s sales in a full first year', value: rs(x.sales) }, { label: 'Today\'s annual sales growth', value: num(x.salesGrowthPct, '%') }] : []),
       ...(x.products ?? []).map((r, i) => {
       const u = soldBy(r.unit);
       return { label: r.name?.trim() || `${lineWord(s0)} ${i + 1}`, value: `${num(r.unitsMonth, ` ${u.many}`)} per month at full capacity, at ${rs(r.price)} ${u.per}` };
@@ -2222,7 +2222,7 @@ export function checkOf(s0: ReportState, p: ReportPreview): CheckGroup[] {
     { label: 'Materials and other variable costs', value: num(c.variablePct, '% of sales') },
     x.fixedShape ? { label: 'Fixed costs by year', value: x.fixedShape.map((f) => rs((c.fixedCosts as number) * f)).join(', ') }
       : month !== undefined ? { label: 'Fixed costs', value: `${rs(month)} per month` } : { label: 'Fixed costs', value: `${rs(c.fixedCosts)} in a full first year` },
-    ...(simple(s) || x.fixedShape ? [] : [{ label: 'Fixed costs growth a year', value: num(x.fixedGrowthPct, '%') }]),
+    ...(simple(s) || x.fixedShape ? [] : [{ label: 'Annual fixed-cost growth', value: num(x.fixedGrowthPct, '%') }]),
   ];
   const by = wcByOf(s);
   const wc: CheckLine[] = [

@@ -94,8 +94,8 @@ export const DSCR_EXAMPLES: DscrExample[] = [
   { case: { ...EXAMPLE, id: 'asha', group: 'A new business' }, make: exampleLoaded },
   {
     case: {
-      id: 'machine', group: 'Buying an asset', name: 'Kiran Precision Works',
-      line: 'A proprietor’s engineering unit, running, borrowing ₹24 lakh for a CNC machine',
+      id: 'machine', group: 'Buying an asset', name: 'an engineering unit',
+      line: 'Owned by a proprietor and already running, borrowing ₹24 lakh for a CNC machine',
       hints: {
         ...RUN_HINTS,
         borrower: 'A proprietor: one person runs the business in their own name, so the tax is that person’s, at the slab rates.',
@@ -107,8 +107,8 @@ export const DSCR_EXAMPLES: DscrExample[] = [
   },
   {
     case: {
-      id: 'office', group: 'Buying an asset', name: 'Nirmala Clinics',
-      line: 'A private company buying the floor its clinic rents, ₹1.2 crore over 10 years',
+      id: 'office', group: 'Buying an asset', name: 'a clinic',
+      line: 'A private company buying the floor it rents, ₹1.2 crore over 10 years',
       hints: {
         ...RUN_HINTS,
         borrower: 'A company: it pays the company rate, here the concessional one most small companies choose.',
@@ -123,7 +123,7 @@ export const DSCR_EXAMPLES: DscrExample[] = [
   },
   {
     case: {
-      id: 'firm', group: 'By type of borrower', name: 'Sharma Brothers',
+      id: 'firm', group: 'By type of borrower', name: 'a hardware trader',
       line: 'A partnership firm trading in hardware, with a cash credit and an existing loan, borrowing ₹30 lakh for a godown',
       hints: {
         ...RUN_HINTS,
@@ -139,7 +139,7 @@ export const DSCR_EXAMPLES: DscrExample[] = [
   },
   {
     case: {
-      id: 'llp', group: 'By type of borrower', name: 'Tarang Consulting LLP',
+      id: 'llp', group: 'By type of borrower', name: 'a consulting LLP',
       line: 'A services LLP borrowing ₹20 lakh to fit out an office, six months before the first EMI',
       hints: {
         ...RUN_HINTS,
@@ -156,7 +156,7 @@ export const DSCR_EXAMPLES: DscrExample[] = [
   },
   {
     case: {
-      id: 'press', group: 'One that falls short', name: 'Meher Print House',
+      id: 'press', group: 'One that falls short', name: 'a printing press',
       line: 'A partnership firm borrowing ₹40 lakh over 5 years for a printing press: the loan is too large for its profit',
       hints: {
         ...RUN_HINTS,

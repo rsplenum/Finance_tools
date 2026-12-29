@@ -44,7 +44,7 @@ export default function GuaranteeBench({ start, who, rows, base, holiday, cta }:
             <MeetBar label="Share of loss if the loan fails" parts={[
               { name: 'CGTMSE', value: c.covered, shown: rs(Math.round(c.covered)), tone: 'gift' },
               { name: 'The bank', value: c.uncovered, shown: rs(Math.round(c.uncovered)), tone: 'loan' }]} />
-            <Figures items={[[full ? `Fee a year, after ${G.concessionPct}% off` : 'Fee a year', `${c.fee.ratePct.toFixed(2)}%`], ['Fee in the first year', rs(Math.round(c.fee.fee))], ['EMI', rs(c.emi)], ['EMI and fee a month', rs(Math.round(c.dueMonth))]]} />
+            <Figures items={[[full ? `Annual fee, after ${G.concessionPct}% off` : 'Annual fee', `${c.fee.ratePct.toFixed(2)}%`], ['Fee in the first year', rs(Math.round(c.fee.fee))], ['EMI', rs(c.emi)], ['Monthly EMI + fee', rs(Math.round(c.dueMonth))]]} />
             <SlabBar label="Standard fee by loan size" slabs={G.slabs.map((x) => ({ top: short(x.upTo), rate: `${x.ratePct.toFixed(2)}%` }))} at={{ slab, within: (loan - lo) / (G.slabs[slab].upTo - lo) }} />
             {full && <>
               <Sum name={FEE_FOR[group] ? `Fee for ${FEE_FOR[group]}` : 'Fee after the discount'} op="×" terms={[{ label: 'standard rate', value: `${c.fee.standard.toFixed(2)}%` }, { label: `after ${G.concessionPct}% off`, value: `${100 - G.concessionPct * c.fee.concessions}%` }]} result={`${c.fee.ratePct.toFixed(2)}%`} />

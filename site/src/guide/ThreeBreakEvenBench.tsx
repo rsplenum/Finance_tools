@@ -36,11 +36,11 @@ export default function ThreeBreakEvenBench({ start, who, rows, units, cta }: { 
         <Choice id="be-by" label="Cost entered as" value={s.by as 'cost' | 'margin'} items={[['cost', 'Cost a unit'], ['margin', 'Gross margin']]} set={put('by')} />
         {byMargin ? <Slider id="be-margin" label="Gross margin" shown={`${s.margin}% of the price`} spoken={`${s.margin}% of the price`} value={Number(s.margin)} min={1} max={95} set={(n) => put('margin')(Math.round(n))} />
           : <Typed id="be-variable" label="Variable cost a unit" value={s.variable} set={put('variable')} bad={v.variable === undefined} hint="Material, packing, piece wages and freight." />}
-        <Typed id="be-sold" label="Units sold a month" unit="units" value={s.sold} set={put('sold')} bad={!v.sold} />
-        <Typed id="be-capacity" label="Full capacity a month" unit="units" value={s.capacity} set={put('capacity')} bad={!v.capacity} hint="Units the business can make or serve." />
-        <Typed id="be-fixed" label="Fixed cash costs a month" value={s.fixed} set={put('fixed')} bad={v.fixed === undefined} hint="Rent, salaries, electricity and other overheads." />
-        <Typed id="be-dep" label="Depreciation a year" value={s.depreciation} set={put('depreciation')} bad={v.depreciation === undefined} />
-        <Typed id="be-emi" label="Loan instalments a year" value={s.instalments} set={put('instalments')} bad={v.instalments === undefined} hint="Principal and interest; 0 with no loan." />
+        <Typed id="be-sold" label="Units sold per month" unit="units" value={s.sold} set={put('sold')} bad={!v.sold} />
+        <Typed id="be-capacity" label="Monthly full capacity" unit="units" value={s.capacity} set={put('capacity')} bad={!v.capacity} hint="Units the business can make or serve." />
+        <Typed id="be-fixed" label="Monthly fixed cash costs" value={s.fixed} set={put('fixed')} bad={v.fixed === undefined} hint="Rent, salaries, electricity and other overheads." />
+        <Typed id="be-dep" label="Annual depreciation" value={s.depreciation} set={put('depreciation')} bad={v.depreciation === undefined} />
+        <Typed id="be-emi" label="Annual loan instalments" value={s.instalments} set={put('instalments')} bad={v.instalments === undefined} hint="Principal and interest; 0 with no loan." />
       </Controls>
       <div aria-live="polite" class="min-w-0">
         {missing.length ? <p class="text-ink">Still needed: {missing.join(', ')}. Type a figure such as 1.15 L or 1,15,000.</p>
@@ -51,7 +51,7 @@ export default function ThreeBreakEvenBench({ start, who, rows, units, cta }: { 
             <div class="mt-7 w-fit max-w-full overflow-x-auto rounded-card border border-line" tabindex={0} role="region" aria-label="The three break-evens">
               <table class="text-sm tabular-nums">
                 <caption class="sr-only">Units, sales and margin of safety at each break-even</caption>
-                <thead><tr class="border-b border-line text-ink-muted">{['Break-even', `Sold a month (${many})`, 'Sales a year (₹)', 'Margin of safety (%)'].map((h, i) => <th key={i} scope="col" class={`px-2 py-2 align-bottom font-normal first:pl-3 last:pr-3 sm:px-4 ${i ? 'text-right' : 'text-left'}`}>{h}</th>)}</tr></thead>
+                <thead><tr class="border-b border-line text-ink-muted">{['Break-even', `Sold per month (${many})`, 'Annual sales (₹)', 'Margin of safety (%)'].map((h, i) => <th key={i} scope="col" class={`px-2 py-2 align-bottom font-normal first:pl-3 last:pr-3 sm:px-4 ${i ? 'text-right' : 'text-left'}`}>{h}</th>)}</tr></thead>
                 <tbody>{levels.map((x) => <tr key={x.id} class="text-ink"><th scope="row" class="px-2 py-1.5 pl-3 text-left font-normal sm:px-4">{x.id === 'cash' ? 'Cash' : x.id === 'accounting' ? 'Accounting' : 'With loan EMIs'}</th>
                   {[inr(Math.ceil(x.l.unitsMonth - 1e-9)), inr(Math.round(x.l.sales)), x.l.safetyPct.toFixed(2)].map((t, i) => <td key={i} class={`whitespace-nowrap px-2 py-1.5 text-right last:pr-3 sm:px-4 ${i === 2 && x.l.safetyPct < 0 ? 'text-bad' : ''}`}>{t}</td>)}</tr>)}</tbody>
               </table>

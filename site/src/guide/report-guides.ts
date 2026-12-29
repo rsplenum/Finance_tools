@@ -179,7 +179,7 @@ const productFacts = (s: ReportState): Fact[] => [
     { label: `Price per ${p.unit}`, value: `₹${p.price}` },
   ]),
   { label: 'Variable costs', value: `${s.variablePct}% of sales` },
-  { label: 'Fixed costs a month', value: rs(parseAmount(s.fixedMonth ?? '') ?? 0) },
+  { label: 'Monthly fixed costs', value: rs(parseAmount(s.fixedMonth ?? '') ?? 0) },
 ];
 const reportSource = (who: string) => `${theOf(who)}’s loan is disbursed in ${monthName(GUIDE_MONTH)}. ${WORKED}`;
 
@@ -650,7 +650,7 @@ function cgtmseGuide(): Guide {
       { label: 'Working-capital limit', value: rs(cover.parts[1]) },
     ],
     answer: [
-      { label: 'Fee a year', value: rate(g.ratePct) },
+      { label: 'Annual fee', value: rate(g.ratePct) },
       { label: 'Total loans covered', value: rs(cover.total) },
       { label: `Fee in ${fy}`, value: rs(firstFull.total) },
       { label: 'Fee over the loan', value: rs(fees.total) },
@@ -660,7 +660,7 @@ function cgtmseGuide(): Guide {
     blocks: [
       { head: 'The packaging unit’s fee', equations: [
         { name: 'Cover', op: '+', terms: [`term loan ${rs(cover.parts[0])}`, `working-capital limit ${rs(cover.parts[1])}`], result: rs(cover.total) },
-        { name: 'Fee a year', op: '×', terms: [`slab ${rate(fee.standard)}`, `${100 - G.concessionPct * count}% for ${count === 1 ? 'one group' : `${count} groups`}`], result: rate(fee.ratePct) },
+        { name: 'Annual fee', op: '×', terms: [`slab ${rate(fee.standard)}`, `${100 - G.concessionPct * count}% for ${count === 1 ? 'one group' : `${count} groups`}`], result: rate(fee.ratePct) },
       ] },
       { head: 'Fee concessions', list: G.groups.map((x) => `${x}: ${G.concessionPct}% off`), text: [`A unit that qualifies for all three pays ${100 - G.concessionPct * G.groups.length}% of the slab rate. The packaging unit gets one concession, as its promoter is a woman.`, `CGTMSE also adjusts what it charges each bank by that bank’s own claims record: ${G.bankLessPct}% less, or up to ${G.bankMorePct}% more. The figures on this page leave that adjustment out.`] },
       { head: 'The fee each year', table: { caption: 'The guarantee fee each financial year', head: ['Year', 'Term loan', 'Limit', 'Fee'], rows: [
@@ -670,7 +670,7 @@ function cgtmseGuide(): Guide {
       { head: 'Sales, profit and DSCR by year', table: yearsTable(exact, printed, 'Sales, profit and the DSCR each year, the fee among the costs') },
     ],
     calc: { kind: 'cgtmse', cover: g.cover, concessions: [...ticks], limit: exact.wcLimit, ratePct: Number(exact.loanTerms.ratePct), years: Number(exact.loanTerms.instalments) / 12, holidayMonths: Number(exact.loanTerms.moratoriumMonths), disbursed: String(exact.loanTerms.disbursed) },
-    bench: { head: 'The fee’s slabs', on: String(fee.slab.upTo), text: `The slab is set by the total loans covered; the rate after each ${G.concessionPct}% off is rounded to two decimals. Tap a slab to try a loan at its top.`, table: { caption: 'CGTMSE’s fee a year by the cover', head: ['Cover up to', 'Fee a year', 'The packaging unit'], rows: G.slabs.map((sl) => ({
+    bench: { head: 'The fee’s slabs', on: String(fee.slab.upTo), text: `The slab is set by the total loans covered; the rate after each ${G.concessionPct}% off is rounded to two decimals. Tap a slab to try a loan at its top.`, table: { caption: 'CGTMSE’s annual fee by the cover', head: ['Cover up to', 'Annual fee', 'The packaging unit'], rows: G.slabs.map((sl) => ({
       cells: [rs(sl.upTo), rate(sl.ratePct), sl === fee.slab ? rs(cover.total) : ''], snap: { key: String(sl.upTo), set: { cover: sl.upTo } },
     })) } },
     source: `${reportSource('a packaging unit')} CGTMSE’s fee: its Fee Structure page and the scheme (CGS-I) as updated on ${dmy('2026-04-01')}, read ${dmy(G.read)}.`,

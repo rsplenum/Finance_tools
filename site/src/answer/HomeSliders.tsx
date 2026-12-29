@@ -37,11 +37,11 @@ function defs(presets: Preset[], maxYears: number, value: number): Def[] {
   const all = (k: Key) => presets.map((p) => p.start[k]);
   const grid = [...steps(0, 1000000, 25000), ...steps(1100000, 10000000, 100000), ...steps(10500000, 50000000, 500000)];
   return [
-    { k: 'monthly', letter: 'A', name: 'In-hand salary a month', short: 'Pay', word: 'Pay', tiny: (v) => compactRs(v), list: merge([...steps(10000, 100000, 1000), ...steps(105000, 500000, 5000)], all('monthly')), say: rs, raw: String, read: money },
+    { k: 'monthly', letter: 'A', name: 'Monthly in-hand salary', short: 'Pay', word: 'Pay', tiny: (v) => compactRs(v), list: merge([...steps(10000, 100000, 1000), ...steps(105000, 500000, 5000)], all('monthly')), say: rs, raw: String, read: money },
     { k: 'years', letter: 'B', name: 'Tenure', short: 'Yrs', word: 'Tenure', tiny: (v) => `${v} yrs`, list: steps(1, maxYears, 1), say: yrs, raw: String, read: whole },
     { k: 'ratePct', letter: 'C', name: 'Rate of interest', short: 'Rate', word: 'Rate', tiny: (v) => `${v.toFixed(2)}%`, list: merge(steps(600, 1400, 5).map((h) => h / 100), all('ratePct')), say: (v) => `${v.toFixed(2)}%`, raw: String, read: number },
     { k: 'foirPct', letter: 'D', name: 'FOIR', short: 'FOIR', word: 'FOIR', tiny: (v) => `${v}%`, list: merge(steps(FOIR_SHOWN.range.min, FOIR_SHOWN.range.max, 1), all('foirPct')), say: (v) => `${v}%`, raw: String, read: whole },
-    { k: 'otherEmi', letter: 'E', name: 'Other EMIs a month', short: 'EMIs', word: 'EMIs', tiny: (v) => (v ? compactRs(v) : 'none'), list: steps(0, 100000, 500), say: (v) => (v ? rs(v) : 'None'), raw: String, read: (s) => (/^\s*none\s*$/i.test(s) ? 0 : money(s)) },
+    { k: 'otherEmi', letter: 'E', name: 'Other EMIs per month', short: 'EMIs', word: 'EMIs', tiny: (v) => (v ? compactRs(v) : 'none'), list: steps(0, 100000, 500), say: (v) => (v ? rs(v) : 'None'), raw: String, read: (s) => (/^\s*none\s*$/i.test(s) ? 0 : money(s)) },
     { k: 'value', letter: 'F', name: 'Property value', short: 'Home', word: 'Home', tiny: (v) => compactRs(v), list: merge(grid.filter((v) => v >= 500000), all('value')), say: rs, raw: String, read: money },
     { k: 'down', letter: 'G', name: 'Cash you have', short: 'Cash', word: 'Cash', tiny: (v) => (v ? compactRs(v) : 'none'), list: merge(grid, all('down')).filter((v) => v <= value), say: (v) => (v ? rs(v) : 'None'), raw: String, read: (s) => (/^\s*none\s*$/i.test(s) ? 0 : money(s)) },
   ];

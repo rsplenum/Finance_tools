@@ -6,6 +6,7 @@
 import { reportLimits } from '../../../engine/report-review';
 import { reportBands, type BandFlag } from '../../../engine/report-bands';
 import { EMPTY, inputOf, type ReportState } from './model';
+import { rateWords } from '../rates';
 
 const BOX: Record<string, string> = {
   'loan.amount': 'fld-tl-amount', 'loan.ratePct': 'fld-tl-rate', 'loan.moratoriumMonths': 'fld-tl-moratorium', 'loan.tenureMonths': 'fld-tenure',
@@ -30,7 +31,7 @@ export function limitsByBox(s: ReportState): Map<string, string> {
   const out = new Map<string, string>();
   for (const l of reportLimits(inputOf(s))) {
     const box = boxOfField(l.field);
-    if (box && !out.has(box)) out.set(box, l.text);
+    if (box && !out.has(box)) out.set(box, rateWords(l.text));
   }
   return out;
 }
@@ -52,7 +53,7 @@ export function bandsByBox(s: ReportState): Map<string, BandAsk> {
   const out = new Map<string, BandAsk>(), ok = new Set(s.confirmed ?? []);
   for (const b of reportBands(inputOf(s), s.kind)) {
     const box = BAND_BOX[b.field];
-    if (box && TYPED[b.field]?.(s) && !out.has(box)) out.set(box, { ...b, box, confirmed: ok.has(b.key) });
+    if (box && TYPED[b.field]?.(s) && !out.has(box)) out.set(box, { ...b, eq: rateWords(b.eq), box, confirmed: ok.has(b.key) });
   }
   return out;
 }
