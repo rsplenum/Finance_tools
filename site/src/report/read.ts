@@ -71,7 +71,7 @@ export function asksOf(id: ReadId, cases: { id: string; label: string }[] = [], 
         { kind: 'text', path: 'market', label: 'Your market', hint: 'Who buys this today, from whom, and where your price sits' },
       ],
       more: [{ kind: 'list', path: 'sellers', label: 'Existing suppliers to these buyers', one: 'a seller', fields: [
-        { k: 'who', label: 'Who' }, { k: 'band', label: 'Their price', hint: 'For example: ₹160 to ₹200 a kg' }, { k: 'note', label: 'How they sell' },
+        { k: 'who', label: 'Who' }, { k: 'band', label: 'Their price', hint: 'For example: ₹160 to ₹200 per kg' }, { k: 'note', label: 'How they sell' },
       ] }],
     };
     case 'unit': return {

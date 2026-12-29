@@ -15,7 +15,7 @@ import { reportGuides, ruleBenchProblems } from '../site/src/guide/report-guides
 import { rulePage, rulePages } from '../site/src/guide/rule-pages';
 import { NORMS_VARY } from '../site/src/guide/source-words';
 import { cellFlow, evenWidths, share } from '../site/src/guide/whole-cols';
-import { ruleData } from '../site/src/seo';
+import { oneLine, ruleData } from '../site/src/seo';
 import { schedule } from './hand-dscr';
 
 const inr = (n: number) => Math.round(n).toLocaleString('en-IN');
@@ -41,7 +41,7 @@ describe('the answer pages', () => {
   it('mark up the very strings they print', () => {
     const p = page('/dscr/iscr/'), g = ruleData('https://arthaganit.com/', { path: p.path, name: 'ISCR', answer: p.answer, hub: { name: 'DSCR statement', href: '/dscr/' }, calc: p.calc, faqs: p.faqs })['@graph'] as Record<string, any>[];
     expect(g.map((x) => x['@type'])).toEqual(['WebPage', 'BreadcrumbList', 'WebApplication', 'FAQPage']);
-    expect([g[0].description, g[0].url, g[2].name]).toEqual([p.answer, 'https://arthaganit.com/dscr/iscr/', p.calc]);
+    expect([g[0].description, g[0].url, g[2].name]).toEqual([oneLine(p.answer), 'https://arthaganit.com/dscr/iscr/', p.calc]);
     expect(g[3].mainEntity.map((q: any) => ({ q: q.name, a: q.acceptedAnswer.text }))).toEqual(p.faqs);
   });
 });

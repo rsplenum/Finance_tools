@@ -31,6 +31,19 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-109 (29-12-2026), Rahul's sign-off on the five calibrated pages of PR #717, with three fixes and the sweep.** "Business loan EMI, Average DSCR, PMFME, and Restaurant are crisp, human, and completely free of riddles. This is our approved pattern for `arthaganit.com`." `llms.txt` keeps "annual fee". "Stop for my \"merge\"."
+
+| # | In Rahul's words | Seen before | Answer | Skill | State |
+|---|---|---|---|---|---|
+| 1 | "`/break-even/` Answer Box Paragraph 2 (fix the accounting self-contradiction)": "sentence 2 mentions only *principal* … while sentence 4 compares depreciation against *total EMIs*" | UX-107 (the "always higher" error) | Rahul's own paragraph, word for word, on the page and in its structured data (one `answer` feeds both); the skill's pair and its Rule A row say the same | plain-finance-copy | done |
+| 2a | "Fix the leaked \"a month / a year / a day\" UI table & calculator labels": `Monthly units sold (kg)`, `Annual sales (₹)`, `Daily guests per seat`, `Daily sales` | UX-107 2c, D-UX-464 Rule C. **Again**: the check read "a year" and "a month" at a label's end only, on built pages only | Fixed as a class: a day, a night, a kg and a litre too, on the break-even, restaurant, hotel, poultry and dairy pages and the by-salary table | plain-finance-copy | done |
+| 2b | "extend your … CI check so it catches table headers inside interactive calculator components, not just static prose" | | `npm run slop` also reads every label, header and unit in the source of the calculators (`sourceLabels`), with failing and passing cases in `tests/slop.test.ts` | no-slop | done |
+| 3 | "Sync the two tiny `arthametic.com` skill rules": "aim for ~100–130 words … without ever deleting a causal step"; "centered on its own topic and make any monthly/annual rupee conversion check out directly on a calculator" | D-UX-466 | In the skill, with a pre-ship check for each (D-UX-467) | plain-finance-copy | done |
+| 4 | "roll this exact approved pattern across the remaining 15 upgraded guides" | UX-108 | Fifteen Answer Boxes rewritten, each for its own topic; `tests/answer-box.test.ts` names the steps each must keep | plain-finance-copy | done |
+| 5 | "Fix `/repayment-schedule/emi-or-equal-principal/`'s 76-word paragraph and remove the temporary exception from the test" | UX-108 | Two short paragraphs in the same Answer Box; the exception is gone | plain-finance-copy | done |
+| 6 | "Double-check all 20 guides for any remaining fictional names … on web calculator cards/tables" | UX-106, UX-107 2b | The built HTML of every page searched: none outside the specimen page | plain-finance-copy | done |
+| 7 | "Prove all 71 issued bank papers (213 files) remain byte-identical to `main`" | UX-107, UX-108 | Every PDF, Word and Excel copy hashed on `main` and on the branch: no difference | lender-documents | done |
+
 **UX-108 (29-12-2026), Rahul's calibration pass on PR #717: the standard locked on five pages first.** "Stop bulk-editing all 20 pages for now. We are going to lock our writing standard once and for all using a strict 5-page calibration pass". The other fifteen pages' words, all 71 issued papers, `video/`, payment and Worker files, `robots.txt` and the calculators' maths are untouched in this pass. "Stop Here — Do NOT Merge".
 
 | # | In Rahul's words | Seen before | Answer | Skill | State |

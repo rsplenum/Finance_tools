@@ -62,10 +62,10 @@ function dairy(): IndustryAnswers {
   const prices = [0, 3, 6, 9].map((off) => S.milkPrice - off), less = S.litresDay - 1;
   return {
     path: '/project-report/dairy-farm/',
-    answer: 'A dairy farm project report shows a bank that milk sales cover feed, upkeep and EMIs when some animals are dry. An animal gives no milk for a few months before each calving but must still be fed, so income falls while costs continue. Buying the herd in two batches, six months apart, keeps some in milk all year. Lenders test whether cash still covers the EMIs in the dry months and the weakest year.',
+    answer: 'A dairy farm project report must show that the farm can pay its EMIs even when some animals are dry. An animal gives no milk for a few months before each calving but must still be fed. Animals bought together usually calve, and so go dry, at about the same time. Sales then stop while feed and EMIs continue. Buying the herd in two batches, six months apart, keeps some animals in milk all year.\n\nThe bank then checks whether cash still covers the EMIs in the dry months and in the weakest year. Milk price matters just as much, because your feed bill and EMI stay the same when the buyer pays less. Use the lowest price your buyer pays during the year, not the average.',
     calc: 'Dairy farm loan and DSCR calculator',
     tables: [
-      { id: 'milk-price', head: 'Milk price and the loan', caption: `Lowest DSCR of the ${S.herd}-buffalo farm as the milk price and yield fall`, cols: ['Milk price (₹ a litre)', `DSCR at ${S.litresDay} litres a day`, `DSCR at ${less} litres a day`],
+      { id: 'milk-price', head: 'Milk price and the loan', caption: `Lowest DSCR of the ${S.herd}-buffalo farm as the milk price and yield fall`, cols: ['Milk price (₹ per litre)', `DSCR at ${S.litresDay} litres per day`, `DSCR at ${less} litres per day`],
         text: `Feed, labour and the EMI stay the same whatever price the dairy pays for milk. So a lower price reduces the cash left for the EMI. Test your buyer’s lowest price of the year, not the average.`,
         rows: prices.map((p, i) => ({ cells: [String(p), at({ milkPrice: p }), at({ milkPrice: p, litresDay: less })], ...(i ? {} : { kind: 'mark' as const }) })),
         note: 'The litres are the average a buffalo gives on each day it is in milk. All other figures are the calculator’s starting figures.' },
@@ -111,7 +111,7 @@ function poultry(): IndustryAnswers {
   const L = POULTRY_FACTS.layer, rear = layerRearing(POULTRY_START), P = R.poultryBreed, farm = R.farmCollateral, sub = (c: number) => Math.min((c * P.subsidyPct) / 100, P.ceiling), top = P.ceiling / (P.subsidyPct / 100), r = PMEGP.subsidyPct;
   return {
     path: '/project-report/poultry-farm/',
-    answer: 'A poultry farm project report shows a bank that egg or bird sales can cover feed, chicks and EMIs. Feed is the largest cost, and a new layer flock eats for about five months before its first egg, so cash goes out while no sales come in. Lenders check that the project cost includes this feed, that the laying rate and egg price are realistic, and that cash covers the EMIs in the weakest year.',
+    answer: 'Feed is the largest cost on a poultry farm, and the birds eat for weeks or months before anything is sold. A new layer flock is fed for about five months before its first egg. Broilers are sold in about six weeks, but each batch’s chicks and feed are also paid for first. In both, cash goes out while no sales come in.\n\nSo a poultry farm project report must arrange money for the first flock’s feed, usually through a cash credit limit, as well as a term loan for the sheds and cages. Without it, the farm runs out of cash before its first sale. Lenders also check that the number of eggs or birds sold and their price are realistic, because those sales pay the EMIs.',
     calc: 'Poultry farm loan and DSCR calculator',
     tables: [
       { id: 'kinds', head: 'Layer and broiler farms compared', caption: 'Project cost and lowest DSCR of a layer farm and a broiler farm by flock size', cols: ['Flock size (birds)', 'Layer cost (₹)', 'Layer DSCR', 'Broiler cost (₹)', 'Broiler DSCR'],
@@ -158,10 +158,10 @@ function hotel(): IndustryAnswers {
   const total = kit.reduce((t, x) => t + x.amount, 0), borrowed = total * (1 - S.marginPct / 100), low = (G.lowPct * S.adr) / 100;
   return {
     path: '/project-report/hotel/',
-    answer: `A hotel project report shows a bank that room sales can cover staff, power and EMIs in slow and busy months alike. Most costs stay the same however many rooms sell, so repayment depends on occupancy, the share of rooms sold. Rooms priced up to ${rs(G.dayRate)} a night carry ${G.lowPct}% GST, and the hotel cannot claim back the GST it pays on their interiors, furniture and equipment. The project cost must include that GST.`,
+    answer: `A hotel repays its loan from the rooms it sells, so a bank looks first at occupancy, the share of rooms sold. Staff, upkeep and EMIs cost about the same in a full month and an empty one, so every unsold room takes away income but saves very little cost. A hotel project report should show that the busy months leave enough cash to pay the EMIs in the slow ones.\n\nGST can also raise the loan a hotel needs. Rooms priced up to ${rs(G.dayRate)} a night carry ${G.lowPct}% GST, and at this rate the hotel cannot claim back the GST it pays on their interiors, furniture and equipment. That GST is a real cost, so it belongs in the project cost. If the report leaves it out, the loan will be too small.`,
     calc: 'Hotel loan and DSCR calculator',
     tables: [
-      { id: 'gst', head: 'GST on hotel rooms', caption: `Cost of ${rs(ac)} of air conditioners to the hotel, by room tariff`, cols: ['Room tariff a night', 'GST on the room (%)', 'GST paid on ACs (₹)', 'GST claimed back (₹)', 'Cost to the hotel (₹)'],
+      { id: 'gst', head: 'GST on hotel rooms', caption: `Cost of ${rs(ac)} of air conditioners to the hotel, by room tariff`, cols: ['Room tariff per night', 'GST on the room (%)', 'GST paid on ACs (₹)', 'GST claimed back (₹)', 'Cost to the hotel (₹)'],
         text: `A room sold at up to ${rs(G.dayRate)} a night carries ${G.lowPct}% GST, and the hotel cannot claim back the GST on what it buys for those rooms. At ${rs(S.adr)} a night the guest pays ${rs(low)} of GST. Any GST on the furniture and equipment stays in the project cost, so the loan and your margin money must cover it.`,
         rows: [
           { cells: [`Up to ${rs(G.dayRate)}`, String(G.lowPct), fig(gst), '0', fig(ac + gst)] },
@@ -170,8 +170,8 @@ function hotel(): IndustryAnswers {
       { id: 'dining', head: 'GST on the hotel’s restaurant', caption: 'GST rate on a restaurant inside a hotel', words: true, cols: ['Hotel', 'GST on food'],
         text: 'The rate depends on the hotel’s room tariffs in the previous financial year.',
         rows: [
-          { cells: [`No room sold above ${rs(G.dayRate)} a night`, `${R.restaurantGst.standalonePct}%, without input tax credit.`] },
-          { cells: [`Any room sold above ${rs(G.dayRate)} a night`, `${R.restaurantGst.specifiedPct}%, with input tax credit.`] },
+          { cells: [`No room sold above ${rs(G.dayRate)} per night`, `${R.restaurantGst.standalonePct}%, without input tax credit.`] },
+          { cells: [`Any room sold above ${rs(G.dayRate)} per night`, `${R.restaurantGst.specifiedPct}%, with input tax credit.`] },
           { cells: ['Hotel that opts in', `${R.restaurantGst.specifiedPct}%, with input tax credit, for the next financial year. The declaration is filed between 1 January and 31 March; a new hotel files it within 15 days of its GST application.`] }] },
       { id: 'stars', head: 'Star classification', caption: 'Ministry of Tourism approval of a hotel project and its star rating', words: true, cols: ['Stage', 'Timing and validity'],
         text: 'Classification by the Ministry of Tourism is voluntary. A project report should say whether the hotel will apply, because the star level decides room sizes and facilities, and so the cost.',

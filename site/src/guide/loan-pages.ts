@@ -49,7 +49,7 @@ export function prepayment(): RulePage {
   return {
     path: '/repayment-schedule/prepayment/',
     h1: 'Loan prepayment calculator: reduce tenure or reduce EMI',
-    answer: 'When you prepay a loan, keeping your EMI unchanged saves far more interest than lowering the EMI. A prepayment cuts your principal at once, so less interest is charged each month. With the same EMI, more of every instalment goes toward the principal, so the balance falls faster and the loan can end years early. With a lower EMI, the loan runs its full tenure and you pay interest on a larger balance for longer.',
+    answer: 'After a prepayment, keeping your EMI unchanged saves far more interest than lowering the EMI. The prepayment cuts your principal at once, so each month’s interest is smaller. If the EMI stays the same, more of every instalment goes toward the principal. The balance falls faster and the loan ends early.\n\nWith a lower EMI, the loan runs for its full tenure. You still save some interest, but you owe a larger balance for longer. Choose it only if you need the extra cash every month. Timing matters too: the earlier you prepay, the more months of interest you avoid on that money.',
     calc: 'Loan prepayment savings calculator',
     live: 'Change any figure. The interest saved, the months saved and the new EMI update as you type.',
     bench: {
@@ -177,13 +177,13 @@ export function bySalary(): RulePage {
   return {
     path: '/eligibility/by-salary/',
     h1: 'Home loan eligibility calculator by salary',
-    answer: "A home loan is the lower of two limits: your repayment capacity and a share of the property’s value. On salary, lenders commonly keep all your EMIs, existing ones included, within 40% to 60% of net pay (FOIR), so an existing EMI leaves less for the new one. On value, RBI caps the loan at 90% of the property’s value for loans up to ₹30 lakh, 80% up to ₹75 lakh, and 75% above that.",
+    answer: 'Two limits decide a home loan, and the bank lends the lower one: what your salary can repay, and a share of the property’s value.\n\n- By salary, lenders commonly keep all your EMIs within 40% to 60% of net pay (FOIR), so that enough is left for household expenses. An existing EMI uses up part of this limit and leaves less for the home loan.\n- By property value, RBI caps the loan at 90% of the property’s value for loans up to ₹30 lakh, 80% up to ₹75 lakh, and 75% above that. You pay the rest from your savings.\n\nA longer tenure lowers the EMI, so the same salary supports a larger loan. It does not change the property limit.',
     calc: 'Home loan calculator by salary and property value',
     live: 'Change any figure. Both limits, the EMI and the maximum loan update as you type.',
     bench: {
       head: 'Home loan by take-home salary', on: String(S.net),
       text: `The loan each salary supports at ${S.ratePct}%, before RBI’s limit on the property. An ${rs(S.running)} EMI reduces the loan by about the same amount at each salary, so it matters most at lower salaries. Tap a row to load it above.`,
-      table: { caption: `Income-based home loan limit at four take-home salaries, at ${S.ratePct}%`, head: ['Monthly net salary (₹)', '20 years, no other EMI (₹)', `20 years, ${rs(S.running)} EMI running (₹)`, `30 years, ${rs(S.running)} EMI running (₹)`],
+      table: { caption: `Income-based home loan limit at four take-home salaries, at ${S.ratePct}%`, head: ['Monthly net salary (₹)', '20 years, no other EMI (₹)', `20 years, ${rs(S.running)} existing EMI (₹)`, `30 years, ${rs(S.running)} existing EMI (₹)`],
         rows: BANDS.map((net) => ({ cells: [fig(net), fig(home({ net, running: 0 }).bySalary), fig(home({ net }).bySalary), fig(home({ net, years: 30 }).bySalary)], snap: { key: String(net), set: salarySet(net) } })) },
     },
     tables: [
@@ -257,12 +257,12 @@ export function breakEven(): RulePage {
   const at = [45, 60, 70, 80, 100].map((p) => { const sold = (x.capacity * p) / 100, q = three({ ...x, sold }); return { p, sold, q, profit: q.contribution - year - x.depreciation }; });
   const seven = emi(s.loan, B.ratePct, 84) * 12, withInterest = three({ ...x, depreciation: x.depreciation + s.interest }).accounting;
   const mended = [
-    ['As it stands', x], ['Price up ₹5 a kg', { ...x, price: x.price + 5 }], ['Variable cost down ₹4 a kg', { ...x, variable: x.variable - 4 }],
+    ['As it stands', x], ['Price up ₹5 per kg', { ...x, price: x.price + 5 }], ['Variable cost down ₹4 per kg', { ...x, variable: x.variable - 4 }],
     ['Fixed costs down ₹10,000 per month', { ...x, fixedMonth: x.fixedMonth - 10000 }], ['Loan over 7 years, not 5', { ...x, instalments: seven }]] as [string, ThreeIn][];
   return {
     path: '/break-even/',
     h1: 'Break-even point calculator: accounting, cash and loan EMI',
-    answer: 'A business breaks even when its sales exactly cover its costs, with no profit and no loss. Each unit sold first pays its own variable costs, such as raw material and packing. What is left of the price, the contribution per unit, goes towards fixed costs such as rent and salaries. Sales reach break-even once these contributions add up to the fixed costs.\n\nA loan usually raises this target. Part of each EMI is principal, which takes cash but is not an expense in the profit and loss account. Depreciation is the opposite: an expense that takes no cash. So the sales needed to pay the EMIs are usually higher than the accounting break-even, unless the year’s depreciation is larger than its EMIs.',
+    answer: 'A business breaks even when its sales exactly cover its costs, with no profit and no loss. Each unit sold first pays its own variable costs, such as raw material and packing. What is left of the price, the contribution per unit, goes towards fixed costs such as rent and salaries. Sales reach break-even once these contributions add up to the fixed costs.\n\nA loan usually raises this target. Accounting break-even here covers fixed cash costs and depreciation before loan interest, while each EMI takes real cash for both interest and principal. Because depreciation takes no cash, the sales needed to pay the EMIs are usually higher than accounting break-even, unless the year’s depreciation is larger than its EMIs.',
     calc: 'Break-even calculator with loan EMIs',
     live: 'Change any figure. The three break-evens and the margin of safety update as you type.',
     bench: {
@@ -274,7 +274,7 @@ export function breakEven(): RulePage {
     tables: [
       { id: 'three', head: 'Cash, accounting and loan break-even', caption: 'What each break-even covers and the sales it needs, for the snack unit',
         text: `The snack unit costs ${lakh(s.cost)} to set up. It borrows ${lakh(s.loan)} of this for ${B.years} years at ${B.ratePct}% p.a., with an EMI of ${rs(s.emi)}. A kilo sells for ${rs(x.price)} and its variable cost is ${rs(x.variable)}, which leaves a contribution of ${rs(t.unit)}. So of every ₹100 of sales, ${rs(100 - kept)} pays the variable cost and ${rs(kept)} is left for the other costs and the EMIs. The table gives the sales at which the amount left covers each yearly cost.`,
-        cols: ['Break-even', 'Yearly cost covered (₹)', 'Sold per month (kg)', 'Annual sales (₹)', 'Capacity needed (%)'], rows: [
+        cols: ['Break-even', 'Yearly cost covered (₹)', 'Monthly units sold (kg)', 'Annual sales (₹)', 'Capacity needed (%)'], rows: [
           { cells: ['Cash', fig(t.cash.load), up(t.cash.unitsMonth), fig(t.cash.sales), t.cash.capacityPct.toFixed(2)] },
           { cells: ['Accounting', fig(t.accounting.load), up(t.accounting.unitsMonth), fig(t.accounting.sales), t.accounting.capacityPct.toFixed(2)] },
           { cells: ['With loan EMIs', fig(t.loan.load), up(t.loan.unitsMonth), fig(t.loan.sales), t.loan.capacityPct.toFixed(2)], kind: 'total' },
@@ -282,11 +282,11 @@ export function breakEven(): RulePage {
         links: all.filter((r) => r.href).map((r) => ({ text: `${r.name.split(',')[0]} project report`, href: r.href! })) },
       { id: 'capacity', head: 'Profit without enough cash for the EMI', caption: 'Profit before interest, and cash after the loan instalments, at five levels of capacity',
         text: `At ${at[1].p}% of capacity this unit shows a profit of ${rs(at[1].profit)} before interest, yet its cash falls ${rs(-at[1].q.left)} short of the year’s EMIs. The owner would have to bring that in, or the loan falls overdue.`,
-        cols: ['Capacity (%)', 'Sold per month (kg)', 'Contribution (₹)', 'Profit before interest (₹)', 'Cash after EMIs (₹)', 'Margin of safety with EMIs (%)'], rows: at.map((r) => ({ cells: [String(r.p), fig(r.sold), fig(r.q.contribution), fig(r.profit), fig(r.q.left), r.q.loan.safetyPct.toFixed(2)], ...(r.p === 60 ? { kind: 'mark' as const } : {}) })),
+        cols: ['Capacity (%)', 'Monthly units sold (kg)', 'Contribution (₹)', 'Profit before interest (₹)', 'Cash after EMIs (₹)', 'Margin of safety with EMIs (%)'], rows: at.map((r) => ({ cells: [String(r.p), fig(r.sold), fig(r.q.contribution), fig(r.profit), fig(r.q.left), r.q.loan.safetyPct.toFixed(2)], ...(r.p === 60 ? { kind: 'mark' as const } : {}) })),
         note: 'Before income tax and the owner’s drawings. The margin of safety is the share of today’s sales that can be lost before cash no longer covers the EMIs; below nil it is the shortfall.' },
       { id: 'lower', head: 'Lowering the break-even point', caption: 'The snack unit’s break-even with loan EMIs after one change at a time',
         text: 'A change in price or variable cost applies to every kilo sold, so even a few rupees change the break-even a lot.',
-        cols: ['Change', 'Contribution (₹ a kg)', 'Accounting (%)', 'With loan EMIs (%)'], rows: mended.map(([name, m], i) => { const q = three(m); return { cells: [name, fig(q.unit), q.accounting.capacityPct.toFixed(2), q.loan.capacityPct.toFixed(2)], ...(i ? {} : { kind: 'muted' as const }) }; }) },
+        cols: ['Change', 'Contribution (₹ per kg)', 'Accounting (%)', 'With loan EMIs (%)'], rows: mended.map(([name, m], i) => { const q = three(m); return { cells: [name, fig(q.unit), q.accounting.capacityPct.toFixed(2), q.loan.capacityPct.toFixed(2)], ...(i ? {} : { kind: 'muted' as const }) }; }) },
     ],
     faqs: [
       { q: 'What is the break-even formula?', a: `Break-even units = fixed costs ÷ (selling price − variable cost per unit). For the snack unit: ${rs(t.accounting.load)} ÷ (${rs(x.price)} − ${rs(x.variable)}) = ${up(t.accounting.units)} kg per year. Multiply by the price for sales in rupees.` },

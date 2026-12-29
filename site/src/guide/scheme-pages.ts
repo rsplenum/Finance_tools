@@ -51,7 +51,7 @@ function mudra(): RulePage {
   const cases = mudraCases(), own = mudraOf(cases[2].set), tight = mudraOf(cases[1].set), t = cases[1].set, fee = R.cgfmu;
   return {
     path: '/project-report/mudra/',
-    answer: `A Mudra loan gives a micro business up to ${lakh(PLUS.upTo)} without collateral. The level depends on the amount: Shishu up to ${rs(SHISHU.upTo)}, Kishor up to ${lakh(KISHOR.upTo)}, Tarun up to ${lakh(TARUN.upTo)}, and Tarun Plus up to ${lakh(PLUS.upTo)} for those who have repaid a Tarun loan. Mudra gives no subsidy, so you repay the whole loan with interest. The bank therefore checks that the cash left each month covers the EMI.`,
+    answer: `A Mudra loan gives a micro business up to ${lakh(PLUS.upTo)} without collateral. The amount you need decides the level:\n\n- Shishu: up to ${rs(SHISHU.upTo)}\n- Kishor: above ${rs(SHISHU.upTo)} and up to ${lakh(KISHOR.upTo)}\n- Tarun: above ${lakh(KISHOR.upTo)} and up to ${lakh(TARUN.upTo)}, or up to ${lakh(PLUS.upTo)} as Tarun Plus once you have repaid a Tarun loan\n\nMudra is a loan, not a grant. There is no subsidy, and you repay all of it with interest. In place of collateral, a government fund (CGFMU) guarantees the loan to the bank, and the bank may recover the fund’s annual fee from you. With no property to fall back on, the bank looks closely at your cash: what is left each month must cover both the EMI and this fee.`,
     calc: 'Mudra loan calculator: level, EMI, guarantee fee and cash cover',
     live: 'Change any figure. The level, the EMI and the cash cover update as you type.',
     bench: {
@@ -113,7 +113,7 @@ function cgtmse(): RulePage {
   const pct = (g: CoverGroup, n: number) => String(must(coverPct(n, g), 'a cover').pct), [a, b, c] = R.cgtmseCover.upTo;
   return {
     path: '/project-report/cgtmse/',
-    answer: `CGTMSE lets a micro or small enterprise borrow up to ${lakh(TOP.upTo)} from a commercial bank without collateral, and less from other lenders. If the borrower defaults, the trust pays the lender ${pct('general', b)}% to ${pct('women', b)}% of the amount in default, so the bank does not need property as security. The guarantee protects the lender, not you: you still repay in full, and the annual fee of ${G.slabs[0].ratePct}% to ${TOP.ratePct.toFixed(2)}% may be passed on to you.`,
+    answer: `CGTMSE is a government-backed trust whose guarantee lets a micro or small enterprise borrow without collateral, up to ${lakh(TOP.upTo)} from a commercial bank and less from other lenders. If the loan is not repaid, the trust pays the bank ${pct('general', b)}% to ${pct('women', b)}% of the amount in default, with the highest share for women-owned businesses. The bank can lend without property because it stands to lose only the rest.\n\nThe guarantee protects the lender, not you: after the trust pays, you still owe the full amount. The trust also charges an annual fee, ${G.slabs[0].ratePct}% on the smallest loans and rising with the loan to ${TOP.ratePct.toFixed(2)}% on the largest. Some banks pay it themselves and others add it to your cost, so ask before you sign.`,
     calc: 'CGTMSE calculator: guarantee cover, annual fee and the loan’s real cost',
     live: 'Change any figure. The guarantee, the fee and the EMI update as you type.',
     bench: {
@@ -178,7 +178,7 @@ function pmegp(): RulePage {
   });
   return {
     path: '/project-report/pmegp/',
-    answer: `PMEGP pays 15% to 35% of a new unit’s project cost as a subsidy (margin money), by the applicant’s category and the unit’s location, rural or urban. The owner brings 5% or 10% and a bank lends the rest, on a cost up to ${lakh(most.manufacturing)} in manufacturing or ${lakh(most.service)} in service or trading. The bank holds the subsidy for ${R.pmegp.lockYears} years before setting it against the loan, so sales must cover the EMIs.`,
+    answer: `PMEGP gives a new unit set up with a bank loan a subsidy of 15% to 35% of the project cost, higher in villages and for women, SC, ST, OBC and other special categories. You bring 10% of the cost, or 5% in a special category, and the bank lends the rest, including the subsidy amount. The eligible cost is limited to ${lakh(most.manufacturing)} in manufacturing and ${lakh(most.service)} in service or trading.\n\nThe subsidy never reaches you as cash. The bank holds the subsidy for ${R.pmegp.lockYears} years, charges no interest on an equal part of the loan, and then sets it against what you owe if the unit is running. Your sales must pay the EMIs before and after that. New applications were paused in late December 2026, so check the PMEGP portal before you count on the subsidy.`,
     calc: 'PMEGP calculator: subsidy, own contribution, bank loan and EMI',
     live: 'Change any figure, or the category and area. The subsidy, the loan and the EMI update as you type.',
     bench: {
@@ -245,7 +245,7 @@ function msme(): RulePage {
   const SHORT: Record<string, string> = { mudra: 'Mudra', bankfree: 'Bank’s own', cgtmse: 'CGTMSE', secured: 'Collateral', pmegp: 'PMEGP' };
   return {
     path: '/project-report/msme-loan/',
-    answer: `A project report for a bank loan shows that the project will earn enough cash to repay the loan. It sets out the cost, who pays for it (means of finance) and each year’s DSCR, the cash earned for every rupee due. For a micro or small enterprise, the amount decides the security: none up to ${lakh(R.collateralFree.ceiling)}, a CGTMSE guarantee up to ${lakh(TOP.upTo)} at a commercial bank, and property above that.`,
+    answer: `A bank uses a project report to check whether the project can repay its loan. The report therefore sets out the project cost, how much of it is your own money and how much is the loan (the means of finance), and each year’s cash against the instalments due (the DSCR). A DSCR of ${LEVEL.toFixed(2)} means ₹${LEVEL.toFixed(2)} of cash for every ₹1 due, so the instalments can still be paid if sales fall a little.\n\nFor a micro or small enterprise, the loan amount decides the security. Up to ${lakh(R.collateralFree.ceiling)}, RBI does not let banks take collateral. Above that, a CGTMSE guarantee can take its place, up to ${lakh(TOP.upTo)} at a commercial bank, for an annual fee. A loan without that guarantee is usually secured on property.`,
     calc: 'MSME loan calculator: loan needed, route and EMI',
     live: 'Change any figure. The loan, the routes open to it and the EMI update as you type.',
     bench: {
@@ -307,7 +307,7 @@ function termLoan(): RulePage {
   const none = at(0, 'paid'), six = at(6, 'paid'), added = at(6, 'added'), year = at(12, 'added'), dscr = (due: number) => (due ? two(TL_CASH / due) : 'None due');
   return {
     path: '/repayment-schedule/term-loan-emi/',
-    answer: 'A term loan EMI depends on three things: the amount, the interest rate and the months left to repay after any moratorium. A moratorium postpones the principal, not the interest, which you pay every month or add to the loan. If the final due date does not move, fewer months remain and each EMI is higher. Lenders therefore look closely at the first full year after the moratorium, when the full EMIs begin.',
+    answer: 'The EMI on a term loan depends on the amount, the interest rate and the number of months left to repay. A larger loan or a higher rate raises it. More months lower it, because the principal is spread over more instalments, but you pay interest for longer.\n\nA moratorium is a period when you repay no principal. Interest still runs: you either pay it every month or it is added to the loan. If the final due date does not move, fewer months are left to repay the loan and each EMI is higher. Lenders therefore look closely at the first full year after the moratorium, when the full EMIs begin and the business may still be building its sales.',
     calc: 'Term loan calculator: EMI, moratorium and yearly schedule',
     live: 'Change any figure, or move the moratorium. The EMI, the extra interest and the yearly split update as you type.',
     bench: {

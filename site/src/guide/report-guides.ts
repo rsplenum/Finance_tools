@@ -559,8 +559,8 @@ function breakEvenGuide(): Guide {
     notes: [],
     who: { name: 'a snack unit', line: 'A proprietor’s new unit frying and packing namkeen on a five-year term loan, with no scheme.' },
     facts: [
-      { label: 'Selling price', value: `${rs(x.price)} a kg` },
-      { label: 'Variable cost', value: `${rs(x.variable)} a kg` },
+      { label: 'Selling price', value: `${rs(x.price)} per kg` },
+      { label: 'Variable cost', value: `${rs(x.variable)} per kg` },
       { label: 'Full capacity', value: `${inr(x.capacity)} kg per month` },
       { label: 'Sold', value: `${inr(x.sold)} kg per month` },
       { label: 'Fixed cash costs', value: `${rs(x.fixedMonth)} per month` },

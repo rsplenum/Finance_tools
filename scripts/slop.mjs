@@ -292,7 +292,10 @@ const QUOTED = /“[^”]*”/g;
  * issued papers, and the tools' scripts that carry their words, keep theirs.
  */
 const RATE_SAID = /\b(?:interest|rate|loan|limit|charged|at)\b(?:[^.;]|\.\d){0,40}?\d% a year\b|\(% a (?:year|month)\)/i;
-const LABEL_SAID = /^(?!.*[.!?])(?=.{1,60}$).*\S a (?:year|month)(?: \((?:₹|%)\))?$/i;
+/** The units a rate is said in: a time or a weight ("Sold a month", "₹90 a kg"; Rahul, 29-12-2026, UX-109). */
+const PER = '(?:year|month|week|day|night|kg|kilo|litre)';
+/** A label: "a month" at its end or before its bracketed unit ("Sold a month (kg)"), before "per" or a colon ("Guests a day per seat", "Sales a day: ₹90"), or inside the bracket ("Milk price (₹ a litre)"). */
+const LABEL_SAID = new RegExp(`^(?!.*(?:[!?]|\\.(?!\\d)))(?=.{1,60}$)(?:.*\\S(?<!\\b(?:in|or)) a ${PER}(?: \\([^)]{1,20}\\)| per .+|:(?: .+)?)?|.*\\(₹ a ${PER}\\).*)$`, 'i');
 /** @param {string} main the page's main HTML @returns {string[]} the words that break the rule, once each */
 export const rateHits = (main) => {
   const out = new Set(), plain = main.replace(/<\/?(?:b|strong|em|a|span|sup|sub|i)\b[^>]*>/g, '');
@@ -748,6 +751,25 @@ export function sourceQuestions(files) {
   }
   return v;
 }
+/** The files whose words are an issued paper's (Voice 2), which keeps its own: byte-identical to main. */
+const PAPER_FILE = /^site\/src\/(?:doc|pages)\/|\/(?:document|paper|papers|sheets|excel|word|book)\w*\.tsx?$/;
+/**
+ * Rule C in the source (Rahul, 29-12-2026, UX-109: "catches table headers inside interactive calculator components, not
+ * just static prose"): a label, a column's header or a figure's unit that a calculator draws only once it runs, so the
+ * built page never shows it. A whole string or template that reads as a label, in a component (.tsx) or a file of
+ * labels beside one; a slider's spoken value ("90 rupees a litre") passes.
+ * @param {{ file: string, text: string }[]} files @returns {string[]}
+ */
+export function sourceLabels(files) {
+  const v = [];
+  for (const { file, text } of files) {
+    if (!/^(?:site\/src|engine\/data\/industries)\/.*\.tsx?$/.test(file) || PAPER_FILE.test(file)) continue;
+    let said = [];
+    try { said = sourceStrings(file, text); } catch { continue; }
+    for (const s of new Set(said.map((x) => x.replace(/\s+/g, ' ').trim()))) if (/^[A-Z₹]/.test(s) && LABEL_SAID.test(s)) v.push(`${file}: label or header "${cut(s)}" is said the unnatural way: "Monthly units sold", "Daily sales", "per kg" (Rule C, skill plain-finance-copy)`);
+  }
+  return v;
+}
 /** "Rs." in a script's words: before a figure, or before a slot that holds one ("Rs. x"). */
 const RS_SCRIPT = /\bRs\.\s*(?:\d|x\b)/;
 /**
@@ -989,7 +1011,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   let strings = 0;
   for (const c of chunks) { try { strings += scriptStrings(c.js).filter((x) => x.trim().split(/\s+/).length > 1).length; } catch { /* reported below */ } }
   const own = spawnSync('git', ['ls-files'], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 }).stdout.split('\n').filter((f) => SOURCE.test(f));
-  const asked = sourceQuestions(await Promise.all(own.map(async (file) => ({ file, text: await readFile(join(root, file), 'utf8') }))));
+  const written = await Promise.all(own.map(async (file) => ({ file, text: await readFile(join(root, file), 'utf8') })));
+  const asked = [...sourceQuestions(written), ...sourceLabels(written)];
   // Each built sample's pages, measured from its file by pdf.js, against every count the site states for it.
   const samples = join(dist, 'samples'), built = {};
   const { pdfPages } = await import('./read-doc.mjs');

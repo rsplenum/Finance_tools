@@ -49,8 +49,8 @@ export function restaurantView(v: RestaurantInputs, today: Date): RestaurantView
   const d = dayOf(v), s = splitOf(v);
   const under: Partial<Record<RestaurantKey, string>> = {
     seats: `${staffWords(staffOf(v.seats))}; about ${inr(areaOf(v.seats))} sq ft`,
-    turns: `${one(d.guests)} guests a day, ${one((d.guests * RESTAURANT_FACTS.firstYearPct) / 100)} in the first year`,
-    bill: `Sales a day: ${rs(d.sales)}`,
+    turns: `${one(d.guests)} guests per day, ${one((d.guests * RESTAURANT_FACTS.firstYearPct) / 100)} in the first year`,
+    bill: `Daily sales: ${rs(d.sales)}`,
     foodPct: `Food takes ₹${one(Math.round(s.food * 10) / 10)} of each ₹100 of sales`,
     rentSqft: `Rent ${rs(d.rentMonth)} per month, ${one(Math.round(d.rentPct * 10) / 10)}% of sales`,
   };

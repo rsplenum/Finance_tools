@@ -59,9 +59,9 @@ function dairyGuide(m: BusinessModel): Guide {
     who: { name: 'A dairy of 10 buffaloes', line: `${m.unit}, six months apart.` },
     facts: [
       { label: 'Buffaloes', value: `${herd.animals}, at ${rs(herd.animalCost)} each` },
-      { label: 'Milk yield per buffalo in milk', value: `${herd.litres} litres a day` },
-      { label: 'Milk price', value: `${rs(w.product.price)} a litre` },
-      { label: 'Feed cost a day', value: `${rs(herd.feed.lactation)} in milk, ${rs(herd.feed.dry)} when dry` },
+      { label: 'Milk yield per buffalo in milk', value: `${herd.litres} litres per day` },
+      { label: 'Milk price', value: `${rs(w.product.price)} per litre` },
+      { label: 'Daily feed cost', value: `${rs(herd.feed.lactation)} in milk, ${rs(herd.feed.dry)} when dry` },
       { label: 'Margin on funded items', value: pct(w.marginPct) },
       { label: 'Term loan', value: `${rs(w.loan)} at ${pct(w.ratePct)} per year, ${terms.instalments} monthly instalments` },
     ],
@@ -172,7 +172,7 @@ function hotelGuide(m: BusinessModel): Guide {
     who: { name: `A ${rooms}-room hotel`, line: `${m.unit}.` },
     facts: [
       { label: 'Rooms', value: rooms },
-      { label: 'Average room tariff a night', value: rs(w.product.price) },
+      { label: 'Average room tariff per night', value: rs(w.product.price) },
       { label: 'Margin on funded items', value: pct(w.marginPct) },
       { label: 'Term loan', value: `${rs(w.loan)} at ${pct(w.ratePct)} per year, ${terms.instalments} monthly instalments` },
     ],

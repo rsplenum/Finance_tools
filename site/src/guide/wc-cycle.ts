@@ -49,7 +49,7 @@ export function wcCycleGuide(): Guide {
     question: 'Working capital limit calculation, with the cash cycle behind it',
     title: 'Working capital limit calculator: turnover method and MPBF',
     description: 'Work out a working capital limit by the turnover (Nayak) method and the second (MPBF) method, live: the margin, the current ratio and the cash cycle in days.',
-    lead: `A business pays for stock before it sells, and its customers pay later still; its suppliers wait for it in turn. The days between paying out and being paid are its cash cycle. A distributor selling ${rs(k.sales)} per year with a ${dayWords(c.days)} cycle has ${rs(c.tied)} locked in its trade, and ${rs(g.extra)} more when sales grow ${k.growthPct}%.`,
+    lead: `A business buys stock before it sells and is often paid weeks after the sale. Its suppliers also give it some days to pay. The days between paying its suppliers and being paid by its customers are its cash cycle. The business must fund its stock and the money customers owe it for those days, so a longer cycle or higher sales need more working capital.`,
     notes: [],
     who: { name: CYCLE_NAME, line: `Sales of ${rs(k.sales)} per year, on credit.` },
     facts: [

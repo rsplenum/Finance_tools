@@ -14,12 +14,12 @@ Every word on a finance website has one job: help an Indian borrower, salaried e
 - **The reader** is an intelligent everyday Indian business owner or salaried borrower who understands rupees and percentages. Not a CA reading shorthand; not a child.
 - **Never jump from step A to step D.** Every number, threshold or banking term in an Answer Box or an explanation has its plain-English cause right beside it. If there is no room for the cause, move that point to its own step further down the page.
 - **Close every list you open.** If the first sentence names two or three limits or factors, explain every one of them.
-- **Clarity beats a word count (D-UX-466).** An Answer Box has no minimum, no maximum and no target. What is held is the paragraph: **75 words at most**, so a phone never shows a wall. A longer answer is **two short paragraphs**, or **one crisp lead and two or three tight bullets**. The check fails a paragraph over 75 words; past about 160 words in one box it only says so. Never cut a step to shorten a box, and never pad one that is finished.
+- **Clarity beats a word count (D-UX-466).** An Answer Box has no minimum, no maximum and no target. What is held is the paragraph: **75 words at most**, so a phone never shows a wall. A longer answer is **two short paragraphs**, or **one crisp lead and two or three tight bullets**. **Keep it tight for a phone:** aim for about 100 to 130 words in all when the topic does not need 145, and never delete a causal step to get there (Rahul, 29-12-2026, D-UX-467). The check fails a paragraph over 75 words; past about 160 words in one box it only says so. Never cut a step to shorten a box, and never pad one that is finished.
 
 | Skips a step | Keeps it |
 |---|---|
 | "Processing fees add a cost the interest rate does not show." | "The processing fee is deducted upfront, so you receive less cash but repay interest on the full sanctioned amount." |
-| "True loan break-even is higher." | "Principal repayments take cash but are not an expense in the profit and loss account, so the sales needed to pay the EMIs are usually higher." |
+| "True loan break-even is higher." | "Accounting break-even covers depreciation, which takes no cash, while each EMI takes real cash for both interest and principal. So the sales needed to pay the EMIs are usually higher." |
 
 ### Rule B: general topic pages and specific-amount pages; no invented names
 
@@ -41,6 +41,10 @@ Every word on a finance website has one job: help an Indian borrower, salaried e
 | Staff cost per room a month | Monthly staff cost per room |
 | Rent per sq ft a month | Monthly rent per sq ft |
 | ₹41,822 a month | ₹41,822 per month |
+| Sold a month (kg) | Monthly units sold (kg) |
+| Guests a day per seat | Daily guests per seat |
+| Sales a day | Daily sales |
+| Milk price (₹ a litre) | Milk price (₹ per litre) |
 
 - **In a sentence** prefer *per month* and *per year*. "A month" and "a year" are fine when they belong to a natural verb ("falls due once a year"), never stacked across sentences that follow each other.
 
@@ -49,7 +53,8 @@ Every word on a finance website has one job: help an Indian borrower, salaried e
 1. **Easy causal chains.** One plain sentence a step, A to B to C, in the words one person uses to explain it to another across a desk. Not textbook prose, not a riddle.
 2. **Bridge or cut.** A number in an Answer Box is one of two things: a headline rule (RBI's 90/80/75%, PMFME's 35% up to ₹10 lakh, the usual 1.50 and 1.25 DSCR), or a figure with its plain reason right beside it. If the reason does not fit, cut the number from the box and give it its own steps further down the page (PMFME's 30% building cap, a moratorium year by year).
 3. **Forward rupees, never backward algebra.** To explain a ratio, a fee or a break-even, follow **₹1 lakh** or **₹100** forward. "Of every ₹100 of sales, ₹70 pays the variable costs and ₹30 is left for fixed costs", never "divide the fixed cost by the contribution ratio". The formula itself stays where the reader asks for the formula. These rupees belong in the page's sections, not in a general page's Answer Box (Rule B).
-4. **Written fresh for each topic.** No sentence frame carried from page to page. If two Answer Boxes could swap their nouns and still read right, rewrite one.
+4. **On its own topic, with sums that check** (Rahul, 29-12-2026, D-UX-467). A page stays on its own subject: another topic gets one line and a link, never a paragraph. Where a monthly and an annual rupee figure stand near each other, the reader must get one from the other on a calculator (₹17,500 × 12 = ₹2,10,000); if rounding breaks it, show the exact figure or say "about".
+5. **Written fresh for each topic.** No sentence frame carried from page to page. If two Answer Boxes could swap their nouns and still read right, rewrite one.
 
 ### Three guardrails for an Answer Box (Rahul, 29-12-2026, D-UX-465)
 
@@ -61,8 +66,8 @@ Every word on a finance website has one job: help an Indian borrower, salaried e
 
 | Page | Bad | Good | Why |
 |---|---|---|---|
-| Break-even | "A business breaks even when its sales, less the costs that rise with them, cover its fixed costs. True loan break-even is always higher." | "Each unit sold first pays its own variable costs, such as raw material and packing. What is left of the price, the contribution per unit, goes towards fixed costs. Part of each EMI is principal, which takes cash but is not an expense in the profit and loss account. So the sales needed to pay the EMIs are usually higher than the accounting break-even, unless the year’s depreciation is larger than its EMIs." | "Variable costs" is the plain term. "Usually", with the exception said: depreciation is an expense that takes no cash, so a large one can put the accounting break-even higher. |
-| Eligibility by salary | "A borrower taking home ₹85,000 with an ₹8,000 EMI running can borrow ₹49,54,000." | "A home loan is the lower of two limits. On salary, lenders commonly keep all EMIs within 40% to 60% of net pay (FOIR). On value, RBI caps the loan at 90% of the property’s value for loans up to ₹30 lakh, 80% up to ₹75 lakh, and 75% above that." | One borrower's result answers nobody else. The rule answers everyone. |
+| Break-even | "A business breaks even when its sales, less the costs that rise with them, cover its fixed costs. True loan break-even is always higher." | "Each unit sold first pays its own variable costs, such as raw material and packing. What is left of the price, the contribution per unit, goes towards fixed costs. A loan usually raises this target. Accounting break-even here covers fixed cash costs and depreciation before loan interest, while each EMI takes real cash for both interest and principal. Because depreciation takes no cash, the sales needed to pay the EMIs are usually higher than accounting break-even, unless the year’s depreciation is larger than its EMIs." | "Variable costs" is the plain term. Both sides are named in full: break-even *before loan interest* against the *whole* EMI, interest and principal. Naming only the principal while comparing depreciation with the whole EMI contradicts itself (Rahul, 29-12-2026). "Usually", with the exception said. |
+| Eligibility by salary | "A borrower taking home ₹85,000 with an ₹8,000 EMI running can borrow ₹49,54,000." | "Two limits decide a home loan, and the bank lends the lower one. By salary, lenders commonly keep all your EMIs within 40% to 60% of net pay (FOIR), so that enough is left for household expenses. By property value, RBI caps the loan at 90% of the property’s value for loans up to ₹30 lakh, 80% up to ₹75 lakh, and 75% above that." | One borrower's result answers nobody else. The rule answers everyone. |
 | Business loan EMI | "Processing fees add a cost the interest rate does not show, so compare the APR." | "The processing fee is usually deducted before the loan reaches your account, so you receive less cash. You still repay the full sanctioned amount, with interest on all of it. Paying the same EMIs for less cash makes the true yearly cost, the annual percentage rate (APR), higher than the stated interest rate." | The bad one jumps from the fee to the APR. The bridge is less cash in hand, then interest on the whole loan, then the same EMIs for less money. |
 | Rates and labels | "10.25% a year"; "Figures for Patil Namkeen" | "10.25% p.a."; "Example: a snack unit" | Banks write p.a.; a reader knows a snack unit, not an invented firm. |
 
@@ -105,7 +110,7 @@ Every word on a finance website has one job: help an Indian borrower, salaried e
 
 ## 3. Pre-Ship Human Read Check (Mandatory Before Every PR)
 
-Before running screenshots or opening a PR, read every new or edited Answer Box, heading, and calculator label aloud and verify all 12 checks pass:
+Before running screenshots or opening a PR, read every new or edited Answer Box, heading, and calculator label aloud and verify all 14 checks pass:
 
 1. **Out-of-context test:** If Google lifts the Answer Box verbatim onto a search page, does it read like a clear, complete answer with zero references to "below" or fictional numbers?
 2. **Human-speech test:** Would a sharp Indian banker or CA actually say this sentence out loud? (If it sounds like a riddle or a translated rule, rewrite it.)
@@ -113,9 +118,11 @@ Before running screenshots or opening a PR, read every new or edited Answer Box,
 4. **No-repeat test:** Does the calculator `<h2>` add value instead of repeating the `<h1>` word-for-word?
 5. **No-hype test:** Zero banned AI buzzwords, zero throat-clearing openers, zero fake-profound endings.
 6. **Skipped-step test:** Does each number, threshold and term carry its cause, and is every item of a list explained?
-7. **Rate-and-label test:** Is every interest rate "p.a." or "per year", and is every label free of "a month" and "a year"?
+7. **Rate-and-label test:** Is every interest rate "p.a." or "per year", and is every label and table header, in a calculator too, free of "a month", "a year", "a day", "a night", "a kg" and "a litre"?
 8. **No-orphan test:** Does every number in the Answer Box say what it is and what it is compared against, with no "That is ₹X"?
 9. **One-layer test:** Does the Answer Box stop at the answer and its reason, with each number bridged or cut and the nested arithmetic in the section under it?
 10. **Calibration test:** If this pattern goes on many pages, were 3 to 5 of them read and corrected first?
 11. **Phone test:** Is every paragraph 75 words or fewer, with a longer answer in two paragraphs or a lead and two or three bullets?
 12. **Forward test:** Is each ratio, fee and break-even explained by what ₹1 lakh or ₹100 does, not by a division?
+13. **Tight test:** Is the box about 100 to 130 words, or longer only because a causal step needs the room?
+14. **Own-topic and calculator test:** Does the page stay on its own topic, and does every monthly figure × 12 give the annual one beside it?

@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error a plain ES module with no types
-import { ANSWER_LONG, ANSWER_PARA, KNOWN, PAPER_VOICE, SOURCE, addedStrings, answerNotes, flowText, pointSpaces, splitWord, branchStrings, bareRoomNights, brokenWords, bundleViolations, isWords, mixedPaise, newWords, pageCountViolations, paperVoiceHits, scriptQuestions, scriptStrings, serviceUnitHit, sourceQuestions, slopViolations, sourceStrings, spaceBeforePoint, stackedPossessive, stalePages, stockHit, wordHits, workerViolations } from '../scripts/slop.mjs';
+import { ANSWER_LONG, ANSWER_PARA, KNOWN, PAPER_VOICE, SOURCE, addedStrings, answerNotes, flowText, pointSpaces, splitWord, branchStrings, bareRoomNights, brokenWords, bundleViolations, isWords, mixedPaise, newWords, pageCountViolations, paperVoiceHits, scriptQuestions, scriptStrings, serviceUnitHit, sourceLabels, sourceQuestions, slopViolations, sourceStrings, spaceBeforePoint, stackedPossessive, stalePages, stockHit, wordHits, workerViolations } from '../scripts/slop.mjs';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -241,6 +241,18 @@ describe('house idioms (SLOP3, O20) and the Worker (O21)', () => {
     for (const s of ['Fee a year', 'Turnover a year', 'Rent per sq ft a month', 'Interest rate (% a year)', 'A loan at 10.25% a year costs more.', '₹12 lakh a year']) expect(run('/x/', `<p>${s}</p>`).join(), s).toMatch(/Rule C/);
     for (const s of ['Annual fee', 'Annual turnover', 'Monthly rent per sq ft', 'Interest rate (% p.a.)', 'A loan at 10.25% p.a. costs more.', 'The firm earns ₹6 lakh a year.', 'Sales grow 5% a year.', '₹12 lakh per year']) expect(run('/x/', `<p>${s}</p>`).join(), s).not.toMatch(/Rule C/);
     expect(run('/project-report/specimen/', '<p>Fee a year</p>').join()).not.toMatch(/Rule C/);
+    // A day, a night, a kilo and a litre too, and a unit in the middle (Rahul, 29-12-2026, UX-109).
+    for (const s of ['Sold a month (kg)', 'Guests a day per seat', 'Sales a day: ₹40,500', 'Milk price (₹ a litre)', 'Average room tariff a night', '₹90 a kg', '₹1.50 a litre']) expect(run('/x/', `<p>${s}</p>`).join(), s).toMatch(/Rule C/);
+    for (const s of ['Monthly units sold (kg)', 'Daily guests per seat', 'Daily sales: ₹40,500', 'Milk price (₹ per litre)', 'Days in a year', 'Rooms priced up to ₹7,500 a night carry 5% GST.']) expect(run('/x/', `<p>${s}</p>`).join(), s).not.toMatch(/Rule C/);
+  });
+  it('finds the same in a table’s head or a label that only an interactive calculator draws (UX-109)', () => {
+    const read = (text: string, file = 'site/src/guide/Bench.tsx') => sourceLabels([{ file, text }]).join();
+    for (const s of ["const t = <thead><tr>{['Break-even', `Sold a month (${many})`, 'Sales a year (₹)'].map((h) => <th>{h}</th>)}</tr></thead>;", 'const x = <th>Sales a year (₹)</th>;', 'const x = <NumField label="Sold a day" />;', 'const t = { cols: ["Price (₹ a kg)"] };', 'const s = { show: (n: number) => `₹${n} a litre` };']) expect(read(s), s).toMatch(/Rule C/);
+    for (const s of ["const t = ['Monthly units sold (kg)', 'Annual sales (₹)'].map((h) => <th>{h}</th>);", 'const s = { spoken: (n: number) => `${n} rupees a litre` };', 'const x = <p>The kitchen serves 180 guests a day.</p>;']) expect(read(s), s).toBe('');
+    expect(read("const label = 'Fee a year';", 'site/src/dscr/document.ts')).toBe('');
+  });
+  it('and leaves an issued paper’s own words alone', () => {
+    expect(sourceLabels([{ file: 'site/src/doc/sheets.ts', text: "const h = 'Sales a year (₹)';" }])).toEqual([]);
   });
   it('finds AIO3’s house idioms on the loan pages, and passes the plain words in their place', () => {
     for (const s of ['The salary’s limit', 'The lower limit is the loan', 'Share RBI allows (%)', 'Loan to look at', 'Interest still paid (₹)', 'The last adds ₹3 lakh of EMIs.', 'Because the band goes by the loan, it stops.', 'Closing an existing loan makes room.', 'The amount credited to the bank after tax.', 'It is above the 1.50 commonly asked.', 'It weighs a year of small instalments the same.', 'Year 2 is the tightest.', 'It helps when you need room each month.', 'As the bank’s policy says.', 'It helps the bank want the loan.', 'It comes straight out of the cash for the loan.']) expect(run('/x/', `<p>${s}</p>`).join(), s).toMatch(/house idiom/);

@@ -84,7 +84,7 @@ function waysGuide(): Guide {
     question: 'EMI, equal principal or a flat rate: one loan, three methods',
     title: 'Flat rate EMI calculator: one ₹12 lakh loan by EMI, equal principal and flat rate',
     description: 'A ₹12 lakh loan at 10% over 5 years, three repayment methods: one EMI, equal principal with falling instalments, and a 5.5% flat rate, which costs about the same as 10% on the reducing balance.',
-    lead: 'Of the three ways to repay a loan at the same interest rate, equal principal costs the least interest, because it repays the principal faster: the instalments start high and fall as interest is charged on a smaller balance. A fixed EMI is easier to plan for but costs more. A flat rate charges interest on the original amount throughout, so its true cost is far above the quoted rate. Compare loans on their reducing-balance rate.',
+    lead: 'At the same interest rate, equal principal repayment costs less interest than an EMI or a flat rate. You repay the same principal every month, so the balance falls faster and less interest is charged. The first instalment is the largest, and each one after it is smaller.\n\nA fixed EMI costs more interest but is easier to plan for, because the instalment never changes. A flat rate costs far more than it looks: interest is charged on the original amount until the last month, even after you have repaid most of the loan. To compare offers, ask each lender for its rate on the reducing balance.',
     notes: [],
     who: { name: 'a pathology lab', line: 'It is buying an analyser on a five-year loan, and comparing a bank’s offer with a dealer’s flat-rate scheme.' },
     facts: [
