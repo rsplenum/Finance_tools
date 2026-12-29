@@ -1,0 +1,33 @@
+---
+/**
+ * The explainer film on home (POLISH1, Rahul 29-12-2026: "Place our product explainer video right after the hero phrase"),
+ * between "…a few simple questions." and "Explore the tools". It stands small under the words and grows to the page's column
+ * as the reader scrolls to it, plays without sound once it is large, and shrinks and stops on the way back up (explainer.ts).
+ * The full size is held in the layout from the first paint and only a transform changes, so nothing on the page moves.
+ * What is said shows as a line under the picture, from the captions file, so a reader without sound misses nothing.
+ * Without scripts it stands at full size with the browser's own controls; under reduced motion, at full size, played only
+ * when asked. The small file is for phones. The film is V5 from the studio (rsplenum/video-studio).
+ */
+---
+<div data-explainer class="explainer">
+  <div class="explainer-room">
+    <div data-frame class="explainer-frame">
+      <video data-video poster="/film/arthaganit.webp" width="1600" height="900" preload="none" muted playsinline controls aria-label="One-minute film about Arthaganit’s financial reports for bank loans">
+        <source src="/film/arthaganit-small.mp4" type="video/mp4" media="(max-width: 40rem)" />
+        <source src="/film/arthaganit.mp4" type="video/mp4" />
+        <track kind="captions" src="/film/arthaganit.vtt" srclang="en" label="English" />
+      </video>
+      <div data-controls class="explainer-controls" hidden>
+        <button type="button" data-toggle aria-label="Play">
+          <svg data-i="play" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.5 4.2v11.6a.6.6 0 0 0 .92.5l8.9-5.8a.6.6 0 0 0 0-1l-8.9-5.8a.6.6 0 0 0-.92.5z" /></svg>
+          <svg data-i="pause" viewBox="0 0 20 20" aria-hidden="true"><path d="M5.5 4h3v12h-3zM11.5 4h3v12h-3z" /></svg>
+        </button>
+        <button type="button" data-sound aria-label="Turn sound on">
+          <svg data-i="off" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.6h2.8L10 4v12l-4.2-3.600H3z" /><path class="ln" d="M13 7.800l4.4 4.400M17.4 7.800L13 12.2" /></svg>
+          <svg data-i="on" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.6h2.8L10 4v12l-4.2-3.600H3z" /><path class="ln" d="M12.7 7.500a3.6 3.6 0 0 1 0 5M15 5.200a6.8 6.8 0 0 1 0 9.6" /></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+  <p data-said class="explainer-said"></p>
+</div>

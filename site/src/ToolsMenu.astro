@@ -25,6 +25,7 @@ const chip = (id: (typeof CARDS)[number]['id']) =>
 // ACCT3: on a phone the account is the sheet's last row (the bar has no room for it beside a long tool's name); from 640 px it sits in the bar (AccountLinks.astro).
 const ROW = 'tools-row flex min-h-11 items-center gap-2 rounded-[10px] px-1.5 py-1.5 no-underline';
 const person = '<span aria-hidden="true" class="tool-chip tool-chip-line size-7 rounded-[9px]"><svg viewBox="0 0 20 20" class="size-[17px]" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="7" r="3.2" /><path d="M3.8 17c.9-3.1 3.3-4.8 6.2-4.8s5.3 1.7 6.2 4.8" stroke-linecap="round" /></svg></span>';
+const personNew = person.replace('</svg>', '<path d="M15.5 2.5v5M13 5h5" stroke-linecap="round" /></svg>').replace('cx="10"', 'cx="8"').replace('M3.8 17c', 'M1.8 17c');
 const mine = here.startsWith('/account/');
 ---
 {part === 'list' && <nav aria-label="Tools" class:list={['tools-bar', home && 'is-home-tools']} data-home-nav={home ? '' : undefined}>
@@ -36,7 +37,7 @@ const mine = here.startsWith('/account/');
   <summary data-testid="menu-button" class:list={[
     'inline-flex cursor-pointer list-none items-center gap-2 rounded-full whitespace-nowrap [&::-webkit-details-marker]:hidden',
     home
-      ? 'h-11 border border-line bg-canvas px-4 text-[16px] font-medium text-ink transition-colors hover:bg-surface sm:h-10'
+      ? 'h-11 border border-line bg-canvas px-4 text-[16px] font-medium text-ink transition-colors hover:bg-surface'
       : 'h-11 bg-ink px-4 text-[16px] font-semibold text-canvas hover:bg-ink/85',
   ]}>
     {current ? <>
@@ -67,6 +68,7 @@ const mine = here.startsWith('/account/');
     </div>
     {ACCOUNTS.live && <div class="mt-1 ml-[1.125rem] border-t border-line pt-1 sm:hidden">
       <a href="/account/#in" data-account-out data-testid="menu-signin" class={ROW}><Fragment set:html={person} /><span class="min-w-0 flex-1 whitespace-nowrap font-heading text-[15.5px] leading-tight text-ink">Sign in</span></a>
+      <a href="/account/#new" data-account-out data-testid="menu-signup" class={ROW}><Fragment set:html={personNew} /><span class="min-w-0 flex-1 whitespace-nowrap font-heading text-[15.5px] leading-tight text-ink">Sign up</span></a>
       <a href="/account/" data-account-in data-testid="menu-account" aria-current={mine ? 'page' : undefined} class:list={[ROW, mine && 'bg-surface']}><Fragment set:html={person} /><span class="min-w-0 flex-1 whitespace-nowrap font-heading text-[15.5px] leading-tight text-ink">Your account</span></a>
     </div>}
   </nav>

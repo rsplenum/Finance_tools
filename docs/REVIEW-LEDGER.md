@@ -31,6 +31,15 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-111 (29-12-2026), POLISH1: Rahul's four homepage fixes.** "Surgical homepage polish PR for arthaganit.com (4 focused fixes). Stay faithful to our Spatial Minimalism aesthetic … Keep changes tightly scoped to the homepage and shared site header/footer." Pictures in `docs/rows/polish1/`.
+
+| # | In Rahul's words | Seen before | Answer | Skill | State |
+|---|---|---|---|---|---|
+| 1 | "Our 7 coloured tool tiles … are stretched far too tall vertically—especially the 4-column second row which reads like skinny vertical pillars" | UX-59 (HOME9 redrew them) | On a wide screen the row steps out past the reading column, evenly on both sides, so a tile is about square: 268 by 279, from 216 by 389; the seven stand 592 px tall, from 822. On a phone the figure stands beside its picture, 1,405 px from 1,567. Pictures cropped to what they draw (`CROP`, `tile-films.ts`); a label's figure and unit never part | walk-and-space | waits for Rahul's eye |
+| 2 | "our Latin/Devanagari morphing wordmark leaves a noticeable empty gap between `Artha` and `ganit` (seen clearly in live Safari renders)" | UX-20.3 (HOME3 made अर्थ fill Artha's width) | The box was as wide as the wider word, and a browser that measured अर्थ before its font arrived set it 43% too big: a 29 px gap. अर्थ no longer counts in the width, its font is waited for by name, and the turn is one sweeping edge, so a letter always stands against "ganit". Header and footer, every page | | waits for Rahul's eye |
+| 3 | "Add scroll-expanding video directly after \"simple questions\"" | | `home/Explainer.astro`: film V5, small under the words, 912 px at its largest on a desktop, full column on a phone; only a transform moves (layout shift 0). Plays muted when large, stops on the way back or past; a reader's own Pause holds; captions as a line under it; still under reduced motion | film-craft | waits for Rahul's eye |
+| 4 | "Inspect why `Sign in` and `Sign up` currently have mismatched styling/alignment in the top header" | | They had different padding and only one had a border, beside a Tools button 4 px shorter. One pill for all three: 44 px, weight 500, 16 px sides; Sign in without its border, Sign up with it. "Sign up" joins the phone's menu beside "Sign in" | smooth-flow | waits for Rahul's eye |
+
 **UX-110 (29-12-2026), Rahul's last two polishes on PR #717.** "make **2 tiny wording/accuracy polishes** (and sync matching JSON-LD), then confirm GitHub CI is green"; "then wait for my "merge"".
 
 | # | In Rahul's words | Seen before | Answer | Skill | State |

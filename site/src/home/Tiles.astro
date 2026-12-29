@@ -6,7 +6,7 @@
  * colours, the mark in the tool's accent being the one the figure under it names, and the figure itself, the engine's.
  * One frame deep (DESIGN.md "Craft"): no card inside the tile, no arrow on each of the seven; the whole tile is the link,
  * and the line above the tiles says once that the figures are a sample's. On a phone one column, the figure beside its
- * picture; from 40rem two across, from 64rem four, the project report two wide (UX-4.5). The project report's picture is
+ * picture; from 48rem two across, from 72rem four and squarer, the project report two wide (UX-4.5). The project report's picture is
  * too small for its own words, so its key stands in the row beside it: the cost, the means of finance and the DSCR bars,
  * each with the mark it names (UX-59.6: "why does the project report tile has so much empty space").
  */
@@ -16,6 +16,8 @@ import { lookVars } from '../tool-cards';
 
 interface Props { tiles: Tile[] }
 const { tiles } = Astro.props;
+/** A label's figure and its unit stay on one line: "2027-28", "77 months", "1,000 sq ft". */
+const whole = (label: string) => label.split(/(\d[\d,]*(?:-\w+| sq ft| months))/).filter(Boolean).map((s) => ({ s, keep: /^\d/.test(s) }));
 ---
 <div id="tools" data-tiles class="tiles scroll-mt-12">
   {tiles.map((t) => (
@@ -25,16 +27,17 @@ const { tiles } = Astro.props;
       <span class="tile-does">{t.does}</span>
       {t.film.id === 'report' && (
         <span class="tile-key">
-          <span><b><i style="background:color-mix(in oklch, currentColor 50%, transparent)" /></b>Cost {t.film.cost}</span>
-          <span><b><i style="background:currentColor" /><i style="background:var(--fig)" /></b>Term loan {t.film.loan.text}, own funds {t.film.own.text}</span>
-          <span><b><i class="tile-key-bars" /></b>DSCR each year, against the benchmark</span>
+          <span><i style="background:color-mix(in oklch, currentColor 50%, transparent)" />Cost {t.film.cost}</span>
+          <span><i style="background:currentColor" />Term loan {t.film.loan.text}</span>
+          <span><i style="background:var(--fig)" />Own contribution {t.film.own.text}</span>
+          <span><i class="tile-key-bars" />DSCR each year, against the benchmark</span>
         </span>
       )}
       <span data-reel class="tile-film" set:html={filmSvg(t.film, '').replace(' role="img" aria-label=""', ' aria-hidden="true"')} />
       <span class="tile-fig font-heading" data-fig={t.id}>
         {t.fig.about && <><small>about</small>{' '}</>}{t.fig.big}{t.fig.unit && (t.fig.unit === '×' ? <small class="ml-0.5">×</small> : <>{' '}<small>{t.fig.unit}</small></>)}
       </span>
-      <span class="tile-label">{t.fig.label}</span>
+      <span class="tile-label">{whole(t.fig.label).map((w) => (w.keep ? <span class="nw">{w.s}</span> : w.s))}</span>
     </a>
   ))}
 </div>

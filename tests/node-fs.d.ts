@@ -6,7 +6,7 @@ declare module 'node:fs' {
   export function readFileSync(path: string): Uint8Array;
   export function readdirSync(path: string): string[];
   export function existsSync(path: string): boolean;
-  export function statSync(path: string): { isDirectory(): boolean };
+  export function statSync(path: string): { isDirectory(): boolean; size: number };
   export function mkdtempSync(prefix: string): string;
   export function mkdirSync(path: string, options?: { recursive?: boolean }): void;
   export function rmSync(path: string, options?: { recursive?: boolean; force?: boolean }): void;
