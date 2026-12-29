@@ -7,6 +7,7 @@
  */
 import type { Guide, Row } from './report-guides';
 import { prepayment, threeWays, salaryLoan, propertyLoan, sqftCost, sqftLevels, SQFT_CITIES, TAKE_HOME, ROUND_TO, LEVEL_NAMES, type SalaryCase, type PropertyCase } from '../../../engine/guide-more';
+import { salaryHome } from '../../../engine/salary-home';
 import { cma, yearName, type Cma } from '../../../engine/cma';
 import { WC_RULES, workingCapital } from '../../../engine/guide-schemes';
 import { inr } from '../../../engine/util';
@@ -24,11 +25,11 @@ const need = <T>(x: T | undefined, what: string): T => { if (x === undefined) th
 
 /** The cases: each one's own facts, as a reader types them. */
 export const MORE_CASES = {
-  prepay: { amount: 4000000, ratePct: 8.5, years: 20, start: GUIDE_MONTH, at: 36, lump: 500000, others: [12, 36, 60, 120, 180] },
+  prepay: { amount: 4000000, ratePct: 8.5, years: 20, start: GUIDE_MONTH, at: 36, lump: 500000 },
   ways: { amount: 1200000, ratePct: 10, years: 5, start: GUIDE_MONTH, flatPct: 5.5 },
   sqft: { city: 'bengaluru', area: 1000, floors: 1, level: 2 as const },
-  salary: { gross: 85000, deductions: 12000, age: 32, retireAge: 60, running: 8000, ratePct: 8.5, value: 7500000, marginPct: 20, today: TODAY } satisfies SalaryCase,
-  salaries: [30000, 50000, 75000, 100000, 150000, 200000],
+  /** A take-home salary, the EMIs already running and the home chosen; a lone applicant (AIO3). */
+  salary: { net: 85000, co: 0, running: 8000, ratePct: 8.5, years: 20, value: 7500000 },
   property: { profit: 2400000, depreciation: 150000, tax: 420000, age: 45, running: 20000, ratePct: 10, years: 15, value: 12000000, marginPct: 40, today: TODAY } satisfies PropertyCase,
   tenures: [5, 10, 15],
   /** Om Plastics' books in lakh, oldest first: three audited years, this year's estimate, next year's projection. */
@@ -41,17 +42,17 @@ export const MORE_CASES = {
   } as Record<string, number[]> },
 };
 
+/** The prepayment calculator's case (AIO3): the page's own words and tables are loan-pages.ts's. */
 function prepayGuide(): Guide {
   const c = MORE_CASES.prepay, p = need(prepayment(c.amount, c.ratePct, c.years, c.start, c.at, c.lump), 'prepayment');
-  const others = c.others.map((at) => ({ at, p: need(prepayment(c.amount, c.ratePct, c.years, c.start, at, c.lump), 'prepayment') }));
   return {
     slug: 'prepayment', hub: 'schedule',
-    question: 'Home loan prepayment, worked on one ₹40 lakh loan',
-    title: 'Home loan prepayment calculator: ₹5 lakh paid early, the EMI kept or lowered',
-    description: 'A ₹5 lakh prepayment on a ₹40 lakh home loan at 8.5% over 20 years: the interest and instalments saved when the EMI is kept, the lower EMI when the tenure is kept, and the same prepayment in other years.',
-    lead: `Prepaying ${rs(c.lump)} on a ${rs(c.amount)} home loan with the ${c.at}th instalment saves ${rs(p.sooner.saves)} in interest if the EMI stays at ${rs(p.emi)}: the loan closes ${p.sooner.fewer} instalments earlier. Lowering the EMI instead, to ${rs(p.smaller.emi)}, keeps the original tenure and saves ${rs(p.smaller.saves)} in interest.`,
+    question: 'Loan prepayment: reduce tenure or reduce EMI',
+    title: 'Loan prepayment calculator: reduce tenure vs reduce EMI, interest saved',
+    description: `Compare a shorter tenure with a lower EMI after a prepayment. ${lakh(c.lump)} on a ${lakh(c.amount)} loan saves ${rs(p.sooner.saves)}. RBI’s prepayment charge rules included.`,
+    lead: `Prepaying ${rs(c.lump)} on a ${rs(c.amount)} loan with the ${c.at}th instalment saves ${rs(p.sooner.saves)} in interest if the EMI stays at ${rs(p.emi)}, and ${rs(p.smaller.saves)} if the EMI falls to ${rs(p.smaller.emi)}.`,
     notes: [],
-    who: { name: 'Divya and Karthik', line: `A couple prepaying their home loan from a bonus and savings in its third year, with the ${c.at}th instalment.` },
+    who: { name: 'Divya and Karthik', line: `A couple prepaying their home loan from a bonus and savings at the end of its third year, with the ${c.at}th instalment.` },
     facts: [
       { label: 'Loan', value: rs(c.amount) },
       { label: 'Rate', value: `${c.ratePct}% a year, monthly rest` },
@@ -67,25 +68,10 @@ function prepayGuide(): Guide {
       { label: 'Interest saved, lower EMI', value: rs(p.smaller.saves) },
       { label: 'Interest with no prepayment', value: rs(p.interest) },
     ],
-    blocks: [
-      { head: 'After the prepayment', equations: [
-        { name: 'Outstanding balance', op: '−', terms: [`balance ${rs(p.balance)}`, `prepaid ${rs(c.lump)}`], result: rs(p.balance - c.lump) },
-        { name: 'Interest saved, shorter tenure', op: '−', terms: [`interest at today’s EMI ${rs(p.interest)}`, `interest, shorter tenure ${rs(p.sooner.interest)}`], result: rs(p.sooner.saves) },
-        { name: 'Interest saved, lower EMI', op: '−', terms: [`interest at today’s EMI ${rs(p.interest)}`, `interest, lower EMI ${rs(p.smaller.interest)}`], result: rs(p.smaller.saves) },
-      ], text: [`After ${c.at} instalments the outstanding balance is ${rs(p.balance)}, and the ${rs(c.lump)} reduces it directly. With the EMI kept at ${rs(p.emi)}, more of each instalment goes to principal from then on. The balance falls faster, and the last instalment, ${rs(p.sooner.last)}, falls due ${yearsOf(p.sooner.fewer)} early.`] },
-      { head: 'Shorter tenure or lower EMI', table: { caption: 'The loan with no prepayment and the two choices after it', head: ['', 'No prepayment', 'Shorter tenure', 'Lower EMI'], rows: [
-        { cells: ['EMI', rs(p.emi), rs(p.emi), `${rs(p.emi)}, then ${rs(p.smaller.emi)}`] },
-        { cells: ['Instalments', String(p.months), String(p.sooner.count), String(p.months)] },
-        { cells: ['Interest over the loan', rs(p.interest), rs(p.sooner.interest), rs(p.smaller.interest)] },
-        { cells: ['Interest saved', '', rs(p.sooner.saves), rs(p.smaller.saves)], kind: 'total' },
-      ] }, text: [`The shorter tenure saves ${rs(p.sooner.saves - p.smaller.saves)} more, because the balance stays lower for longer. The lower EMI frees ${rs(p.emi - p.smaller.emi)} a month over the remaining ${p.months - c.at} instalments, which suits a household on a tight budget.`] },
-      { head: `The same ${lakh(c.lump)} in other years`, table: { caption: `${rs(c.lump)} prepaid with different instalments`, head: ['Prepaid with instalment', 'Interest saved, shorter tenure', 'Instalments saved', 'New EMI, same tenure'], rows: others.map(({ at, p: q }): Row => ({
-        cells: [`${at} (year ${Math.ceil(at / 12)})`, rs(q.sooner.saves), String(q.sooner.fewer), rs(q.smaller.emi)], ...(at === c.at ? { kind: 'mark' as const } : {}),
-      })) }, text: [`Early instalments are mostly interest, so a rupee prepaid early saves more interest: paid in year 1 the ${lakh(c.lump)} saves ${rs(others[0].p.sooner.saves)}, in year ${Math.ceil(c.others[c.others.length - 1] / 12)} only ${rs(others[others.length - 1].p.sooner.saves)}.`] },
-    ],
+    blocks: [],
     calc: { kind: 'prepay', amount: c.amount, ratePct: c.ratePct, years: c.years, start: c.start, at: c.at, lump: c.lump },
-    source: `Divya and Karthik’s loan is disbursed in ${monthName(c.start)}. ${WORKED_EMI}`,
-    own: { text: 'Your own loan: a prepayment in any month, several of them, a rate change or a step-up, with the schedule for the lender.', href: '/repayment-schedule/', cta: 'Open the repayment schedule' },
+    source: `The loan is disbursed in ${monthName(c.start)}. ${WORKED_EMI}`,
+    own: { text: 'Several prepayments, a rate change or a step-up, with the schedule for the lender.', href: '/repayment-schedule/', cta: 'Open the repayment schedule' },
   };
 }
 
@@ -248,51 +234,35 @@ function propertyGuide(): Guide {
   };
 }
 
+/** The home loan by salary calculator's case (AIO3): the page's own words and tables are loan-pages.ts's. */
 function salaryGuide(): Guide {
-  const c = MORE_CASES.salary, f = need(salaryLoan(c), 'salary');
-  const rows = MORE_CASES.salaries.map((net) => ({ net, f: need(salaryLoan({ ...c, gross: net, deductions: 0, running: 0 }), 'salary') }));
+  const c = MORE_CASES.salary, f = need(salaryHome(c), 'salary');
   return {
     slug: 'by-salary', hub: 'eligibility',
-    question: 'Home loan eligibility by salary, worked on one ₹85,000 salary',
-    title: 'Home loan eligibility based on salary: ₹85,000 a month worked, and a table by take-home',
-    description: 'Home loan eligibility for a gross salary of ₹85,000 a month: the income counted, the share kept for the household, the surplus for EMIs, the tenure to retirement, the loan, and a table by take-home salary.',
-    lead: `On a gross salary of ${rs(c.gross)} a month, with ${rs(c.deductions)} of deductions and an existing EMI of ${rs(c.running)}, a home buyer aged ${c.age} can borrow ${rs(f.largest)}. At ${c.ratePct}% over ${yearsOf(f.months)} the EMI is ${rs(f.emi)}. The salary sets this loan; the flat’s limit of ${rs(f.cap)} is higher.`,
+    question: 'Home loan eligibility by salary',
+    title: 'Home loan eligibility calculator by salary: FOIR and RBI LTV limits',
+    description: `Work out your home loan from take-home salary, existing EMIs and property value. ${rs(c.net)} a month supports about ${rs(f.bySalary)}. With RBI’s property limits.`,
+    lead: `On a take-home of ${rs(c.net)} a month with an existing EMI of ${rs(c.running)}, a buyer can borrow about ${rs(f.loan)} at ${c.ratePct}% over ${c.years} years. The EMI is ${rs(f.emi)}.`,
     notes: [],
-    who: { name: 'Rohan Iyer', line: `A salaried software tester aged ${c.age}, retiring at ${c.retireAge}, buying a ready-to-move flat priced at ${rs(c.value)}.` },
+    who: { name: 'Rohan Iyer', line: `A salaried software tester with one car loan running, buying a ready-to-move flat priced at ${rs(c.value)}.` },
     facts: [
-      { label: 'Gross salary', value: `${rs(c.gross)} a month` },
-      { label: 'Deductions on the salary slip', value: rs(c.deductions) },
-      { label: 'Existing EMIs', value: rs(c.running) },
-      { label: 'Age and retirement', value: `${c.age}, retiring at ${c.retireAge}` },
+      { label: 'Net salary', value: `${rs(c.net)} a month` },
+      { label: 'Existing EMIs', value: `${rs(c.running)} a month` },
       { label: 'Rate', value: `${c.ratePct}% a year` },
+      { label: 'Tenure', value: `${c.years} years` },
       { label: 'Price of the flat', value: rs(c.value) },
-      { label: 'Lender’s margin', value: pct(c.marginPct) },
     ],
     answer: [
-      { label: 'Maximum loan', value: rs(f.largest) },
+      { label: 'Maximum loan', value: rs(f.loan) },
       { label: 'EMI', value: rs(f.emi) },
-      { label: `Tenure, ${f.months} instalments`, value: yearsOf(f.months) },
-      { label: 'In-hand income', value: rs(f.counted) },
-      { label: 'Share of income on EMIs', value: pct(f.foirPct) },
-      { label: 'The flat’s limit', value: rs(f.cap) },
+      { label: 'Income-based limit', value: rs(f.bySalary) },
+      { label: 'Property-based limit', value: rs(f.byRbi) },
+      { label: 'Share of income on EMIs', value: pct(f.usedPct) },
     ],
-    blocks: [
-      { head: 'From salary to EMI', equations: [
-        { name: 'In-hand income', op: '−', terms: [`gross ${rs(c.gross)}`, `deductions ${rs(c.deductions)}`], result: rs(f.counted) },
-        { name: 'Kept for the household', op: '×', terms: [pct(TAKE_HOME.pct), rs(f.counted)], result: rs(f.keep) },
-        { name: 'Surplus for the new EMI', op: '−', terms: [`income counted ${rs(f.counted)}`, `kept for the household ${rs(f.keep)}`, `existing EMIs ${rs(f.running)}`], result: rs(f.room) },
-      ], text: [`The lender counts the salary after the deductions on the slip, provident fund and tax among them. On income up to ${lakh(TAKE_HOME.upToYear)} a year, ${pct(TAKE_HOME.pct)} is left for household expenses; the existing EMI and the new one share the rest.`] },
-      { head: 'From EMI to loan', equations: [
-        { name: 'Tenure', op: '−', terms: [`retirement ${c.retireAge}`, `age ${c.age}`], result: `${yearsOf(f.months)}` },
-        { name: 'Flat’s limit', op: '×', terms: [rs(c.value), `${100 - c.marginPct}%`], result: rs(f.cap) },
-      ], text: [`The salary stops at retirement, so the loan must be repaid by then: ${f.months} instalments. ${rs(f.room)} a month over that tenure at ${c.ratePct}% repays ${rs(f.largest)}, rounded down to the nearest ₹${inr(ROUND_TO)}. That is below the flat’s limit of ${rs(f.cap)}, so the salary, not the flat, sets the loan. The buyer pays the remaining ${rs(c.value - f.largest)} of the price as the down payment.`] },
-      { head: 'By take-home salary', table: { caption: `The loan each take-home salary supports at ${c.ratePct}% over ${yearsOf(rows[0].f.months)}`, head: ['Take-home a month', 'Surplus for EMIs', 'Loan it supports'], rows: rows.map(({ net, f: t }): Row => ({
-        cells: [rs(net), rs(t.room), rs(t.carries)],
-      })) }, text: [`Each row is a salaried buyer aged ${c.age} retiring at ${c.retireAge} with no other EMI; the take-home is the income counted. Above ${lakh(TAKE_HOME.upToYear)} a year the household keeps ${rs(TAKE_HOME.aboveMonth)} a month rather than ${pct(TAKE_HOME.pct)}, so the surplus grows faster than the salary.`] },
-    ],
+    blocks: [],
     calc: { kind: 'elig-salary', ...c },
-    source: `Rohan Iyer’s case is calculated by the eligibility calculator on its rules as of ${monthName(GUIDE_MONTH)}. The share of income kept for the household and repayment by retirement are common rules of Indian banking practice. ${WORKED_ONCE}`,
-    own: { text: 'Your own case: a co-applicant, a bonus, rent, loans that end soon, a home under construction, with the eligibility report in PDF.', href: '/eligibility/', cta: 'Open the eligibility calculator' },
+    source: `RBI’s Directions were read on 29-12-2026, as updated on 01-10-2026. ${WORKED_ONCE}`,
+    own: { text: 'Age and retirement, a bonus, rent and loans that end soon, with the eligibility report in PDF.', href: '/eligibility/', cta: 'Open the eligibility calculator' },
   };
 }
 

@@ -30,7 +30,10 @@ import SchemeCalc from './SchemeCalc';
 import LoanCalc from './LoanCalc';
 import EligCalc from './EligCalc';
 import SqftCalc from './SqftCalc';
-import BreakEvenBench from './BreakEvenBench';
+import EarlyBench from './EarlyBench';
+import SalaryBench from './SalaryBench';
+import ThreeBreakEvenBench from './ThreeBreakEvenBench';
+import { breakProps, earlyProps, salaryProps } from './loan-pages';
 import CgtmseBench from './CgtmseBench';
 import CcLimitBench from './CcLimitBench';
 import CycleBench from './CycleBench';
@@ -109,6 +112,9 @@ const blocks = g.blocks.filter((b) => !rule?.proof || rule.proof.includes(b.head
             : rule.path === '/repayment-schedule/term-loan-emi/' ? <TermLoanBench client:idle {...termProps()} who={g.who.name} rows={ruleSnaps} cta={rule.next.cta} />
             : rule.path === '/repayment-schedule/business-loan-emi/' ? <BizLoanBench client:idle {...bizProps()} who={g.who.name} rows={ruleSnaps} cta={rule.next.cta} />
             : rule.path === '/project-report/pmfme/' ? <PmfmeBench client:idle {...pmfmeProps()} who={g.who.name} rows={ruleSnaps} cta={rule.next.cta} />
+            : rule.path === '/repayment-schedule/prepayment/' ? <EarlyBench client:idle {...earlyProps()} who={g.who.name} rows={ruleSnaps} cta={rule.next.cta} />
+            : rule.path === '/eligibility/by-salary/' ? <SalaryBench client:idle {...salaryProps()} who={g.who.name} rows={ruleSnaps} cta={rule.next.cta} />
+            : rule.path === '/break-even/' ? <ThreeBreakEvenBench client:idle {...breakProps()} who={g.who.name} rows={ruleSnaps} cta={rule.next.cta} />
             : g.calc.kind === 'cycle' ? <CycleBench client:idle calc={g.calc} who={g.who.name} rows={ruleSnaps} go={rule.next} />
             : <LapBench client:idle start={LAP_CASE} who={g.who.name} rows={ruleSnaps} go={rule.next} />}
         </RuleWorkbench>
@@ -119,7 +125,6 @@ const blocks = g.blocks.filter((b) => !rule?.proof || rule.proof.includes(b.head
       <>
         <RuleWorkbench head={BENCH_HEAD[g.carry ?? g.calc.kind] ?? g.question} bench={g.bench}>
           {g.carry ? <SchemeBench client:idle id={g.carry} who={g.who.name} rows={g.bench.table.rows.flatMap((r) => (r.snap ? [r.snap] : []))} go={{ cta: g.own.cta }} />
-            : g.calc.kind === 'breakeven' ? <BreakEvenBench client:idle calc={g.calc} who={g.who.name} go={{ href: g.own.href, cta: g.own.cta }} />
             : g.calc.kind === 'cgtmse' ? <CgtmseBench client:idle calc={g.calc} who={g.who.name} go={{ href: g.own.href, cta: g.own.cta }} />
             : g.calc.kind === 'cclimit' ? <CcLimitBench client:idle calc={g.calc} who={g.who.name} rows={g.bench.table.rows.flatMap((r) => (r.snap ? [r.snap] : []))} go={{ cta: g.own.cta }} /> 
             : g.calc.kind === 'cycle' ? <CycleBench client:idle calc={g.calc} who={g.who.name} rows={g.bench.table.rows.flatMap((r) => (r.snap ? [r.snap] : []))} go={{ cta: g.own.cta }} />
@@ -212,8 +217,8 @@ const blocks = g.blocks.filter((b) => !rule?.proof || rule.proof.includes(b.head
     ))}
 
     {!g.bench && !rule && <section class="mt-14 max-w-3xl">
-      {g.calc.kind === 'prepay' || g.calc.kind === 'ways' ? <LoanCalc client:idle calc={g.calc} who={g.who.name} />
-        : g.calc.kind === 'elig-salary' || g.calc.kind === 'elig-lap' ? <EligCalc client:idle calc={g.calc} who={g.who.name} />
+      {g.calc.kind === 'ways' ? <LoanCalc client:idle calc={g.calc} who={g.who.name} />
+        : g.calc.kind === 'elig-lap' ? <EligCalc client:idle calc={g.calc} who={g.who.name} />
         : g.calc.kind === 'sqft' ? <SqftCalc client:idle calc={g.calc} who={g.who.name} />
         : <SchemeCalc client:idle calc={g.calc} who={g.who.name} />}
     </section>}

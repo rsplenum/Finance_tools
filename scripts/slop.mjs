@@ -92,6 +92,23 @@ const RS = /\bRs\.\s?\d/;
  * pass. Sealed packing ("sealed and coded") and a signature and seal are a trade's own words and pass.
  */
 export const IDIOM = [
+  // AIO3's reader (29-12-2026): house shorthand for a limit, a repayment and a lender's policy.
+  [/\bsalary[’']s limit\b/i, 'say income-based limit'],
+  [/\blimit is the loan\b/i, 'say the loan is the lower of the two limits'],
+  [/\bShare RBI allows\b/i, 'say largest loan, % of value'],
+  [/\bloan to look at\b/i, 'say loan to apply for'],
+  [/\bInterest still paid\b/i, 'say total interest'],
+  [/\bThe last adds\b/, 'name which break-even it is'],
+  [/\bband goes by\b/i, 'say the percentage depends on the size of the loan'],
+  [/\b(adding|closing) [^.]{0,60}\bmakes room\b/i, 'say leaves more for the new EMI'],
+  [/\bcredited to the bank after\b/i, 'say credited to your bank account'],
+  [/(\d\.\d\d|level) commonly asked\b/i, 'say banks commonly ask for'],
+  [/\bweighs a year\b/i, 'say gives a year the same weight'],
+  [/\bYear \S+ is the tightest\b/i, 'say has the lowest DSCR'],
+  [/\bneed room (each|every) month\b/i, 'say need a lower payment each month'],
+  [/\bAs the (lender|bank)[’']s policy says\b/i, 'say as per the lender’s policy'],
+  [/\bbank want the\b/i, 'say gives the bank a reason to lend'],
+  [/\bcomes straight out of the cash\b/i, 'say reduces the cash left for the EMI'],
   // AIO2's reader (29-12-2026): house shorthand for a grant, a limit and a way through a page.
   [/\bshare inside it\b/i, 'say includes the grant amount'],
   [/\bcap removes\b/i, 'say the grant is capped, so you get … less'],

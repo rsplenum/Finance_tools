@@ -32,39 +32,6 @@ function lender(P: number, pct: number, n: number, lump?: { at: number; amount: 
   return { emi: Math.ceil((P * r) / (1 - (1 + r) ** -n)), count: k, interest, last, after };
 }
 
-describe('prepayment: ₹5 lakh with the 36th instalment of ₹40 lakh at 8.5% over 20 years', () => {
-  const c = MORE_CASES.prepay, x = g['prepayment'];
-  const base = lender(c.amount, c.ratePct, c.years * 12);
-  const sooner = lender(c.amount, c.ratePct, c.years * 12, { at: c.at, amount: c.lump, then: 'sooner' });
-  const smaller = lender(c.amount, c.ratePct, c.years * 12, { at: c.at, amount: c.lump, then: 'smaller' });
-
-  it('the EMI and the interest with no prepayment', () => {
-    expect(base.emi).toBe(34713);
-    expect(base.interest).toBe(4331065);
-    expect(num(fact(x, /^Interest with no prepayment/))).toBe(4331065);
-  });
-  it('the same EMI: 50 instalments fewer, ₹12,61,000 of interest saved', () => {
-    expect(sooner.count).toBe(190);
-    expect(base.interest - sooner.interest).toBe(1261000);
-    expect(num(fact(x, /^Instalments saved/))).toBe(240 - sooner.count);
-    expect(num(fact(x, /shorter tenure/))).toBe(1261000);
-  });
-  it('the months left by the annuity’s logarithm agree', () => {
-    const r = c.ratePct / 1200, E = base.emi;
-    const left = c.amount * (1 + r) ** c.at - (E * ((1 + r) ** c.at - 1)) / r - c.lump;
-    expect(c.at + Math.ceil(-Math.log(1 - (left * r) / E) / Math.log(1 + r))).toBe(190);
-  });
-  it('the same end: the EMI falls to ₹30,072 and ₹4,46,945 is saved', () => {
-    expect(smaller.after).toBe(30072);
-    expect(smaller.count).toBe(240);
-    expect(base.interest - smaller.interest).toBe(446945);
-    expect(num(fact(x, /^New EMI, same tenure/))).toBe(30072);
-    expect(num(fact(x, /lower EMI/))).toBe(446945);
-  });
-  it('the calculator opens on the case', () => {
-    expect(x.calc).toMatchObject({ kind: 'prepay', amount: c.amount, ratePct: c.ratePct, years: c.years, at: c.at, lump: c.lump });
-  });
-});
 
 describe('EMI, equal principal or a flat rate: ₹12 lakh at 10% over 5 years', () => {
   const c = MORE_CASES.ways, x = g['emi-or-equal-principal'], n = c.years * 12, r = c.ratePct / 1200;
@@ -133,37 +100,6 @@ const repays = (emi: number, pct: number, n: number) => { const r = pct / 1200; 
 const emiUp = (P: number, pct: number, n: number) => { const r = pct / 1200; return Math.ceil((P * r) / (1 - (1 + r) ** -n)); };
 /** Up to ₹15 lakh a year the household keeps 40% of the income; above, ₹50,000 a month. */
 const keep = (income: number) => (income <= 1500000 / 12 ? income * 0.4 : 50000);
-
-describe('eligibility by salary: ₹85,000 gross, ₹12,000 deducted, ₹8,000 EMI running, 32 retiring at 60', () => {
-  const c = MORE_CASES.salary, x = g['by-salary'];
-  const income = c.gross - c.deductions, room = income - keep(income) - c.running, n = (c.retireAge - c.age) * 12;
-  it('income ₹73,000, kept ₹29,200, room ₹35,800, 336 instalments', () => {
-    expect([income, keep(income), room, n]).toEqual([73000, 29200, 35800, 336]);
-    expect(num(fact(x, /^In-hand income/))).toBe(73000);
-    expect(fact(x, /^Tenure/)).toBe('28 years');
-  });
-  it('the room repays ₹45,82,000, below the flat’s limit of 80% of ₹75 lakh; its EMI ₹35,797', () => {
-    const loan = repays(room, c.ratePct, n), cap = c.value * (1 - c.marginPct / 100);
-    expect(cap).toBe(6000000);
-    expect(Math.min(loan, cap)).toBe(4582000);
-    expect(emiUp(4582000, c.ratePct, n)).toBe(35797);
-    expect(num(fact(x, /^Maximum loan/))).toBe(4582000);
-    expect(num(fact(x, /^EMI$/))).toBe(35797);
-    expect(num(fact(x, /limit/))).toBe(6000000);
-  });
-  it('the share of income on EMIs is (₹35,797 + ₹8,000) ÷ ₹73,000, 60% to a tenth', () => {
-    expect(((35797 + c.running) / income * 100).toFixed(1)).toBe('60.0');
-    expect(fact(x, /^Share of income/)).toBe('60%');
-  });
-  it('the salary table: each take-home’s room and the loan it repays', () => {
-    const t = x.blocks.find((b) => b.table && /take-home/i.test(b.head))!.table!;
-    expect(t.rows).toHaveLength(MORE_CASES.salaries.length);
-    MORE_CASES.salaries.forEach((s, i) => {
-      const rm = s - keep(s), cells = t.rows[i].cells.map(num);
-      expect(cells).toEqual([s, rm, repays(rm, c.ratePct, n)]);
-    });
-  });
-});
 
 describe('loan against property: ₹24 lakh profit, ₹1.5 lakh depreciation, ₹4.2 lakh tax, ₹20,000 EMI running, a ₹1.2 crore shop', () => {
   const c = MORE_CASES.property, x = g['loan-against-property'];

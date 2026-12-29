@@ -35,10 +35,6 @@ export const CASES = {
   odop: fresh('making', { borrower: 'proprietor', drawings: '12,000', scheme: 'pmfme', pmfmeConfirmed: true, district: 'Example district', odopProduct: 'Grapes', odop: true,
     cost: { ...EMPTY.cost, machinery: '8 L', building: '2 L' }, products: [{ name: 'Raisins', units: '1,300', price: '220', unit: 'kg' }],
     variablePct: '60', fixedMonth: '45,000', loan: loan('8 L', '10.5'), years: '6' }),
-  /** Patil Namkeen: a proprietor's snack unit, the break-even guide's case. */
-  breakEven: fresh('making', { borrower: 'proprietor', drawings: '15,000', scheme: '',
-    cost: { ...EMPTY.cost, machinery: '12 L', building: '5 L' }, products: [{ name: 'Namkeen', units: '5,000', price: '180', unit: 'kg' }],
-    variablePct: '70', fixedMonth: '60,000', loan: loan('14 L', '10.5'), years: '6' }),
   /** Kiran Packaging: a woman's pouch-printing unit, its loans guaranteed by CGTMSE in place of collateral. */
   cgtmse: fresh('making', { borrower: 'proprietor', drawings: '20,000', scheme: '', security: 'cgtmse', concessions: [true, false, false],
     cost: { ...EMPTY.cost, machinery: '38 L', building: '12 L' }, products: [{ name: 'Printed pouches', units: '5,00,000', price: '3.5', unit: 'piece' }],

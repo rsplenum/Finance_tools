@@ -5,7 +5,7 @@
  * the CGTMSE rate and fee from the slab and the loan's balance by the closed form.
  */
 import { describe, expect, it } from 'vitest';
-import { breakEven, cgtmseFee, workingCapital } from '../engine/guide-schemes';
+import { cgtmseFee, workingCapital } from '../engine/guide-schemes';
 import { BIZ_CASE, CASES, WC_CASE, caseReport, reportGuides, pathOf, type Guide } from '../site/src/guide/report-guides';
 import { termOf } from '../site/src/guide/Eq';
 import DATA from '../engine/data/report.json';
@@ -18,64 +18,6 @@ const eq = (x: Guide, name: string) => x.blocks.flatMap((b) => [...(b.equations 
 /** The exact EMI on P at a year's rate over n months: P r (1 + r)^n ÷ ((1 + r)^n − 1). */
 const pmt = (P: number, ratePct: number, n: number) => { const r = ratePct / 1200; return (P * r * (1 + r) ** n) / ((1 + r) ** n - 1); };
 
-describe('break-even, Patil Namkeen', () => {
-  const { exact } = caseReport(CASES.breakEven), y = exact.years.find((q) => q.months === 12)!, x = g['break-even'];
-  // By hand: 3,000 kg a month (60% of 5,000 in the first full year) × 12 × ₹180; 70% of it moves with sales.
-  const sales = 3000 * 12 * 180, contribution = sales * 0.3;
-  it('the first full year sells ₹64,80,000 and keeps 30% of it', () => {
-    expect(y.fy).toBe('2027-28');
-    expect(y.sales).toBe(sales);
-    expect(Math.abs(y.contribution - contribution)).toBeLessThan(1e-6);
-    expect(y.fixed).toBe(60000 * 12);
-  });
-  it('the term loan’s interest that year is twelve EMIs less the principal they repay', () => {
-    // ₹14 L at 10.5%, drawn December 2026, four months’ interest paid, then 72 EMIs from April 2027: 2027-28 holds the first twelve.
-    const P = 1400000, r = 10.5 / 1200, E = pmt(P, 10.5, 72), left = P * (1 + r) ** 12 - (E * ((1 + r) ** 12 - 1)) / r;
-    expect(Math.abs(12 * E - (P - left) - y.tlInterest)).toBeLessThan(12);
-    // The limit drawn in full at the same rate.
-    expect(Math.abs(exact.wcLimit * 0.105 - y.wcInterest)).toBeLessThan(1);
-  });
-  it('the break-even by the units: fixed costs ÷ ₹54 kept on each kg, at ₹180 a kg', () => {
-    const fixed = y.fixed + y.depreciation + y.preliminary + y.tlInterest + y.wcInterest + y.guaranteeFee;
-    const kg = fixed / (180 * 0.3);
-    expect(Math.abs(kg * 180 - (y.bepSales as number))).toBeLessThan(0.01);
-    expect(Math.abs((kg * 180) / sales * 100 - (y.bepPct as number))).toBeLessThan(1e-6);
-  });
-  it('the page prints its sum on whole rupees, and each line holds as printed', () => {
-    // Cast to whole rupees, the parts add to the total as printed and the total is the engine's within a rupee.
-    const parts = eq(x, 'Fixed costs').terms.map((t) => amount(termOf(t).value)), f = amount(eq(x, 'Fixed costs').result), dep = parts[1];
-    expect(parts).toHaveLength(3); // no write-off and no guarantee fee, so neither is a term
-    expect(parts[0]).toBe(720000);
-    expect(Math.abs(dep - y.depreciation)).toBeLessThanOrEqual(1);
-    expect(Math.abs(parts[2] - (y.tlInterest + y.wcInterest))).toBeLessThanOrEqual(1);
-    expect(parts.reduce((s, v) => s + v, 0)).toBe(f);
-    expect(Math.abs(f - y.fixedAll)).toBeLessThanOrEqual(1);
-    const bep = Math.round(f / 0.3);
-    expect(amount(eq(x, 'Break-even sales').result)).toBe(bep);
-    expect(fact(x, /^Break-even sales/)).toBe(`₹${(bep).toLocaleString('en-IN')}`);
-    expect(amount(eq(x, 'Margin of safety').result)).toBe(sales - bep);
-    expect(amount(eq(x, 'Namkeen to sell').result)).toBe(Math.round(bep / 180));
-    expect(fact(x, /^Monthly sales needed/)).toBe(`${Math.round(bep / 180 / 12).toLocaleString('en-IN')} kg`);
-    const cash = f - dep;
-    expect(amount(eq(x, 'Fixed costs paid in cash').result)).toBe(cash);
-    expect(amount(eq(x, 'Cash break-even sales').result)).toBe(Math.round(cash / 0.3));
-    expect(fact(x, /^Cash break-even/)).toBe(`${((cash / 0.3 / sales) * 100).toFixed(1)}%`);
-  });
-  it('the calculator, filled with the case, gives the page’s answer', () => {
-    const c = x.calc;
-    if (c.kind !== 'breakeven') throw new Error('not the break-even calculator');
-    const b = breakEven({ sales: c.sales, contribution: (c.sales * (100 - c.variablePct)) / 100, fixed: c.fixed, cashFixed: c.fixed, price: c.price })!;
-    expect(Math.round(b.bepSales)).toBe(amount(eq(x, 'Break-even sales').result));
-    expect(Math.round(b.safety)).toBe(amount(eq(x, 'Margin of safety').result));
-  });
-  it('every year’s share falls as sales climb, and the marked row is the first full year', () => {
-    const t = x.blocks.find((b) => b.head === 'Year by year')!.table!;
-    const share = t.rows.map((r) => Number(r.cells[4].replace('%', '')));
-    for (let i = 1; i < share.length; i++) expect(share[i]).toBeLessThanOrEqual(share[i - 1]);
-    for (const r of t.rows) expect(Math.abs(amount(r.cells[3]) - amount(r.cells[2]) / 0.3), r.cells[0]).toBeLessThanOrEqual(1);
-    expect(t.rows.find((r) => r.kind === 'mark')?.cells[0]).toBe('2027-28');
-  });
-});
 
 describe('the business loan EMI, Noor Fabrics', () => {
   const { amount: P, ratePct, years } = BIZ_CASE, n = years * 12, x = g['business-loan-emi'];

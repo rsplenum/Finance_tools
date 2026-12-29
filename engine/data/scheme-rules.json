@@ -245,5 +245,22 @@
     "sure": "verified", "read": "2026-12-29", "projectYears": 5, "applyMonths": 3, "classYears": 5,
     "what": "The Ministry of Tourism's star classification, which is voluntary: how long a project approval and a classification last, and how soon after opening to apply",
     "source": "Ministry of Tourism, guidelines for approval and classification of hotels, as enclosed by the tourism department of Dadra and Nagar Haveli and Daman and Diu, https://cdnbbsr.s3waas.gov.in/s371e09b16e21f7b6919bbfc43f6a5b2f0/uploads/2022/12/2022122196.pdf"
+  },
+  "earlyRepayment": {
+    "sure": "verified", "read": "2026-12-29", "date": "2025-11-28", "from": "2026-01-01",
+    "rule": "No pre-payment charge on a floating-rate loan to an individual for a purpose other than business, sanctioned or renewed from that date, with or without co-obligants, in part or in full, whatever the source of the money, with no minimum lock-in; the same for floating-rate loans sanctioned earlier. A charge that applies elsewhere is levied only if the sanction letter, the loan agreement and the Key Facts Statement disclose it, and on a term loan only on the amount prepaid",
+    "allLenders": "RBI/2025-26/64 of 02-07-2025, para 5(i): for these loans, no regulated entity may charge",
+    "source": "RBI (Commercial Banks – Responsible Business Conduct) Directions, 2025, RBI/2025-26/170 of 28-11-2025, updated as on 01-10-2026, paras 352 and 353, https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=13140; RBI (Pre-payment Charges on Loans) Directions, 2025, RBI/2025-26/64 of 02-07-2025, https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=12878"
+  },
+  "homeLtv": {
+    "sure": "verified", "read": "2026-12-29", "date": "2025-11-28",
+    "rule": "The bands of eligibility.json rbiLtv as they stand now: up to 90% of the property's value for a loan up to ₹30 lakh, 80% above ₹30 lakh up to ₹75 lakh, 75% above ₹75 lakh (para 111); stamp duty, registration and other documentation charges are left out of the cost, save where the house costs no more than ₹10 lakh (para 113)",
+    "source": "RBI (Commercial Banks – Credit Facilities) Directions, 2025, RBI/DOR/2025-26/154 of 28-11-2025, updated as on 01-10-2026, https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=13156"
+  },
+  "ahidf": {
+    "sure": "verified", "read": "2026-12-29", "date": "2026-08-12", "subventionPct": 3,
+    "what": "Animal Husbandry Infrastructure Development Fund: 3% interest subvention on loans for modern dairy processing, value addition and cold-chain infrastructure; the Cabinet's note of 01-02-2024 lists dairy processing and product diversification, meat processing, animal feed plants, breed multiplication farms, animal waste to wealth, and veterinary vaccine and drug production",
+    "note": "The Cabinet's extension ran to 2025-26; the release of 12-08-2026 speaks of the fund in the present. The scheme's own pages (dahd.gov.in, ahidf.udyamimitra.in) did not open from here on 29-12-2026",
+    "source": "Ministry of Fisheries, Animal Husbandry and Dairying, PIB PRID 2298197 of 12-08-2026, https://www.pib.gov.in/PressReleasePage.aspx?PRID=2298197; Cabinet, PIB PRID 2001054 of 01-02-2024, https://www.pib.gov.in/PressReleasePage.aspx?PRID=2001054"
   }
 }

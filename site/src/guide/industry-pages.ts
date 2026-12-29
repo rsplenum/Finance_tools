@@ -13,6 +13,7 @@ import { inr } from '../../../engine/util';
 import { GUIDE_MONTH } from './cases';
 import { roomRows } from '../report/hotel-page';
 import { POULTRY_START, flockRows } from '../report/poultry-page';
+import { DAIRY_START, dairyView, herdRows } from '../report/dairy-page';
 import { seatRows } from '../report/restaurant-page';
 import type { Faq } from '../seo';
 import type { RuleTable } from './rule-pages';
@@ -54,6 +55,57 @@ const PREMISES_CITE = { text: 'GST Council: Notification No. 05/2025-Central Tax
 const std = R.gstRate.standardPct;
 
 /* Poultry ----------------------------------------------------------------------------------------------------------- */
+/** The dairy's page (AIO3): its workbench, herd picture, table and steps stay as they were; these are the answers around them. */
+function dairy(): IndustryAnswers {
+  const S = DAIRY_START, herds = herdRows(FROM), one = pick(herds, (r) => r.herd === S.herd, 'the dairy farm'), two = pick(herds, (r) => r.herd === 2, 'the two-buffalo dairy'), farm = R.farmCollateral, A = R.ahidf;
+  const at = (c: Partial<typeof S>) => { const v = dairyView({ ...S, ...c }, FROM); if ('reason' in v || !v.lowest) throw new Error('the dairy at another price did not work out'); return v.lowest.dscr; };
+  const prices = [0, 3, 6, 9].map((off) => S.milkPrice - off), less = S.litresDay - 1;
+  return {
+    path: '/project-report/dairy-farm/',
+    answer: `A dairy farm project report shows a lender the cost of the animals, shed and machines, the milk sold in each month, and the cash left for the EMI. The ${S.herd}-buffalo farm below costs ${big(num(one.cost))} and borrows ${big(num(one.loan))}. Its EMI is ${one.emi}, and its lowest DSCR is ${one.lowest}.`,
+    calc: 'Dairy farm loan and DSCR calculator',
+    tables: [
+      { id: 'milk-price', head: 'Milk price and the loan', caption: `Lowest DSCR of the ${S.herd}-buffalo farm as the milk price and yield fall`, cols: ['Milk price (₹ a litre)', `DSCR at ${S.litresDay} litres a day`, `DSCR at ${less} litres a day`],
+        text: `Feed, labour and the EMI stay the same whatever price the dairy pays for milk. So a lower price reduces the cash left for the EMI. Test your buyer’s lowest price of the year, not the average.`,
+        rows: prices.map((p, i) => ({ cells: [String(p), at({ milkPrice: p }), at({ milkPrice: p, litresDay: less })], ...(i ? {} : { kind: 'mark' as const }) })),
+        note: 'The litres are the average a buffalo gives on each day it is in milk. All other figures are the calculator’s starting figures.' },
+      { id: 'ahidf', head: 'AHIDF loans for milk processing', caption: 'Which dairy projects the Animal Husbandry Infrastructure Development Fund covers', words: true, cols: ['Project', 'AHIDF', 'Loan to apply for'],
+        text: `The Animal Husbandry Infrastructure Development Fund (AHIDF) takes ${A.subventionPct}% off the interest on loans for dairy infrastructure: processing, value addition and cold chain. It does not pay for buying milch animals for a small shed.`,
+        rows: [
+          { cells: ['Buying buffaloes or cows, with a shed', 'Not covered', 'A bank’s agricultural term loan or a Mudra loan'] },
+          { cells: ['Milk processing or packing plant, paneer, ghee or curd unit', `${A.subventionPct}% interest subvention`, 'A term loan under AHIDF, from a bank'] },
+          { cells: ['Chilling and cold storage for milk', `${A.subventionPct}% interest subvention, as cold-chain infrastructure`, 'A term loan under AHIDF, from a bank'] },
+          { cells: ['Cattle feed plant', `${A.subventionPct}% interest subvention`, 'A term loan under AHIDF, from a bank'] }] },
+      { id: 'collateral', head: 'Collateral for a dairy loan', caption: 'Security a bank may take on a dairy loan, by size and type', words: true, cols: ['Loan', 'Collateral'],
+        text: 'Dairy farming is an activity allied to agriculture in RBI’s priority sector rules. That brings a dairy loan under the farm-loan limit, not the higher one for micro and small enterprises.',
+        rows: [
+          { cells: [`Farm loan up to ${big(farm.ceiling)}`, 'No collateral and no margin money, by RBI’s circular of 06-12-2024.'] },
+          { cells: [`Kisan Credit Card up to ${big(farm.ceiling)}`, 'None. RBI’s 2026 Directions keep the same limit for cards sanctioned from 01-01-2027.'] },
+          { cells: [`Farm loan above ${big(farm.ceiling)}`, 'As per the bank’s policy, usually the land and the shed. The herd bought with the loan is hypothecated to the bank.'] },
+          { cells: [`Mudra loan up to ${big(2000000)}`, 'None. Dairying qualifies as an allied activity, and the loan has its own guarantee fund, CGFMU.'] },
+          { cells: ['Loan under CGTMSE', 'Not available. CGTMSE leaves out farm loans, dairying included.'] }],
+        links: [{ text: 'Mudra loan levels', href: '/project-report/mudra/' }] },
+    ],
+    faqs: [
+      { q: `How much does a ${S.herd}-buffalo dairy farm cost?`, a: `About ${one.cost} at the prices the calculator opens with, before land. The loan is ${one.loan} and the EMI ${one.emi}. A two-buffalo unit costs about ${two.cost}, with a loan of ${two.loan}.` },
+      { q: 'Can I get a dairy loan without collateral?', a: `Up to ${big(farm.ceiling)} as a farm loan, yes: RBI bars both collateral and margin money at that size. A Mudra loan goes up to ${big(2000000)} without collateral. Beyond that the bank usually asks for land or another property.` },
+      { q: 'Does AHIDF give a loan to buy cows or buffaloes?', a: `No. AHIDF gives a ${A.subventionPct}% interest subvention on dairy processing, value addition, cold-chain and animal feed projects. To buy animals, ask a bank for an agricultural term loan or a Mudra loan.` },
+      { q: 'Is a dairy loan priority sector lending?', a: 'Yes. RBI lists dairy among the activities allied to agriculture, so a bank counts the loan towards its agriculture target. That gives the bank a reason to lend, but the farm must still show it can repay.' },
+      { q: 'What DSCR does a dairy farm need?', a: `RBI fixes none; each lender decides. The ${S.herd}-buffalo farm here has ${one.lowest} in its lowest year. If the milk price drops by ₹${S.milkPrice - prices[2]} a litre, that falls to ${at({ milkPrice: prices[2] })}.` },
+    ],
+    source: 'Priority sector: RBI’s Directions of 24-03-2025, updated as on 11-09-2026, para 4.1. Collateral on farm loans: RBI/2024-2025/96 of 06-12-2024; on Kisan Credit Cards, RBI/FIDD/2026-27/402 of 19-06-2026, para 23. AHIDF: the ministry’s release of 12-08-2026 and the Cabinet’s of 01-02-2024. Buffalo prices, yields and feed costs are 2026 example figures, to be replaced with local quotations. Rules read on 29-12-2026.',
+    cites: [
+      { text: 'RBI: Priority Sector Lending – Targets and Classification, Directions of 2025', href: 'https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=12799' },
+      { text: 'RBI: credit flow to agriculture, collateral-free agricultural loans', href: 'https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=12755' },
+      { text: 'RBI: Kisan Credit Card Scheme Directions, 2026', href: 'https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=13522' },
+      { text: 'PIB, 12-08-2026: dairy infrastructure and AHIDF', href: 'https://www.pib.gov.in/PressReleasePage.aspx?PRID=2298197' },
+      { text: 'PIB, 01-02-2024: Cabinet approval of AHIDF', href: 'https://www.pib.gov.in/PressReleasePage.aspx?PRID=2001054' },
+      PMEGP_CITE,
+    ],
+    siblings: [{ text: 'Poultry farm project report', href: '/project-report/poultry-farm/' }, { text: 'Mudra loan project report', href: '/project-report/mudra/' }, { text: 'PMEGP project report', href: '/project-report/pmegp/' }, { text: 'Break-even calculator', href: '/break-even/' }],
+  };
+}
+
 function poultry(): IndustryAnswers {
   const hens = flockRows(FROM, 'layer'), meat = flockRows(FROM, 'broiler'), n = POULTRY_START.birds, five = pick(hens, (r) => r.birds === n, 'the layer farm'), b5 = pick(meat, (r) => r.birds === n, 'the broiler farm');
   const L = POULTRY_FACTS.layer, rear = layerRearing(POULTRY_START), P = R.poultryBreed, farm = R.farmCollateral, sub = (c: number) => Math.min((c * P.subsidyPct) / 100, P.ceiling), top = P.ceiling / (P.subsidyPct / 100), r = PMEGP.subsidyPct;
@@ -177,5 +229,5 @@ function restaurant(): IndustryAnswers {
   };
 }
 
-export const industryPages = (): IndustryAnswers[] => [poultry(), hotel(), restaurant()];
+export const industryPages = (): IndustryAnswers[] => [dairy(), poultry(), hotel(), restaurant()];
 export const industryPage = (path: string): IndustryAnswers => must(industryPages().find((p) => p.path === path), path);

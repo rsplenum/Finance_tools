@@ -64,7 +64,7 @@ export default function IscrBench({ start: c, who, rows, norm, level, tax: assum
             <Headline label="ISCR" value={i === undefined ? 'No interest' : ratio(i, norm.from)} tone={i === undefined ? 'plain' : i >= norm.from ? 'good' : 'bad'}
               badge={i === undefined ? 'No interest this year' : i < norm.from ? `Below the usual ${from} to ${to}` : i <= norm.to ? `Within the usual ${from} to ${to}` : `Above the usual ${from} to ${to}`} />
             <Headline label="DSCR" value={d === undefined ? 'Nothing due' : ratio(d, level)} tone={d === undefined ? 'plain' : d >= level ? 'good' : 'bad'}
-              badge={d === undefined ? 'No instalment this year' : d >= level ? `At or above ${level.toFixed(2)}` : d < 1 ? 'Cash does not cover the instalments' : `Below the ${level.toFixed(2)} commonly asked`} />
+              badge={d === undefined ? 'No instalment this year' : d >= level ? `At or above ${level.toFixed(2)}` : d < 1 ? 'Cash does not cover the instalments' : `Below the ${level.toFixed(2)} banks commonly ask for`} />
           </div>
           <figure class="mt-7 grid gap-x-8 gap-y-6 sm:grid-cols-2">
             <figcaption class="sr-only">The year’s cash compared with what ISCR and DSCR each cover</figcaption>

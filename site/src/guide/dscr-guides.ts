@@ -135,17 +135,13 @@ function averageOrLowest(): Made {
   const c = running(LLP, GUIDE_MONTH), p = preview(c.s), v = p.statement;
   const mean = preview(withDef(c.s, { interest: 'term-loans', leases: 'no', years: 'repayment', average: 'mean' }));
   const all = preview(withDef(c.s, { interest: 'term-loans', leases: 'no', years: 'debt-service', average: 'totals' }));
-  const A = line(v, 'available')?.total?.text, B = line(v, 'service')?.total?.text, r = ratioRow(p);
-  const yearRows = v.years.map((fy, i) => ({ cells: [fy, at(line(v, 'available'), i), at(line(v, 'service'), i), r.values[i] || '—'], kind: v.counted[i] ? undefined : 'muted' as const }));
   return {
-    slug: 'average-or-lowest', question: 'Average DSCR or lowest year: what lenders use',
-    title: 'Average DSCR and minimum DSCR, worked out', description: `Average DSCR by totals, by the mean of the yearly ratios, and the lowest year, on one example LLP: ${p.average}, ${mean.average} and ${p.lowest}.`,
+    slug: 'average-or-lowest', question: 'Average DSCR and lowest-year DSCR',
+    title: 'Average DSCR calculator: average vs lowest-year DSCR', description: 'Work out the average DSCR on totals, the mean of yearly ratios and the lowest year. See why a loan averaging above 1.50 still draws a query, and what fixes it.',
     who: { name: 'Tarang Consulting LLP', line: 'A services LLP fitting out a new office, with six months of interest only first' },
     facts: factsOf(LLP),
     statement: tableOf(v, `Tarang Consulting LLP.${notCounted(p)}`), equation: equationOf(p, p.lowestYear),
     blocks: [
-      { head: 'The average, by totals', text: [`Add the cash available over the years counted and divide by the debt service over the same years: ${A} ÷ ${B} = ${p.average}. This is how a lender calculates it from the table.`],
-        table: { caption: 'Each year’s cash available, debt service and DSCR', head: ['Year', 'Cash available (A)', 'Debt service (B)', 'DSCR'], rows: yearRows } },
       { head: 'Three averages from one case', text: [
         `By totals over the repayment years: ${p.average}.`,
         `The mean of the yearly ratios: ${mean.average}. The first and last years repay only a few instalments, so their high ratios pull the mean up.`,
@@ -206,7 +202,7 @@ function iscr(): Made {
   const extra = ic.years.filter((y) => !v.counted[v.years.indexOf(y.fy)]);
   return {
     slug: 'iscr', question: 'ISCR in banking: full form, formula and DSCR compared',
-    title: 'ISCR full form in banking, formula and calculator', description: 'ISCR is the Interest Service Coverage Ratio: EBIT or PBDIT divided by interest. The level banks commonly ask, and a live ISCR and DSCR calculator.',
+    title: 'ISCR full form in banking, formula and calculator', description: 'ISCR is the Interest Service Coverage Ratio: EBIT or PBDIT divided by interest. The level banks commonly ask for, and a live ISCR and DSCR calculator.',
     who: { name: 'Lakshmi Cold Storage Private Limited', line: 'A company adding a chamber, ₹80 lakh over 8 years, the first 12 months interest only' },
     facts: factsOf(LAKSHMI),
     statement: tableOf(v, `Lakshmi Cold Storage, the DSCR.${notCounted(p)}`), equation: equationOf(p, p.lowestYear),
@@ -249,7 +245,7 @@ function projectReport(): Made {
 const CAPSULE: Record<string, string> = {
   formula: 'Before a term loan, a lender asks one thing: will the cash the business makes each year cover what it owes the lender that year? DSCR sets the two side by side. The cash left after tax, with depreciation and loan interest added back, is divided by the year’s interest and principal. Above 1, the instalments are covered.',
   benchmark: `At a DSCR of 1, every rupee earned goes to the lender and nothing is left for a bad month. So lenders ask for room, commonly an average of ${AVERAGE_TEXT} over the loan and no single year below ${LEVEL_TEXT}. Each lender sets its own figures. Miss them, and the usual fixes are a smaller loan or more years to repay.`,
-  'average-or-lowest': 'A loan is repaid over many years, and a business does not earn the same in each. The average says whether the cash covers the instalments over the whole loan. The lowest year says whether any one year runs short. A strong average can hide a tight first year, so lenders check both.',
+  'average-or-lowest': rulePage('/dscr/average-or-lowest/')!.answer,
   'gross-and-net': rulePage('/dscr/gross-and-net/')!.answer,
   'term-loan': 'A business may pay interest on a term loan and on a cash credit. Cash credit interest is a running cost, like rent, so the common term-loan DSCR leaves it in the profit and counts only the term loans’ interest and principal. The RBI’s 2020 reading counts the interest on every borrowing, on both sides, which pulls the ratio towards 1.',
   iscr: rulePage('/dscr/iscr/')!.answer,

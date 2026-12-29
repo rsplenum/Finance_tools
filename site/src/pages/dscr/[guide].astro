@@ -25,6 +25,8 @@ import { rupeeOnce } from '../../guide/rupee-once';
 import { NORMS_VARY, WORKED } from '../../guide/source-words';
 import IscrBench from '../../guide/IscrBench';
 import NetBench from '../../guide/NetBench';
+import YearsBench from '../../guide/YearsBench';
+import { yearsProps } from '../../guide/loan-pages';
 import { rulePage, ASSUMED_TAX, ISCR_NORM, LEVEL } from '../../guide/rule-pages';
 import { ISCR_CASE, NET_CASE } from '../../guide/rule-cases';
 import AdSlot from '../../AdSlot.astro';
@@ -76,7 +78,7 @@ const labelText = (c: string) => (c.length > 14 ? 'whole-label' : 'whitespace-no
     </nav>
 
     <div class="mt-8 max-w-2xl">
-      <h1 class="text-section text-ink">{g.question}</h1>
+      <h1 class="text-section text-ink">{rule?.h1 ?? g.question}</h1>
       <Reviewer />
       {rule ? <AnswerBox text={rule.answer} /> : <p data-answer class="mt-4 text-lead text-ink-muted">{g.capsule}</p>}
     </div>
@@ -86,6 +88,7 @@ const labelText = (c: string) => (c.length > 14 ? 'whole-label' : 'whitespace-no
         <RuleWorkbench head={rule.calc} live={rule.live} bench={rule.bench}>
           {g.slug === 'iscr'
             ? <IscrBench client:idle start={ISCR_CASE} who="a manufacturing unit" rows={snaps} norm={ISCR_NORM} level={LEVEL} tax={ASSUMED_TAX} go={rule.next} />
+            : g.slug === 'average-or-lowest' ? <YearsBench client:idle {...yearsProps()} who="a loan with a moratorium" go={rule.next} />
             : <NetBench client:idle start={NET_CASE} who="a partnership firm" rows={snaps} level={LEVEL} go={rule.next} />}
         </RuleWorkbench>
         <RuleTables tables={rule.tables} />
@@ -174,10 +177,9 @@ const labelText = (c: string) => (c.length > 14 ? 'whole-label' : 'whitespace-no
       <h2 id="src" class="text-title font-semibold text-ink">Source</h2>
       <p data-source class="mt-3 text-sm text-ink-muted">{g.who.name}’s loan is drawn in {drawn}. {WORKED}</p>
       {rule && <p class="mt-3 text-sm text-ink-muted">{rule.source}</p>}
+      {rule?.cites && <ul class="mt-2 space-y-1 text-sm">{rule.cites.map((c) => <li><a href={c.href} rel="noopener" class="text-ink underline underline-offset-2">{c.text}</a></li>)}</ul>}
       {g.slug === 'benchmark' ? (
         <p class="mt-3 text-sm text-ink-muted">Levels commonly quoted in Indian lending: {BENCHMARKS.map((b) => `${b.what.charAt(0).toLowerCase()}${b.what.slice(1)}, ${b.value}`).join('; ')}. {NORMS_VARY}</p>
-      ) : g.slug === 'average-or-lowest' ? (
-        <p class="mt-3 text-sm text-ink-muted">The two readings are compared with the levels in <a class="font-semibold text-ink underline underline-offset-4" href="/dscr/benchmark/">DSCR benchmarks</a>: {BENCHMARKS.map((b) => `${b.value} for the ${b.what.replace(/ DSCR$/, '').toLowerCase()}`).join(' and ')}. Each lender sets its own.</p>
       ) : null}
     </section>
 
