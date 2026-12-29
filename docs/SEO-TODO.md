@@ -143,7 +143,7 @@ Once:
 
 | Row | Date | What Rahul got |
 |---|---|---|
-| COPY-ONE | 29-12-2026 | One mandatory copy skill (`plain-finance-copy`); the twenty guides’ Answer Boxes rewritten to 45 to 60 words that stand alone; invented business and person names off every guide, calculator and table. The 71 issued documents are byte for byte the same. A draft PR, waiting for Rahul’s “merge” |
+| COPY-ONE | 29-12-2026 | One mandatory copy skill (`plain-finance-copy`); the twenty guides’ Answer Boxes rewritten to 45 to 60 words that stand alone; invented business and person names off every guide, calculator and table. The 71 issued documents are byte for byte the same. Draft PR #717, waiting for Rahul’s “merge” |
 | AIO3 | 29-12-2026 | Five more pages at the AI Overview standard: `/repayment-schedule/prepayment/`, `/dscr/average-or-lowest/`, `/eligibility/by-salary/` and `/break-even/` rebuilt as calculators (A2), and the answers, tables, questions and sources around `/project-report/dairy-farm/`’s workbench (A1), which is unchanged. Merged on Rahul’s word (PR #715) |
 | AIO2 | 29-12-2026 | The primary-sources contract and its guard (`npm run source-guard`), and five more pages at the AI Overview standard: `/repayment-schedule/business-loan-emi/` and `/project-report/pmfme/` (A2), `/project-report/poultry-farm/`, `/project-report/hotel/` and `/project-report/restaurant/` (A1). Merged on Rahul’s word (PR #713) |
 | AIO1 | 28-12-2026 | The page standard for AI Overviews (`docs/AI-OVERVIEW-TEMPLATE.md`), and five indexed pages rebuilt to it, all A2: `/project-report/mudra/`, `/project-report/cgtmse/`, `/project-report/pmegp/`, `/project-report/msme-loan/`, `/repayment-schedule/term-loan-emi/`. Merged, PR #711 |
