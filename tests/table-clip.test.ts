@@ -1,6 +1,6 @@
 /** The limits on a guide's table (UX-102, scripts/table-clip.mjs): each rule fails on its bad case and passes on the good one. */
 import { describe, expect, it } from 'vitest';
-import { clipFaults, GUIDE } from '../scripts/table-clip.mjs';
+import { clipFaults, GUIDE, tableClips } from '../scripts/table-clip.mjs';
 
 const wide = { over: 300, scrolls: true, cols: 7, box: 356, pin: 148 };
 describe('no table on a guide cuts a figure (UX-102)', () => {
@@ -22,6 +22,13 @@ describe('no table on a guide cuts a figure (UX-102)', () => {
   it('a table that runs past with no line to say so fails (UX-105)', () => {
     expect(clipFaults({ ...wide, cue: false }).join()).toContain('no line says to swipe');
     expect(clipFaults({ ...wide, over: 0, cue: false })).toEqual([]);
+  });
+  it('with the text widened a table by year may scroll, but never slice a column or hide its cue (UX-105)', async () => {
+    const page = (m: object) => ({ evaluate: async () => [{ name: 'Years', ...wide, cols: 6, byYear: true, ...m }] });
+    expect(await tableClips(page({}), true)).toEqual([]);
+    expect((await tableClips(page({}))).join()).toContain('6 columns run 300 px past');
+    expect((await tableClips(page({ cut: 'DSCR' }), true)).join()).toContain('is cut by the edge');
+    expect((await tableClips(page({ cue: false }), true)).join()).toContain('no line says to swipe');
   });
   it('the guides are the pages under a tool, never the tool’s own page', () => {
     for (const p of ['/dscr/iscr/', '/project-report/pmegp/list/', '/samples/cma-data/', '/home-loan/', '/break-even/']) expect(GUIDE(p), p).toBe(true);
