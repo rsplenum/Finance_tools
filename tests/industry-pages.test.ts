@@ -20,11 +20,11 @@ const emi = (P: number, pct: number, months: number) => {
 const FARM = '/project-report/poultry-farm/', HOTEL = '/project-report/hotel/', TABLE = '/project-report/restaurant/';
 
 describe('the three industry pages', () => {
-  it('answer in 40 to 60 words, with four or five questions, a source and links that exist', () => {
+  it('answer in 45 to 60 words, with four or five questions, a source and links that exist', () => {
     const live = livePages().map((e) => e.path);
     for (const p of industryPages()) {
       const words = p.answer.split(/\s+/).length;
-      expect(words, p.path).toBeGreaterThanOrEqual(40); expect(words, p.path).toBeLessThanOrEqual(60);
+      expect(words, p.path).toBeGreaterThanOrEqual(45); expect(words, p.path).toBeLessThanOrEqual(60);
       expect(p.faqs.length).toBeGreaterThanOrEqual(4); expect(p.faqs.length).toBeLessThanOrEqual(5);
       expect(p.cites.length).toBeGreaterThan(2); expect(p.source).toContain('29-12-2026');
       for (const s of p.siblings) { expect(live, s.href).toContain(s.href); expect(s.href).not.toBe(p.path); }
@@ -41,11 +41,10 @@ describe('the three industry pages', () => {
 });
 
 describe(FARM, () => {
-  it('compares layers and broilers at each size, and its answer is the 5,000-bird row', () => {
+  it('compares layers and broilers at each size, and works the 5,000-bird loan', () => {
     const rows = tab(FARM, 'kinds'); expect(rows.map((r) => r[0])).toEqual(['1,000', '2,000', '5,000', '10,000', '20,000']);
     for (const r of rows) expect(n(r[1])).toBeGreaterThan(n(r[3]));
-    const five = rows[2], a = industryPage(FARM).answer;
-    expect(a).toContain(`₹${(Math.round(n(five[1]) / 1000) / 100).toFixed(2)} lakh`); expect(a).toContain(`DSCR of ${five[2]}`);
+    expect(n(rows[2][1])).toBe(4732416);
     // 5,000 birds: the term loan of ₹27,18,750 is 75% of ₹36,25,000 of sheds and cages, at 11% over 7 years.
     expect(faq(FARM, /5,000-bird/)).toContain('₹27,18,750'); expect(2718750 / 0.75).toBe(3625000);
     expect(Math.abs(emi(2718750, 11, 84) - 46552)).toBeLessThanOrEqual(1);
@@ -71,10 +70,9 @@ describe(HOTEL, () => {
   });
   it('breaks even where the rooms’ margin meets the fixed costs, and then the instalment', () => {
     const nights = (25 * 365) / 12, run = (533333 / (3243.75 * nights)) * 100, all = ((533333 + 384565) / (3243.75 * nights)) * 100;
-    expect(industryPage(HOTEL).answer).toContain(`${all.toFixed(1)}% of its rooms`);
     for (const w of [`${run.toFixed(1)}%`, `${all.toFixed(1)}%`, '₹3,84,565']) expect(faq(HOTEL, /occupancy/)).toContain(w);
     // ₹3,80,00,000 of building, interiors and equipment, three quarters of it borrowed.
-    expect((22500000 + 9375000 + 3125000 + 1250000 + 550000 + 500000 + 400000 + 300000) * 0.75).toBe(28500000); expect(industryPage(HOTEL).answer).toContain('₹2.85 crore');
+    expect((22500000 + 9375000 + 3125000 + 1250000 + 550000 + 500000 + 400000 + 300000) * 0.75).toBe(28500000);
   });
   it('gives the restaurant’s GST rule and the star rating’s times', () => {
     const t = JSON.stringify(industryPage(HOTEL));
@@ -102,7 +100,7 @@ describe(TABLE, () => {
     expect(t.rows.map((r) => r.cells)).toEqual([['Up to ₹1.5 crore', 'Registration', '100'], ['Above that, up to ₹50 crore', 'State licence', '2,000'], ['Above ₹50 crore', 'Central licence', '7,500']]);
   });
   it('breaks even at 60 guests, and at 72 with the instalments', () => {
-    expect(industryPage(TABLE).answer).toContain('about 72 guests'); const a = faq(TABLE, /break even/); expect(a).toContain('60.3'); expect(a).toContain('72.1');
+    const a = faq(TABLE, /break even/); expect(a).toContain('60.3'); expect(a).toContain('72.1');
     // The gap between the two is the loan's: ₹71,832 a month over 30 days, at ₹203 left from each guest.
     expect(Math.abs(71832 / 30 / 203 - (72.06 - 60.26))).toBeLessThan(0.02);
   });

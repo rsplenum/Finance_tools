@@ -1,5 +1,5 @@
 /**
- * The four answer pages of Gate 2 (Rahul, 28-12-2026): the answer in 40 to 60 words, the calculator's heading and its
+ * The four answer pages of Gate 2 (Rahul, 28-12-2026): the answer in 45 to 60 words, the calculator's heading and its
  * table, the levels and the case line by line, the questions, and the way into the builder. Read only when the site is
  * built: SchemePage.astro and pages/dscr/[guide].astro print it, and `ruleData` (seo.ts) marks up the same strings. Every
  * figure is the engine's (cover.ts, wc-limit.ts, lap.ts, guide-schemes.ts) on the cases of rule-cases.ts and the
@@ -18,6 +18,7 @@ import { ratio } from '../worked/Mend';
 import { cmaHref } from '../cma/carry';
 import type { Faq } from '../seo';
 import type { RuleBench, Row } from './report-guides';
+import { sentence } from './walk';
 import { CYCLE_CASE, CYCLE_NAME, dayFigure } from './wc-cycle';
 import { ISCR_CASE, ISCR_PRINCIPALS, LAP_CASE, LAP_RATES, LAP_YEARS, NET_CASE } from './rule-cases';
 import { NORMS_VARY } from './source-words';
@@ -64,7 +65,7 @@ function iscr(): RulePage {
   if (!(i >= ISCR_NORM.from && d < LEVEL && d > 1)) throw new Error('/dscr/iscr/: the case no longer passes the ISCR and misses the DSCR');
   return {
     path: '/dscr/iscr/',
-    answer: `ISCR stands for Interest Service Coverage Ratio. Banks use it to see how many times a year’s profit covers that year’s interest. It is EBIT ÷ interest, or PBDIT ÷ interest where depreciation is added back. Lenders commonly look for about ${RANGE} times, and the level moves with the lender and the sector.`,
+    answer: `The Interest Service Coverage Ratio (ISCR) shows how many times a year’s operating profit covers that year’s loan interest: EBIT or PBDIT divided by interest. Interest falls due even when sales drop, so lenders commonly look for about ${RANGE} times. With less cover, a small fall in profit could leave interest unpaid, and the bank may lend less.`,
     calc: 'ISCR and DSCR calculator',
     live: 'Change any figure. Both ratios update live in your browser.',
     bench: {
@@ -114,7 +115,7 @@ function grossAndNet(): RulePage {
   if (!(gross.dscr >= AVERAGE && net.dscr < LEVEL && steps.find((s) => s.dscr < LEVEL)?.id === 'drawings')) throw new Error('/dscr/gross-and-net/: the case no longer drops through the level');
   return {
     path: '/dscr/gross-and-net/',
-    answer: 'Gross DSCR sets all the cash a business earns in a year against its loan instalments. Net DSCR first takes out what cannot repay the loan: income from outside the business, income tax, partners’ drawings and EMIs on existing loans. Credit teams test the net figure, because only that cash is free to repay a new loan.',
+    answer: `Gross DSCR divides all the cash a business earns in a year by its loan instalments; net DSCR first deducts cash that cannot repay the loan. Outside income, tax, owners’ drawings and existing EMIs all come out. Banks rely on net DSCR, because a loan that passes on gross DSCR can fail the usual ${LEVEL_SAID} on net.`,
     calc: 'Gross and net DSCR calculator',
     live: 'Change any figure or switch off a deduction. Both ratios update live in your browser.',
     bench: {
@@ -155,7 +156,7 @@ function workingCapital(): RulePage {
   if (w.aboveLine || !(w.turnover.limit > w.second.limit) || !(w.overGap > 0)) throw new Error('/cma/working-capital/: the case no longer fits its text');
   return {
     path: '/cma/working-capital/',
-    answer: `A working capital limit is cash credit sanctioned to pay for stock and unpaid customer bills. Up to ₹${crore} crore, the Nayak turnover method lends ${lendPct}% of projected sales, and the owner brings ${T.marginPct}%. Under Tandon’s second method (MPBF), the bank lends the current assets less suppliers’ credit and less margin money of ${M.marginPct}% of current assets.`,
+    answer: `A working capital limit lends a business the cash tied up in stock and unpaid customer bills. For limits up to ₹${crore} crore, the turnover method gives ${lendPct}% of projected sales and the owner brings ${T.marginPct}%. The second method (MPBF) takes a ${M.marginPct}% margin on current assets, so too little net working capital means a smaller limit or fresh capital.`,
     calc: 'Working capital limit calculator',
     live: 'Change any figure. Both limits update live in your browser.',
     bench: {
@@ -176,8 +177,8 @@ function workingCapital(): RulePage {
         { cells: ['Bank finance', `${lendPct}% of projected annual sales`, 'The requirement less margin money'] },
         { cells: ['Resulting current ratio', 'Not fixed by the method', `At least ${CR.toFixed(2)}`] },
       ] },
-      { id: 'worked', head: 'Both methods on one distributor', caption: `${CYCLE_NAME}: the limit by both methods`,
-        text: `${CYCLE_NAME} projects sales of ${rs(c.sales)}. Its stock and debtors come to ${rs(w.currentAssets)}, and suppliers’ credit pays for ${rs(y.creditors)} of that.`,
+      { id: 'worked', head: 'Both methods on one distributor', caption: `${sentence(CYCLE_NAME)}: the limit by both methods`,
+        text: `The distributor projects sales of ${rs(c.sales)}. Its stock and debtors come to ${rs(w.currentAssets)}, and suppliers’ credit pays for ${rs(y.creditors)} of that.`,
         cols: ['Line (₹)', 'Turnover method', 'Second method'], rows: [
           { cells: ['Working capital requirement', fig(w.turnover.need), fig(w.second.gap)] },
           { cells: ['Less margin money', fig(w.turnover.margin), fig(w.second.margin)] },
@@ -203,7 +204,7 @@ function property(): RulePage {
   const quick = on({ years: 10 });
   return {
     path: '/eligibility/loan-against-property/',
-    answer: `A loan against property is borrowed on a home, shop or office you already own. Lenders commonly finance ${N.ltvFrom}% to ${N.ltvTo}% of its market value, for up to ${N.years} years. The EMI, with your existing EMIs, must also stay within a share of your net monthly income (FOIR). The lower of the two limits is your maximum loan.`,
+    answer: `A loan against property is capped at the lower of two limits: the property’s value and your repayment capacity. Lenders commonly finance ${N.ltvFrom}% to ${N.ltvTo}% of market value for up to ${N.years} years, and all EMIs together must stay within a share of net monthly income (FOIR). A valuable property cannot make up for low income.`,
     calc: 'Loan against property EMI calculator',
     live: 'Change any figure. The EMI, the interest and both limits update live in your browser.',
     bench: {

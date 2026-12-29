@@ -92,7 +92,7 @@ export function thinViolations(pages) {
       // Said in the box, or in the line under the calculator's own heading (`data-live`), never in both; the box always says whose case it is.
       const live = html.match(/<p\b[^>]*\bdata-live\b[^>]*>([\s\S]*?)<\/p>/i)?.[1] ?? '';
       const box = text(calc.slice(0, 2000));
-      if (!/change any figure/i.test(box) && !(/(?:the example:|figures for )/i.test(box) && /change any figure/i.test(text(live)))) out.push(`${path}: the calculator is not marked as the example ("Change any figure")`);
+      if (!/change any figure/i.test(box) && !(/(?:example:|figures for )/i.test(box) && /change any figure/i.test(text(live)))) out.push(`${path}: the calculator is not marked as the example ("Change any figure")`);
     }
     const source = html.match(/<p\b[^>]*\bdata-source\b[^>]*>([\s\S]*?)<\/p>/i)?.[1];
     if (!source || !/\b20\d\d\b/.test(text(source))) out.push(`${path}: no source with a date (data-source)`);

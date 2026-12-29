@@ -24,7 +24,7 @@ export const tiedWords = (c: Pick<Cycle, 'tied'>) => (c.tied < 0 ? `Frees ${rs(-
 const D = SECTORS.find((s) => s.id === 'distributor')!;
 /** The case the workbench opens on: the distributor, 20% more sales a year. */
 export const CYCLE_CASE = { sales: D.sales, costPct: D.costPct, stockDays: D.stockDays, debtorDays: D.debtorDays, creditorDays: D.creditorDays, growthPct: 20, limit: D.limit, oldDebtors: D.oldDebtors };
-export const CYCLE_NAME = 'Vega Distributors';
+export const CYCLE_NAME = 'an electrical distributor';
 
 export function cycleRows(): Row[] {
   return SECTORS.map((x) => {
@@ -51,7 +51,7 @@ export function wcCycleGuide(): Guide {
     description: 'Work out a working capital limit by the turnover (Nayak) method and the second (MPBF) method, live: the margin, the current ratio and the cash cycle in days.',
     lead: `A business pays for stock before it sells, and its customers pay later still; its suppliers wait for it in turn. The days between paying out and being paid are its cash cycle. A distributor selling ${rs(k.sales)} a year with a ${dayWords(c.days)} cycle has ${rs(c.tied)} locked in its trade, and ${rs(g.extra)} more when sales grow ${k.growthPct}%.`,
     notes: [],
-    who: { name: CYCLE_NAME, line: `A distributor of electrical goods selling ${rs(k.sales)} a year.` },
+    who: { name: CYCLE_NAME, line: `Sales of ${rs(k.sales)} a year, on credit.` },
     facts: [
       { label: 'Sales in a year', value: rs(k.sales) },
       { label: 'Cost of sales', value: `${k.costPct}% of sales` },

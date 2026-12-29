@@ -219,6 +219,12 @@ describe('house idioms (SLOP3, O20) and the Worker (O21)', () => {
     for (const s of ['No outside guarantor is needed.', 'Who bears the fee', 'Why a project is cut or sent back.', 'What closes it', 'Left for the bank', 'The interest falls due and someone must fund it.']) expect(run('/x/', `<p>${s}</p>`).join(), s).toMatch(/house idiom/);
     for (const s of ['No third-party guarantee is needed.', 'Fee paid by', 'Why a loan is reduced or returned.', 'How to fix it', 'Available for EMI and fee', 'Show how it will be paid.']) expect(run('/x/', `<p>${s}</p>`).join(), s).not.toMatch(/house idiom/);
   });
+  it('finds a riddle told to avoid a standard term, and passes the terms themselves (D-UX-463)', () => {
+    for (const s of ['The costs that rise with sales are 60%.', 'Expenses that move with output', 'An ₹8,000 EMI already running', 'Banks judge the business’s cash.', 'The CMA data opens on this case.', 'Tarun is the example worked on this page.', 'Calculated on the day this page is built.']) expect(run('/x/', `<p>${s}</p>`).join(), s).toMatch(/house idiom/);
+    for (const s of ['Variable cost is 60% of sales.', 'Fixed cost', 'Principal repaid', 'Existing EMI', 'Loan-to-value (LTV)', 'Repayment capacity', 'Contribution margin', 'Moratorium', 'Example: a restaurant business'])
+      expect(run('/x/', `<p>${s}</p>`).join(), s).not.toMatch(/house idiom|stock phrase/);
+    expect(run('/x/', '<p>A comprehensive way to foster growth.</p>')).not.toEqual([]);
+  });
   it('finds AIO3’s house idioms on the loan pages, and passes the plain words in their place', () => {
     for (const s of ['The salary’s limit', 'The lower limit is the loan', 'Share RBI allows (%)', 'Loan to look at', 'Interest still paid (₹)', 'The last adds ₹3 lakh of EMIs.', 'Because the band goes by the loan, it stops.', 'Closing an existing loan makes room.', 'The amount credited to the bank after tax.', 'It is above the 1.50 commonly asked.', 'It weighs a year of small instalments the same.', 'Year 2 is the tightest.', 'It helps when you need room each month.', 'As the bank’s policy says.', 'It helps the bank want the loan.', 'It comes straight out of the cash for the loan.']) expect(run('/x/', `<p>${s}</p>`).join(), s).toMatch(/house idiom/);
     for (const s of ['Income-based limit', 'The loan is the lower of the two limits', 'Loan to apply for', 'Total interest (₹)', 'Closing an existing loan leaves more for the new EMI.', 'It is above the 1.50 banks commonly ask for.', 'Year 2 has the lowest DSCR.', 'As per the bank’s policy.', 'A lower price reduces the cash left for the EMI.']) expect(run('/x/', `<p>${s}</p>`).join(), s).not.toMatch(/house idiom/);
@@ -226,7 +232,7 @@ describe('house idioms (SLOP3, O20) and the Worker (O21)', () => {
   it('finds the rest of the house idioms (SLOP4), on a page and in a script', () => {
     for (const s of ['Repayment period after the holiday', 'Costs that move with sales, as % of sales', 'fixed costs ÷ contribution share', 'Work the break-even', 'Work the PMFME grant', 'Work the loan and the DSCR', 'CMA questions, each worked on a case', 'Leaving it out errs low.', 'On the careful side: costs rise', 'Every benchmark met, but funds to find in 2028-29.',
       'Each in pencil until you change it', 'How many a month at full running', 'The plant is still running up.', 'Holds until sales fall', 'Not said, so the whole loan is drawn',
-      'The two ways of working this out do not agree', 'The second route in each tool', 'Interest each year by both routes', 'laid out the way lenders expect', 'Our own rule, its reason stated', '2. If things go worse', 'The ratios a lender reads', 'above the line, so lenders use it', 'Both are illustrative until checked against RBI’s own text', 'Om Plastics is an example case', 'A sample steel furniture manufacturer', 'a test statement of X, a made-up company', 'less a part the owner must bring', 'filled in for a made-up furniture maker', 'for three made-up businesses', 'stays within that line', 'worked both ways', 'You and the business are one purse.', 'before interest, wear and tax',
+      'The two ways of working this out do not agree', 'The second route in each tool', 'Interest each year by both routes', 'laid out the way lenders expect', 'Our own rule, its reason stated', '2. If things go worse', 'The ratios a lender reads', 'above the line, so lenders use it', 'Both are illustrative until checked against RBI’s own text', 'less a part the owner must bring', 'stays within that line', 'worked both ways', 'You and the business are one purse.', 'before interest, wear and tax',
       'counted in the month with the least to spare', 'It is the loan’s heaviest year.', 'A thin short-term cushion', 'Earns too little for this loan', 'Hold what you cannot change',
       'Room for the EMI, month by month', 'Make an account with a passkey', 'the answer draws itself here', 'Each cost peels off the sales', 'No lever moves: nothing helps.',
       'a loan with the grant’s share inside it', 'so the cap removes ₹2,00,000', 'CGTMSE leaves out farming', '60 seats sell ₹1 crore a year', 'rooms on both sides of ₹7,500', 'The source of the money does not matter', 'Carry this loan into the tool', 'The starting case serves 90 a day.',
@@ -253,7 +259,7 @@ describe('house idioms (SLOP3, O20) and the Worker (O21)', () => {
 
   it('finds the project report’s idioms (REPORT37-W1) and passes the plain words in their place', () => {
     for (const s of ['Besides, the working-capital limit (cash credit)', 'Worked out from the days, the limit would be ₹9,00,000', 'Your bank’s margin leaves 75%.', 'The loan’s terms cannot mend this.', 'The price of what is sold must change first.',
-      'These changes leave ₹2,00,000 a year too little for the loan', 'Combine one with a way above.', 'A shorter tenure brings it within.', 'Kavya Beauty Studio, a sample salon in Indore']) {
+      'These changes leave ₹2,00,000 a year too little for the loan', 'Combine one with a way above.', 'A shorter tenure brings it within.']) {
       expect(bundleViolations([{ file: 'a.js', js: `const a = ${JSON.stringify(s)};` }]).join(), s).toMatch(/house idiom/);
     }
     for (const s of ['Also: working-capital limit (cash credit), a revolving facility', 'From your stock, debtor and creditor days, the limit works out to ₹9,00,000', 'With your bank’s margin, the loan can be up to 75% of the cost of project.', 'Changing the loan’s terms will not remove this loss.', 'The selling price must go up first.']) {
@@ -371,8 +377,8 @@ describe('the words a branch adds', () => {
   });
 
   it('leaves out what is not words: markup, a PDF drawing operator, one word, a slot alone, a path', () => {
-    for (const s of ['<w:style w:type="x"/>', 'x RG 0.5 w x x m x x l S', 'Total', 'x the x', 'site/src/a.ts', 'https://a.in/b c']) expect(isWords(s)).toBe(false);
-    for (const s of ['Both meet', 'Page x of x', 'A row of blocks ran past its page.']) expect(isWords(s)).toBe(true);
+    for (const s of ['<w:style w:type="x"/>', 'x RG 0.5 w x x m x x l S', 'color: red; width: 4px;', 'margin:0 auto; color:red', 'const a = b;', 'Total', 'x the x', 'site/src/a.ts', 'https://a.in/b c']) expect(isWords(s)).toBe(false);
+    for (const s of ['Both meet', 'The totals agree; the years do not.', 'Two limits: the income; the value.', 'Page x of x', 'A row of blocks ran past its page.']) expect(isWords(s)).toBe(true);
   });
 
   it('counts a line as a multiset: a line said once more is new', () => {

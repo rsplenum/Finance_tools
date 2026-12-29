@@ -19,8 +19,8 @@ const shown = (folder: string, file: string, page: number) => ({
   srcset: PAGE_WIDTHS.map((w) => `${pageHref(folder, `${file}-p${page}`, w)} ${w}w`).join(', '),
 });
 const pages = [
-  { href: '/samples/project-report/', name: 'Sample project report', line: `${r.name}, a pouch-printing unit with a CGTMSE-guaranteed loan of ${r.totals.loan}: the cost of the project and its means of finance, ${r.paper.parts.filter((p) => /^\d+ /.test(p.name)).length} chapters and the statements year by year.`, pages: r.paper.pages, pic: shown(REPORT_FOLDER, REPORT_FILE, r.paper.shown[0].page) },
-  { href: '/samples/cma-data/', name: 'Sample CMA data', line: `${c.name}, a steel furniture maker: Forms I to VI over five years, each audited figure traced to its page and line, and a limit of ${c.totals.limit}.`, pages: c.paper.pages, pic: shown(CMA_FOLDER, CMA_FILE, c.paper.shown[0].page) },
+  { href: '/samples/project-report/', name: 'Sample project report', line: `A packaging unit printing pouches, with a CGTMSE-guaranteed loan of ${r.totals.loan}: the cost of the project and its means of finance, ${r.paper.parts.filter((p) => /^\d+ /.test(p.name)).length} chapters and the statements year by year.`, pages: r.paper.pages, pic: shown(REPORT_FOLDER, REPORT_FILE, r.paper.shown[0].page) },
+  { href: '/samples/cma-data/', name: 'Sample CMA data', line: `${c.name}: Forms I to VI over five years, each audited figure traced to its page and line, and a limit of ${c.totals.limit}.`, pages: c.paper.pages, pic: shown(CMA_FOLDER, CMA_FILE, c.paper.shown[0].page) },
 ];
 const more = (['dscr', 'estimate', 'eligibility', 'schedule'] as const).map((id) => S[id]);
 const NAME = HUBS.samples.name;

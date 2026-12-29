@@ -38,12 +38,12 @@ const data = answerData(String(Astro.site), '/samples/cma-data/', NAME, DESCRIPT
     showcase={c.showcase}
   >
     <p slot="intro" class="mt-3 max-w-2xl text-pretty text-ink-muted">
-      {c.name} makes steel furniture. Its forms run from {c.years[0]} to {c.years.at(-1)}. On sales projected at <span data-fig>{n.sales}</span> for {n.limitFy}, the turnover method sets its limit at <span data-fig>{n.limit}</span>.
+      The sample is for a steel furniture manufacturer. Its forms run from {c.years[0]} to {c.years.at(-1)}. On sales projected at <span data-fig>{n.sales}</span> for {n.limitFy}, the turnover method sets its limit at <span data-fig>{n.limit}</span>.
     </p>
 
     <section aria-labelledby="h-read" class="mt-16 max-w-4xl">
       <h2 id="h-read" class="text-title text-ink">From the audited statement to the forms</h2>
-      <p class="mt-2 max-w-2xl text-pretty text-ink-muted">Upload the audited statement as a PDF, and the CMA page finds each head the forms need, with the page and the line it is printed on. A head made of two lines shows both. A figure goes into the forms only once it is ticked. Here are {n.traced} heads of {c.name}’s statement for {c.fy}, printed in ₹ {c.unit}, as they appear in the forms in rupees.</p>
+      <p class="mt-2 max-w-2xl text-pretty text-ink-muted">Upload the audited statement as a PDF, and the CMA page finds each head the forms need, with the page and the line it is printed on. A head made of two lines shows both. A figure goes into the forms only once it is ticked. Here are {n.traced} heads of its statement for {c.fy}, printed in ₹ {c.unit}, as they appear in the forms in rupees.</p>
       <div class="mt-6 overflow-hidden rounded-xl border border-line bg-surface" role="region" aria-label="Audited figures traced to the forms">
         <table class="words-table w-full text-sm">
           <thead>
@@ -91,7 +91,7 @@ const data = answerData(String(Astro.site), '/samples/cma-data/', NAME, DESCRIPT
       <div class="mt-4 w-fit max-w-full rounded-lg border border-line bg-surface px-4 py-3">
         <p class="text-sm text-pretty text-ink tabular-nums">Limit = lower of (<span data-fig>{n.lessMargin}</span>, <span data-fig>{n.lessNwc}</span>) = <b class="font-semibold">{n.limit}</b></p>
       </div>
-      <p data-source class="mt-8 border-t border-line pt-4 text-sm text-pretty text-ink-muted">The CMA page fills in {c.name}’s forms and writes the PDF from them. The limit follows the turnover method of the Nayak Committee, which RBI adopted by its circular of 2 March 2001: {TURNOVER.needPct}% of projected sales as the need, at least {TURNOVER.marginPct}% from the business’s long-term funds. Rules as on {ASSUMED_SET}.</p>
+      <p data-source class="mt-8 border-t border-line pt-4 text-sm text-pretty text-ink-muted">The CMA page fills in the sample’s forms and writes the PDF from them. The limit follows the turnover method of the Nayak Committee, which RBI adopted by its circular of 2 March 2001: {TURNOVER.needPct}% of projected sales as the need, at least {TURNOVER.marginPct}% from the business’s long-term funds. Rules as on {ASSUMED_SET}.</p>
       <p class="mt-6 text-pretty text-ink-muted">The same forms in a workbook, with the formula behind each total: <a href="/cma/excel/" class="text-link underline underline-offset-4">CMA data in Excel</a>.</p>
     </section>
   </FormatShowcase>

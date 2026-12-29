@@ -5,6 +5,7 @@
  * share a paragraph (the thin-page check, scripts/thin.mjs). Held by tests/guide.test.ts, which works each case again by hand.
  */
 import { rulePage } from './rule-pages';
+import { sentence } from './walk';
 import { previewOf, exampleLoaded } from '../dscr/worked';
 import { type Line, type Preview, type State, type StatementView } from '../dscr/model';
 import { running, MACHINE, OFFICE, FIRM, LLP, type Running } from '../dscr/examples';
@@ -27,7 +28,7 @@ export interface Guide {
   /** The closing card's line (OwnCard.astro); blank on a rule page, which has its own. */
   own: string;
   slug: string; question: string; title: string; description: string;
-  /** The plain cash logic, in 40 to 60 words, before any formula or case (the SEO page standard, rule 2). */
+  /** The plain cash logic, in 45 to 60 words, before any formula or case (the SEO page standard, rule 2). */
   capsule: string;
   who: { name: string; line: string };
   /** The case's facts the bench does not change. */
@@ -85,9 +86,9 @@ function formula(): Made {
   return {
     slug: 'formula', question: 'The DSCR formula',
     title: 'DSCR formula with a worked example', description: `The DSCR formula worked year by year for an example ₹24 lakh machine loan: average ${p.average}, lowest ${p.lowest} in ${p.lowestYear}. Change any figure and see it again.`,
-    who: { name: 'Kiran Precision Works', line: 'A proprietor’s engineering unit buying a CNC machine, with a machine loan of 2024 still running' },
+    who: { name: 'a CNC workshop', line: 'A proprietor’s engineering unit buying a CNC machine, with a machine loan of 2024 still running' },
     facts: factsOf(MACHINE),
-    statement: tableOf(v, `Kiran Precision Works, the years of the new loan.${notCounted(p)}`), equation: eq,
+    statement: tableOf(v, `A CNC workshop, the years of the new loan.${notCounted(p)}`), equation: eq,
     blocks: [
       { head: 'The formula', text: [
         'Cash available (A) = profit after tax + depreciation + interest on term loans',
@@ -113,9 +114,9 @@ function benchmark(): Made {
   return {
     slug: 'benchmark', question: 'DSCR benchmarks banks use',
     title: 'Ideal DSCR for a bank loan, with an example', description: `Lenders commonly look for an average DSCR of ${BENCH.average.value.toFixed(2)} and ${BENCH.minimum.value.toFixed(2)} in the lowest year. An example bakery at ${p.average} and ${p.lowest}, and the loan that would meet both.`,
-    who: { name: 'Pooja Bakers', line: 'A partnership firm’s bakery with a cash credit, asking for an oven line' },
+    who: { name: 'a bakery', line: 'A partnership firm with a cash credit, asking for an oven line' },
     facts: factsOf(POOJA),
-    statement: tableOf(v, `Pooja Bakers, the years of the new loan.${notCounted(p)}`), equation: equationOf(p, p.lowestYear),
+    statement: tableOf(v, `A bakery, the years of the new loan.${notCounted(p)}`), equation: equationOf(p, p.lowestYear),
     blocks: [
       { head: 'Two tests, not one', text: [
         `The average is total cash available over total debt service across the years counted. The lowest year is the single year with the least cover; here ${p.lowestYear}, the first full year of instalments, when the profit has grown least.`,
@@ -138,9 +139,9 @@ function averageOrLowest(): Made {
   return {
     slug: 'average-or-lowest', question: 'Average DSCR and lowest-year DSCR',
     title: 'Average DSCR calculator: average vs lowest-year DSCR', description: 'Work out the average DSCR on totals, the mean of yearly ratios and the lowest year. See why a loan averaging above 1.50 still draws a query, and what fixes it.',
-    who: { name: 'Tarang Consulting LLP', line: 'A services LLP fitting out a new office, with six months of interest only first' },
+    who: { name: 'a consulting firm', line: 'A services LLP fitting out a new office, with six months of interest only first' },
     facts: factsOf(LLP),
-    statement: tableOf(v, `Tarang Consulting LLP.${notCounted(p)}`), equation: equationOf(p, p.lowestYear),
+    statement: tableOf(v, `A consulting firm, the years of the new loan.${notCounted(p)}`), equation: equationOf(p, p.lowestYear),
     blocks: [
       { head: 'Three averages from one case', text: [
         `By totals over the repayment years: ${p.average}.`,
@@ -160,9 +161,9 @@ function grossAndNet(): Made {
   return {
     slug: 'gross-and-net', question: 'Gross DSCR vs net DSCR',
     title: 'Gross DSCR vs net DSCR: calculator and worked example', description: 'Gross DSCR counts all the cash a business earns; net DSCR takes out tax, drawings, other income and existing EMIs. See the drop live, on your own figures.',
-    who: { name: 'Nirmala Clinics Private Limited', line: 'A company buying the floor its clinic now rents, ₹1.2 crore over 10 years' },
+    who: { name: 'a clinic', line: 'A company buying the floor it now rents, ₹1.2 crore over 10 years' },
     facts: factsOf(OFFICE),
-    statement: tableOf(v, `Nirmala Clinics, the gross DSCR.${notCounted(p)}`), equation: equationOf(p, p.lowestYear),
+    statement: tableOf(v, `A clinic, the gross DSCR.${notCounted(p)}`), equation: equationOf(p, p.lowestYear),
     blocks: [
       { head: 'Net DSCR on principal only', text: [
         'Some lenders use the name net DSCR for a second measure. It leaves interest out of the cash and out of the instalment, and shows only whether the principal is covered.',
@@ -183,9 +184,9 @@ function termLoan(): Made {
   return {
     slug: 'term-loan', question: 'DSCR for a term loan: the interest that counts',
     title: 'DSCR formula for a term loan, and the RBI 2020 reading', description: `For a term loan, only term-loan interest is usually added back; the RBI’s 2020 reading counts all interest. An example hardware firm: ${p.average} one way, ${rbi.average} the other.`,
-    who: { name: 'Sharma Brothers', line: 'A partnership firm trading in hardware, with a cash credit and a van loan running, adding a godown' },
+    who: { name: 'a hardware trader', line: 'A partnership firm with a cash credit and a van loan running, adding a godown' },
     facts: factsOf(FIRM),
-    statement: tableOf(v, `Sharma Brothers, term loans only.${notCounted(p)}`), equation: equationOf(p, p.lowestYear),
+    statement: tableOf(v, `A hardware trader, term loans only.${notCounted(p)}`), equation: equationOf(p, p.lowestYear),
     blocks: [
       { head: 'Cash credit interest on both sides', text: [
         `In ${p.lowestYear} the cash credit costs ${wcNow.replace(/^\(|\)$/g, '')} in interest. The common reading leaves it as a cost. The 2020 reading adds it to cash available and to debt service alike, and adding the same sum to both sides pulls any ratio towards 1: ${p.lowest} becomes ${rbi.lowest}.`,
@@ -203,14 +204,14 @@ function iscr(): Made {
   return {
     slug: 'iscr', question: 'ISCR in banking: full form, formula and DSCR compared',
     title: 'ISCR full form in banking, formula and calculator', description: 'ISCR is the Interest Service Coverage Ratio: EBIT or PBDIT divided by interest. The level banks commonly ask for, and a live ISCR and DSCR calculator.',
-    who: { name: 'Lakshmi Cold Storage Private Limited', line: 'A company adding a chamber, ₹80 lakh over 8 years, the first 12 months interest only' },
+    who: { name: 'a cold storage unit', line: 'A company adding a chamber, ₹80 lakh over 8 years, the first 12 months interest only' },
     facts: factsOf(LAKSHMI),
-    statement: tableOf(v, `Lakshmi Cold Storage, the DSCR.${notCounted(p)}`), equation: equationOf(p, p.lowestYear),
+    statement: tableOf(v, `A cold storage unit, the DSCR.${notCounted(p)}`), equation: equationOf(p, p.lowestYear),
     blocks: [
       { head: 'ISCR on cash after tax', text: [
         'The DSCR statement calculates its ISCR on cash after tax, so that it can stand beside the DSCR year by year: ISCR = (profit after tax + depreciation + all interest) ÷ all interest. It is lower than the other two whenever tax is paid.',
         'All interest means the term loans’ and the cash credit’s. No principal enters it, so the ISCR is always above the DSCR when a loan is being repaid.',
-      ], table: { caption: 'Lakshmi Cold Storage, the ISCR year by year', head: ['Year', 'Cash (₹)', 'Interest (₹)', 'ISCR'], rows: ic.years.map((y) => ({ cells: [y.fy, y.cash.replace('₹', ''), y.interest.replace('₹', ''), y.iscr] })) } },
+      ], table: { caption: 'A cold storage unit, the ISCR year by year', head: ['Year', 'Cash (₹)', 'Interest (₹)', 'ISCR'], rows: ic.years.map((y) => ({ cells: [y.fy, y.cash.replace('₹', ''), y.interest.replace('₹', ''), y.iscr] })) } },
       ...(extra.length ? [{ head: 'The interest-only year', text: [`${extra.map((y) => y.fy).join(' and ')} repays no principal, so the DSCR does not count ${extra.length > 1 ? 'them' : 'it'}. The ISCR does: interest is due from the first month, ${extra.map((y) => `${y.iscr} in ${y.fy}`).join(', ')}.`] }] : []),
       { head: 'The level a lender sets', text: ['No rule fixes an ISCR level. Before you apply, ask the lender what ISCR it needs and which profit it uses.'] },
     ],
@@ -224,9 +225,9 @@ function projectReport(): Made {
   return {
     slug: 'project-report', question: 'DSCR in a project report for a new business',
     title: 'DSCR in a project report or PMEGP application', description: `A new business has no books, so its DSCR comes from its plan. An example trading firm’s ₹12 lakh loan over 5 years: average ${p.average}, lowest ${p.lowest} in ${p.lowestYear}.`,
-    who: { name: EXAMPLE.name, line: EXAMPLE.line.replace(/^Asha Traders, /, '').replace(/^a /, 'A ') },
+    who: { name: 'a trading firm', line: 'A new partnership firm borrowing ₹12 lakh, with no audited year yet' },
     facts: [{ label: 'Borrower', value: 'Partnership firm' }, { label: 'Books', value: 'None yet: the figures come from the plan' }],
-    statement: tableOf(v, `${EXAMPLE.name}, from its plan.${notCounted(p)}`), equation: equationOf(p, p.lowestYear),
+    statement: tableOf(v, `A trading firm, from its plan.${notCounted(p)}`), equation: equationOf(p, p.lowestYear),
     blocks: [
       { head: 'The plan stands in for the books', text: [
         'With no audited year, the statement starts from the plan’s first year. Tax is worked on the profit after interest and depreciation, by who the borrower is: here a firm, at a firm’s flat rate.',
@@ -269,7 +270,7 @@ function dressed(x: Made): Guide {
   return {
     ...x, own: OWN[id] ?? '', capsule: CAPSULE[id], answer: v.cells,
     bench: { profitLabel: profitIsPlan(id) ? 'First year’s profit before interest, depreciation and tax' : `Profit before tax, ${runningOf(id)?.fy ?? ''}`, cta: CTA },
-    years: { caption: `${x.who.name}, the same loan over ${first} to ${last} years`, head: t.head, rows: t.rows, note: t.note, on: overOfGuide(id).years },
+    years: { caption: `${sentence(x.who.name)}, the same loan over ${first} to ${last} years`, head: t.head, rows: t.rows, note: t.note, on: overOfGuide(id).years },
   };
 }
 const MAKERS: (() => Made)[] = [formula, benchmark, averageOrLowest, grossAndNet, termLoan, iscr, projectReport];

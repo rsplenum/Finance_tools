@@ -37,7 +37,7 @@ describe('/project-report/mudra/', () => {
   });
   it('says the 2026 rules: four levels, ₹20 lakh, 0.75%, 31-03-2031, 01-04-2026, no subsidy', () => {
     const all = JSON.stringify(at(P));
-    for (const w of ['Tarun Plus', '₹20,00,000', '0.75%', '31-03-2031', '₹5,000 crore', '01-04-2026', 'There is no subsidy']) expect(all).toContain(w);
+    for (const w of ['Tarun Plus', '₹20,00,000', '0.75%', '31-03-2031', '₹5,000 crore', '01-04-2026', 'no subsidy']) expect(all).toContain(w);
   });
 });
 

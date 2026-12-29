@@ -65,5 +65,10 @@ export function turnoverWalk(o: {
   ];
 }
 
+/** A case's type opening a sentence, a heading or a caption: "a clinic" is "A clinic". */
+export const sentence = (name: string) => name.charAt(0).toUpperCase() + name.slice(1);
+
 /** A name's possessive: "Kiran Steel Furniture’s", "Asha Traders’", never "Traders’s". */
 export const owns = (name: string) => (/s$/i.test(name) ? `${name}’` : `${name}’s`);
+/** The same case spoken of again: "a clinic" is then "The clinic". */
+export const theOf = (name: string) => name.replace(/^an? /, 'The ');

@@ -49,7 +49,7 @@ export function prepayment(): RulePage {
   return {
     path: '/repayment-schedule/prepayment/',
     h1: 'Loan prepayment calculator: reduce tenure or reduce EMI',
-    answer: `If you prepay a loan and keep the same EMI, you save more interest than if you lower the EMI. On ${lakh(E.amount)} at ${E.ratePct}% over ${E.years} years, ${lakh(E.lump)} paid at the end of year ${E.at / 12} saves ${rs(p.sooner.saves)} and ends the loan ${p.sooner.fewer} months early. Lowering the EMI saves ${rs(p.smaller.saves)}.`,
+    answer: 'When you prepay a loan, keeping your EMI unchanged saves far more interest than lowering the EMI. Prepayment cuts your principal immediately; keeping the same monthly payment puts more of every future instalment toward principal, shrinking the balance years faster instead of letting interest run over the original tenure.',
     calc: 'Loan prepayment savings calculator',
     live: 'Change any figure. The interest saved, the months saved and the new EMI update as you type.',
     bench: {
@@ -118,7 +118,7 @@ export function averageOrLowest(): RulePage {
   return {
     path: '/dscr/average-or-lowest/',
     h1: 'Average DSCR and lowest-year DSCR calculator',
-    answer: `Lenders check two DSCRs: the average over the loan and the lowest single year. The average is total cash available ÷ total debt service. On the loan below it is ${ratio(d.average, AVG)}, above the ${AVG.toFixed(2)} banks commonly ask for, but year ${lowYear} is ${two(d.lowest)}, under the usual ${LOW.toFixed(2)}, so the bank will still ask about that year.`,
+    answer: 'Banks test both average DSCR (total cash available divided by total debt service across the loan) and the lowest single-year DSCR. A healthy average around 1.50 can hide one tight year—often right after a moratorium ends—where cash falls below the usual 1.25 floor and risks default, prompting lenders to cut the loan or extend tenure.',
     calc: 'Average and lowest DSCR calculator',
     live: 'Pick a loan pattern or change any figure. The average and the lowest year update as you type.',
     bench: {
@@ -177,7 +177,7 @@ export function bySalary(): RulePage {
   return {
     path: '/eligibility/by-salary/',
     h1: 'Home loan eligibility calculator by salary',
-    answer: `Your salary sets one limit on a home loan, and RBI’s loan-to-value rule sets another. You get the lower of the two. A take-home of ${rs(S.net)} a month with an ${rs(S.running)} EMI running supports about ${rs(a.bySalary)} at ${S.ratePct}% over ${S.years} years. On a ${lakh(S.value)} home RBI allows up to ${rs(a.byRbi)}.`,
+    answer: "Banks cap a home loan at the lower of two limits: your repayment capacity and the property's value. Lenders limit total EMIs to a share of net monthly salary (typically 40%–60% after existing loans), while RBI caps loan-to-value at 90% for loans up to ₹30 lakh, 80% up to ₹75 lakh, and 75% above ₹75 lakh.",
     calc: 'Home loan calculator by salary and property value',
     live: 'Change any figure. Both limits, the EMI and the maximum loan update as you type.',
     bench: {
@@ -200,16 +200,16 @@ export function bySalary(): RulePage {
         cols: ['Property value (₹)', 'Largest loan (₹)', 'Largest loan, % of value', 'Your contribution (margin money, ₹)'], rows: values.map(ltv),
         note: `Stamp duty, registration and documentation charges are not part of the value, so you pay them on top. A home costing up to ${lakh(RBI_LTV.chargesUpTo)} is the exception.` },
       { id: 'raise', head: 'Raising the income-based limit', caption: 'The change in the income-based limit from one change at a time',
-        text: `Starting from ${rs(S.net)} a month, an ${rs(S.running)} EMI and ${S.years} years, each row makes one change. The calculator counts a co-applicant’s whole salary; some lenders count only part of it.`,
+        text: `Starting from a net salary of ${rs(S.net)} a month, an existing EMI of ${rs(S.running)} and a tenure of ${S.years} years, each row makes one change. The calculator counts a co-applicant’s whole salary; some lenders count only part of it.`,
         cols: ['Change', 'Income-based limit (₹)', 'Gain (₹)'], rows: ([
           [`Rate ${S.ratePct - 0.5}%, not ${S.ratePct}%`, cheap], [`${rs(S.running)} EMI closed`, alone], ['30 years, not 20', long], [`Co-applicant earning ${rs(co)}`, joint],
         ] as const).map(([name, x]) => ({ cells: [name, fig(x.bySalary), gain(x)] })) },
       { id: 'foir', head: 'The same salary at different FOIRs', caption: `Loan supported by ${rs(S.net)} a month at five FOIRs`,
-        text: `Lenders’ FOIRs differ, and many allow a higher one as income rises. The ${rs(S.running)} EMI already running comes out of the same share.`,
+        text: `Lenders’ FOIRs differ, and many allow a higher one as income rises. The existing EMI of ${rs(S.running)} comes out of the same share.`,
         cols: ['FOIR (%)', 'Left for the new EMI (₹)', 'Income-based limit (₹)'], rows: [40, 50, 55, 60, 65].map((f) => { const x = home({ foirPct: f }); return { cells: [String(f), fig(x.room), fig(x.bySalary)] }; }) },
     ],
     faqs: [
-      { q: 'How much home loan can I get on a ₹50,000 salary?', a: `About ${rs(fifty.bySalary)} at ${S.ratePct}% over ${S.years} years, if you have no other EMI. An ${rs(S.running)} EMI already running brings it down to ${rs(home({ net: 50000 }).bySalary)}.` },
+      { q: 'How much home loan can I get on a ₹50,000 salary?', a: `About ${rs(fifty.bySalary)} at ${S.ratePct}% over ${S.years} years, if you have no other EMI. An existing EMI of ${rs(S.running)} brings it down to ${rs(home({ net: 50000 }).bySalary)}.` },
       { q: 'How much home loan can I get on a ₹1 lakh salary?', a: `About ${rs(oneLakh.bySalary)} at ${S.ratePct}% over ${S.years} years with no other EMI. For a loan of that size, RBI’s ${oneLakh.bySalary > b2.upTo! ? b3.pct : b2.pct}% limit needs a home worth at least ${rs(oneLakh.bySalary / ((oneLakh.bySalary > b2.upTo! ? b3.pct : b2.pct) / 100))}.` },
       { q: 'Does RBI fix the FOIR for home loans?', a: `No. Each lender sets its own FOIR and its own allowance for household expenses. RBI fixes the share of the property’s value a bank may lend: ${b1.pct}%, ${b2.pct}% or ${b3.pct}%, by the size of the loan.` },
       { q: 'Are stamp duty and registration included in a home loan?', a: `No. RBI leaves stamp duty, registration and documentation charges out of the property’s value, so you pay them yourself. Only a home costing up to ${lakh(RBI_LTV.chargesUpTo)} may have them added.` },
@@ -259,7 +259,7 @@ export function breakEven(): RulePage {
   return {
     path: '/break-even/',
     h1: 'Break-even point calculator: accounting, cash and loan EMI',
-    answer: `A business breaks even when its sales, less the costs that rise with them, cover its fixed costs. A snack unit that keeps ${rs(t.unit)} from every ${rs(x.price)} kilo after those costs reaches accounting break-even at ${pct(t.accounting.capacityPct)} of capacity. It needs ${pct(t.loan.capacityPct)} to pay its loan EMIs as well, because repaying principal takes cash but is not an expense.`,
+    answer: 'A business breaks even when sales cover all fixed and variable costs, leaving zero profit and zero loss—computed as fixed costs divided by contribution per unit (price minus variable cost). With a bank loan, accounting break-even is not enough: principal repayments drain cash without appearing as an expense, so true loan break-even is always higher.',
     calc: 'Break-even calculator with loan EMIs',
     live: 'Change any figure. The three break-evens and the margin of safety update as you type.',
     bench: {

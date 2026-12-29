@@ -131,7 +131,7 @@ export function cmaExcel(startYear = startYearOf(new Date()), today = new Date()
       reader: { href: '/for-cas/#read', text: 'See an audited statement turned into CMA data, line by line' },
     },
   };
-  const out: CmaExcel = { s, name: EXAMPLE_CLIENT.name, trade: EXAMPLE_CLIENT.trade, place: EXAMPLE_CLIENT.place ?? '', years: v.years, tables, showcase, formulas, picture, doc, sheets };
+  const out: CmaExcel = { s, name: 'A steel furniture manufacturer', trade: EXAMPLE_CLIENT.trade, place: EXAMPLE_CLIENT.place ?? '', years: v.years, tables, showcase, formulas, picture, doc, sheets };
   memo.set(startYear, out);
   return out;
 }

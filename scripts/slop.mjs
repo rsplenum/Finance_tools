@@ -45,9 +45,10 @@ export const STOCK = [
   'revolutionary', 'harness', 'tailored', 'peace of mind', 'world-class', 'best-in-class', 'one-stop', 'state-of-the-art', 'next-level',
   'take it to the next level', 'we’ve got you covered', "we've got you covered", 'say goodbye to', 'unleash', 'embark', 'journey', 'navigate the',
   'in the realm of', 'a testament to', 'it’s worth noting', "it's worth noting", 'rest assured', 'designed with you in mind', 'like never before',
-  'simply put', 'transform your', 'trusted by', 'join thousands',
+  'simply put', 'transform your', 'trusted by', 'join thousands', 'foster', 'fosters', 'utilize', 'utilise', 'facilitate', 'facilitates',
+  'comprehensive', 'tapestry', 'paramount',
   // The whole-site review's words (UXR2, ledger UX-51 C; Rahul, 13-12-2026: "Replace AI-SLOP words and phrases like
-  // paper"): a loan document is a report, a statement, a schedule or a PDF; the business in a worked case is named as a business, never fictional nor a sample one (UX-65).
+  // paper"): a loan document is a report, a statement, a schedule or a PDF.
   'paper', 'papers', 'fictional', 'covers every angle', 'zero guesswork', 'ready in minutes', 'worked out in the open',
   'lives at this address', 'not given yet', 'it sets the tax', 'to weigh it', 'a lender weighs', 'weighs every', 'weighing ways',
   'the most they can', 'start my own', 'worth weighing',
@@ -92,6 +93,14 @@ const RS = /\bRs\.\s?\d/;
  * pass. Sealed packing ("sealed and coded") and a signature and seal are a trade's own words and pass.
  */
 export const IDIOM = [
+  // Rahul, 29-12-2026 (D-UX-463, skill plain-finance-copy): a riddle told to avoid the standard term. The terms themselves
+  // (variable cost, fixed cost, principal, existing EMI, loan-to-value, contribution margin) always pass.
+  [/\b(?:costs?|expenses?) that (?:rises?|goes? up|moves?|grows?) (?:with|as) (?:the )?(?:sales|output|them|it)\b/i, 'say variable costs'],
+  [/\bEMIs? already running\b/i, 'say existing EMI'],
+  [/\bjudges? the business[’']s cash\b/i, 'say assess repayment capacity'],
+  [/\bthe example worked on this page\b/i, 'name the case'],
+  [/\bthe day this page is built\b/i, 'say the day this page was last updated'],
+  [/\bopens on this case\b/i, 'say opens with this sample’s figures'],
   // AIO3's reader (29-12-2026): house shorthand for a limit, a repayment and a lender's policy.
   [/\bsalary[’']s limit\b/i, 'say income-based limit'],
   [/\blimit is the loan\b/i, 'say the loan is the lower of the two limits'],
@@ -246,8 +255,8 @@ export const IDIOM = [
   [/\bmake an account\b|\bmaking your account\b|\bshow it is you\b|\ba little about you\b|\bTell me about\b|\bdraws itself\b|\bpeels off\b|\bNo lever\b|\bthe cover (?:falls|stays|is \d)|\bgoes up once\b|\bwaiting for you\b|\ba tap away\b|\bScroll to find out\b|\bdo the rest\b|\bwhat goes in and what comes out\b|\bif you like\b|\btold us of\b|\bMend it\b|\bor a slip\b|\bnot judged\b|\(our rule\)|\bto live on\b|\bthe most you can(?=\s*[:,.]|$)|\bfirm['’]s look\b|\bwhat backs it\b|\b(?:Units|Services) of this kind\b|, save (?:those|these|a bare|the bare)\b/i, 'say the plain thing: create an account, confirm, pending, optional, drawings, household expenses, your maximum, branding, evidence'],
   // B1-2's reader (20-12-2026): the turnover method's ₹5 crore ceiling called a line, the two methods called both ways.
   [/\b(?:inside|within) (?:that|the) line\b|\bthe line, so lenders\b|\bworked both ways\b/i, 'name the figure (₹5 crore), name the two methods'],
-  // UX-65 (20-12-2026): a hedge against a rule we have read and cite sends the reader to check us; a worked case is a business, never an example or a sample one; a stand-in for the owner's share names it.
-  [/\billustrative (?:until|unless) (?:checked|RBI)|\bmarked illustrative until\b|\bis an example case\b|\bare an example case\b|\ba sample (?:[a-z]+ ){0,2}(?:maker|manufacturer|firm|business|company|trader|distributor|shop)\b|\bmade-up (?:[a-z]+ ){0,2}(?:company|companies|business|businesses|firm|firms|maker|makers|trader|traders)\b|\bless a part the owner\b|\ba part the owner must\b/i, 'cite the source read; call the business a business; name the owner’s share and its size'],
+  // UX-65 (20-12-2026): a hedge against a rule we have read and cite sends the reader to check us; a stand-in for the owner's share names it.
+  [/\billustrative (?:until|unless) (?:checked|RBI)|\bmarked illustrative until\b|\bless a part the owner\b|\ba part the owner must\b/i, 'cite the source read; name the owner’s share and its size'],
   // SEO2b (16-12-2026): the slop-reader's read of the four new guides; each rewritten where it stood, then listed.
   [/\bcosts? that (?:move with sales|stays? put)\b|\bcontribution share\b|^Work the (?:\w+ )?(?:EMI|fee|limit|grant|margin money|break-even|loan)\b|\bworked on a case\b/i, 'say variable costs, fixed costs, contribution margin, calculate, or a worked example'],
   // SEO2c (17-12-2026): the slop-reader's read of the six new guides; each rewritten where it stood, then listed.
@@ -265,7 +274,7 @@ export const IDIOM = [
   // Row 13 (21-12-2026): the slop-reader's read of the poultry page; each rewritten where it stood, then listed.
   [/\bmoney in less money out\b|\bcash to carry\b|\bthe layout a bird\b/i, 'say net cash, the working capital a batch needs, the space for each bird'],
   // REPORT37-W1 (25-12-2026): the slop-reader's read of the working capital, tenure and Make it work words; each rewritten, then listed.
-  [/^Besides, (?:the|a)\b|\bworked out from the days\b|\bmargin leaves\b|\bcannot mend\b|\bprice of what is sold\b|\ba year too little\b|\bcombine one with a way above\b|\bbrings it within\b|\ba sample salon\b/i, 'say also, from your stock, debtor and creditor days, the loan can be up to, will not remove this loss, the selling price, short of what the loan needs, one of the options above, reduce it to N or less, a salon'],
+  [/^Besides, (?:the|a)\b|\bworked out from the days\b|\bmargin leaves\b|\bcannot mend\b|\bprice of what is sold\b|\ba year too little\b|\bcombine one with a way above\b|\bbrings it within\b/i, 'say also, from your stock, debtor and creditor days, the loan can be up to, will not remove this loss, the selling price, short of what the loan needs, one of the options above, reduce it to N or less, a salon'],
   // AIO1 (28-12-2026): the slop-reader's read of the Mudra, CGTMSE, PMEGP, MSME loan and term loan pages; each rewritten, then listed.
   [/\boutside guarantor\b|\bwho bears (?:it|the fee)\b|\bcut or sent back\b|\bwhat closes it\b|\bleft for the bank\b|\bsomeone must fund\b/i, 'say third-party guarantee, share of loss, fee paid by, reduced or returned, how to fix it, available for EMI and fee, show how it will be paid'],
 ];
@@ -839,7 +848,9 @@ export function sourceStrings(file, text) {
 /** A string a reader would read as words: two words or more, not code, a style class, a path or a query. */
 export const isWords = (s) => {
   const t = s.replace(/\s+/g, ' ').trim();
-  if (/[{};]|&&|\|\||==|=>|^\s*(?:SELECT|INSERT|UPDATE|DELETE|CREATE|ALTER)\b|^[\w.-]+\/[\w./-]*$|^https?:/.test(t)) return false;
+  // A semicolon between words is a sentence’s own; one that ends the string, or stands between a style’s values, is code.
+  if (/;(?!\s\p{L})|(?:^|[;\s])[a-z-]+:(?:\S[^;]*;|\s[^\s;]+;\s[a-z-]+:)/u.test(t)) return false;
+  if (/[{}]|&&|\|\||==|=>|^\s*(?:SELECT|INSERT|UPDATE|DELETE|CREATE|ALTER)\b|^[\w.-]+\/[\w./-]*$|^https?:/.test(t)) return false;
   // Markup held in a string (a Word file's XML) is not words; nor a PDF's drawing operators, whose words are one letter.
   if (/<\/|\/>|<[a-z]+:[a-z]/i.test(t)) return false;
   const parts = t.split(' ').filter((w) => w !== 'x' && /^[(“‘"']?\p{L}[\p{L}’'-]*\p{L}/u.test(w));

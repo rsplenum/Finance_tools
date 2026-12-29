@@ -132,7 +132,7 @@ export function reportSample(today = new Date()): ReportSample {
   const [yy, mm] = s.sellFrom.split('-').map(Number);
 
   const out: ReportSample = {
-    name: s.doc.name, activity: s.doc.activity, place: 'Nashik', years,
+    name: 'A packaging unit', activity: s.doc.activity, place: 'Nashik', years,
     typed: { building: rs(row(cost, 'Building').values[0]), machinery: rs(row(cost, 'Plant and machinery').values[0]), loan: rs(loan.values[0]), ratePct: s.loan.ratePct, years: s.years ?? '', products: s.products.map((x) => x.name.toLowerCase()).join(' and '), sellFrom: `${MONTHS[mm - 1]} ${yy}` },
     totals: { cost: rs(costTotal.values[0]), loan: rs(loan.values[0]), own: rs(own.values[0]), ownPct, average: dscrRow.values[total], lowest: lowest.dscr, lowestFy: lowest.fy, fee: rs(fee.values[0]), checks: tests.items.length, met: tests.items.filter((t) => t.ok).length },
     checks: tests.items,
@@ -146,7 +146,7 @@ export function reportSample(today = new Date()): ReportSample {
       download: { href: REPORT_PDF, format: 'pdf', label: 'Download the sample report (PDF)', watermark: `${paper.pages} pages, each marked as a worked example` },
       generator: {
         href: reportHref('cgtmse', ''), head: 'Your own project report', cta: 'Open this case in the project report',
-        privacy: 'The project report opens on Kiran Packaging, ready for your own figures: the cost, the products and their prices, the loan. Your figures stay in this browser, and the report downloads as PDF, Word and Excel once every chapter is filled.',
+        privacy: 'The project report opens with this sample’s figures, for you to replace with your own: the cost, the products and their prices, the loan. Your figures stay in this browser, and the report downloads as PDF, Word and Excel once every chapter is filled.',
       },
     },
     doc, paper,
@@ -231,7 +231,7 @@ async function makeCma(day: string): Promise<CmaSample> {
   const paper = paperMap(doc, CMA_FILE, doc.parts.map(titled));
 
   return {
-    name: s.doc.name, years: cols.map((c) => c.fy), fy: read.fy, unit: read.unit, read,
+    name: 'A steel furniture manufacturer', years: cols.map((c) => c.fy), fy: read.fy, unit: read.unit, read,
     totals: { limit: rs(limit.text), limitFy, sales: rs(sales.text), need: rs(need.text), lessMargin: rs(lessMargin.text), lessNwc: rs(lessNwc.text), short: rs(short.text), traced: traces.length },
     traces, tables, doc, paper, limitParts: { lessMargin: lessMargin.n, lessNwc: lessNwc.n, limit: limit.n, formI: formI.n[0] as number },
     showcase: {
@@ -239,7 +239,7 @@ async function makeCma(day: string): Promise<CmaSample> {
       download: { href: CMA_PDF, format: 'pdf', label: 'Download the sample CMA data (PDF)', watermark: `${paper.pages} pages, each marked as a worked example` },
       generator: {
         href: '/cma/?example=k', head: 'Your own CMA data', cta: 'Open this case in the CMA data',
-        privacy: 'The CMA data opens on Kiran Steel Furniture. Type your own three audited years and two projected ones, or upload the audited statement as a PDF and tick each figure read from it. Your figures stay in this browser, and the forms download as PDF, Word and Excel.',
+        privacy: 'The CMA page opens with this sample’s figures. Type your own three audited years and two projected ones, or upload the audited statement as a PDF and tick each figure read from it. Your figures stay in this browser, and the forms download as PDF, Word and Excel.',
         reader: { href: '/for-cas/#read', text: 'How the audited statement is read' },
       },
     },

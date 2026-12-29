@@ -52,7 +52,7 @@ export function Shell({ head, who, changed, children }: { head: string; who: str
     <div class="rounded-card border border-line p-5 sm:p-6" data-calc>
       <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h2 id="try" class="text-title font-semibold text-ink">{head}</h2>
-        <p class="text-sm text-ink-muted">{changed ? 'Your figures' : `Figures for ${who}. Change any figure.`}</p>
+        <p class="text-sm text-ink-muted">{changed ? 'Your figures' : `Example: ${who}. Change any figure.`}</p>
       </div>
       {children}
     </div>

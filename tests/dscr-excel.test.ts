@@ -122,7 +122,7 @@ describe('/dscr/excel/: Ravi Auto Spares, the DSCR page’s own case', () => {
   it('its prose and its picture say the engine’s figures, the same as the second route', () => {
     const c = dscrExcel(), h = secondRoute(), ys = h.years;
     const rs = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`;
-    expect(c.name).toBe('Ravi Auto Spares');
+    expect(c.name).toBe('An auto-parts shop');
     expect(c.typed).toEqual({ books: '2025-26', pbt: '₹16,00,000', amount: '30 lakh', rate: '10.5', tenure: '5', drawn: 'November 2026',
       running: { amount: '9 lakh', rate: '10', taken: 'July 2023', tenure: '48', lastFy: '2027-28' } });
     expect(RUNNING.fy.get('2027-28')!.p).toBeGreaterThan(0);

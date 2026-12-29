@@ -132,13 +132,13 @@ export function reportExcel(today = new Date()): ReportExcel {
     download: { href: XLSX_HREF, format: 'xlsx', label: 'Download the Excel workbook', note: `${sheets.length} sheets: ${sheets.join(', ')}.` },
     generator: {
       href: REPORT_HREF, head: 'Your own project report', cta: 'Open this case in the project report',
-      privacy: 'The project report opens on this case, ready for your own figures: the cost, the products and their prices, the loan. Your figures stay in this browser; every statement, the DSCR and the checks a bank runs are worked out as you type, and download as PDF, Word and Excel.',
+      privacy: 'The project report opens with this sample’s figures, for you to replace with your own: the cost, the products and their prices, the loan. Your figures stay in this browser; every statement, the DSCR and the checks a bank runs are worked out as you type, and download as PDF, Word and Excel.',
     },
   };
   if (!s.sellFrom) throw new Error('/project-report/excel/: Meera Foods has no month of first sales');
   const [yy, mm] = s.sellFrom.split('-').map(Number);
   const out: ReportExcel = {
-    s, name: s.doc.name, activity: s.doc.activity, place: s.doc.address.replace(/^.*, /, ''), borrower: s.borrower ?? '', fy, years,
+    s, name: 'A snack unit', activity: s.doc.activity, place: s.doc.address.replace(/^.*, /, ''), borrower: s.borrower ?? '', fy, years,
     typed: { building: rs(at(cost, 'Building').text), machinery: rs(at(cost, 'Plant and machinery').text), loan: rs(loan.text), ratePct: s.loan.ratePct, years: s.years ?? '', sellFrom: `${MONTHS[mm - 1]} ${yy}`, products: s.products.map((x) => x.name.toLowerCase()).join(' and ') },
     totals: { cost: rs(costTotal.text), loan: rs(loan.text), own: rs(own.text), ownPct, average: at(dscr, 'DSCR (A ÷ B)', total).text, lowest: lowest.dscr, lowestFy: lowest.fy },
     tables: [cost, finance, pl, dscr], showcase, formulas, cover, doc, sheets, file,

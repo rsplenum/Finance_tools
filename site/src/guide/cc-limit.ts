@@ -16,7 +16,7 @@ import { EXAMPLE_CLIENT } from '../clients/client';
 import { caseState } from './cma-excel';
 import type { Guide, Row } from './report-guides';
 import { RBI_WC } from './rbi';
-import { turnoverWalk } from './walk';
+import { sentence, turnoverWalk } from './walk';
 import { WORKED } from './source-words';
 
 const rs = (n: number) => `₹${inr(n)}`;
@@ -46,7 +46,7 @@ export function ccLimitGuide(): Guide {
   const c = ccCase(), l = ccLimit(c.sales, c.nwc, c.currentAssets, c.otherCl);
   if (!l) throw new Error('/cma/cc-limit/: case K’s limits did not work out by both methods');
   const t = l.turnover, s = l.second, T = CC_RULES.turnover, S = CC_RULES.second, f = c.y.f;
-  const name = EXAMPLE_CLIENT.name, rows: Row[] = CC_SIZES.map((k) => {
+  const name = 'a steel furniture manufacturer', rows: Row[] = CC_SIZES.map((k) => {
     const { set, l: x } = ccRow(c, k), off = x.aboveLine;
     return {
       cells: [rs(set.sales), off ? 'Not used' : rs(x.turnover.limit), off ? 'Not used' : x.turnover.short ? rs(x.turnover.short) : 'Nil', rs(x.second.limit), x.second.short ? rs(x.second.short) : 'Nil'],
@@ -62,7 +62,7 @@ export function ccLimitGuide(): Guide {
     description: 'A cash credit limit from CMA data, worked on a steel furniture maker: 25% of sales less the 5% margin, the gap less 25% of current assets, and each margin shortfall.',
     lead: `A business pays for stock before it sells and waits to be paid after, so money stays tied up. RBI puts that at ${pct(T.needPct)} of a year’s sales: the owner brings ${pct(T.marginPct)}, the bank lends ${pct(T.needPct - T.marginPct)}. A business that expects ${rs(c.sales)} of sales in ${c.fy} needs ${rs(t.need)}; the bank lends ${rs(t.limit)}, or ${rs(s.limit)} by the second method.`,
     notes: [],
-    who: { name, line: `A steel furniture manufacturer, its sales and balance sheet for ${c.fy} as its CMA data projects them.` },
+    who: { name, line: `Its sales and balance sheet for ${c.fy}, as its CMA data projects them.` },
     facts: [
       { label: `Sales, ${c.fy}`, value: rs(c.sales) },
       { label: 'Current assets', value: rs(c.currentAssets) },
@@ -101,7 +101,7 @@ export function ccLimitGuide(): Guide {
         `Banks apply the turnover method to working-capital limits up to ${rs(T.maxLimit)} for a micro or small enterprise, in manufacturing or services, and up to ${rs(T.otherMaxLimit)} for other borrowers; above that, a bank may work the limit by the second method. The business here works out to a limit of ${rs(t.limit)} by the turnover method, ${l.aboveLine ? `more than ${rs(T.maxLimit)}, so lenders use the second method` : `within ${rs(T.maxLimit)}`}. Some lenders check the second method on smaller limits too, so the two are shown side by side.`,
         `It holds a cash credit of ${rs(c.held)} now. The turnover method supports ${rs(t.limit)} and the second method ${rs(s.limit)}.`,
       ] },
-      { head: 'Where each figure sits in the CMA data', table: { caption: `${name}, ${c.fy}: Forms II, IV and V`, head: ['Figure', 'Form', `${name}, ${c.fy}`], rows: [
+      { head: 'Where each figure sits in the CMA data', table: { caption: `${sentence(name)}, ${c.fy}: Forms II, IV and V`, head: ['Figure', 'Form', c.fy], rows: [
         { cells: ['Sales', 'Form II, the operating statement', rs(c.sales)] },
         { cells: ['Current assets', 'Form IV, current assets and liabilities', rs(c.currentAssets)] },
         { cells: ['Current liabilities other than bank borrowing', 'Form IV', rs(c.otherCl)] },
