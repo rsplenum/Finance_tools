@@ -143,7 +143,7 @@ Once:
 
 | Row | Date | What Rahul got |
 |---|---|---|
-| AIO3 | 29-12-2026 | Five more pages at the AI Overview standard, draft for Rahul’s review: `/repayment-schedule/prepayment/`, `/dscr/average-or-lowest/`, `/eligibility/by-salary/` and `/break-even/` rebuilt as calculators (A2), and the answers, tables, questions and sources around `/project-report/dairy-farm/`’s workbench (A1), which is unchanged |
+| AIO3 | 29-12-2026 | Five more pages at the AI Overview standard: `/repayment-schedule/prepayment/`, `/dscr/average-or-lowest/`, `/eligibility/by-salary/` and `/break-even/` rebuilt as calculators (A2), and the answers, tables, questions and sources around `/project-report/dairy-farm/`’s workbench (A1), which is unchanged. Merged on Rahul’s word (PR #715) |
 | AIO2 | 29-12-2026 | The primary-sources contract and its guard (`npm run source-guard`), and five more pages at the AI Overview standard: `/repayment-schedule/business-loan-emi/` and `/project-report/pmfme/` (A2), `/project-report/poultry-farm/`, `/project-report/hotel/` and `/project-report/restaurant/` (A1). Merged on Rahul’s word (PR #713) |
 | AIO1 | 28-12-2026 | The page standard for AI Overviews (`docs/AI-OVERVIEW-TEMPLATE.md`), and five indexed pages rebuilt to it, all A2: `/project-report/mudra/`, `/project-report/cgtmse/`, `/project-report/pmegp/`, `/project-report/msme-loan/`, `/repayment-schedule/term-loan-emi/`. Merged, PR #711 |
 | SEO-UNIFY | 20-12-2026 | One plan (`SEO-PLAN.md`), one page list (the shortlist, with archetype and status), one scoreboard (this file, Stages 0 to 3); D-BIZ-83, D-TECH-151 |
