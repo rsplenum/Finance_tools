@@ -62,10 +62,11 @@ describe('a wide table shows whole columns (UX-101.2, whole-cols.ts)', () => {
     expect(share(158, 93, 9)).toEqual({ n: 1, width: 158 });
     expect(share(300, 40, 3)).toEqual({ n: 3, width: 100 });
   });
-  it('a table at its closest shares its spare room evenly over its figure columns, and never narrows one (UX-106)', () => {
-    // By hand: 356 px less an 80 px label and 260 of figures leaves 16, four a column. No room to spare: as they were.
-    expect(evenWidths(356, 80, [75, 65, 62, 58])).toEqual([79, 69, 66, 62]);
-    expect(evenWidths(300, 80, [75, 65, 62, 58])).toEqual([75, 65, 62, 58]);
+  it('a table at its closest widens its tightest gaps first, and never narrows a column (UX-106)', () => {
+    // By hand: 356 px less an 80 px label leaves 276. Figures 60, 50, 50 and 40 wide under heads of 65, 60, 55 and 60:
+    // the last head's 60 already gives 20; the other three share 276 - 60 - 160 = 56, 18.67 each.
+    evenWidths(356, 80, [65, 60, 55, 60], [60, 50, 50, 40]).forEach((w, i) => expect(w).toBeCloseTo([78.67, 68.67, 68.67, 60][i], 1));
+    expect(evenWidths(300, 80, [75, 65, 62, 58], [60, 50, 50, 40])).toEqual([75, 65, 62, 58]);
   });
   it('words wrap in their cell and a figure never does', () => {
     expect(['Lowest year and average', '₹1,12,34,567', '₹70,00,000 (80%)'].map(cellFlow)).toEqual(['min-w-24 sm:min-w-28', 'whitespace-nowrap', 'sm:whitespace-nowrap']);
