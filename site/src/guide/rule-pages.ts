@@ -99,7 +99,7 @@ function iscr(): RulePage {
     ],
     faqs: [
       { q: 'What is the full form of ISCR in banking?', a: 'Interest Service Coverage Ratio, also called the interest coverage ratio. It appears in term loan and cash credit appraisals beside the DSCR, which is the Debt Service Coverage Ratio.' },
-      { q: 'What is a good ISCR for a bank loan?', a: `About ${RANGE} is commonly quoted in Indian lending, and a business with steady sales may be accepted with less. At exactly 1, all the profit goes on interest and none is left for tax or principal.` },
+      { q: 'What is a good ISCR for a bank loan?', a: `About ${RANGE} is commonly quoted in Indian lending, and a business with steady sales may be accepted with less. At exactly 1, all the profit goes to interest and none is left for tax or principal.` },
       { q: 'Does ISCR use EBIT or PBDIT?', a: `Both are in use. EBIT counts depreciation as a cost. PBDIT adds it back, because no cash goes out for it. In the example the ISCR is ${ratio(e)} on EBIT and ${ratio(i)} on PBDIT.` },
       { q: 'Can a business pass ISCR and still miss DSCR?', a: `Yes, when the principal is heavy for the profit. The example covers its interest ${ratio(i)} times, yet its DSCR is ${ratio(d, LEVEL)}. A longer tenure lowers the principal due each year and lifts the DSCR.` },
     ],
@@ -161,7 +161,7 @@ function workingCapital(): RulePage {
     live: 'Change any figure. Both limits update live in your browser.',
     bench: {
       head: 'The limit by kind of business', on: 'distributor',
-      text: 'Five kinds of business on one 2026 baseline; a business’s own books replace it. The turnover method looks only at sales. The second method looks at stock, debtors and creditors, so a shop that sells for cash gets little or nothing by it. Tap a row to try it above.',
+      text: 'Five kinds of business on one 2026 baseline; a business’s own books replace it. The turnover method looks only at sales. The second method looks at stock, debtors and creditors, so a shop that sells for cash gets little or no limit under it. Tap a row to try it above.',
       table: { caption: 'The working capital limit by both methods, by kind of business', head: ['Business', 'Turnover method (₹)', 'Second method (₹)', 'Margin money, second method (₹)', 'Projected sales (₹)', 'Cash cycle (days)'], rows: SECTORS.map((x) => {
         const l = must(wcLimit(x), `the ${x.id} row`);
         return { cells: [x.name, l.aboveLine ? `Above ₹${crore} crore` : fig(l.turnover.limit), fig(l.second.limit), fig(l.second.margin), fig(x.sales), dayFigure(l.cycle.days).replace(/^-/, '−')],
@@ -230,7 +230,7 @@ function property(): RulePage {
       { q: 'Is a shorter tenure better for a loan against property?', a: `It costs less. Over 10 years in place of ${c.years}, the example pays ${rs(l.interest - quick.interest)} less interest, and its EMI rises by ${rs(quick.emi - l.emi)} per month.` },
       { q: 'Which income counts for a business owner?', a: 'Commonly the profit in the income tax return, after tax, with depreciation added back. Some lenders average the last two or three years.' },
     ],
-    next: { head: 'Full eligibility report', text: 'Add a co-applicant, more than one income and each running loan with its end date, and download the eligibility report in PDF.', cta: 'Open the eligibility calculator', href: '/eligibility/' },
+    next: { head: 'Full eligibility report', text: 'Add a co-applicant, more than one income and each existing loan, and download the eligibility report in PDF.', cta: 'Open the eligibility calculator', href: '/eligibility/' },
     source: `${NORMS_VARY} The ${c.foirPct}% FOIR is this page’s own assumption, and you can change it in the calculator.`,
   };
 }

@@ -427,7 +427,7 @@ function pmfmeGuide(): Guide {
         { name: 'Grant before the cap', op: '×', terms: [pct(sc.ratePct), rs(cost.total)], result: rs(Math.round(worked)) },
         { name: 'Grant', op: 'lower', terms: [{ label: 'Grant before the cap', value: rs(Math.round(worked)) }, { label: 'Cap', value: rs(sc.ceiling) }], result: rs(sc.subsidy) },
       ], text: [
-        `PMFME’s grant is on the machinery and the building that houses it, with the building limited to ${PMFME.civilMaxPct}% of the eligible project cost; land, furniture and working capital are excluded. The grant stays with the bank for ${PMFME.lockInYears} years and is then adjusted against the loan, so the report repays the loan net of the grant.`,
+        `PMFME’s grant is on the machinery and the building that houses it, with the building limited to ${PMFME.civilMaxPct}% of the eligible project cost; land, furniture and working capital are excluded. The grant stays with the bank for ${PMFME.lockInYears} years and is then adjusted against the loan, so the report calculates repayment on the loan net of the grant.`,
       ] },
       { head: 'Cost and finance', table: { caption: 'The unit’s cost and means of finance', head: ['', 'Amount'], rows: [...costTable(printed, '').rows, ...financeRows(printed, 'PMFME grant')] } },
       { head: 'Sales, profit and DSCR by year', table: yearsTable(exact, printed, 'Sales, profit and the DSCR each year') },
@@ -611,7 +611,7 @@ function bizEmiGuide(): Guide {
       ], text: [`Interest is charged each month on the outstanding balance, so ${c.ratePct}% over ${c.years} years adds ${pct(share)}, not ${c.ratePct * c.years}%. The EMI here is rounded up to the next rupee, and the last instalment takes only what is left.`] },
       { head: 'The EMI at other rates and tenures', table: { caption: `EMI on ${rs(c.amount)} by rate and tenure`, head: ['Tenure (years)', ...c.rates.map((r) => `${r}%`)], rows: grid.map(({ t, row }) => ({
         cells: [String(t), ...row.map((x) => rs(x.emi))], ...(t === c.years ? { kind: 'mark' as const } : {}),
-      })) }, text: [`Read a lender’s quote against the row of its tenure. Two points less on the rate saves ${rs(e.emi - lower.emi)} per month here; a longer tenure lowers the EMI further but adds interest, as the comparison above shows.`] },
+      })) }, text: [`Read a lender’s quote against the row of its tenure. A rate 2 percentage points lower saves ${rs(e.emi - lower.emi)} per month here; a longer tenure lowers the EMI further but adds interest, as the comparison above shows.`] },
       { head: 'Interest over the loan', table: { caption: `Interest paid on ${rs(c.amount)} by rate and tenure`, head: ['Tenure (years)', ...c.rates.map((r) => `${r}%`)], rows: grid.map(({ t, row }) => ({
         cells: [String(t), ...row.map((x) => rs(x.interest))], ...(t === c.years ? { kind: 'mark' as const } : {}),
       })) } },

@@ -31,6 +31,17 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-107 (29-12-2026), Rahul's third message on PR #717: the cut-off half of COPY-ONE.** "Good catches on PR #717 … Do NOT redo work already completed". Kept on their word: "usually higher" on Break-Even, the take-home cap's wording, the "a year / a month" guard. All 71 issued papers stay byte for byte.
+
+| # | In Rahul's words | Seen before | Answer | Skill | State |
+|---|---|---|---|---|---|
+| 1a | "Add these 3 missing guardrails": No Orphan Numbers, One-Layer Depth, 5-Page Calibration | | In the skill's section 0, with checks 8 to 10 of its read before a PR; `tests/answer-box.test.ts` fails "That is ₹X" in a box or a guide's lead (D-UX-465) | plain-finance-copy | done |
+| 1b | "Embed 4 concrete ArthaGanit Bad → Good pairs" | | In the skill: break-even, eligibility, business loan EMI, rates and labels, each with its reason | plain-finance-copy | done |
+| 1c | "Confirm eval.md is deleted … show-dont-tell.md has its fictional-name lines updated" | | Both were already done in this PR; checked by a search | show-dont-tell | done |
+| 2a | "Check all 20 Answer Boxes … Do NOT force every box into 67–75 words" | D-UX-464 | Twelve stand. Eight rewritten: average or lowest DSCR, business loan EMI, prepayment, hotel, restaurant, dairy, poultry, PMFME; the steps they name are held by the test | plain-finance-copy | done |
+| 2b | "leftover fictional names on ALL 20 web guide pages" | D-UX-464 | None in the built HTML of the twenty | plain-finance-copy | done |
+| 2c | "Smooth any remaining stiff body prose" | | The two quoted lines were already gone; about fifteen of the same kind reworded on twelve pages | plain-finance-copy | done |
+
 **UX-106 (29-12-2026), Rahul's second look at PR #713: four polish edits.** "Make these 4 tiny 5-minute polish edits on PR #713 before I say "merge" (keep all 71 issued papers byte-identical)". The six construction-price links in quarantine and the CGTMSE NBFC note stay as they are, on their word.
 
 | # | In Rahul's words | Seen before | Answer | Skill | State |

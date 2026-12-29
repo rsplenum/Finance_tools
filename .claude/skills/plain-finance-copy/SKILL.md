@@ -44,6 +44,23 @@ Every word on a finance website has one job: help an Indian borrower, salaried e
 
 - **In a sentence** prefer *per month* and *per year*. "A month" and "a year" are fine when they belong to a natural verb ("falls due once a year"), never stacked across sentences that follow each other.
 
+### Three guardrails for an Answer Box (Rahul, 29-12-2026, D-UX-465)
+
+1. **The "No Orphan Numbers" test.** Never put an intermediate calculation number inside an Answer Box unless the reader sees at once *what it is* and *what it is compared against*, with no mental maths. Never open with a vague pronoun after naming two things: not "That is ₹40,000", but "The EMI limit is ₹40,000, half of the ₹80,000 net salary".
+2. **The "One-Layer Depth" rule.** An Answer Box answers the headline question and gives the single plain reason why. Nested arithmetic (PMFME's 30% cap on the building, a moratorium worked month by month) goes in the section under it, never in the box.
+3. **The five-page calibration rule.** Before a new copy pattern is spread across many pages, write it on 3 to 5 representative pages, read those aloud, and correct the pattern. Only then carry it to the rest.
+
+A crisp 55-word answer is finished. Never pad one to reach 67.
+
+### Four pairs from this site
+
+| Page | Bad | Good | Why |
+|---|---|---|---|
+| Break-even | "A business breaks even when its sales, less the costs that rise with them, cover its fixed costs. True loan break-even is always higher." | "A business breaks even when its sales cover all fixed and variable costs. Principal repayments take cash but are not an expense in the profit and loss account, so the sales needed to pay the EMIs are usually higher." | "Variable costs" is the plain term. "Usually": the loan break-even is higher only when the EMIs exceed the depreciation already counted as a cost. |
+| Eligibility by salary | "A borrower taking home ₹85,000 with an ₹8,000 EMI running can borrow ₹49,54,000." | "A home loan is the lower of two limits. On salary, lenders commonly keep all EMIs within 40% to 60% of net pay (FOIR). On value, RBI caps the loan at 90% of the property’s value for loans up to ₹30 lakh, 80% up to ₹75 lakh, and 75% above that." | One borrower's result answers nobody else. The rule answers everyone. |
+| Business loan EMI | "Processing fees add a cost the interest rate does not show, so compare the APR." | "The processing fee is deducted upfront, so you receive less cash but pay interest on the full sanctioned loan. The fee therefore lifts the annual percentage rate (APR) above the stated interest rate." | The bad one jumps from the fee to the APR. The bridge is less cash in hand, with interest on the whole loan. |
+| Rates and labels | "10.25% a year"; "Figures for Patil Namkeen" | "10.25% p.a."; "Example: a snack unit" | Banks write p.a.; a reader knows a snack unit, not an invented firm. |
+
 ## 1. The Five Rules They Rest On
 
 1. **Answer first (skip distant setup).**
@@ -83,7 +100,7 @@ Every word on a finance website has one job: help an Indian borrower, salaried e
 
 ## 3. Pre-Ship Human Read Check (Mandatory Before Every PR)
 
-Before running screenshots or opening a PR, read every new or edited Answer Box, heading, and calculator label aloud and verify all 7 checks pass:
+Before running screenshots or opening a PR, read every new or edited Answer Box, heading, and calculator label aloud and verify all 10 checks pass:
 
 1. **Out-of-context test:** If Google lifts the Answer Box verbatim onto a search page, does it read like a clear, complete answer with zero references to "below" or fictional numbers?
 2. **Human-speech test:** Would a sharp Indian banker or CA actually say this sentence out loud? (If it sounds like a riddle or a translated rule, rewrite it.)
@@ -92,3 +109,6 @@ Before running screenshots or opening a PR, read every new or edited Answer Box,
 5. **No-hype test:** Zero banned AI buzzwords, zero throat-clearing openers, zero fake-profound endings.
 6. **Skipped-step test:** Does each number, threshold and term carry its cause, and is every item of a list explained?
 7. **Rate-and-label test:** Is every interest rate "p.a." or "per year", and is every label free of "a month" and "a year"?
+8. **No-orphan test:** Does every number in the Answer Box say what it is and what it is compared against, with no "That is ₹X"?
+9. **One-layer test:** Does the Answer Box stop at the answer and its one reason, with the nested arithmetic in the section under it?
+10. **Calibration test:** If this pattern goes on many pages, were 3 to 5 of them read and corrected first?

@@ -75,9 +75,9 @@
       "workingCapital": "Guests pay on checkout and the kitchen’s suppliers give about a week’s credit, so a hotel needs no cash credit limit. The model funds none.",
       "years": "An owned building is repaid over 10 years, as a building lasts long past the loan. A leased hotel repays in 7, as its interiors and furniture wear out sooner, and the lease must run past the last EMI.",
       "margin": "The owner puts in 25% of the items the loan funds. At 25%, the 25-room hotel on these figures meets all eight lender checks, owned or leased.",
-      "owned": "The building and its land are mortgaged to the lender, so the fixed-asset cover is read on the building, the interiors and the furniture.",
+      "owned": "The building and its land are mortgaged to the lender, so the fixed-asset cover is calculated on the building, the interiors and the furniture.",
       "leased": "No building to mortgage: the loan funds the interiors, the furniture and the kitchen in someone else’s building. They lose value each year, and the lender cannot sell them apart from the building. Lenders look instead for collateral from the owner, or a CGTMSE guarantee, a registered lease longer than the loan, and the landlord’s consent to the loan.",
-      "leasedCover": "The fixed-asset cover here is read on the interiors, the furniture and the kitchen alone, at their written-down value, never on the landlord’s building. A lender gives them little weight as security, so the lender relies on collateral or the CGTMSE guarantee.",
+      "leasedCover": "The fixed-asset cover here is calculated on the interiors, the furniture and the kitchen alone, at their written-down value, never on the landlord’s building. Lenders give these little weight as security and rely on collateral or the CGTMSE guarantee.",
       "leftOut": "Banquets and a bar are left out: a bar serving liquor puts the hotel on PMEGP’s negative list, and banquet sales are counted only from the hotel’s own figures."
     }
   },

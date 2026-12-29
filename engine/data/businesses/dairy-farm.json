@@ -316,7 +316,7 @@
     },
     "pmegp": {
       "text": "The PMEGP guidelines name dairy among the animal-husbandry work they allow; rearing animals for meat is left out.",
-      "sector": "The guidelines do not say whether a dairy is a unit that makes things or a service, and the two have different ceilings on the project cost",
+      "sector": "The guidelines do not say whether a dairy is a manufacturing unit or a service unit, and the two have different ceilings on the project cost",
       "source": "engine/data/pmegp-list.json, rows dairy-farm (para 30(iv), allowed (a)) and goat-farming (para 30(i), 30(iv)); ceilings from engine/data/report.json schemes.pmegp.ceiling"
     },
     "cgtmse": {

@@ -167,7 +167,7 @@ export default function CycleBench({ calc: c, who, rows, go }: { calc: C; who: s
               <DrawBar power={dp.power} limit={dp.limit} />
               <p class="mt-2 text-sm text-ink">
                 The business can draw <strong class="tabular-nums">{whole(dp.canDraw)}</strong>
-                {dp.binds === 'power' ? <span class="text-ink-muted"> this month; {whole(dp.belowLimit)} of the limit waits for more stock paid for and more debtors within {AGE} days.</span>
+                {dp.binds === 'power' ? <span class="text-ink-muted"> this month; {whole(dp.belowLimit)} of the limit stays unused until there is more paid-for stock or more debtors not older than {AGE} days.</span>
                   : <span class="text-ink-muted"> this month: the limit sets it.</span>}
               </p>
             </>}

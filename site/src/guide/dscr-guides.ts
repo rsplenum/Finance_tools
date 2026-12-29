@@ -209,7 +209,7 @@ function iscr(): Made {
     blocks: [
       { head: 'ISCR on cash after tax', text: [
         'The DSCR statement calculates its ISCR on cash after tax, so that it can stand beside the DSCR year by year: ISCR = (profit after tax + depreciation + all interest) ÷ all interest. It is lower than the other two whenever tax is paid.',
-        'All interest means the term loans’ and the cash credit’s. No principal enters it, so the ISCR is always above the DSCR when a loan is being repaid.',
+        'All interest means the term loans’ and the cash credit’s. Principal is not counted, so the ISCR is usually above the DSCR when a loan is being repaid.',
       ], table: { caption: 'A cold storage unit, the ISCR year by year', head: ['Year', 'Cash (₹)', 'Interest (₹)', 'ISCR'], rows: ic.years.map((y) => ({ cells: [y.fy, y.cash.replace('₹', ''), y.interest.replace('₹', ''), y.iscr] })) } },
       ...(extra.length ? [{ head: 'The interest-only year', text: [`${extra.map((y) => y.fy).join(' and ')} repays no principal, so the DSCR does not count ${extra.length > 1 ? 'them' : 'it'}. The ISCR does: interest is due from the first month, ${extra.map((y) => `${y.iscr} in ${y.fy}`).join(', ')}.`] }] : []),
       { head: 'The level a lender sets', text: ['No rule fixes an ISCR level. Before you apply, ask the lender what ISCR it needs and which profit it uses.'] },

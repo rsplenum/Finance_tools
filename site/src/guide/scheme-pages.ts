@@ -72,7 +72,7 @@ function mudra(): RulePage {
           { cells: [PLUS.label, `Above ${rs(TARUN.upTo)}, up to ${rs(PLUS.upTo)}`, 'Only a borrower who took a Tarun loan and repaid it', 'Expansion of a business with a repayment record'] }],
         note: 'Tarun Plus was added in October 2024.' },
       { id: 'drawings', head: 'Household drawings and repayment capacity', caption: 'How household drawings change the cash cover on a ₹3,00,000 Mudra loan', cols: ['On a loan of ₹3,00,000 over 5 years', 'Per month (₹)'],
-        text: `A family living on the business takes household expenses out of the surplus first. A surplus of ${rs(t.surplus)} per month is ${two(tight.coverBefore)} times the EMI and fee. After drawings of ${rs(t.drawings)}, it is ${two(tight.coverAfter)} times. One slow month may then leave too little for the EMI.`,
+        text: `If the business also supports the family, household expenses come out of the surplus first. A surplus of ${rs(t.surplus)} per month is ${two(tight.coverBefore)} times the EMI and fee. After household drawings of ${rs(t.drawings)}, the surplus is only ${two(tight.coverAfter)} times the EMI and fee. One slow month may then leave too little for the EMI.`,
         rows: [
           { cells: ['Business surplus', fig(t.surplus)] },
           { cells: ['Less household drawings', fig(t.drawings)] },
@@ -276,7 +276,7 @@ function msme(): RulePage {
     faqs: [
       { q: 'What does a project report for a bank loan contain?', a: 'The borrower and the business, the cost of the project and its means of finance, sales and costs by year, profit and loss, balance sheet and cash flow, the DSCR and the repayment schedule.' },
       { q: 'How much margin money does a business loan need?', a: `Banks commonly look for about a quarter of the project cost. For example, a corrugated box unit puts ${rs(c.own)} into a ${rs(c.outlay)} project, which is ${own.ownPct.toFixed(1)}%. PMEGP needs less: 5% or 10%.` },
-      { q: 'Can a business get a loan without collateral above ₹20 lakh?', a: `Yes, if the bank takes CGTMSE’s guarantee. For example, a corrugated box unit’s loan of ${rs(own.loan)} is above the limit up to which collateral is barred, so the guarantee takes its place.` },
+      { q: 'Can a business get a loan without collateral above ₹20 lakh?', a: `Yes, if the bank takes CGTMSE’s guarantee. For example, a corrugated box unit’s loan of ${rs(own.loan)} is above the ${lakh(R.collateralFree.ceiling)} collateral-free limit, so it needs either collateral or the guarantee.` },
       { q: 'Can a trader get an MSME loan?', a: `Yes. Retail and wholesale traders can borrow under Mudra and under CGTMSE. A trader mainly needs money for stock, so the bank usually gives a cash credit limit and asks for CMA data.` },
       { q: 'What is the EMI on a ₹30 lakh business loan?', a: `At 10.25% over 7 years it is ${rs(own.emi)} per month. Over 5 years it is ${rs(must(loanRoutes(c.outlay, c.own, 'manufacturing', false, 10.25, 5), 'the 5-year EMI').emi)}.` },
     ],
@@ -359,7 +359,7 @@ function bizEmi(): RulePage {
   return {
     path: '/repayment-schedule/business-loan-emi/',
     h1: 'Business loan EMI calculator',
-    answer: 'A business loan EMI depends on three things: the amount, the interest rate and the tenure. A longer tenure lowers the EMI but raises the total interest. The interest rate is not the whole cost: the processing fee is deducted upfront, so you receive less cash but repay interest on the full sanctioned amount. The annual percentage rate (APR) counts both, so compare lenders by the APR in the Key Facts Statement that RBI requires.',
+    answer: 'A business loan EMI rises with the loan amount and the interest rate. A longer tenure lowers the EMI but raises the total interest. The processing fee is deducted upfront, so you receive less cash but pay interest on the full sanctioned loan. The fee therefore lifts the annual percentage rate (APR), the yearly cost with the fee included, above the stated interest rate. Compare lenders by the APR in each lender’s Key Facts Statement.',
     calc: 'Business loan calculator: EMI, APR and total interest',
     live: 'Change any figure. The EMI, the APR and the yearly split update as you type.',
     bench: {
@@ -415,7 +415,7 @@ function pmfme(): RulePage {
   return {
     path: '/project-report/pmfme/',
     h1: 'PMFME subsidy calculator and project report',
-    answer: `PMFME pays a micro food processing unit ${PMFME.subsidyPct}% of its eligible project cost as a grant, up to ${lakh(PMFME.ceiling)}. The owner brings at least ${PMFME.ownPct}% of the cost and a bank lends the rest. The grant does not reduce the loan on day one: it stays in a separate bank account for ${PMFME.lockInYears} years and is then adjusted against the loan. Until then, the unit’s own sales must cover the EMIs.`,
+    answer: `PMFME gives a micro food processing unit a credit-linked grant, paid only with a bank loan: ${PMFME.subsidyPct}% of the eligible project cost, up to ${lakh(PMFME.ceiling)}. The owner brings at least ${PMFME.ownPct}% and the bank lends the rest. The grant is not cash in hand: the bank holds it in a separate account for a ${PMFME.lockInYears}-year lock-in, then uses it to repay part of the loan. Until then, the unit’s sales must cover the EMIs.`,
     calc: 'PMFME calculator: grant, own contribution, bank loan and EMI',
     live: 'Change any figure, or choose a group facility. The grant, the loan and the EMI update as you type.',
     bench: {
@@ -434,7 +434,7 @@ function pmfme(): RulePage {
           { cells: ['Loan left after the grant', fig(own.repaid)], kind: 'total' },
           { cells: ['EMI after the grant', fig(own.emi)] },
           { cells: ['EMI without the grant', fig(own.emiWithout)] }],
-        note: 'If the loan becomes a bad loan before then, the bank adjusts the grant against the outstanding amount.' },
+        note: 'If the loan turns into an NPA (a bad loan) before then, the bank adjusts the grant against the outstanding amount.' },
       { id: 'group', head: 'Individual units and group facilities', caption: 'PMFME for one food unit and for a group’s shared facility', words: true, cols: ['Item', 'One food unit', 'Group facility'], rows: [
         { cells: ['Who applies', 'A proprietor, firm, company or other owner of a micro food unit; one person a family', 'A farmer producer organisation, self-help group, co-operative or government agency'] },
         { cells: ['Grant', `${PMFME.subsidyPct}%, up to ${rs(PMFME.ceiling)}`, `${g.subsidyPct}%, up to ${lakh(g.ceiling)}`] },

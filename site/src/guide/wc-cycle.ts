@@ -99,7 +99,7 @@ export function wcCycleGuide(): Guide {
         { name: 'The business can draw', op: 'lower', terms: [{ label: 'Drawing power', value: rs(p.power) }, { label: 'Sanctioned limit', value: rs(k.limit) }], result: rs(p.canDraw) },
       ], text: [
         `Margins of ${sm}% on stock and ${dm}% on debtors, and the ${age}-day age limit, are common in a cash credit sanction; each lender sets its own in the sanction letter. Creditors come off the stock they paid for, down to nil; some lenders take creditors above the stock off the debtors too.`,
-        p.binds === 'power' ? `Here the drawing power is ${rs(p.belowLimit)} below the limit: the business can use the full limit only when its stock paid for and its debtors within ${age} days grow.` : 'Here the limit is lower, so it sets what the business can draw.',
+        p.binds === 'power' ? `Here the drawing power is ${rs(p.belowLimit)} below the limit: the business can use the full limit only after it holds more paid-for stock or more debtors not older than ${age} days.` : 'Here the limit is lower, so it sets what the business can draw.',
       ] },
     ],
     calc: { kind: 'cycle', ...k },

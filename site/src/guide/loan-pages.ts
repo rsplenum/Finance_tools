@@ -49,7 +49,7 @@ export function prepayment(): RulePage {
   return {
     path: '/repayment-schedule/prepayment/',
     h1: 'Loan prepayment calculator: reduce tenure or reduce EMI',
-    answer: 'When you prepay a loan, keeping your EMI unchanged saves far more interest than lowering the EMI. A prepayment cuts your principal at once, so less interest is charged each month. If you keep paying the same EMI, more of every instalment goes toward the principal and the loan ends early. If you lower the EMI instead, the loan runs its full tenure and interest keeps adding up on a larger balance.',
+    answer: 'When you prepay a loan, keeping your EMI unchanged saves far more interest than lowering the EMI. A prepayment cuts your principal at once, so less interest is charged each month. With the same EMI, more of every instalment goes toward the principal, so the balance falls faster and the loan can end years early. With a lower EMI, the loan runs its full tenure and you pay interest on a larger balance for longer.',
     calc: 'Loan prepayment savings calculator',
     live: 'Change any figure. The interest saved, the months saved and the new EMI update as you type.',
     bench: {
@@ -118,7 +118,7 @@ export function averageOrLowest(): RulePage {
   return {
     path: '/dscr/average-or-lowest/',
     h1: 'Average DSCR and lowest-year DSCR calculator',
-    answer: 'Banks test both the average and the lowest-year DSCR, because an average can hide a year that falls short. The average divides the total cash by the total principal and interest, so strong later years lift it. A tight year, often the first after a moratorium, can still fall below the usual 1.25 while the average meets 1.50. Its EMIs are still due, so the bank may cut the loan or extend its tenure.',
+    answer: 'Banks test both average and lowest-year DSCR, because a healthy average can hide one tight year. Lenders usually want an average near 1.50 (₹1.50 of cash for every ₹1 due) and at least 1.25 in the weakest year. Strong later years lift the average, but each year must pay its own EMIs. If one year, often right after a moratorium ends, falls below 1.25, the bank may reduce the loan or extend its tenure.',
     calc: 'Average and lowest DSCR calculator',
     live: 'Pick a loan pattern or change any figure. The average and the lowest year update as you type.',
     bench: {
@@ -141,7 +141,7 @@ export function averageOrLowest(): RulePage {
           { cells: ['=AVERAGE()', `(${d.years.map((x) => two(x!)).join(' + ')}) ÷ ${d.years.length}`, ratio(d.mean, AVG)] },
         ] },
       { id: 'fixes', head: 'Raising the lowest year’s DSCR', caption: 'The same business on four sets of loan terms',
-        text: `Year 2 needs ${rs(d.moreCash)} more cash, or debt service ${d.cutPct.toFixed(1)}% lower, to reach ${LOW.toFixed(2)}. Each row changes one term of the loan. The cash of any year after the fifth is taken as the fifth year’s.`,
+        text: `Year 2 needs ${rs(d.moreCash)} more cash, or debt service ${d.cutPct.toFixed(1)}% lower, to reach a DSCR of ${LOW.toFixed(2)}. Each row changes one term of the loan. Years after the fifth use the fifth year’s cash.`,
         cols: ['Loan terms', 'Year 2 debt service (₹)', 'Average DSCR', 'Lowest DSCR', 'Lowest year'], rows: [
           { ...fix(`${L.years} years, ${c.holiday}-month moratorium`, c), kind: 'muted' },
           fix('7 years, same moratorium', long), fix(`Loan cut to ${lakh(cut)}`, less), fix('No moratorium', none),
@@ -149,7 +149,7 @@ export function averageOrLowest(): RulePage {
     ],
     faqs: [
       { q: 'How is the average DSCR calculated?', a: `Add the cash available in every repayment year and divide by the total debt service of those years. For example: ${rs(d.cash)} ÷ ${rs(d.due)} = ${ratio(d.average, AVG)}.` },
-      { q: 'Is a loan approved on the average DSCR or the lowest year?', a: `Lenders look at both. A good average with one weak year usually leads to a question on that year, not an outright refusal. Here the average is ${ratio(d.average, AVG)} and year ${lowYear} is ${two(d.lowest)}: a longer tenure or a smaller loan answers it.` },
+      { q: 'Is a loan approved on the average DSCR or the lowest year?', a: `Lenders look at both. A good average with one weak year usually leads to a question on that year, not an outright refusal. Here the average is ${ratio(d.average, AVG)} and year ${lowYear} is ${two(d.lowest)}: a longer tenure or a smaller loan fixes it.` },
       { q: 'What is the minimum DSCR that banks accept?', a: `Many lenders look for about ${AVG.toFixed(2)} on average and ${LOW.toFixed(2)} in the lowest year. These are credit-policy norms that vary by bank and sector. No RBI circular fixes a minimum DSCR for new business loans.` },
       { q: 'Does the moratorium year count in the average DSCR?', a: `It depends on the lender. With only ${rs(c.due[0])} of interest due, year 1 lifts the average. Some lenders average only the years in which principal is repaid, so state which years are counted.` },
       { q: 'What can raise a low DSCR in one year?', a: `Lower debt service in that year, or more cash. On this loan, seven years in place of five takes the lowest year from ${two(d.lowest)} to ${two(long.d.lowest)}, and a loan of ${lakh(cut)} takes it to ${two(less.d.lowest)}.` },
@@ -282,7 +282,7 @@ export function breakEven(): RulePage {
         cols: ['Capacity (%)', 'Sold per month (kg)', 'Contribution (₹)', 'Profit before interest (₹)', 'Cash after EMIs (₹)', 'Margin of safety with EMIs (%)'], rows: at.map((r) => ({ cells: [String(r.p), fig(r.sold), fig(r.q.contribution), fig(r.profit), fig(r.q.left), r.q.loan.safetyPct.toFixed(2)], ...(r.p === 60 ? { kind: 'mark' as const } : {}) })),
         note: 'Before income tax and the owner’s drawings. The margin of safety is the share of today’s sales that can be lost before cash no longer covers the EMIs; below nil it is the shortfall.' },
       { id: 'lower', head: 'Lowering the break-even point', caption: 'The snack unit’s break-even with loan EMIs after one change at a time',
-        text: 'A change in price or variable cost counts on every kilo sold, so a few rupees move the break-even a long way.',
+        text: 'A change in price or variable cost applies to every kilo sold, so even a few rupees change the break-even a lot.',
         cols: ['Change', 'Contribution (₹ a kg)', 'Accounting (%)', 'With loan EMIs (%)'], rows: mended.map(([name, m], i) => { const q = three(m); return { cells: [name, fig(q.unit), q.accounting.capacityPct.toFixed(2), q.loan.capacityPct.toFixed(2)], ...(i ? {} : { kind: 'muted' as const }) }; }) },
     ],
     faqs: [
