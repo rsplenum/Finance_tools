@@ -27,6 +27,8 @@ import { schemePages } from './scheme-pages';
 export interface RuleTable { id: string; head: string; text?: string; caption: string; cols: string[]; rows: Row[]; words?: boolean; note?: string; see?: { text: string; href: string }; /** Pages the table leads to, in one line under it. */ links?: { text: string; href: string }[] }
 export interface RulePage {
   path: string;
+  /** The page's title on the page itself, where it differs from the guide's name in the lists (llms.txt keeps that one). */
+  h1?: string;
   answer: string;
   /** The line under the calculator's heading. */
   live: string;

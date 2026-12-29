@@ -1,11 +1,11 @@
 /**
- * AIO1: the five loan-route pages read back (docs/AI-OVERVIEW-TEMPLATE.md). Every figure in their tables and answers is worked
+ * AIO1 and AIO2: the seven loan-route pages read back (docs/AI-OVERVIEW-TEMPLATE.md). Every figure in their tables and answers is worked
  * here a second time from the typed facts: the EMI by paying the loan down month by month to nil, the rest by plain
  * arithmetic. The rules' own figures are typed here from the official releases (28-12-2026), never read from the data file.
  */
 import { describe, expect, it } from 'vitest';
 import { rulePage } from '../site/src/guide/rule-pages';
-import { cgtmseProps, msmeProps, mudraProps, pmegpProps, termProps } from '../site/src/guide/scheme-pages';
+import { cgtmseProps, msmeProps, mudraProps, pmegpProps, pmfmeProps, termProps } from '../site/src/guide/scheme-pages';
 import { reportGuides } from '../site/src/guide/report-guides';
 import { carriedOf, scheduleHref } from '../site/src/schedule/carry';
 
@@ -150,5 +150,51 @@ describe('the way into the repayment schedule (schedule/carry.ts)', () => {
   it('drops what does not read, and carries nothing without its sample', () => {
     expect(carriedOf('?example=repay-example&amount=12L&rate=abc&tenure=6&holiday=6&holidayInterest=never')).toEqual({});
     expect(carriedOf('?amount=2500000')).toBeUndefined();
+  });
+});
+
+describe('/repayment-schedule/business-loan-emi/', () => {
+  const P = '/repayment-schedule/business-loan-emi/', L = 1000000;
+  /** The loan paid down month by month at the whole-rupee EMI: the interest and the balance after each month. */
+  const run = (pct: number, months: number) => { const e = emi(L, pct, months), left: number[] = [], int: number[] = []; let b = L; for (let k = 0; k < months; k++) { const i = (b * pct) / 1200; int.push(i); b = Math.max(0, b + i - e); left.push(b); } return { e, left, int, sum: int.reduce((a, x) => a + x, 0) }; };
+  /** The rate at which the EMIs are worth the loan less its fee. */
+  const apr = (pct: number, months: number, fee: number) => { const e = emi(L, pct, months), got = L * (1 - fee / 100); let lo = 0.0001, hi = 0.1; for (let k = 0; k < 60; k++) { const i = (lo + hi) / 2; if ((e * (1 - (1 + i) ** -months)) / i > got) lo = i; else hi = i; } return lo * 1200; };
+  it('is named for what people search, on the page and in its data', () => {
+    expect(at(P).h1).toBe('Business loan EMI calculator');
+    expect(reportGuides().find((g) => g.slug === 'business-loan-emi')!.title).toMatch(/^Business loan EMI calculator/);
+  });
+  it('works the EMI, the interest and the APR on every row', () => {
+    const typed = at(P).bench.table.rows.map((r) => r.snap!.set as Record<string, number>);
+    expect(typed.map((x) => [x.rate, x.years])).toEqual([[12, 3], [16, 1], [16, 2], [16, 3], [16, 5], [20, 3]]);
+    rows(P).forEach(([, e, i, a], k) => { const { rate, years } = typed[k], r = run(rate, years * 12); near(n(e), r.e, 0); near(n(i), r.sum, 40); near(Number(a), apr(rate, years * 12, 2), 0.02); });
+  });
+  it('works the APR at each fee and the cost of closing early', () => {
+    tab(P, 'apr').forEach(([f, fee, ...a]) => { expect(n(fee)).toBe((L * Number(f)) / 100); [1, 3, 5].forEach((y, k) => near(Number(a[k]), apr(16, y * 12, Number(f)), 0.02)); });
+    const r = run(16, 36);
+    tab(P, 'prepay').forEach(([y, bal, saved, one]) => { const m = Number(y) * 12; near(n(bal), r.left[m - 1], 20); near(n(saved), r.int.slice(m).reduce((s, x) => s + x, 0), 40); near(n(one), r.left[m - 1] / 100); });
+  });
+  it('names the RBI rules as they stand, and carries the loan to the schedule', () => {
+    const all = JSON.stringify(at(P));
+    for (const w of ['01-10-2024', '3 working days', '01-01-2026', '₹50 lakh', '₹20 lakh', 'RBI/2024-25/18', 'RBI/2025-26/64', 'RBI/2025-26/170', 'RBI/2025-26/206']) expect(all).toContain(w);
+    expect(at(P).next.href).toBe(scheduleHref({ amount: L, rate: 16, tenure: 36, holiday: 0, treat: 'paid' }));
+  });
+});
+
+describe('/project-report/pmfme/', () => {
+  const P = '/project-report/pmfme/';
+  it('splits each food business’s eligible cost: a tenth its own, 35% granted to the cap, the rest repaid', () => {
+    const typed = at(P).bench.table.rows.map((r) => r.snap!.set as { unit: string; cost: number });
+    // Asha's ₹24 lakh of machinery and a building of 30 ÷ 70 of it.
+    expect(typed.map((x) => x.cost)).toEqual([600000, 1200000, 2000000, Math.round((2400000 * 100) / 70), 20000000]);
+    rows(P).forEach(([, c, own, grant, e], k) => {
+      const { unit, cost } = typed[k], g = Math.min(cost * 0.35, unit === 'group' ? 3e7 : 1e6);
+      near(n(c), cost, 0); near(n(own), cost * 0.1); near(n(grant), g); near(n(e), emi(cost * 0.9 - g, 10.5, 84), 1);
+    });
+    expect(pmfmeProps().start).toMatchObject({ unit: 'unit', rate: 10.5, years: 7 });
+    expect(pmfmeProps().base).toMatchObject({ machinery: 2400000, building: 1400000, loan: 3200000 });
+  });
+  it('says who gets how much, till when, and where to check', () => {
+    const all = JSON.stringify(at(P));
+    for (const w of ['₹3 crore', '₹40,000', '₹4,00,000', '31-03-2027', 'pmfme.mofpi.gov.in', '30% of the eligible cost', '₹28,57,143']) expect(all).toContain(w);
   });
 });

@@ -21,6 +21,7 @@
     "thin": "node scripts/thin.mjs",
     "indexnow": "node scripts/indexnow-ping.mjs",
     "seo-guard": "node scripts/seo-guard.mjs",
+    "source-guard": "node scripts/source-guard.mjs",
     "edge": "node scripts/edge.mjs",
     "sim": "vitest run tests/dscr.sim.test.ts --silent=false",
     "prove": "node scripts/prove.mjs",

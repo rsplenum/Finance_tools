@@ -11,6 +11,7 @@ import { withOver, reportHref, type CaseId, type BenchId, type Over } from '../r
 import { projectReport, PMEGP, PMFME, MUDRA, type Report } from '../../../engine/report';
 import { castReport, castWithTotal } from '../../../engine/cast';
 import { loanEmi, pmegpList, LIST_WORDS, breakEven, cgtmseFee, CGTMSE_RULES, type Category, type Area, type Activity } from '../../../engine/guide-schemes';
+import { pmfmeBench } from '../../../engine/scheme-bench';
 import { inr } from '../../../engine/util';
 import { parseAmount } from '../../../engine/parse';
 import { GUIDE_MONTH } from './cases';
@@ -237,7 +238,7 @@ function pmegpGuide(): Guide {
         key: `${c}-${a}`, set: { category: c, area: a },
         cells: (e, p) => [label, pct(e.scheme!.ratePct), pct(e.scheme!.ownMinPct), rs(p.finance.subsidy), ratio(e.lowest?.dscr)],
       })) }),
-    source: `${reportSource('Meena Leaf Plates')} PMEGP’s rates: the guidelines as revised on ${dmy('2023-12-07')}, read ${dmy(PMEGP.date)}.`,
+    source: reportSource('Meena Leaf Plates'),
     own: carried('pmegp', 'Your own unit in place of Meena Leaf Plates: the project report calculates the margin money, the loan and the DSCR, ready for the bank.'),
   };
 }
@@ -390,16 +391,19 @@ function pmfmeGuide(): Guide {
   // The page prints whole rupees, in its summary and in the grant's working alike: the two parts of the eligible cost are
   // cast to the rupee so the sum adds up as printed, and the grant before the cap is shown to the rupee beside its cap.
   const cost = castWithTotal([civil.machinery, civil.allowed]);
+  // The calculator above the case lends on the eligible cost; the case applies for a loan on the whole of it (UX-106).
+  const onEligible = pmfmeBench(sc.base, 'unit', Number(s.loan.ratePct), (exact.loanTerms.instalments as number) / 12)?.loan;
+  if (!onEligible) throw new Error('the PMFME case has no loan on its eligible cost');
   return {
     slug: 'pmfme', hub: 'report',
     question: 'PMFME project report, worked on one unit',
-    title: 'PMFME project report: the 35% grant and the ₹10 lakh cap',
-    description: 'A PMFME project report for a mango pulp unit: the eligible civil work, the 35% grant capped at ₹10 lakh, the loan after subsidy and the DSCR.',
+    title: 'PMFME subsidy calculator: 35% grant, loan and EMI',
+    description: 'PMFME subsidy calculator for a food unit or a group: the 35% grant and its ₹10 lakh cap, your 10% contribution, the bank loan and the EMI, with the eligibility rules.',
     lead: `A mango pulp unit spends ${rs(civil.machinery)} on machines and ${rs(civil.building)} on its building. Of this, ${rs(cost.total)} is PMFME’s eligible project cost, and the grant is capped at ${rs(sc.ceiling)}.`,
     notes: [
       PMFME.notice,
     ],
-    who: { name: 'Asha Fruit Products', line: 'A proprietor’s new unit pulping mangoes for juice makers; its building costs more than PMFME allows.' },
+    who: { name: 'Asha Fruit Products', line: `A proprietor’s new unit pulping mangoes for juice makers. It applies for a term loan of ${rs(parseAmount(s.loan.amount)!)} on the full ${rs(civil.machinery + civil.building)} of machinery and building. PMFME counts a building only up to ${PMFME.civilMaxPct}% of the eligible cost, which makes that cost ${rs(cost.total)}. The PMFME-eligible loan is ${100 - PMFME.ownPct}% of it, ${rs(Math.round(onEligible))}.` },
     facts: [
       { label: 'Plant and machinery', value: rs(civil.machinery) },
       { label: 'Building', value: rs(civil.building) },
@@ -436,7 +440,7 @@ function pmfmeGuide(): Guide {
         key: inr(parseAmount(machinery)!), set: { machinery, loan },
         cells: (e, p) => [rs(e.scheme!.civil!.machinery), rs(Math.round(e.scheme!.civil!.allowed)), rs(Math.round(e.scheme!.worked!)), rs(p.finance.subsidy), rs(p.finance.termLoan)],
       })) }),
-    source: `${reportSource('Asha Fruit Products')} PMFME’s rates: the ministry’s guidelines and its FAQ of 09-09-2025, read ${dmy(PMFME.date)}.`,
+    source: reportSource('Asha Fruit Products'),
     own: carried('pmfme', 'Your own food unit in place of Asha Fruit Products: the project report calculates the PMFME grant from your machinery and building, then the loan and the DSCR.'),
   };
 }
@@ -618,8 +622,8 @@ function bizEmiGuide(): Guide {
   return {
     slug: 'business-loan-emi', hub: 'schedule',
     question: 'Business loan EMI, worked on one ₹10 lakh loan',
-    title: 'Business loan EMI calculator: ₹10 lakh at five rates and three tenures',
-    description: 'A business loan EMI worked on ₹10 lakh at 16% over 3 years: the EMI, the interest it adds, each year’s share, and the EMI at 12% to 20% over 2, 3 or 5 years.',
+    title: 'Business loan EMI calculator: EMI, APR and total interest',
+    description: 'Business loan EMI calculator: enter the amount, rate, tenure and processing fee to see the EMI, total interest, the APR and a yearly repayment schedule.',
     lead: `${rs(c.amount)} borrowed by a shop at ${c.ratePct}% over ${c.years} years costs ${rs(e.emi)} a month, and ${rs(e.interest)} in interest by the last instalment: ${pct(share)} on top of the loan.`,
     notes: [],
     who: { name: 'Noor Fabrics', line: 'A cloth shop borrowing to stock up before the wedding season, repaid in equal monthly instalments.' },
@@ -644,7 +648,7 @@ function bizEmiGuide(): Guide {
       ], text: [`Interest is charged each month on the outstanding balance, so ${c.ratePct}% over ${c.years} years adds ${pct(share)}, not ${c.ratePct * c.years}%. The EMI here is rounded up to the next rupee, and the last instalment takes only what is left.`] },
       { head: 'The EMI at other rates and tenures', table: { caption: `EMI on ${rs(c.amount)} by rate and tenure`, head: ['Tenure (years)', ...c.rates.map((r) => `${r}%`)], rows: grid.map(({ t, row }) => ({
         cells: [String(t), ...row.map((x) => rs(x.emi))], ...(t === c.years ? { kind: 'mark' as const } : {}),
-      })) }, text: [`Read a lender’s quote against the row of its tenure. Two points less on the rate saves ${rs(e.emi - lower.emi)} a month here; a longer tenure lowers the EMI further, and the next table shows what it adds in interest.`] },
+      })) }, text: [`Read a lender’s quote against the row of its tenure. Two points less on the rate saves ${rs(e.emi - lower.emi)} a month here; a longer tenure lowers the EMI further but adds interest, as the comparison above shows.`] },
       { head: 'Interest over the loan', table: { caption: `Interest paid on ${rs(c.amount)} by rate and tenure`, head: ['Tenure (years)', ...c.rates.map((r) => `${r}%`)], rows: grid.map(({ t, row }) => ({
         cells: [String(t), ...row.map((x) => rs(x.interest))], ...(t === c.years ? { kind: 'mark' as const } : {}),
       })) } },

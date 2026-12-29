@@ -488,6 +488,11 @@
           "file": "site/src/guide/TermLoanBench.tsx",
           "kind": "copy",
           "where": "the term-loan EMI guide (AIO1): interest, principal and balance a year as a table from the engine; no DSCR a year, so no YearChart"
+        },
+        {
+          "file": "site/src/guide/BizLoanBench.tsx",
+          "kind": "copy",
+          "where": "the business loan EMI guide (AIO2): principal, interest and balance a year as a table from the engine; no DSCR a year, so no YearChart"
         }
       ],
       "skip": [
@@ -1505,6 +1510,18 @@
         {
           "file": "site/src/guide/RouteBench.tsx",
           "why": "the MSME route workbench (AIO1) adds the worked case’s moratorium to the tenure it carries into the report; it asks and draws none"
+        },
+        {
+          "file": "site/src/guide/BizLoanBench.tsx",
+          "why": "the business loan workbench (AIO2) carries a loan with no moratorium into the schedule; it asks and draws none"
+        },
+        {
+          "file": "site/src/guide/PmfmeBench.tsx",
+          "why": "the PMFME workbench (AIO2) adds the worked case’s moratorium to the tenure it carries into the report; it asks and draws none"
+        },
+        {
+          "file": "site/src/guide/industry-pages.ts",
+          "why": "the poultry page’s answer tells the owner to ask for a moratorium until the first egg; it asks and draws none"
         }
       ]
     },
@@ -1825,21 +1842,6 @@
           "file": "site/src/pages/project-report/dairy-farm.astro",
           "kind": "shared",
           "where": "the dairy page (DAIRY2): under the h1"
-        },
-        {
-          "file": "site/src/pages/project-report/poultry-farm.astro",
-          "kind": "shared",
-          "where": "the poultry page (SEO row 13): under the h1"
-        },
-        {
-          "file": "site/src/pages/project-report/restaurant.astro",
-          "kind": "shared",
-          "where": "the restaurant page (SEO row 14): under the h1"
-        },
-        {
-          "file": "site/src/pages/project-report/hotel.astro",
-          "kind": "shared",
-          "where": "the hotel page (SEO row 15): under the h1"
         },
         {
           "file": "site/src/guide/IndustryWorkbench.astro",
@@ -3070,6 +3072,16 @@
           "file": "site/src/guide/TermLoanBench.tsx",
           "kind": "copy",
           "where": "the term loan workbench (AIO1): the figures still needed before the answer shows"
+        },
+        {
+          "file": "site/src/guide/BizLoanBench.tsx",
+          "kind": "copy",
+          "where": "the business loan workbench (AIO2): the figures still needed before the answer shows"
+        },
+        {
+          "file": "site/src/guide/PmfmeBench.tsx",
+          "kind": "copy",
+          "where": "the PMFME workbench (AIO2): the figures still needed before the answer shows"
         }
       ]
     },

@@ -22,7 +22,9 @@ import GuaranteeBench from './GuaranteeBench';
 import SubsidyBench from './SubsidyBench';
 import RouteBench from './RouteBench';
 import TermLoanBench from './TermLoanBench';
-import { mudraProps, cgtmseProps, pmegpProps, msmeProps, termProps } from './scheme-pages';
+import BizLoanBench from './BizLoanBench';
+import PmfmeBench from './PmfmeBench';
+import { mudraProps, cgtmseProps, pmegpProps, msmeProps, termProps, bizProps, pmfmeProps } from './scheme-pages';
 import AdSlot from '../AdSlot.astro';
 import SchemeCalc from './SchemeCalc';
 import LoanCalc from './LoanCalc';
@@ -53,9 +55,10 @@ const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', it
 const page = { '@context': 'https://schema.org', '@type': 'WebPage', name: g.question, url: at(pathOf(g)), inLanguage: 'en-IN', reviewedBy: reviewer(String(Astro.site)) };
 /** An answer page of Gate 2 (rule-pages.ts): its own answer box, calculator, tables and questions around the case. */
 const rule = rulePage(pathOf(g));
+const h1 = rule?.h1 ?? g.question;
 const OWN_HEAD: Record<string, string> = { '/project-report/': 'Your own project report', '/cma/': 'Your own CMA data', '/eligibility/': 'Your own eligibility', '/repayment-schedule/': 'Your own repayment schedule', '/estimate/': 'Your own estimate', '/projections/': 'Your own projections' };
 const ruleSnaps = rule?.bench.table.rows.flatMap((r) => (r.snap ? [r.snap] : [])) ?? [];
-const graph = rule && ruleData(String(Astro.site), { path: rule.path, name: g.question, answer: rule.answer, hub: { name: hub.name, href: hub.path }, calc: rule.calc, faqs: rule.faqs });
+const graph = rule && ruleData(String(Astro.site), { path: rule.path, name: h1, answer: rule.answer, hub: { name: hub.name, href: hub.path }, calc: rule.calc, faqs: rule.faqs });
 const rowClass = (k?: string) => `${k === 'total' ? 'border-t border-line font-semibold ' : ''}${k === 'mark' ? 'bg-line/40 font-semibold ' : ''}${k === 'muted' ? 'text-ink-muted' : 'text-ink'}`;
 /** A short row label (a year, a tenure) stays on one line; a long one wraps. */
 const labelClass = (k?: string, label = '') => `sticky left-0 px-3 py-2 text-left sm:px-4${label.length <= 9 ? ' whitespace-nowrap' : ''} ${k === 'mark' ? 'bg-[color-mix(in_oklab,var(--line)_40%,var(--canvas))]' : 'bg-canvas'} ${k === 'total' || k === 'mark' ? 'font-semibold' : 'font-normal'}`;
@@ -69,7 +72,7 @@ import { rupeeOnce } from './rupee-once';
 /** A rule page keeps only the blocks its data names as proof; the rest it says in its own tables. */
 const blocks = g.blocks.filter((b) => !rule?.proof || rule.proof.includes(b.head)).map((b) => (b.table ? { ...b, table: rupeeOnce(b.table) } : b));
 ---
-<Base name={g.question} title={g.title} description={g.description} guide look="new">
+<Base name={h1} title={g.title} description={g.description} guide look="new">
   {(graph ? [graph] : [crumbs, page]).map((d) => <script slot="head" type="application/ld+json" set:html={JSON.stringify(d)} />)}
   <article data-guide-page class="mx-auto max-w-[64rem] px-4 pt-8 pb-20 sm:px-8 sm:pt-12">
     <nav aria-label="Breadcrumb">
@@ -78,13 +81,13 @@ const blocks = g.blocks.filter((b) => !rule?.proof || rule.proof.includes(b.head
         <li aria-hidden="true">›</li>
         <li><a href={hub.path} class="text-link">{hub.name}</a></li>
         <li aria-hidden="true">›</li>
-        <li aria-current="page" class="text-ink">{g.question}</li>
+        <li aria-current="page" class="text-ink">{h1}</li>
       </ol>
     </nav>
 
     <header class="mt-8 max-w-2xl">
       {!rule && <p class="kicker text-ink-muted">Worked example</p>}
-      <h1 class={`${rule ? '' : 'mt-3 '}text-section text-ink`}>{g.question}</h1>
+      <h1 class={`${rule ? '' : 'mt-3 '}text-section text-ink`}>{h1}</h1>
       <Reviewer />
       {g.scheme && !rule && <p class="mt-4 text-lead text-ink">{g.scheme}</p>}
       {rule ? <AnswerBox text={rule.answer} /> : <p data-answer class={g.scheme ? 'mt-3 text-ink-muted' : 'mt-4 text-lead text-ink-muted'}>{g.lead}</p>}
@@ -104,6 +107,8 @@ const blocks = g.blocks.filter((b) => !rule?.proof || rule.proof.includes(b.head
             : rule.path === '/project-report/pmegp/' ? <SubsidyBench client:idle {...pmegpProps()} who={g.who.name} rows={ruleSnaps} cta={rule.next.cta} />
             : rule.path === '/project-report/msme-loan/' ? <RouteBench client:idle {...msmeProps()} who={g.who.name} rows={ruleSnaps} cta={rule.next.cta} />
             : rule.path === '/repayment-schedule/term-loan-emi/' ? <TermLoanBench client:idle {...termProps()} who={g.who.name} rows={ruleSnaps} cta={rule.next.cta} />
+            : rule.path === '/repayment-schedule/business-loan-emi/' ? <BizLoanBench client:idle {...bizProps()} who={g.who.name} rows={ruleSnaps} cta={rule.next.cta} />
+            : rule.path === '/project-report/pmfme/' ? <PmfmeBench client:idle {...pmfmeProps()} who={g.who.name} rows={ruleSnaps} cta={rule.next.cta} />
             : g.calc.kind === 'cycle' ? <CycleBench client:idle calc={g.calc} who={g.who.name} rows={ruleSnaps} go={rule.next} />
             : <LapBench client:idle start={LAP_CASE} who={g.who.name} rows={ruleSnaps} go={rule.next} />}
         </RuleWorkbench>

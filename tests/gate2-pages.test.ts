@@ -13,7 +13,7 @@ import { dscrGuides } from '../site/src/guide/dscr-guides';
 import { reportGuides, ruleBenchProblems } from '../site/src/guide/report-guides';
 import { rulePage, rulePages } from '../site/src/guide/rule-pages';
 import { NORMS_VARY } from '../site/src/guide/source-words';
-import { cellFlow, share } from '../site/src/guide/whole-cols';
+import { cellFlow, evenWidths, share } from '../site/src/guide/whole-cols';
 import { ruleData } from '../site/src/seo';
 import { schedule } from './hand-dscr';
 
@@ -24,9 +24,9 @@ const bench = (path: string) => page(path).bench.table.rows.map((r) => r.cells);
 const words = (s: string) => s.trim().split(/\s+/).length;
 
 describe('the answer pages', () => {
-  it('are the nine rule pages, each with a direct answer of 40 to 60 words, a table to tap and its questions', () => {
+  it('are the eleven rule pages, each with a direct answer of 40 to 60 words, a table to tap and its questions', () => {
     expect(rulePages().map((p) => p.path)).toEqual(['/dscr/iscr/', '/cma/working-capital/', '/eligibility/loan-against-property/', '/dscr/gross-and-net/',
-      '/project-report/mudra/', '/project-report/cgtmse/', '/project-report/pmegp/', '/project-report/msme-loan/', '/repayment-schedule/term-loan-emi/']);
+      '/project-report/mudra/', '/project-report/cgtmse/', '/project-report/pmegp/', '/project-report/msme-loan/', '/repayment-schedule/term-loan-emi/', '/repayment-schedule/business-loan-emi/', '/project-report/pmfme/']);
     for (const p of [...rulePages(), { path: '/dscr/excel/', ...dscrExcel() }]) {
       expect(words(p.answer), `${p.path}: ${p.answer}`).toBeGreaterThanOrEqual(40);
       expect(words(p.answer), `${p.path}: ${p.answer}`).toBeLessThanOrEqual(60);
@@ -61,6 +61,12 @@ describe('a wide table shows whole columns (UX-101.2, whole-cols.ts)', () => {
     expect(share(188, 93, 9)).toEqual({ n: 2, width: 94 });
     expect(share(158, 93, 9)).toEqual({ n: 1, width: 158 });
     expect(share(300, 40, 3)).toEqual({ n: 3, width: 100 });
+  });
+  it('a table at its closest widens its tightest gaps first, and never narrows a column (UX-106)', () => {
+    // By hand: 356 px less an 80 px label leaves 276. Figures 60, 50, 50 and 40 wide under heads of 65, 60, 55 and 60:
+    // the last head's 60 already gives 20; the other three share 276 - 60 - 160 = 56, 18.67 each.
+    evenWidths(356, 80, [65, 60, 55, 60], [60, 50, 50, 40]).forEach((w, i) => expect(w).toBeCloseTo([78.67, 68.67, 68.67, 60][i], 1));
+    expect(evenWidths(300, 80, [75, 65, 62, 58], [60, 50, 50, 40])).toEqual([75, 65, 62, 58]);
   });
   it('words wrap in their cell and a figure never does', () => {
     expect(['Lowest year and average', '₹1,12,34,567', '₹70,00,000 (80%)'].map(cellFlow)).toEqual(['min-w-24 sm:min-w-28', 'whitespace-nowrap', 'sm:whitespace-nowrap']);

@@ -92,6 +92,15 @@ const RS = /\bRs\.\s?\d/;
  * pass. Sealed packing ("sealed and coded") and a signature and seal are a trade's own words and pass.
  */
 export const IDIOM = [
+  // AIO2's reader (29-12-2026): house shorthand for a grant, a limit and a way through a page.
+  [/\bshare inside it\b/i, 'say includes the grant amount'],
+  [/\bcap removes\b/i, 'say the grant is capped, so you get … less'],
+  [/\bleaves out farming\b/i, 'say does not guarantee farm loans'],
+  [/\bseats sell\b/i, 'say the restaurant sells'],
+  [/\bon both sides of ₹/i, 'say some above and some below'],
+  [/\bsource of the money does not matter\b/i, 'say whatever money you repay from'],
+  [/\bCarry this loan\b/i, 'say Open this loan in'],
+  [/\bstarting case\b/i, 'name the business in the calculator'],
   // DESK-ELIG's slop-reader (28-12-2026): the income "carries", a rise "outlasts", papers "tell one story".
   [/\btells? (?:one|the same) story\b/i, 'say the figures agree'],
   [/\bcarr(?:y|ies) much of\b/i, 'say makes up a large part of'],

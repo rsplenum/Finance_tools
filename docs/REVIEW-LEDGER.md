@@ -31,6 +31,16 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-106 (29-12-2026), Rahul's second look at PR #713: four polish edits.** "Make these 4 tiny 5-minute polish edits on PR #713 before I say "merge" (keep all 71 issued papers byte-identical)". The six construction-price links in quarantine and the CGTMSE NBFC note stay as they are, on their word.
+
+| # | In Rahul's words | Seen before | Answer | Skill | State |
+|---|---|---|---|---|---|
+| 1 | "PMFME duplicate `Source` line: Remove the redundant first-paragraph sentence" | UX-50, said twice | Removed. PMEGP's page repeated its guidelines the same way, so that sentence is gone too; Mudra and CGTMSE each name a source their next paragraph lacks, and stay | no-slop | done |
+| 2a | "give the 5 numeric columns slightly more breathing room at `390 px`" | UX-105.1 (repeat: the closest fit let the browser give the spare room to one column) | A table at its closest fit now keeps its first column’s width and widens the tightest gaps between figures first (`evenWidths`, `whole-cols.ts`). Every guide table at that fit | walk-and-space | done |
+| 2b | "one short clarifying line under `Asha Fruit Products`" | | Three short sentences: ₹32,00,000 applied for on the full ₹38,00,000; the PMFME-eligible loan ₹30,85,714. All from the engine | show-dont-tell | done |
+| 3a | "add CBIC Notification No. 15/2025-Central Tax (Rate) dated 17-09-2025" on the hotel page | | Cited beside the Council's release. Its number, date and purpose were read in CBIC's own record; CBIC's PDF did not open from here | money-maths-checks | done |
+| 3b | "cite CBIC Notification No. 11/2017-Central Tax (Rate), S. No. 16(iii), Heading 9972 (SAC 997212)" and "one crisp phrase noting … perpetual validity" on the restaurant page | | Both read on the official sites (cbic-gst.gov.in, fssai.gov.in) and added; the rent's rate is its own rule, `rentGst` | money-maths-checks | done |
+
 **UX-105 (29-12-2026), Rahul's review of PR #711: the five scheme and repayment guides.** "Before I say "merge", please make these 3 surgical fixes on PR #711 (keep all 71 issued papers byte-identical and do NOT touch `video/` or payment files)". Answered with it: the PMEGP pause notice stays; the report builder's Mudra fee stays at 1% until a date is notified for the Cabinet's 0.75%.
 
 | # | In Rahul's words | Seen before | Answer | Skill | State |

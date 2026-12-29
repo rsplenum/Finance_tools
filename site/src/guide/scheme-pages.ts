@@ -5,15 +5,16 @@
  * cases (report-cases.ts) and every rule engine/data/scheme-rules.json's; tests/scheme-bench-engine.test.ts works the
  * amounts again and tests/scheme-pages.test.ts reads the pages back.
  */
-import { cgtmseCover, coverPct, loanRoutes, moratoriumCost, mudraBench, pmegpBench, COVER_GROUPS, SCHEME_RULES as R, type CoverGroup, type Treat } from '../../../engine/scheme-bench';
+import { cgtmseCover, coverPct, flatLoan, loanCost, loanRoutes, moratoriumCost, mudraBench, pmegpBench, pmfmeBench, COVER_GROUPS, SCHEME_RULES as R, type CoverGroup, type PmfmeUnit, type Treat } from '../../../engine/scheme-bench';
 import { CGTMSE_RULES as G, MUDRA_LEVELS } from '../../../engine/guide-schemes';
-import { PMEGP } from '../../../engine/report';
+import { PMEGP, PMFME } from '../../../engine/report';
 import { inr } from '../../../engine/util';
 import { parseAmount } from '../../../engine/parse';
 import DSCR from '../../../engine/data/dscr.json';
 import { ratio } from '../worked/Mend';
 import { overOf, reportHref } from '../report/carry';
 import { scheduleHref } from '../schedule/carry';
+import { BIZ_CASE } from './report-cases';
 import { CASES, EMI_CASE, caseReport, type Row } from './report-guides';
 import { ROUTES } from './route-words';
 import type { RulePage } from './rule-pages';
@@ -26,7 +27,7 @@ const LEVEL = must(DSCR.benchmarks.find((b) => b.target === 'minimum'), 'the min
 const two = (n: number) => ratio(n, LEVEL);
 
 /** A report case's own answers as plain figures: what a calculator's button compares with before it carries a change. */
-const baseOf = (id: 'mudra' | 'pmegp' | 'msme' | 'cgtmse', keys: Parameters<typeof overOf>[1]) =>
+const baseOf = (id: 'mudra' | 'pmegp' | 'msme' | 'cgtmse' | 'pmfme', keys: Parameters<typeof overOf>[1]) =>
   Object.fromEntries(Object.entries(overOf(CASES[id], keys)).map(([k, v]) => [k, ['machinery', 'building', 'loan'].includes(k) ? parseAmount(v ?? '') ?? 0 : v ?? ''])) as { machinery: number; building: number; loan: number; [k: string]: number | string };
 const holidayOf = (id: keyof typeof CASES) => Number(overOf(CASES[id], ['tenure']).tenure) - Number(CASES[id].years) * 12;
 
@@ -158,8 +159,8 @@ function cgtmse(): RulePage {
     ],
     next: { head: 'A project report with the guarantee fee counted', text: 'The project report adds the fee to each year’s costs and shows the DSCR after it.', cta: 'Prepare the project report', href: reportHref('cgtmse', '') },
     proof: ['The fee each year', 'Fee concessions'],
-    source: 'Ceiling and slabs: CGTMSE Circular 251/2024-25 of 18-03-2025, in force from 01-04-2025. Lender caps, cover, claims and GST: the Credit Guarantee Scheme for banks (CGS-I) as updated on 01-04-2026, paras 4, 8 and 9. NBFC cap: SIDBI, updated on 23-12-2026. Small enterprise: Ministry of MSME notification S.O. 1364(E) of 21-03-2025. Read on 29-12-2026. The bank decides on each loan.',
-    cites: [{ text: 'CGTMSE: schemes, circulars and fee structure', href: 'https://www.cgtmse.in/' }, { text: 'SIDBI: CGTMSE limits by kind of lender', href: 'https://www.sidbi.in/blog/what-is-cgtmse-credit-guarantee-mses' }],
+    source: 'Ceiling and slabs: CGTMSE Circular 251/2024-25 of 18-03-2025, in force from 01-04-2025. Lender caps, cover, claims and GST: the Credit Guarantee Scheme for banks (CGS-I) as updated on 01-04-2026, paras 4, 8 and 9. NBFC cap: CGTMSE’s scheme for NBFCs (CGS-II). Small enterprise: Ministry of MSME notification S.O. 1364(E) of 21-03-2025. Read on 29-12-2026. The bank decides on each loan.',
+    cites: [{ text: 'CGTMSE: schemes, circulars and fee structure', href: 'https://www.cgtmse.in/' }],
   };
 }
 
@@ -292,6 +293,14 @@ const TL_START = { amount: EMI_CASE.amount, rate: EMI_CASE.ratePct, years: EMI_C
 export const TL_CASH = 690000;
 export const termProps = () => ({ start: TL_START });
 
+/** The rules both loan pages quote: the Key Facts Statement and early repayment. */
+const KFS = R.termLoan.keyFacts;
+const LOAN_SOURCE = 'Key Facts Statement: RBI’s circular of 15-04-2024 (RBI/2024-25/18). Prepayment: RBI’s Pre-payment Charges on Loans Directions, 2025, of 02-07-2025 (RBI/2025-26/64). Both are now paras 348 and 353 of RBI’s Responsible Business Conduct Directions, 2025, for commercial banks (RBI/2025-26/170), as updated on 01-10-2026. Read on 29-12-2026.';
+const LOAN_CITES = [
+  { text: 'RBI: Key Facts Statement for loans and advances', href: 'https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=12663' },
+  { text: 'RBI: Pre-payment Charges on Loans Directions, 2025', href: 'https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=12878' },
+  { text: 'RBI: Commercial Banks – Responsible Business Conduct Directions, 2025', href: 'https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=13140' },
+];
 function termLoan(): RulePage {
   const at = (holiday: number, treat: Treat) => must(moratoriumCost({ amount: TL_START.amount, ratePct: TL_START.rate, months: TL_START.years * 12, holiday, treat }), 'a moratorium row');
   const cases: [string, string, number, Treat][] = [['none', 'None', 0, 'paid'], ['6-paid', '6, interest paid', 6, 'paid'], ['6-added', '6, interest added', 6, 'added'], ['12-paid', '12, interest paid', 12, 'paid'], ['12-added', '12, interest added', 12, 'added']];
@@ -317,7 +326,7 @@ function termLoan(): RulePage {
         { cells: ['Project report', 'Include this interest in the cost of project and show how it will be paid.', 'It joins the project cost as interest during construction, and the sanctioned amount must include it.'] }] },
       { id: 'sanction', head: 'Sanction letter conditions that change the schedule', caption: 'Conditions to check in a term loan’s sanction letter', words: true, cols: ['Condition', 'What to look for'], rows: [
         { cells: ['Tenure', `Whether the tenure includes the moratorium. A 7-year tenure that includes 6 months has ${six.instalments} EMIs; if the 6 months are extra, ${none.instalments}.`] },
-        { cells: ['Key Facts Statement', 'RBI requires one for every MSME term loan from 01-10-2024. It gives the yearly cost with charges and the full repayment schedule.'] },
+        { cells: ['Key Facts Statement', `RBI requires one for every MSME term loan from 01-10-2024. It gives the yearly cost with charges and the full repayment schedule. Its terms stay open to you for at least ${KFS.validDays} working days.`] },
         { cells: ['Prepayment', 'On floating-rate loans to micro and small enterprises from 01-01-2026, most commercial banks are barred from charging for early repayment.'] },
         { cells: ['Rate reset', 'When a floating rate moves, the bank changes the EMI or the number of EMIs. Ask which, and ask for a fresh schedule.'] }],
         links: [{ text: 'Business loan EMI at five rates', href: '/repayment-schedule/business-loan-emi/' }, { text: 'DSCR calculator', href: '/dscr/' }] },
@@ -331,9 +340,121 @@ function termLoan(): RulePage {
     ],
     next: { head: 'A repayment schedule for your own loan', text: 'Month by month, with a moratorium, a step-up, a rate change or a prepayment, as a PDF or Excel file.', cta: 'Open the full repayment schedule', href: scheduleHref({ amount: TL_START.amount, rate: TL_START.rate, tenure: TL_START.years * 12, holiday: TL_START.holiday, treat: 'paid' }) },
     proof: ['EMI and interest by tenure'],
-    source: 'Key Facts Statement: RBI’s circular of 15-04-2024 (RBI/2024-25/18). Prepayment: RBI’s Pre-payment Charges on Loans Directions, 2025, of 02-07-2025 (RBI/2025-26/64). Read on 28-12-2026.',
-    cites: [{ text: 'RBI: Key Facts Statement for loans and advances', href: 'https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=12663' }, { text: 'RBI: Pre-payment Charges on Loans Directions, 2025', href: 'https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=12878' }],
+    source: LOAN_SOURCE,
+    cites: LOAN_CITES,
   };
 }
 
-export const schemePages = (): RulePage[] => [mudra(), cgtmse(), pmegp(), msme(), termLoan()];
+/* Business loan EMI ------------------------------------------------------------------------------------------------- */
+const BL_START = { amount: BIZ_CASE.amount, rate: BIZ_CASE.ratePct, years: BIZ_CASE.years, fee: 2, type: 'floating' };
+export const bizProps = () => ({ start: BL_START });
+const blOf = (rate: number, years: number, fee = BL_START.fee) => must(loanCost(BL_START.amount, rate, years * 12, fee), 'a business loan row');
+const pc = (n: number) => n.toFixed(2);
+const span = (years: number) => (years === 1 ? '1 year' : `${years} years`);
+
+function bizEmi(): RulePage {
+  const c = BL_START, own = blOf(c.rate, c.years), five = blOf(c.rate, 5), one = blOf(c.rate, 1), bare = blOf(c.rate, c.years, 0), ex = KFS.example, cap = R.termLoan.prepayment.smallLenderCap;
+  const cases: [number, number][] = [[12, 3], [c.rate, 1], [c.rate, 2], [c.rate, c.years], [c.rate, 5], [20, 3]];
+  const after = must(own.afterYear, 'the balance after a year'), left = own.interest - own.years[0].interest, flat = must(flatLoan(c.amount, 10, c.years * 12), 'the flat-rate loan');
+  return {
+    path: '/repayment-schedule/business-loan-emi/',
+    h1: 'Business loan EMI calculator',
+    answer: `The EMI on a business loan depends on the amount, the interest rate and the tenure. A ${lakh(c.amount)} loan at ${c.rate}% over ${c.years} years costs ${rs(own.emi)} a month and ${rs(own.interest)} in interest. A ${c.fee}% processing fee raises the yearly cost, called the APR, from ${c.rate}% to ${pc(own.aprPct)}%.`,
+    calc: 'Business loan calculator: EMI, APR and total interest',
+    live: 'Change any figure. The EMI, the APR and the yearly split update as you type.',
+    bench: {
+      head: 'Business loan EMI, interest and APR compared', on: `${c.rate}-${c.years}`,
+      text: `Every row is a loan of ${rs(c.amount)} with a ${c.fee}% fee. Tap a row to load it above.`,
+      table: { caption: `EMI, total interest and APR on ${rs(c.amount)} at six pairs of rate and tenure`, head: ['Rate and tenure', 'EMI (₹)', 'Total interest (₹)', 'APR (%)'], rows: cases.map(([rate, years]) => { const m = blOf(rate, years); return { cells: [`${rate}%, ${span(years)}`, fig(m.emi), fig(m.interest), pc(m.aprPct)], snap: { key: `${rate}-${years}`, set: { rate, years } } }; }) },
+    },
+    tables: [
+      { id: 'apr', head: 'APR with the processing fee', caption: `APR on a ${c.rate}% loan by processing fee and tenure`,
+        text: `The bank takes the fee on day one, but the EMI is still charged on the full loan. With a ${c.fee}% fee you receive ${rs(own.received)} and repay ${rs(c.amount)} with interest. The shorter the loan, the more the fee adds to its yearly cost.`,
+        cols: ['Fee (% of loan)', 'Fee (₹)', 'APR over 1 year (%)', 'APR over 3 years (%)', 'APR over 5 years (%)'], rows: [0, 1, 2, 3].map((f): Row => ({ cells: [String(f), fig(blOf(c.rate, 3, f).fee), ...[1, 3, 5].map((y) => pc(blOf(c.rate, y, f).aprPct))], ...(f === c.fee ? { kind: 'mark' as const } : {}) })),
+        note: `Checked against RBI’s own illustration: ${rs(ex.loan)} at ${ex.ratePct}% over ${ex.months} months with ${rs(ex.fees)} of charges has an EMI of ${rs(ex.emi)} and an APR of ${pc(ex.aprPct)}%.` },
+      { id: 'kfs', head: 'Key Facts Statement', caption: 'What a lender’s Key Facts Statement must give before a business loan is signed', words: true,
+        text: 'Since 01-10-2024 a bank or NBFC must give this statement with every new term loan to a micro, small or medium enterprise. Ask for it before you compare two offers.',
+        cols: ['Part', 'Contents'], rows: [
+          { cells: ['APR', 'The yearly cost with every charge the lender collects, including insurance and legal charges it passes on.'] },
+          { cells: ['Schedule of charges', 'Each fee by name. A charge that is not listed cannot be collected later without your consent.'] },
+          { cells: ['Repayment schedule', 'Every instalment, split into interest and principal. It should match the yearly table above.'] },
+          { cells: ['Validity', `At least ${KFS.validDays} working days for a loan of 7 days or longer. The lender must honour the terms if you accept in that time.`] }] },
+      { id: 'prepay', head: 'Cost of closing the loan early', caption: `Closing the ${rs(c.amount)} loan after one year or two`,
+        text: `After a year, ${rs(after.balance)} of the ${rs(c.amount)} is still owed. Repaying it then saves ${rs(left)} of interest. If the agreement allows a prepayment charge, each 1% costs ${rs(after.onePct)}.`,
+        cols: ['Closed after (years)', 'Balance to repay (₹)', 'Interest saved (₹)', 'Cost of a 1% charge (₹)'], rows: [1, 2].map((k): Row => ({ cells: [String(k), fig(own.years[k - 1].closing), fig(own.years.slice(k).reduce((t, y) => t + y.interest, 0)), fig(own.years[k - 1].closing / 100)] })) },
+      { id: 'charge', head: 'Prepayment charges by type of lender', caption: 'Who may charge a micro or small enterprise for early repayment', words: true,
+        text: 'RBI’s rule covers floating-rate loans to individuals and to micro and small enterprises for business, sanctioned or renewed from 01-01-2026. It applies whatever money you repay from, and there is no lock-in period.',
+        cols: ['Lender or loan', 'Prepayment charge'], rows: [
+          { cells: ['Commercial banks and the largest NBFCs (Upper Layer)', 'None, whatever the loan amount.'] },
+          { cells: ['Small finance banks, regional rural banks, larger co-operative banks and Middle Layer NBFCs', `None on a sanctioned loan of up to ${lakh(cap)}.`] },
+          { cells: ['Fixed-rate loans', 'As set out in your loan agreement. The charge must appear in the sanction letter and the Key Facts Statement, or it cannot be collected.'] }],
+        links: [{ text: 'Term loan EMI with a moratorium', href: '/repayment-schedule/term-loan-emi/' }, { text: 'MSME loan routes', href: '/project-report/msme-loan/' }] },
+    ],
+    faqs: [
+      { q: 'What is the EMI on a ₹10 lakh business loan for 3 years?', a: `At ${c.rate}% it is ${rs(own.emi)}. At 12% it is ${rs(blOf(12, 3).emi)}, and at 20% it is ${rs(blOf(20, 3).emi)}. The rate depends on the lender, your credit record and the security offered.` },
+      { q: 'Is a longer tenure cheaper for a business loan?', a: `The EMI is lower but the loan costs more. Over 5 years the EMI falls from ${rs(own.emi)} to ${rs(five.emi)}, while total interest rises from ${rs(own.interest)} to ${rs(five.interest)}.` },
+      { q: 'What is the difference between the interest rate and the APR?', a: `The interest rate sets the EMI. The APR adds the charges and shows them as a yearly rate. With no fee the two are equal, at ${pc(bare.aprPct)}% here; a ${c.fee}% fee makes the APR ${pc(own.aprPct)}% over 3 years and ${pc(one.aprPct)}% over 1 year.` },
+      { q: 'What is a flat interest rate on a business loan?', a: `Interest charged on the full loan for the whole tenure, even as you repay it. ${lakh(c.amount)} at a 10% flat rate over 3 years has an EMI of ${rs(flat.emi)}, the same as a loan at ${pc(flat.ratePct)}% on the reducing balance.` },
+      { q: 'Can a business loan be taken without collateral?', a: `Yes. From 01-04-2026 a bank may not take collateral on a loan of up to ${lakh(R.collateralFree.ceiling)} to a micro or small enterprise. The bank still checks that the business can pay the EMI.` },
+    ],
+    next: { head: 'A repayment schedule for your own loan', text: 'Open this loan in the full repayment schedule to add a moratorium, a stepped EMI, a rate change or a prepayment, and download each instalment as a PDF or Excel file.', cta: 'Open the full repayment schedule', href: scheduleHref({ amount: c.amount, rate: c.rate, tenure: c.years * 12, holiday: 0, treat: 'paid' }) },
+    proof: ['The EMI at other rates and tenures'],
+    source: `${LOAN_SOURCE} Collateral: RBI’s Lending to MSME Sector (Amendment) Directions, 2026, of 09-02-2026 (RBI/2025-26/206), para 4.1.`,
+    cites: [...LOAN_CITES, { text: 'RBI: Key Facts Statement and prepayment charges at NBFCs', href: 'https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=12942' }, { text: 'RBI: Lending to MSME Sector (Amendment) Directions, 2026', href: 'https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=13290' }],
+  };
+}
+
+/* PMFME ------------------------------------------------------------------------------------------------------------- */
+/** The mango pulp unit's eligible cost: its machinery and the part of the building the scheme counts. */
+const pfStart = () => ({ unit: 'unit', cost: Math.round(caseReport(CASES.pmfme).exact.scheme!.base), rate: 10.5, years: 7 });
+export const pmfmeProps = () => ({ start: pfStart(), base: baseOf('pmfme', ['machinery', 'building', 'loan', 'rate', 'tenure']), holiday: holidayOf('pmfme') });
+
+function pmfme(): RulePage {
+  const c = pfStart(), g = R.pmfmeGroup, at = (unit: PmfmeUnit, cost: number) => must(pmfmeBench(cost, unit, c.rate, c.years), 'a PMFME row'), own = at('unit', c.cost), n = PMFME.intake;
+  const start = Math.round(PMFME.ceiling / (PMFME.subsidyPct / 100)), rows: [string, PmfmeUnit, number][] = [['Papad and pickles', 'unit', 600000], ['Flour and spice mill', 'unit', 1200000], ['Bakery', 'unit', 2000000], ['Mango pulp', 'unit', c.cost], ['Group facility', 'group', 20000000]];
+  return {
+    path: '/project-report/pmfme/',
+    h1: 'PMFME subsidy calculator and project report',
+    answer: `PMFME gives a small food processing unit a grant of ${PMFME.subsidyPct}% of its eligible project cost, up to ${lakh(PMFME.ceiling)}. The owner contributes at least ${PMFME.ownPct}% and a bank lends the rest. On a cost of ${lakh(2000000)}, the grant is ${rs(at('unit', 2000000).grant)}. The bank adjusts it against the loan after ${PMFME.lockInYears} years.`,
+    calc: 'PMFME calculator: grant, own contribution, bank loan and EMI',
+    live: 'Change any figure, or choose a group facility. The grant, the loan and the EMI update as you type.',
+    bench: {
+      head: 'PMFME grant for five food businesses', on: 'mango-pulp',
+      text: `Each loan is at ${c.rate}% repaid over ${c.years} years. The costs are illustrative for 2026, so use your own quotations. The grant for one unit stops growing once the eligible cost passes ${rs(start)}. Tap a row to load it above.`,
+      table: { caption: 'Own contribution, grant and EMI for four food units and one group facility', head: ['Business', 'Eligible cost (₹)', 'Own share (₹)', 'Grant (₹)', 'EMI after grant (₹)'], rows: rows.map(([name, unit, cost]) => { const x = at(unit, cost); return { cells: [name, fig(cost), fig(x.own), fig(x.grant), fig(x.emi)], snap: { key: name.toLowerCase().replace(/ /g, '-'), set: { unit, cost } } }; }) },
+    },
+    tables: [
+      { id: 'loan', head: 'Bank loan and EMI after the grant', caption: 'The mango pulp unit’s loan, before and after the grant', cols: ['Mango pulp unit', 'Amount (₹)'],
+        text: `The bank first sanctions a loan that includes the grant amount. When the grant arrives, the bank keeps it in a separate account in the borrower’s name and stops charging interest on that part of the loan. After ${PMFME.lockInYears} years, if the unit is running and the loan is regular, the grant is set off against the loan.`,
+        rows: [
+          { cells: ['Eligible project cost', fig(c.cost)], kind: 'total' },
+          { cells: [`Less own contribution, ${own.ownPct}%`, fig(own.own)] },
+          { cells: ['Bank loan sanctioned', fig(own.loan)], kind: 'total' },
+          { cells: ['Less grant', fig(own.grant)] },
+          { cells: ['Loan left after the grant', fig(own.repaid)], kind: 'total' },
+          { cells: ['EMI after the grant', fig(own.emi)] },
+          { cells: ['EMI without the grant', fig(own.emiWithout)] }],
+        note: 'If the loan becomes a bad loan before then, the bank adjusts the grant against the outstanding amount.' },
+      { id: 'group', head: 'Individual units and group facilities', caption: 'PMFME for one food unit and for a group’s shared facility', words: true, cols: ['Item', 'One food unit', 'Group facility'], rows: [
+        { cells: ['Who applies', 'A proprietor, firm, company or other owner of a micro food unit; one person a family', 'A farmer producer organisation, self-help group, co-operative or government agency'] },
+        { cells: ['Grant', `${PMFME.subsidyPct}%, up to ${rs(PMFME.ceiling)}`, `${g.subsidyPct}%, up to ${lakh(g.ceiling)}`] },
+        { cells: ['Own contribution', `At least ${PMFME.ownPct}%`, `At least ${g.ownPct}%`] },
+        { cells: ['Items covered', 'The unit’s own machinery and technical civil work', 'Shared processing, storage, packing or testing that other units can also hire'] },
+        { cells: ['Seed capital', 'Not available', `${rs(g.seed.member)} for each self-help group member in food processing, up to ${rs(g.seed.federation)} a federation`] }],
+        links: [{ text: 'One District One Product', href: '/project-report/odop/' }, { text: 'PMEGP subsidy', href: '/project-report/pmegp/' }] },
+    ],
+    faqs: [
+      { q: 'How much subsidy does PMFME give?', a: `${PMFME.subsidyPct}% of the eligible project cost, up to ${rs(PMFME.ceiling)} for one unit. A cost of ${lakh(1200000)} gets ${rs(at('unit', 1200000).grant)}. Above ${rs(start)} the grant stays at ${rs(PMFME.ceiling)}, however large the project.` },
+      { q: 'Is PMFME open for applications now?', a: `The ministry extended it to 31-03-2027, or until the next scheme is approved if that comes first. PMFME can spend only this year’s budget. On 14-12-2026 the portal showed ${inr(n.proposals)} proposals and ${inr(n.sanctioned)} sanctions. Check pmfme.mofpi.gov.in and your bank before you count on the grant.` },
+      { q: 'Does PMFME cover land or working capital?', a: `No. The grant counts machinery and technical civil work, with the building limited to ${PMFME.civilMaxPct}% of the eligible cost. Land, a rented shed and working capital are left out, though a bank can lend for working capital separately.` },
+      { q: 'Can a new food business apply for PMFME?', a: 'The ministry’s answers of 09-09-2025 say new and existing units can both apply, with any food product. The 2020 guidelines limited new units to the district’s chosen product, so confirm with the district resource person before you prepare the report.' },
+      { q: 'Is collateral needed for a PMFME loan?', a: `Not on a loan of up to ${lakh(R.collateralFree.ceiling)} to a micro or small enterprise, under RBI’s rule from 01-04-2026. A larger loan can be covered by a CGTMSE guarantee for a yearly fee, if the bank agrees.` },
+    ],
+    next: { head: 'A PMFME project report for your own unit', text: 'The grant, the loan, five or more years of profit and the DSCR, worked out from your machinery, building and sales.', cta: 'Build the full project report', href: reportHref('pmfme', '') },
+    proof: ['The grant', 'The conditions'],
+    source: 'PMFME: the scheme guidelines of the Ministry of Food Processing Industries, paras 4.1 (grant), 6.1 and 6.2 (group facilities) and 13.4 (how the bank holds the grant); its FAQ of 09-09-2025; its release of 29-01-2026 (PIB PRID 2220061) for the group limit and the seed capital; and its O.M. of 30-09-2026 for the closing date. Collateral: RBI/2025-26/206 of 09-02-2026, para 4.1. Read on 29-12-2026.',
+    cites: [{ text: 'PMFME portal: apply and check the scheme’s status', href: 'https://pmfme.mofpi.gov.in/' }, { text: 'Ministry of Food Processing Industries: PMFME guidelines', href: 'https://pmfme.mofpi.gov.in/pmfme/newsletters/docs/SchemeGuidelines.pdf' }, { text: 'PIB, 29-01-2026: PMFME grant, group facility and seed capital', href: 'https://www.pib.gov.in/PressReleasePage.aspx?PRID=2220061' }, { text: 'RBI: Lending to MSME Sector (Amendment) Directions, 2026', href: 'https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=13290' }],
+  };
+}
+
+export const schemePages = (): RulePage[] => [mudra(), cgtmse(), pmegp(), msme(), termLoan(), bizEmi(), pmfme()];

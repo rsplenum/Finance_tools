@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import RULES from '../engine/data/scheme-rules.json';
 import REPORT from '../engine/data/report.json';
-import { cgtmseCover, cgtmseLenders, coverPct, loanRoutes, moratoriumCost, mudraBench, pmegpBench } from '../engine/scheme-bench';
+import { cgtmseCover, cgtmseLenders, coverPct, flatLoan, loanCost, loanRoutes, moratoriumCost, mudraBench, pmegpBench, pmfmeBench } from '../engine/scheme-bench';
 
 const must = <T>(x: T | undefined): T => { if (x === undefined) throw new Error('did not work out'); return x; };
 /** The least whole-rupee EMI that clears a loan in n months, by trying: no closed form. */
@@ -120,5 +120,61 @@ describe('a moratorium', () => {
     // The engine's paise and this statement's whole rupees part by a few rupees over 84 months.
     for (const [a, b] of [[m.interest, h.interest], [m.firstYear, h.first], [m.secondYear, h.second]]) expect(Math.abs(a - b)).toBeLessThan(84);
     expect(m.extraInterest).toBe(interest - 1040722);
+  });
+});
+
+describe('AIO2: the business loan’s yearly cost', () => {
+  /** The yearly rate at which the instalments are worth what the borrower received, by halving the gap; the last instalment takes what is left. */
+  function aprByHand(loan: number, rate: number, n: number, received: number) {
+    const e = emiByHand(loan, rate, n), pays: number[] = [];
+    let b = loan;
+    for (let k = 0; k < n; k++) { b *= 1 + rate / 1200; const p = k === n - 1 ? b : e; pays.push(p); b -= p; }
+    let lo = 0, hi = 0.2;
+    for (let k = 0; k < 80; k++) { const i = (lo + hi) / 2; let w = 0; for (let j = n - 1; j >= 0; j--) w = (w + pays[j]) / (1 + i); if (w > received) lo = i; else hi = i; }
+    return lo * 1200;
+  }
+  it('gives RBI’s own illustration: ₹20,000 at 15% over 24 months with ₹400 of charges is an EMI of ₹970 and 17.07%', () => {
+    const ex = RULES.termLoan.keyFacts.example, m = must(loanCost(ex.loan, ex.ratePct, ex.months, (ex.fees / ex.loan) * 100));
+    expect([ex.loan, ex.ratePct, ex.months, ex.fees, ex.emi, ex.aprPct]).toEqual([20000, 15, 24, 400, 970, 17.07]);
+    expect(m.emi).toBe(970); expect(m.received).toBe(19600);
+    expect(Math.abs(m.aprPct - 17.07)).toBeLessThan(0.02);
+  });
+  it('works the page’s case and its neighbours', () => {
+    for (const [rate, n, fee, e] of [[16, 36, 2, 35158], [12, 36, 2, 33215], [16, 12, 2, 90731], [16, 60, 2, 24319], [16, 36, 3, 35158]] as const) {
+      const m = must(loanCost(1000000, rate, n, fee));
+      expect(m.emi).toBe(e); expect(m.emi).toBe(emiByHand(1000000, rate, n));
+      expect(Math.abs(m.aprPct - aprByHand(1000000, rate, n, 1000000 * (1 - fee / 100)))).toBeLessThan(0.005);
+    }
+    const m = must(loanCost(1000000, 16, 36, 2));
+    // After twelve instalments, paying down in paise: the balance the bank asks for.
+    let b = 1000000; for (let k = 0; k < 12; k++) b = b * (1 + 16 / 1200) - 35158;
+    expect(Math.abs(must(m.afterYear).balance - b)).toBeLessThan(12); expect(m.years[0].closing).toBe(m.afterYear!.balance);
+  });
+  it('has an APR equal to the rate when there is no fee, and refuses a fee that is not one', () => {
+    expect(Math.abs(must(loanCost(1000000, 16, 36, 0)).aprPct - 16)).toBeLessThan(0.005);
+    expect(loanCost(1000000, 16, 36, -1)).toBeUndefined(); expect(loanCost(1000000, 16, 36, 100)).toBeUndefined();
+  });
+  it('turns a flat 10% over 3 years into its reducing-balance rate', () => {
+    const f = must(flatLoan(1000000, 10, 36));
+    expect(f.interest).toBe(300000); expect(Math.round(f.emi)).toBe(36111);
+    // Pay ₹36,111.11 a month at that rate: the loan ends at nil.
+    expect(Math.abs(emiByHand(1000000, f.ratePct, 36) - 36111.11)).toBeLessThan(1);
+    expect(flatLoan(0, 10, 36)).toBeUndefined();
+  });
+});
+
+describe('AIO2: PMFME’s split of an eligible cost', () => {
+  it('splits ₹20 lakh and ₹40 lakh for one unit, and ₹10 crore for a group', () => {
+    const a = must(pmfmeBench(2000000, 'unit', 10.5, 5)), b = must(pmfmeBench(4000000, 'unit', 10.5, 5)), g = must(pmfmeBench(100000000, 'group', 10.5, 7));
+    expect([a.own, a.grant, a.loan, a.repaid, a.capped]).toEqual([200000, 700000, 1800000, 1100000, false]);
+    expect([b.own, b.grant, b.loan, b.repaid, b.capped]).toEqual([400000, 1000000, 3600000, 2600000, true]);
+    expect([g.own, g.grant, g.loan, g.repaid, g.capped]).toEqual([10000000, 30000000, 90000000, 60000000, true]);
+    expect([a.emi, a.emiWithout, b.emi, g.emi]).toEqual([emiByHand(1100000, 10.5, 60), emiByHand(1800000, 10.5, 60), emiByHand(2600000, 10.5, 60), emiByHand(60000000, 10.5, 84)]);
+    expect(pmfmeBench(0, 'unit', 10.5, 5)).toBeUndefined();
+  });
+  it('keeps every AIO2 rule with its source and the day it was read', () => {
+    for (const k of ['gstRate', 'pmfmeGroup', 'pmfmeInterest', 'farmCollateral', 'poultryBreed', 'prioritySector', 'hotelGst', 'restaurantGst', 'blockedCredit', 'fssai', 'starClass'] as const) {
+      expect(RULES[k].sure, k).toBe('verified'); expect(RULES[k].read, k).toBe('2026-12-29'); expect(RULES[k].source, k).toMatch(/https:\/\/[^ ]*(gov\.in|nic\.in|rbi\.org\.in|s3waas\.gov\.in)/);
+    }
   });
 });

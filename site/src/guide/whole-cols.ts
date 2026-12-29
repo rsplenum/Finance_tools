@@ -25,6 +25,32 @@ export function share(room: number, need: number, cols: number): { n: number; wi
  */
 export const cellFlow = (c: string) => (c.length <= 14 || !/\s/.test(c) ? 'whitespace-nowrap' : /\d{2}/.test(c) && !/[a-z]{3}\S*\s+\S*[a-z]{2}/i.test(c) ? 'sm:whitespace-nowrap' : 'min-w-24 sm:min-w-28');
 
+/** The figure columns' widths in a closed-up table: each as wide as its head needs, and the room left after the label shared so that the tightest gap before a figure is as wide as it can be. `least` is each column's least width, `figures` its widest figure with the padding after it. */
+export function evenWidths(room: number, label: number, least: number[], figures: number[]): number[] {
+  const left = room - label, at = (gap: number) => least.map((w, i) => Math.max(w, figures[i] + gap)), sum = (w: number[]) => w.reduce((a, b) => a + b, 0);
+  if (sum(least) >= left) return least;
+  let lo = 0, hi = left;
+  for (let k = 0; k < 24; k++) { const gap = (lo + hi) / 2; if (sum(at(gap)) <= left) lo = gap; else hi = gap; }
+  return at(lo);
+}
+
+/** A table that fits only at its closest: the browser gives its spare room to the columns with the longest heads, which left 10,00,000 6 px from 3,42,857 (PMFME, Rahul 29-12-2026, UX-106). The label keeps its width, so its words wrap as before. */
+function* even(table: HTMLElement, heads: HTMLElement[], room: number): Generator<undefined, void, undefined> {
+  yield;
+  const label = heads[0].getBoundingClientRect().width, text = document.createRange();
+  const figures = heads.slice(1).map((_, i) => Math.max(0, ...[...table.querySelectorAll<HTMLElement>(`tbody > tr > :nth-child(${i + 2})`)].map((c) => {
+    text.selectNodeContents(c);
+    return text.getBoundingClientRect().width + parseFloat(getComputedStyle(c).paddingRight);
+  })));
+  yield;
+  table.style.width = 'min-content';
+  yield;
+  const least = heads.slice(1).map((h) => h.getBoundingClientRect().width);
+  yield;
+  table.style.width = '';
+  [label, ...evenWidths(room, label, least, figures)].forEach((w, i) => { heads[i].style.minWidth = `${Math.floor(w * 10) / 10}px`; });
+}
+
 /**
  * One table's measuring, in turns: each `yield` stands between changing the page and reading it. `fitAll` takes every table
  * through a turn before the next, so the browser lays the page out about ten times in all, not ten times a table: the
@@ -46,7 +72,7 @@ function* fit(box: HTMLElement, phone: boolean): Generator<undefined, void, unde
     for (const t of ['cells', 'snug', 'close']) {
       box.dataset.tight = t;
       yield;
-      if (fits()) return;
+      if (fits()) { if (t === 'close') yield* even(table, heads, room); return; }
       yield;
     }
     delete box.dataset.tight;
