@@ -5,7 +5,7 @@
  * (`engine/elig-officer.ts`); this says them and works out none.
  */
 import type { ComponentChildren } from 'preact';
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import type { ClosureRow, EligBest, EligRead } from '../../../engine/elig-officer';
 import { closedOf, eligStep, maskOf, type EligSeatId } from '../../../engine/elig-seat';
 import type { EligInput, Eligibility } from '../../../engine/eligibility';
@@ -14,7 +14,6 @@ import { parseAmount } from '../../../engine/parse';
 import { compactRs, inr, rs } from '../../../engine/util';
 import DATA from '../../../engine/data/elig-officer.json';
 import { Rail } from '../answer/Rail';
-import { RailHint } from '../rail-drag';
 import '../answer/sliders.css';
 import { BUTTON, FILLED } from '../fields';
 import { termWords } from '../term';
@@ -87,7 +86,8 @@ export function Board(p: BoardProps) {
   const { i, e, r, a, set, before, now, moved } = p, rails = railsOf(i, e, r, a);
   const [held, setHeld] = useState<RailId>(), [last, setLast] = useState<RailId>(), shut = full(i, e, a).close;
   const by = now.loan - before.loan, d = rails.find((x) => x.id === last);
-  const say = moved && d && a[d.id] !== undefined && Object.keys(a).length === 1 ? effectSaid(d, i, before, now) : moved && Math.abs(by) >= 1 ? changeSaid(by, now, i) : `Your loan is decided by ${setBy(now, i)}.`;
+  // What decides the loan is said on its own card at rest; with no card to say it, here.
+  const say = moved && d && a[d.id] !== undefined && Object.keys(a).length === 1 ? effectSaid(d, i, before, now) : moved && Math.abs(by) >= 1 ? changeSaid(by, now, i) : moved || (p.done && !p.seats.some((s) => s.id === 'balanced' && !s.same)) ? `Your loan is decided by ${setBy(now, i)}.` : undefined;
   const move = (id: RailId, v: number) => { setLast(id); set({ ...a, [id]: v }); };
   const bar = (id: string, name: string, v: number, most: number) => <div class="ed-bar" data-testid={`elig-deck-${id}`} data-full={v >= most - 0.05 ? '' : undefined}>
     <span>{name}</span><i aria-hidden="true"><b style={{ width: `${Math.min(100, most ? (v / most) * 100 : 0)}%` }} /></i><span class="num">{share(v)} <span class="ed-of">of {share(most)}</span></span></div>;
@@ -105,9 +105,9 @@ export function Board(p: BoardProps) {
           {bar('foir', ratioName(i), now.foir, now.norm)}
           {now.ltv !== undefined && now.ltvMost !== undefined && bar('ltv', 'LTV', now.ltv, now.ltvMost)}
         </div>
-        <p class="ed-say" data-testid="elig-deck-say">{say}</p>
+        {/* One place, one height: how to use the sliders until one is moved, then what the move did. */}
+        <div class="ed-say" data-testid="elig-deck-say">{say ?? <><p class="rail-hint">Tap a slider, or hold its knob and drag.</p><p class="ed-idle">Move a slider or tick a loan to see how much you can borrow. Your answers change only when you tap “Use these changes”.</p></>}</div>
       </div>
-      <RailHint />
       <div class={`ed-rails${held ? ' is-grab' : ''}`} style={{ '--n': rails.length }}>
         {rails.map((x, k) => <Rail key={x.id} testid={`elig-slider-${x.id}`} label={x.label} short={x.short} at={near(x.list, x.value)} max={x.list.length - 1} text={x.text} n={k + 1} of={rails.length}
             to={(n) => move(x.id, x.list[n])} touched={() => setLast(x.id)} on={held === x.id || (last === x.id && a[x.id] !== undefined)} held={held === x.id} grab={() => setHeld(x.id)} drop={() => setHeld(undefined)} pill={x.id === 'partner' || x.id === 'own' ? x.text : undefined}
@@ -115,32 +115,37 @@ export function Board(p: BoardProps) {
       </div>
       {p.rows.length > 0 && <Closures i={i} rows={p.rows} shut={shut} onBalance={p.onBalance} set={(m) => { setLast(undefined); set({ ...a, close: m }); }} />}
     </div>
-      <div class="ed-use" data-testid="elig-trial" data-on={moved || undefined}>
-        <p>{moved ? <><span>New eligible loan</span><b class="num">{compactRs(now.loan)}{Math.abs(by) >= 1 && <span class={by > 0 ? 'text-good' : 'text-bad'}> {signed(by)}</span>}</b></> : p.used ? 'These changes are now saved in your answers.' : 'Move a slider or tick a loan to see how much you can borrow. Your answers change only when you tap “Use these changes”.'}</p>
+      {(moved || p.used) && <div class="ed-use" data-testid="elig-trial" data-on={moved || undefined}>
+        <p>{moved ? <><span>New eligible loan</span><b class="num">{compactRs(now.loan)}{Math.abs(by) >= 1 && <span class={by > 0 ? 'text-good' : 'text-bad'}> {signed(by)}</span>}</b></> : 'These changes are now saved in your answers.'}</p>
         {moved && <div class="ed-buttons">
           <button type="button" data-testid="elig-plan-back" class={BUTTON} onClick={() => { setLast(undefined); p.onBack(); }}>Reset</button>
           <button type="button" data-testid="elig-plan-use" class={FILLED} onClick={() => { setLast(undefined); p.onUse(); }}>Use these changes</button>
         </div>}
-      </div>
+      </div>}
   </div>;
 }
 /** The figure under a rail, short enough for seven rails on a phone. */
 const shortOf = (d: RailDef) => (d.id === 'months' ? (d.value % 12 ? `${Math.floor(d.value / 12)}y ${d.value % 12}m` : `${d.value / 12} yrs`) : d.id === 'rate' ? `${d.value}%` : d.id === 'foir' ? d.text : d.id === 'partner' && !d.value ? 'None' : compactRs(d.value));
 
-/** The running loans by name, each ticked closed or not, with its outstanding balance typed in its row (UX-114): what closing it adds to
- * the loan, and what is left of that after the balance is paid. */
+/** The running loans by name, each ticked closed or not (UX-114), and the one place a closure is offered (UX-115): a row a loan, its
+ * outstanding balance typed in the row, what closing it adds to the loan, and what is left of that after the balance is paid. */
 function Closures({ i, rows, shut, set, onBalance }: { i: EligInput; rows: ClosureRow[]; shut: number; set: (mask: number) => void; onBalance?: BoardProps['onBalance'] }) {
-  const on = closedOf(shut), cash = shut ? closing(i, shut) : undefined;
-  return <fieldset class="ed-loans" data-testid="elig-closures">
+  const on = closedOf(shut), cash = shut ? closing(i, shut) : undefined, soon = rows.filter((c) => c.soon), some = rows.some((c) => !c.soon && c.extra >= 1);
+  return <fieldset class="ed-loans" data-crore={rows.some((c) => (c.balance ?? 0) >= 1e7) || undefined} id="elig-closures" data-testid="elig-closures">
     <legend>Close a running loan first</legend>
-    {rows.some((c) => !c.soon && c.extra >= 1) && <p class="ed-lead">When a loan is closed, its EMI is no longer deducted from your income, so you can borrow more. Enter the outstanding balance to see if it is worth closing.</p>}
+    {some && <p class="ed-lead">{closingLead(rows)}</p>}
+    {some && <p class="ed-loan ed-loan-head" aria-hidden="true"><span>Loan and its EMI</span><span>{onBalance && 'Outstanding balance'}</span><span>Extra loan</span></p>}
     {rows.map((c) => <div key={c.k} class="ed-loan" data-on={c.closed || undefined}>
       <label><input type="checkbox" data-testid={`elig-close-${c.k}`} checked={c.closed} disabled={c.soon} onChange={() => set(maskOf(c.closed ? on.filter((k) => k !== c.k) : [...on, c.k]))} />
-        <span class="ed-name">{c.name} <span class="num">({rs(c.emi)}/mo)</span></span>
-        <b class="num" data-nil={c.soon || c.extra < 1 || undefined}>{c.soon ? 'Not counted' : c.extra >= 1 ? `+${compactRs(c.extra)} loan` : 'No extra loan'}</b></label>
-      {!c.soon && onBalance && (c.extra >= 1 || c.balance !== undefined) && <Balance c={c} keep={onBalance} />}
+        <span class="ed-name">{c.name}<small class="num">{rs(c.emi)}/mo</small></span></label>
+      {c.soon ? <span class="ed-left">{c.left === undefined ? 'Ends within 12 months' : `${c.left} EMI${c.left === 1 ? '' : 's'} left`}</span>
+        : onBalance && (c.extra >= 1 || c.balance !== undefined) ? <Balance c={c} keep={onBalance} /> : <span />}
+      <span class="ed-gain num"><b data-nil={c.soon || c.extra < 1 || undefined}>{c.soon ? 'Not counted' : c.extra >= 1 ? `+${compactRs(c.extra)}` : 'No extra loan'}</b>
+        {!c.soon && c.extra >= 1 && c.net !== undefined && <small data-net={c.net > 0 ? undefined : ''}>Net {Math.abs(c.net) < 1 ? 'nil' : signed(c.net)}</small>}</span>
+      {c.soon && soon.length === 1 && <p>{soonSaid([])}</p>}
       {closureSaid(c) && <p>{closureSaid(c).replace(/ (L|Cr)\b/g, '\u00a0$1')}</p>}
     </div>)}
+    {soon.length > 1 && <p class="ed-lead">{soonSaid(soon.map((c) => c.name))}</p>}
     {on.length > 0 && <p class="ed-cash" data-testid="elig-clear">{`Before you apply, you need ${cash === undefined ? 'enough cash' : `${rs(cash)} in cash`} to close ${andList(on.map((k) => loanName(i.loans, k)))}.`}</p>}
   </fieldset>;
 }
@@ -153,37 +158,51 @@ function Balance({ c, keep }: { c: ClosureRow; keep: NonNullable<BoardProps['onB
     if (t.trim() && (n === undefined || !(n >= 0))) return setBad(true);
     setBad(false); setT(undefined); keep(c.k, n === undefined ? undefined : Math.round(n));
   };
-  return <div class="ed-bal"><label for={id}>Outstanding balance</label><span class="ed-box"><i aria-hidden="true">₹</i><input id={id} data-testid={id} type="text" autocomplete="off" inputMode="decimal" aria-label={`Outstanding balance, ${c.name}`} aria-invalid={bad || undefined}
+  return <div class="ed-bal"><span class="ed-box"><i aria-hidden="true">₹</i><input id={id} data-testid={id} type="text" autocomplete="off" inputMode="decimal" aria-label={`Outstanding balance, ${c.name}`} aria-invalid={bad || undefined}
     value={t ?? (c.balance === undefined ? '' : inr(c.balance))} onInput={(ev) => { setT((ev.target as HTMLInputElement).value); setBad(false); }} onBlur={leave} onKeyDown={(ev) => { if (ev.key === 'Enter') { ev.preventDefault(); leave(); } }} /></span>
     {bad && <span role="alert" class="text-warn">Type an amount, like 2,40,000 or 2.4 L.</span>}</div>;
 }
-/** One loan's cost and benefit in a sentence, the engine's figures. */
+/** Why closing a loan helps, and what "Net" is where a row shows one. */
+export const closingLead = (rows: ClosureRow[]): string => `Banks do not deduct a closed loan’s EMI, so you can borrow more.${rows.some((c) => !c.soon && c.extra >= 1 && c.net !== undefined) ? ' Net is the extra loan minus its balance.' : ''}`;
+/** Why the loans about to end are not worth closing, said once for all of them. */
+export const soonSaid = (names: string[]): string => `Banks usually do not deduct an EMI that ends within 12 months, so closing ${names.length ? andList(names) : 'it'} does not increase your loan.`;
+/** What a loan's row cannot say in figures: why closing it adds nothing or costs more than it adds. Nothing where the figures say it all. */
 export function closureSaid(c: ClosureRow): string {
-  if (c.soon) return `Only ${c.left === undefined ? '12 or fewer' : c.left} EMI${c.left === 1 ? ' is' : 's are'} left. Banks usually do not deduct the EMI of a loan that ends within 12 months, so closing it early does not increase your new loan.`;
+  if (c.soon) return '';
   if (c.extra < 1) return c.capped ? 'Closing it does not increase your loan, because the LTV limit on the property already decides the amount.' : 'Closing it does not increase your eligible loan.';
   const cap = c.capped ? ' The LTV limit on the property does not allow more than this.' : '';
-  if (c.balance === undefined) return cap.trim();
-  if (c.net! > 0) return `You pay ${compactRs(c.balance)} to close it and can borrow ${compactRs(c.extra)} more, so you have ${compactRs(c.net!)} extra for your purchase.${cap}`;
-  if (c.net! > -1) return `You pay ${compactRs(c.balance)} to close it and can borrow only the same amount more, so you gain nothing.${cap}`;
-  return `You pay ${compactRs(c.balance)} to close it but can borrow only ${compactRs(c.extra)} more, so it is better to keep it running.${cap}`;
+  if (c.balance === undefined || c.net! >= 1) return cap.trim();
+  if (c.net! > -1) return `The extra loan only equals what you pay to close it, so you gain nothing.${cap}`;
+  return `You pay more to close it than the extra loan you get, so it is better to keep it running.${cap}`;
 }
 
-/** The postures that give different figures, each with the exact steps behind it; the ones that would repeat a figure are
- * named in the line under them, with the reason. */
+/** The postures that give different figures, a row a posture on a phone under one head, a card each where there is room; the ones
+ * that would repeat a figure are named in the line under them, with the reason. The loans a posture closes are named in the
+ * checklist alone (UX-115). On a phone only the posture in hand says its reason, and it keeps saying it while a slider moves. */
 function Postures({ i, before, seats, done, note, picked, onPick }: BoardProps) {
-  const show = seats.filter((s) => !s.same);
+  const show = seats.filter((s) => !s.same), [last, setLast] = useState<StanceSeat['id']>('balanced'), said = picked ?? last;
+  useEffect(() => { if (picked) setLast(picked); }, [picked]);
   if (done && !show.length) return note ? <p class="ed-note" data-testid="elig-stances-note">{note}</p> : null;
+  const ratio = ratioName(i);
   return <div class="ed-postures" data-testid="elig-stances" aria-busy={!done || undefined}>
-    <h4>{show.length > 1 || !done ? `Loan amount at different ${ratioName(i)} levels` : `Loan amount at the usual ${ratioName(i)} limit`}</h4>
+    <h4>{show.length > 1 || !done ? `Loan amount at different ${ratio} levels` : `Loan amount at the usual ${ratio} limit`}</h4>
     <div class="ed-cards" data-n={done ? show.length : 3}>
-      {(done ? show : seats.length ? seats.filter((s) => !s.same) : []).map((s) => <button key={s.id} type="button" data-testid={`elig-stance-${s.id}`} class="ed-card" aria-pressed={picked === s.id} onClick={() => onPick(s)}>
-        <span class="ed-label"><span>{s.label}</span><b class="num">{rs(Math.round(s.loan))}</b></span>
-        <span class="num ed-emi"><span>{s.stepped ? 'First EMI' : 'EMI'} {rs(Math.round(s.emi))}/mo, {ratioName(i)} {share(s.foir)}</span>{s.extra !== 0 && <span class={s.extra > 0 ? 'text-good' : 'text-ink-muted'}>{signed(s.extra)}</span>}</span>
-        <span class="ed-why">{s.says}</span>
-        {s.actions.length > 0 && <ul>{s.actions.map((x, n) => <li key={n}>{x.id === 'months' ? `Extend the tenure to ${termWords(x.to!)}` : `Close ${loanName(i.loans, x.k!)}${x.balance !== undefined ? ` for ${compactRs(x.balance)}` : ' (balance not entered)'}`} <span class="num">+{compactRs(x.extra)}</span></li>)}</ul>}
-      </button>)}
+      {show.length > 0 && <p class="ed-head" aria-hidden="true"><span>Eligible loan</span><span>{show.some((s) => s.stepped) ? 'First EMI' : 'EMI'}/mo</span><span>{ratio}</span></p>}
+      {show.map((s) => { const shut = s.actions.filter((x) => x.id === 'close').length, more = s.actions.filter((x) => x.id === 'months');
+        return <button key={s.id} type="button" data-testid={`elig-stance-${s.id}`} class="ed-card" aria-pressed={picked === s.id} data-said={said === s.id || undefined} onClick={() => onPick(s)}>
+          <span class="ed-label"><span>{s.label}{shut > 0 && <small>{`closes ${shut} loan${shut === 1 ? '' : 's'}`}</small>}</span></span>
+          <span class="ed-sum"><b class="num">{rs(Math.round(s.loan))}</b>{s.extra !== 0 && <small class={`num ${s.extra > 0 ? 'text-good' : 'text-ink-muted'}`}>{signed(s.extra)}</small>}</span>
+          <span class="num ed-emi"><i>{s.stepped ? 'First EMI ' : 'EMI '}</i>{rs(Math.round(s.emi))}<i>/mo</i></span>
+          <span class="num ed-foir"><i>{ratio} </i>{share(s.foir)}</span>
+          <span class="ed-why">{whySaid(s, shut, i, before)}</span>
+          {more.length > 0 && <span class="ed-more">{more.map((x, n) => <span key={n}>{`Extend the tenure to ${termWords(x.to!)}`} <span class="num">+{compactRs(x.extra)}</span></span>)}</span>}
+        </button>; })}
       {!done && !seats.length && <p class="ed-wait">Working out your options…</p>}
     </div>
     {done && note && <p class="ed-note" data-testid="elig-stances-note">{note}</p>}
   </div>;
 }
+/** A posture's reason: the usual one says what decides it, and one that closes loans says where they are listed. */
+const whySaid = (s: StanceSeat, shut: number, i: EligInput, before: EligBest): string =>
+  s.id === 'balanced' ? `The most a bank would normally sanction, decided by ${setBy(before, i)}.`
+    : shut ? 'The most a bank could sanction if you close the loans ticked in the checklist below. A loan is ticked only if closing it increases your eligible loan by more than its balance.' : s.says;

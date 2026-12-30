@@ -52,13 +52,13 @@ async function walk([w, h, dark]) {
   const shot = async (p, name, tall = h, sel) => { if (!SHOTS) return; await p.setViewportSize({ width: w, height: tall }); if (sel) await p.evaluate((q) => { const e = [...document.querySelectorAll(q)].find((x) => x.getClientRects().length); if (e) scrollTo(0, e.getBoundingClientRect().top + scrollY - 110); }, sel); await p.waitForTimeout(200); await p.screenshot({ path: join(SHOTS, `${name}-${w}-${theme}.png`) }); await p.setViewportSize({ width: w, height: h }); };
   const over = (p) => p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   /** The cards: no two of one loan, none at nil; the strip's loan, EMI and change; a rail moved by its keys. */
-  const cards = (p) => p.locator('[data-testid^="elig-stance-"]:visible').evaluateAll((l) => l.map((e) => ({ id: e.dataset.testid.slice(12), loan: e.querySelector('.ed-label b').innerText, says: e.innerText.replace(/\s+/g, ' ') })));
+  const cards = (p) => p.locator('[data-testid^="elig-stance-"]:visible').evaluateAll((l) => l.map((e) => ({ id: e.dataset.testid.slice(12), loan: e.querySelector('.ed-sum b').innerText, says: e.innerText.replace(/\s+/g, ' ') })));
   const apart = async (p, name) => { const c = await cards(p); ok(c.length > 0 && new Set(c.map((x) => x.loan)).size === c.length && !c.some((x) => /₹0\b|FOIR 0%/.test(x.says)), `${name}: two cards of one loan, or an EMI of nil`, c); ok(c.length === 3 || (await p.getByTestId('elig-stances-note').count()) === 1, `${name}: a card is left out with no word why`, c); return c; };
   const strip = (p) => p.evaluate(() => Object.fromEntries(['loan', 'emi', 'by'].map((k) => [k, document.querySelector(`[data-testid="elig-deck-${k}"]`)?.innerText])));
   const slide = async (p, id, ...keys) => { const r = p.getByTestId(`elig-slider-${id}`); await r.scrollIntoViewIfNeeded(); await r.focus(); for (const k of keys) await p.keyboard.press(k); await p.waitForTimeout(250); };
   const asked = async (p) => { await pad(p, 'notes'); return { count: (await words(p, '[data-testid="pad-count"]'))[0], ids: await p.locator('[data-testid^="pad-ask-"]').evaluateAll((l) => l.map((e) => e.dataset.testid.slice(8))) }; };
   const foir = async (p) => (await words(p, '[data-testid="elig-check-foir"]'))[0]?.match(/\d+(\.\d+)?%/)?.[0];
-  const glanceFoir = async (p) => { await pad(p, 'glance'); return (await words(p, '.pad-page'))[0]?.match(/FOIR (\d+(\.\d+)?%)/)?.[1]; };
+  const glanceFoir = async (p) => { await pad(p, 'glance'); return (await words(p, '.pad-page'))[0]?.match(/FOIR (?:\(norm [\d.]+%\) [\d.]+% )?(\d+(\.\d+)?%)/)?.[1]; }; // two loans: the second column is the cockpit's own
   const tabs = async (p, name, all = ['glance', 'assumed', 'report', 'notes']) => { for (const tab of all) {
     // A purchase that misses a benchmark keeps the report shut, and the pad says why.
     if (tab === 'report' && (await p.locator('#pad-tab-report').getAttribute('aria-disabled')) === 'true') { ok(await p.locator('#pad-gate').filter({ visible: true }).count() > 0, `${name}: the report is shut and nothing says why`); continue; }
@@ -85,10 +85,14 @@ async function walk([w, h, dark]) {
   if (phone) { const s = await p.evaluate(() => { const b = document.querySelector('[data-testid="elig-bar-answer"]'), r = b.getBoundingClientRect(), l = b.closest('ol, ul, nav').getBoundingClientRect(); return { right: r.right, edge: Math.min(l.right, innerWidth) }; }); ok(s.right <= s.edge - 8, 'the Answer step is cut at the edge', s); }
 
   // The largest sum short leads: the purchase, over what the property alone takes off.
-  if (phone) { ok(/You still have to arrange/.test((await words(p, '[data-testid="officer-bar"]'))[0] ?? ''), 'the bar does not name the funding gap', await words(p, '[data-testid="officer-bar"]')); await p.getByTestId('officer-bar').first().click(); await p.waitForTimeout(400); }
+  if (phone) { ok(/The price is not fully covered yet/.test((await words(p, '[data-testid="officer-bar"]'))[0] ?? ''), 'the bar does not name the funding gap', await words(p, '[data-testid="officer-bar"]')); await p.getByTestId('officer-bar').first().click(); await p.waitForTimeout(400); }
   else await pad(p, 'notes');
   ok(await p.getByTestId('pad-ask-gap').first().isVisible(), 'the funding gap has no card', before.ids);
   const charts = (await (async () => { await pad(p, 'glance'); return words(p, '.pad-page'); })())[0] ?? ''; for (const c of ['Loan ceilings compared', 'Surplus available for the EMI', 'Funding of the purchase']) ok(charts.includes(c), `At a glance leaves out: ${c}`); await shut(p);
+
+  // UX-115: the answer says the shortfall once, and each running loan is offered for closing once, in the checklist.
+  { const said = await p.evaluate(() => { const all = [...document.querySelectorAll('main *')].filter((e) => !e.children.length && e.getClientRects().length && !e.closest('[data-testid="pad"], [data-testid="officer-bar"]')).map((e) => e.textContent), many = (x) => all.filter((t) => x.test(t)).length; return { short: many(/loan is ₹[\d.]+ (lakh|crore) short/), close: document.querySelectorAll('[data-testid^="elig-close-"]').length, loans: document.querySelectorAll('.ed-loan:not(.ed-loan-head)').length, again: many(/^Close [A-Z]\w+ loan \d/) }; });
+    ok(said.short === 1 && said.close > 0 && said.close === said.loans && !said.again, 'the shortfall is not said once, or a closure is offered twice', said); }
 
   // Each card, tried: the strip above the sliders carries its loan.
   for (const c of await cards(p)) { await stance(p, c.id); const s = await strip(p); if (c.id !== 'balanced') ok(s.loan === c.loan && s.by !== 'Nil', `${c.id}: the strip does not carry the card's loan`, [c, s]); }
@@ -100,7 +104,7 @@ async function walk([w, h, dark]) {
   const near = await p.evaluate(() => { const b = (q) => document.querySelector(q)?.getBoundingClientRect(), s = b('[data-testid="elig-deck-result"]'), t = b('[data-testid="elig-slider-months"] .ans-thumb') ?? b('[data-testid="elig-slider-months"]'); return { strip: s.top, thumb: t.bottom, high: innerHeight }; });
   ok(near.strip >= 0 && near.thumb <= near.high, 'the knob and the loan it gives are not in one view', near); await shot(p, 'deck', phone ? 1300 : 1100, '[data-testid="elig-dock"]');
   await p.getByTestId('elig-plan-back').click(); await p.waitForTimeout(300); ok(JSON.stringify(await strip(p)) === JSON.stringify(stood), 'Reset leaves the strip moved', await strip(p));
-  const row = p.locator('.ed-loan').first(), adds = (await row.innerText()).match(/\+(₹[\d.]+ (?:L|Cr)) loan/)?.[1]; await row.locator('input[type="checkbox"]').click(); await p.waitForTimeout(300);
+  const row = p.locator('.ed-loan:not(.ed-loan-head)').first(), adds = (await row.innerText()).match(/\+(₹[\d.]+\s(?:L|Cr))/)?.[1]; await row.locator('input[type="checkbox"]').click(); await p.waitForTimeout(300);
   ok(!!adds && (await words(p, '[data-testid="elig-trial"]'))[0].includes(`+${adds}`) && !/Loan \d/.test(await row.innerText()), 'a loan ticked closed does not add what its row says', [adds, await words(p, '[data-testid="elig-trial"]')]); await shot(p, 'closures', phone ? 1300 : 1100, '[data-testid="elig-closures"]');
   await p.getByTestId('elig-plan-back').click(); await p.waitForTimeout(300);
   const good = 'aggressive', tryAll = async (q) => { await stance(q, good); await slide(q, 'own', 'End'); };
@@ -168,7 +172,7 @@ async function walk([w, h, dark]) {
     await loan.evaluate((e) => scrollTo({ top: e.getBoundingClientRect().top + scrollY - 220 })); await k.waitForTimeout(300); await shot(k, 'owing-cells');
     await k.getByTestId('elig-bar-answer').first().click({ force: true }); await settled(k);
     const box = k.getByTestId('elig-balance-0'); await box.scrollIntoViewIfNeeded(); await shot(k, 'owing-balance'); await box.fill('3 L'); await box.press('Enter'); await k.waitForTimeout(700);
-    ok(/You pay ₹3\sL to close it/.test((await words(k, '[data-testid="elig-closures"]'))[0] ?? ''), 'a balance typed on the answer is not used there', await words(k, '[data-testid="elig-closures"]')); await shot(k, 'owing-balance-typed');
+    ok(/Net [+−]₹[\d.]+\s(L|Cr)/.test((await words(k, '[data-testid="elig-closures"]'))[0] ?? ''), 'a balance typed on the answer is not used there', await words(k, '[data-testid="elig-closures"]')); await shot(k, 'owing-balance-typed');
     if (phone) {
     const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
     const all = () => k.locator('[data-testid^="elig-slider-"]').evaluateAll((l) => l.map((e) => e.getAttribute('aria-valuenow')).join());

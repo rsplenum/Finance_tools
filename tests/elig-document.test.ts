@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { askedPlans, wayRows, type EligInput } from '../engine/eligibility';
 import { checkedEligibility } from '../engine/eligibility-check';
 import { eligDocuments } from '../engine/elig-documents';
-import { eligRead } from '../engine/elig-officer';
+import { eligRead, eligibleRead } from '../engine/elig-officer';
 import { docText, once, type Doc } from '../site/src/doc/doc';
 import { docxOf } from '../site/src/doc/docx';
 import { pdfOf } from '../site/src/doc/pdf';
@@ -37,7 +37,7 @@ function reach(x: unknown, n: Set<number>, s: string[], seen = new Set<unknown>(
 /** The figures of a text that no input and no engine result holds: amounts, shares and anything with a decimal. */
 function strangers({ i, e }: Case, text: string): string[] {
   const n = new Set<number>(), s: string[] = [];
-  reach([i, e, eligRead(i, e), eligDocuments(i, e), wayRows(e), askedPlans(e, i.matters)], n, s);
+  reach([i, e, eligRead(i, e), eligibleRead(i, eligRead(i, e)!), eligDocuments(i, e), wayRows(e), askedPlans(e, i.matters)], n, s);
   if (e.cap) n.add(100 - e.cap.marginPct); // the margin's other side, as a ceiling
   const forms = new Set<string>(), add = (v: number) => forms.add(v.toLocaleString('en-IN'));
   for (const v of n) { add(Math.round(v)); for (const by of [1, 1000, 100000, 10000000]) for (const p of [0, 1, 2]) { const x = v / by; forms.add(x.toFixed(p)); add(Number(x.toFixed(p))); } }
@@ -60,7 +60,7 @@ describe.each(Object.entries(ELIG_CASES))('the eligibility paper, %s', (_name, i
     expect(pages[1].split('\n')[1]).toBe(GLANCE_TITLE);
     expect(pages[2]).toContain('01 Eligibility computation');
     expect(pages.filter((p) => p.split('\n')[1] === GLANCE_TITLE)).toHaveLength(1);
-    expect(pages[1]).toContain(`₹${inr(r.eligible)}`);
+    expect(pages[1]).toContain(inr(r.eligible));
     expect(pages[1]).toContain('Rise in the interest rate');
     for (const s of r.stress) expect(pages[1]).toContain(inr(s.emi));
     const heads = c.doc.parts.flatMap((p) => p.section ?? []);

@@ -32,7 +32,7 @@ import { Cockpit, type EligTrial } from './Cockpit';
 import { D, applicantsOf, flowOf, key, proAsk, shown } from './ask';
 import { assumedOf, rulesOf } from './assumed';
 import { CoverDetails, EligFiles, assumedRows, caseNotes, eligDoc, inlineFor, stopAt, useEligCover, usePadDoc } from './desk';
-import { eligGlance } from './glance';
+import { eligGlance, mostWord } from './glance';
 import { eligAsks, eligNotes } from './officer-notes';
 import { LAST, boxOf, canvasStops, leftAt, openIn, whyOf } from './steps';
 import { W, loanName, whyNone } from './words';
@@ -265,7 +265,7 @@ export function EligibilityTool({ given }: { given?: Given } = {}) {
   };
 
   return <ExampleScope c={caseIn(CASES, x.id)} on={x.on}>
-    <div ref={desk.root} data-testid="eligibility" data-across data-example={x.on || undefined} class="pb-6" onKeyDown={desk.onEnter}>
+    <div ref={desk.root} data-testid="eligibility" data-across data-example={x.on || undefined} class="sm:pb-6" onKeyDown={desk.onEnter}>
       {!x.on && <ClientBand f={cf} />}
       <ModuleShell kept={<KeptLine />} wide={last} at={at} barLabel="Steps of the eligibility" barTid={(id) => `elig-bar-${id}`}
         steps={stops.map((z) => ({ id: z.id, name: z.title, full: z.title, done: z.id !== LAST && leftAt(z) === 0 && z.qs.some((q) => q.answered) }))}
@@ -280,7 +280,7 @@ export function EligibilityTool({ given }: { given?: Given } = {}) {
           {!x.on && <Resume held={held} />}
         </>}>
         <RequiredBox.Provider value={desk.needed}>
-          <div class="mt-6 lg:mt-8">
+          <div class="mt-3 sm:mt-6 lg:mt-8">
             {stops.filter((z) => z.id !== LAST).map((z) => { const why = whyOf(z, input), h = `${HEAD}${z.id}-h`; return <section key={z.id} data-step={z.id} hidden={cur.id !== z.id} aria-labelledby={h} class={`@container ${z.kind === 'grid' ? 'max-w-[52rem]' : 'max-w-[40rem]'}`}>
               <h2 id={h} tabIndex={-1} class={STEP_HEAD}>{z.ask}</h2>
               {z.why && <p class="mt-1 max-w-prose text-base text-ink-muted text-pretty">{z.why}</p>}
@@ -290,7 +290,7 @@ export function EligibilityTool({ given }: { given?: Given } = {}) {
               <OfficerAsks pre="elig" list={asksIn[z.id]} />
             </section>; })}
             <section key={LAST} data-step={LAST} hidden={!last} data-answered={last && whole ? '' : undefined} aria-labelledby={`${HEAD}${LAST}-h`} class="ans-page">
-              <h2 id={`${HEAD}${LAST}-h`} tabIndex={-1} class={read && whole ? STEP_HEAD : 'sr-only'}>{read && whole ? <>Maximum eligible loan <span data-testid="elig-most" class="num whitespace-nowrap">{rs(read.eligible)}</span></> : 'Loan eligibility'}</h2>
+              <h2 id={`${HEAD}${LAST}-h`} tabIndex={-1} class={read && whole ? STEP_HEAD : 'sr-only'}>{read && whole ? <>{mostWord(read)} <span data-testid="elig-most" class="num whitespace-nowrap">{rs(read.eligible)}</span></> : 'Loan eligibility'}</h2>
               {/* RC-6: only the answer's one line is spoken as it changes, never the whole section on each keystroke. */}
               <p data-testid="elig-spoken" aria-live="polite" class="sr-only">{last ? figure : ''}</p>
               {last && <div id="elig-answer" data-testid="elig-answer" class="max-w-[52rem] scroll-mt-24">

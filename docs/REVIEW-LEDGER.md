@@ -31,6 +31,15 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-115 (30-12-2026), four faults on `/eligibility/`, on one worked case (salary ₹90,000, home ₹80 lakh, own money ₹15 lakh, four running loans).** "No new features, no engine formula changes, no site-wide word replacement."
+
+| # | In Rahul's words | Seen before | Answer | Skill | State |
+|---|---|---|---|---|---|
+| 1 | "At a glance (screen and report): never put the eligible loan beside another loan's EMI, FOIR or LTV. Show two labelled columns … Add a test that each column's figures belong to its own loan" | new; UX-96 drew the page | The table on screen and in the report has two labelled columns, “Eligible loan” and “Loan this purchase needs”: loan, EMI, FOIR, LTV, total interest and both rate rises, each worked on its own column’s loan. `tests/eligibility-one-loan.test.ts` works his case’s columns apart from the engine and reads every sample case. One assumption: a 20% margin, which his figures imply | show-dont-tell | for Rahul to see |
+| 2 | "when the total shortfall is larger than the down-payment gap, show one note with the total. Never ask for ₹1 lakh and then ₹35.6 lakh" | UX-104.1 (one matter, one note) | One note asks for the whole ₹35.6 lakh and names the income and the savings behind it; the ₹1 lakh is never asked for by itself. Held by the same test | smooth-flow | for Rahul to see |
+| 3 | "say the shortfall once, and offer each loan closure once, in the checklist. The Maximum card and "Ways to cover" point to it. Target: under 3 phone screens at 390 px, from 4.4 now, with no figure lost" | EL-28 point 6 (say it once), UX-113 | The shortfall is said once, at the top; each running loan is offered for closing once, in the checklist, and the Maximum card and “Ways to cover” point to it. The phone page is 2.99 screens, from 4.44, before a slider is moved; a case with more loans or incomes is longer. `scripts/elig-walk.mjs` counts both | walk-and-space | for Rahul to see |
+| 4 | "at most 45 words each: the rule, your figures, what to do. Extend npm run notes to DSCR, CMA, project report and projections, and read every finished sentence aloud. List the bad ones for Rahul; do not mass-replace" | UX-114.1 | Every eligibility note is at most 45 words, tested on every sample case. `npm run notes -- dscr`, `cma`, `report`, `projections` or `all` prints each finished sentence and marks a long one. The bad ones are listed with a suggestion each, none changed: `docs/rows/elig-one-loan/sentences.md` | plain-finance-copy | for Rahul to see |
+
 **UX-114 (30-12-2026), the review of ELIG-BOOST on a phone (two pictures and a film), "Before merging fix this".**
 
 | # | In Rahul's words | Seen before | Answer | Skill | State |

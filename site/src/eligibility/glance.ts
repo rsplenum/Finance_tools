@@ -1,12 +1,13 @@
 /**
  * What a credit officer reads first on a loan eligibility and in the notepad's At a glance (DESK-ELIG): the maximum
- * eligible loan, its EMI, the FOIR against its norm and the loan-to-value ratio; every ceiling the loan is held to on one
+ * eligible loan, its EMI, the FOIR against its norm and the loan-to-value ratio, and beside it, in a column of its own, the
+ * loan asked for or needed where that is another loan (UX-115.1); every ceiling the loan is held to on one
  * scale, the one that sets it marked; the loan beside what a rise in the interest rate does to it; and how the purchase is
  * funded. Drawn once, here, so the screen and page 2 of the PDF are the same blocks (`glancePart` in desk/pages.ts finds
- * the part by its figures and its `side`). Every figure is `eligRead`'s, none is worked here; a fact not given is not named.
+ * the part by its name). Every figure is `eligRead`'s, none is worked here; a fact not given is not named.
  */
 import type { EligInput, Eligibility } from '../../../engine/eligibility';
-import { eligRead, outlasts, type Ceiling, type EligRead, type Funding } from '../../../engine/elig-officer';
+import { eligRead, eligibleRead, outlasts, type Ceiling, type EligRead, type Funding } from '../../../engine/elig-officer';
 import { rs } from '../../../engine/util';
 import type { Block, Cell, Chart, Part, Row } from '../doc/doc';
 import { inShort } from '../doc/doc';
@@ -21,7 +22,9 @@ export const amount = (n: number): Cell => ({ text: rs(n).replace(/^(−?)₹ ?/
 /** The EMIs' share of the income, by the name the loan's own norm carries. */
 export const ratioName = (i: EligInput) => (i.loan === 'lrd' ? 'EMI to net rent' : 'FOIR');
 /** The loan the readings are for, named: sought, needed for the purchase, or the largest itself. */
-export const loanWord = (r: EligRead) => (r.asked ? 'Loan sought' : r.loan === r.eligible ? 'Maximum eligible loan' : 'Loan required');
+export const loanWord = (r: EligRead) => (r.asked ? 'Loan sought' : r.loan === r.eligible ? 'Maximum eligible loan' : 'Loan this purchase needs');
+/** The largest loan, named: short where another loan stands beside it. */
+export const mostWord = (r: EligRead) => (r.loan === r.eligible ? 'Maximum eligible loan' : 'Eligible loan');
 
 const CEILING: Record<Ceiling['id'], (i: EligInput) => string> = {
   income: (i) => (i.loan === 'lrd' ? 'Net rent' : i.loan === 'pension' ? 'Pension (FOIR)' : 'Income (FOIR)'),
@@ -58,7 +61,7 @@ export const priceName = (i: EligInput) => (i.purpose === 'build' ? 'Cost of con
 export const CHARGES = 'Stamp duty, registration and other charges', OWN = 'Borrower’s contribution', GAP = 'Shortfall to be arranged', SPARE = 'Contribution in excess of the requirement';
 
 /** The loan that meets the cost, named: the largest when the cost needs all of it, else the loan sought or required. */
-export const fundedBy = (r: EligRead, f: Funding) => (f.loan === r.eligible ? 'Maximum eligible loan' : loanWord(r));
+export const fundedBy = (r: EligRead, f: Funding) => (f.loan === r.eligible ? mostWord(r) : loanWord(r));
 
 /** The cost built up, then what meets it taken off, down to the shortfall when there is one. */
 export function fundingChart(i: EligInput, r: EligRead, f: Funding): Block[] {
@@ -84,13 +87,34 @@ const ltvNorm = (cap: NonNullable<Eligibility['cap']>) => share(cap.sets === 'rb
 export function rateLine(i: EligInput, r: EligRead): Block[] {
   const s = r.stress[1];
   if (!s || r.stepped || !s.pastAge || !r.exit || s.breaks || !s.fits) return [];
-  return [{ kind: 'text', text: `At ${rateOf(s.ratePct)} (+${s.points}%), the tenure cannot extend past ${outlasts(i)}: the EMI rises by ${rs(s.emi - r.emi)} to ${rs(s.emi)} (${ratioName(i)} ${share(s.foir)}, within ${share(r.norm)}).` }];
+  return [{ kind: 'text', text: `${r.loan === r.eligible ? 'At' : `${loanWord(r)}: at`} ${rateOf(s.ratePct)} (+${s.points}%), the tenure cannot extend past ${outlasts(i)}: the EMI rises by ${rs(s.emi - r.emi)} to ${rs(s.emi)} (${ratioName(i)} ${share(s.foir)}, within ${share(r.norm)}).` }];
+}
+const SETS: Record<EligRead['binds'], (i: EligInput) => string> = { property: () => 'property', age: () => 'age at maturity', income: (i) => (i.loan === 'lrd' ? 'net rent' : i.loan === 'pension' ? 'pension' : 'income') };
+/** The eligible loan and the loan sought or needed, a column each: every figure in a column is of the loan at its head
+ * (UX-115.1), so an EMI, a FOIR or an LTV is never read against the other loan. */
+export function twoLoans(i: EligInput, e: Eligibility, r: EligRead): Block[] {
+  const own = eligibleRead(i, r);
+  if (!own) return [];
+  const both = [own, r], name = ratioName(i), at = `at ${rateOf(r.ratePct)} p.a.`, mixed = !own.stepped !== !r.stepped;
+  const row = (text: string, of: (x: EligRead) => Cell, kind?: 'total'): Row => ({ ...(kind ? { kind } : {}), cells: [{ text }, ...both.map(of)] });
+  return [
+    { kind: 'table', table: { unit: 'Amount in rupees', key: 0.4, columns: [{ label: 'Particulars' }, { label: mostWord(r) }, { label: loanWord(r) }], rows: [
+      row('Loan', (x) => amount(x.loan), 'total'),
+      row(mixed ? 'EMI (monthly)' : emiName(r), (x) => (mixed && x.stepped ? { ...amount(x.emi), text: `${amount(x.emi).text} (first)` } : amount(x.emi))),
+      row(`${name} (norm ${share(r.norm)})`, (x) => ({ text: share(x.foir) })),
+      ...(r.ltv !== undefined && own.ltv !== undefined && e.cap ? [row(`LTV (ceiling ${ltvNorm(e.cap)})`, (x) => ({ text: share(x.ltv!) }))] : []),
+      row('Total interest', (x) => amount(x.interest)),
+      { kind: 'head', cells: [{ text: 'Rise in the interest rate' }, { text: '' }, { text: '' }] },
+      ...r.stress.flatMap((s, k) => (s.points ? [row(`EMI at ${rateOf(s.ratePct)} (${name})`, (x) => ({ text: `${amount(x.stress[k].emi).text} (${share(x.stress[k].foir)})` }))] : [])),
+    ] } },
+    { kind: 'text', small: true, text: `${own.instalments === r.instalments ? `Both loans over ${span(r.instalments)} ${at}` : `${mostWord(r)} over ${span(own.instalments)}, ${loanWord(r).toLowerCase()} over ${span(r.instalments)}, ${at}`} The ${SETS[r.binds](i)} sets the eligible loan.` },
+  ];
 }
 /** Page 2 of the paper and the notepad's own At a glance; none while the officer has no reading of the case. */
 export function eligGlance(i: EligInput, e: Eligibility): Part | undefined {
   const r = eligRead(i, e);
   if (!r) return undefined;
-  const word = loanWord(r), on = r.loan === r.eligible ? '' : `on the ${word.toLowerCase()}, `, name = ratioName(i), cap = e.cap;
+  const word = loanWord(r), name = ratioName(i), cap = e.cap, two = twoLoans(i, e, r);
   const loan: Row[] = [
     { cells: [{ text: word }, amount(r.loan)] },
     { cells: [{ text: emiName(r) }, amount(r.emi)] },
@@ -99,19 +123,19 @@ export function eligGlance(i: EligInput, e: Eligibility): Part | undefined {
   const stress: Row[] = r.stress.map((s) => ({ cells: [{ text: rateText(s) }, amount(s.emi), { text: share(s.foir) }] }));
   const blocks: Block[] = [
     { kind: 'title', text: GLANCE_TITLE, small: true },
-    { kind: 'figures', items: [
-      { label: 'Maximum eligible loan', value: rs(r.eligible), note: `set by the ${r.binds === 'property' ? 'property' : r.binds === 'age' ? 'age at maturity' : i.loan === 'lrd' ? 'net rent' : i.loan === 'pension' ? 'pension' : 'income'}` },
-      { label: emiName(r), value: rs(r.emi), note: `${on}${span(r.instalments)} at ${rateOf(r.ratePct)}` },
-      { label: name, value: share(r.foir), level: `Norm ${share(r.norm)}`, ...(on ? { note: on.slice(0, -2) } : {}) },
-      ...(r.ltv !== undefined && cap ? [{ label: 'Loan to value (LTV)', value: share(r.ltv), level: `Ceiling ${ltvNorm(cap)}`, ...(on ? { note: on.slice(0, -2) } : {}) }] : []),
-    ] },
+    ...(two.length ? two : [{ kind: 'figures' as const, items: [
+      { label: 'Maximum eligible loan', value: rs(r.eligible), note: `set by the ${SETS[r.binds](i)}` },
+      { label: emiName(r), value: rs(r.emi), note: `${span(r.instalments)} at ${rateOf(r.ratePct)}` },
+      { label: name, value: share(r.foir), level: `Norm ${share(r.norm)}` },
+      ...(r.ltv !== undefined && cap ? [{ label: 'Loan to value (LTV)', value: share(r.ltv), level: `Ceiling ${ltvNorm(cap)}` }] : []),
+    ] }]),
     ...ceilingsChart(i, r),
-    { kind: 'side', split: 2, ...(loan.length === stress.length ? { level: true } : {}), plain: [
-      { kind: 'heading', text: 'Loan and repayment' },
-      { kind: 'table', table: { columns: [{ label: 'Particulars' }, { label: 'Rupees' }], rows: loan } },
-      { kind: 'heading', text: 'Rise in the interest rate' },
-      { kind: 'table', table: { columns: [{ label: 'Interest rate' }, { label: r.stepped ? 'First EMI (₹)' : 'EMI (₹)' }, { label: name }], rows: stress } },
-    ] },
+    ...(two.length ? [] : [{ kind: 'side' as const, split: 2, ...(loan.length === stress.length ? { level: true as const } : {}), plain: [
+      { kind: 'heading' as const, text: 'Loan and repayment' },
+      { kind: 'table' as const, table: { columns: [{ label: 'Particulars' }, { label: 'Rupees' }], rows: loan } },
+      { kind: 'heading' as const, text: 'Rise in the interest rate' },
+      { kind: 'table' as const, table: { columns: [{ label: 'Interest rate' }, { label: r.stepped ? 'First EMI (₹)' : 'EMI (₹)' }, { label: name }], rows: stress } },
+    ] }]),
     ...rateLine(i, r),
     ...(r.closeAll && r.closeAll.unlocks > 0 ? [{ kind: 'facts' as const, lines: [[['Eligible loan with the existing loans closed', `${rs(r.closeAll.eligible)}, an increase of ${rs(r.closeAll.unlocks)}`] as [string, string]]] }] : []),
     ...incomeChart(i, e),

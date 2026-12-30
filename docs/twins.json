@@ -3551,6 +3551,11 @@
           "where": "the eligibility’s EMI box: + adds a figure and hands the box its focus back; the walk between steps is the desk’s"
         },
         {
+          "file": "site/src/eligibility/Bridges.tsx",
+          "kind": "copy",
+          "where": "eligibility: “Close a running loan” moves to the checklist and puts the focus on its first box, a tick box, so no keyboard opens"
+        },
+        {
           "file": "site/src/answer/Rail.tsx",
           "kind": "copy",
           "where": "the vertical rail shared by /home-loan/ and /eligibility/: it takes the focus on touch without scrolling the page"

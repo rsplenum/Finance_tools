@@ -17,10 +17,10 @@ import { SITE_NAME } from '../site';
 import { lakhCrore, rs } from '../../../engine/util';
 import { eligDocuments } from '../../../engine/elig-documents';
 import { loanName } from '../../../engine/loan-name';
-import { eligRead, type EligRead } from '../../../engine/elig-officer';
+import { eligRead, eligibleRead, type EligRead } from '../../../engine/elig-officer';
 import { ELIG_DATA, WAYS, WAY_RULES, askedPlans, loanRule, questions, wayRows, purposeRule, type EligInput, type Eligibility, type Question, type Way } from '../../../engine/eligibility';
 import { D, applicantsOf, shown, stepName } from './ask';
-import { CHARGES, GAP, OWN, SPARE, amount, eligGlance, emiName, fundedBy, loanWord, priceName, rateOf, rateText, ratioName, share } from './glance';
+import { CHARGES, GAP, OWN, SPARE, amount, eligGlance, emiName, fundedBy, loanWord, mostWord, priceName, rateOf, rateText, ratioName, share } from './glance';
 import { loanFacts, PLAN_NAME, planLine, growsShort, growsWords, vsEmiWords, bulletNotes, repayPlan, missingWord, NO_INCOME_LINE, nothingLine, PER, booksYear, interestWords, WAY_NAME, lineWhy, noRoomLine, noTenureLine, pct, span, whose, working, endsLine, tierWhere, costColumns, emiWords, mapLine, rowName } from './words';
 
 /** The fact each way asks, from the data. */
@@ -128,7 +128,7 @@ function closureBlocks(i: EligInput, r: EligRead): Block[] {
   const paid = r.closures.some((c) => c.balance !== undefined), all = r.closeAll;
   const cells = (name: string, c: { emi: number; balance?: number; eligible: number; unlocks: number }): Cell[] => [{ text: name }, amount(c.emi), ...(paid ? [c.balance === undefined ? { text: 'Not furnished' } : amount(c.balance)] : []), amount(c.eligible), amount(c.unlocks)];
   return [
-    { kind: 'text', text: `The maximum eligible loan is ${rs(r.eligible)} with the existing EMIs running. Closure of an existing loan before sanction increases the surplus available for the EMI.` },
+    { kind: 'text', text: `The ${mostWord(r).toLowerCase()} is ${rs(r.eligible)} with the existing EMIs running. Closure of an existing loan before sanction increases the surplus available for the EMI.` },
     { kind: 'table', table: { unit: 'Amount in rupees', columns: [{ label: 'Loan closed' }, { label: 'EMI (monthly)' }, ...(paid ? [{ label: 'Balance to be repaid' }] : []), { label: 'Eligible loan after closure' }, { label: 'Increase' }], rows: [
       ...r.closures.map((c) => ({ cells: cells(loanName(i.loans, c.k), c) })),
       ...(all && r.closures.length > 1 ? [{ kind: 'total' as const, cells: cells('All existing loans', all) }] : []),
@@ -140,13 +140,16 @@ function closureBlocks(i: EligInput, r: EligRead): Block[] {
 /** The rate at present and after each rise: the EMI, its share of the income, the loan then eligible, and the time to
  * repay when the present EMI is held. */
 function stressBlocks(i: EligInput, r: EligRead): Block[] {
-  const limit = i.loan === 'lrd' ? 'lease' : 'age limit';
+  const limit = i.loan === 'lrd' ? 'lease' : 'age limit', two = r.loan !== r.eligible, word = loanWord(r);
+  const most: Block = { kind: 'table', table: { columns: [{ label: 'Interest rate' }, { label: mostWord(r) }], rows: r.stress.map((s) => ({ cells: [{ text: rateText(s) }, money(s.largest)] })) } };
   return [
-    { kind: 'text', text: `Computed on the ${loanWord(r).toLowerCase()} of ${rs(r.loan)}, repayable over ${span(r.instalments)}${r.stepped ? ', all instalments increased in the same proportion' : ''}.` },
-    { kind: 'table', table: { columns: [{ label: 'Interest rate' }, { label: r.stepped ? 'First EMI' : 'EMI' }, { label: `${ratioName(i)} (norm ${share(r.norm)})` }, { label: 'Maximum eligible loan' }, ...(r.stepped ? [] : [{ label: r.months > r.instalments ? 'Tenure at the present EMI, moratorium included' : 'Tenure at the present EMI', wrap: 30 }])], rows: r.stress.map((s) => ({ cells: [
-      { text: rateText(s) }, money(s.emi), { text: share(s.foir), ...(Number.isFinite(s.foir) ? { figure: { value: s.foir, kind: 'ratio' as const, decimals: 1 } } : {}) }, money(s.largest),
+    { kind: 'text', text: `Computed on the ${word.toLowerCase()}${two && !r.asked ? ', ' : ' of '}${rs(r.loan)}, repayable over ${span(r.instalments)}${r.stepped ? ', all instalments increased in the same proportion' : ''}.` },
+    { kind: 'table', table: { columns: [{ label: 'Interest rate' }, { label: r.stepped ? 'First EMI' : 'EMI' }, { label: `${ratioName(i)} (norm ${share(r.norm)})` }, ...(two ? [] : [{ label: 'Maximum eligible loan' }]), ...(r.stepped ? [] : [{ label: r.months > r.instalments ? 'Tenure at the present EMI, moratorium included' : 'Tenure at the present EMI', wrap: 30 }])], rows: r.stress.map((s) => ({ cells: [
+      { text: rateText(s) }, money(s.emi), { text: share(s.foir), ...(Number.isFinite(s.foir) ? { figure: { value: s.foir, kind: 'ratio' as const, decimals: 1 } } : {}) }, ...(two ? [] : [money(s.largest)]),
       ...(r.stepped ? [] : [{ text: s.months === undefined ? 'EMI does not cover interest' : `${span(s.months)}${s.points && s.pastAge ? `, beyond the ${limit}` : ''}` }]),
     ] })) } },
+    // The largest loan at each rate is another loan than the one above, so it has a table of its own (UX-115.1).
+    ...(two ? [{ kind: 'heading' as const, text: 'Eligible loan at each rate' }, most] : []),
   ];
 }
 
@@ -255,7 +258,7 @@ function eligibilityDocWhole(i: EligInput, e: Eligibility, today: string, on: El
     { kind: 'heading', text: 'Particulars stated by the applicant' },
     { kind: 'table', table: { columns: [{ label: 'Section', wrap: 20 }, { label: 'Particular', wrap: 34 }, { label: 'As stated', wrap: 34 }], rows: answered.map((c) => ({ cells: c.map((text) => ({ text })) })) } },
   ] } : undefined;
-  if (r && glance) return officerDoc(i, e, r, glance, { head, answers, income, ...(main && main.id !== 'emi' ? { emi: { label: r.loan === r.eligible ? 'First EMI (monthly)' : 'First EMI, maximum eligible loan', value: rs(main.first) } } : {}) }, loan, today, on);
+  if (r && glance) return officerDoc(i, e, r, glance, { head, answers, income, ...(main && main.id !== 'emi' ? { emi: { label: 'First EMI (monthly)', value: rs(main.first) } } : {}) }, loan, today, on);
   return {
     title: `${loan} eligibility`, header: `${loan} eligibility`, ...(e.provisional ? { mark: 'Provisional' } : {}),
     footer: preparedLine(today),
@@ -265,10 +268,11 @@ function eligibilityDocWhole(i: EligInput, e: Eligibility, today: string, on: El
 
 /** The paper with its front and its numbered chapters (DESK-ELIG, the DSCR statement's order): only what the case holds is a chapter. */
 function officerDoc(i: EligInput, e: Eligibility, r: EligRead, glance: Part, own: { head: Part; answers?: Part; income: Part; emi?: { label: string; value: string } }, loan: string, today: string, on: EligCover): Doc {
-  const ok = (x?: string) => (x ?? '').trim().replace(/\s+/g, ' '), name = ok(on.name) || i.applicants.map((a) => ok(a.name)).filter(Boolean).join(' and '), by = ok(on.by), title = `${loan} eligibility`;
+  const ok = (x?: string) => (x ?? '').trim().replace(/\s+/g, ' '), name = ok(on.name) || i.applicants.map((a) => ok(a.name)).filter(Boolean).join(' and '), by = ok(on.by), title = `${loan} eligibility`, best = eligibleRead(i, r);
   const cover: Block[] = [
     { kind: 'cover', kicker: 'Loan eligibility statement', title: name || title, sub: `${name ? `${loan}, assessed` : 'Assessed'} on ${i.loan === 'lrd' ? 'the net rent' : i.loan === 'pension' ? 'the pension' : 'income'}${e.cap ? ' and the value of the property' : ''}`, lines: on.bank && ok(on.bank) ? [`Bank: ${ok(on.bank)}`] : [], facts: [],
-      figures: [...(r.loan !== r.eligible ? [{ label: loanWord(r), value: rs(r.loan) }] : []), { label: 'Maximum eligible loan', value: rs(r.eligible) }, own.emi ?? { label: r.loan !== r.eligible ? `EMI on ${loanWord(r).toLowerCase()}` : emiName(r), value: rs(r.emi) }],
+      // Each loan with its own EMI under it, never one loan beside the other's (UX-115.1).
+      figures: best ? [{ label: mostWord(r), value: rs(r.eligible), note: `${best.stepped ? 'First EMI' : 'EMI'} ${rs(best.emi)} per month` }, { label: loanWord(r), value: rs(r.loan), note: `${r.stepped ? 'First EMI' : 'EMI'} ${rs(r.emi)} per month` }] : [{ label: mostWord(r), value: rs(r.eligible) }, own.emi ?? { label: emiName(r), value: rs(r.emi) }],
       meta: [['Terms', `${span(r.instalments)} at ${rateOf(r.ratePct)} p.a.`], ...(i.loan === 'home' && i.purpose ? [['Purpose', purposeRule(i.purpose).label] as [string, string]] : []),
         ...(ok(on.address) ? [['Address', ok(on.address)] as [string, string]] : []), ...(by ? [['Prepared by', by] as [string, string]] : []), ['Prepared on', dmy(today)]],
       contents: 'Contents', notes: [] },

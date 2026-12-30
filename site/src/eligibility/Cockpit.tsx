@@ -65,7 +65,8 @@ export function Cockpit({ own, i, e, r, put, used, asks, onAdd, onOpen, onBalanc
   const [arr, setArr] = useState<{ on: string; a: EligMoved }>({ on: '', a: PLANNED });
   const a = arr.on === base ? arr.a : PLANNED, set = (n: EligMoved) => setArr({ on: base, a: trim(i, e, n) });
   const moved = Object.keys(a).length > 0, run = useMemo<EligRun>(() => runEligSeat(i, e, full(i, e, a)), [key, a]);
-  const checks = useMemo(() => checksOf(run.input, run.read, run.e), [run]), before = useMemo(() => checksOf(i, r, e), [key]);
+  // The shortfall is said once, in the diagnosis: its own row waits until a slider is moved and the diagnosis steps back, or shows where it is all that fails.
+  const every = useMemo(() => checksOf(run.input, run.read, run.e), [run]), checks = !moved && every.some((k) => k.id !== 'gap' && k.verdict === 'misses') ? every.filter((k) => k.id !== 'gap') : every, before = useMemo(() => checksOf(i, r, e), [key]);
   const ok = eligWorks(run), stands = eligStands(r);
   const [rested, setRested] = useState<{ on: EligRun; room: EligFragility }>();
   useEffect(() => { const t = setTimeout(() => run.read && setRested({ on: run, room: eligWorks(run) ? eligFragilityOf(run.input, run.read.loan) : {} }), 180); return () => clearTimeout(t); }, [run]);
@@ -91,11 +92,11 @@ export function Cockpit({ own, i, e, r, put, used, asks, onAdd, onOpen, onBalanc
   const verdict = verdictWords('benchmark', checks.length, missing, 0), needs = !!run.read && !!now && Math.abs(run.read.loan - now.loan) >= 1, lakhs = (n: number) => compactRs(n), lower = (t: string) => t[0].toLowerCase() + t.slice(1);
   const officer: CockpitAdapter = {
     pre: 'elig', id: stands ? 'fine-tune' : 'make-it-work', title: stands ? 'Fine-tune' : 'Make it work', paper: 'eligibility statement', mend: !stands, gated: !stands, ok,
-    count: `${needs ? `The ${lakhs(run.read!.loan)} loan ${run.read!.asked ? 'you asked for' : 'you need for this purchase'} ${lower(verdict)}` : verdict}`,
+    count: `${needs ? `The ${lakhs(run.read!.loan)} loan ${run.read!.asked ? 'you asked for' : 'you need'} ${lower(verdict)}` : verdict}`,
     diagnosis,
     board: now && first ? <Board i={i} e={e} r={r} a={a} set={set} before={first} now={now} run={run} rows={rows} seats={seats} done={st.done} note={note} picked={here?.id} onPick={(s) => set(s.seat)}
       moved={moved} onUse={use} onBack={() => set(PLANNED)} used={!moved && used.length > 0} onBalance={onBalance}
-      bridges={ways && ways.list.length > 0 && <Bridges short={ways.short} list={ways.list} a={a} seat={full(i, e, a)} set={set} onAdd={onAdd} onOpen={(b) => onOpen?.(b)} />} /> : undefined,
+      bridges={ways && ways.list.length > 0 && <Bridges list={ways.list} a={a} set={set} onAdd={onAdd} onOpen={(b) => onOpen?.(b)} />} /> : undefined,
     asks,
     levers: [],
     moved, onBack: () => set(PLANNED), onUse: use,

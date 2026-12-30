@@ -76,7 +76,7 @@ describe('the purchase and its shortfall', () => {
   it('is not worked while the money in hand is not given, and leaves out blank charges in words', () => {
     expect(read({ ...i, own: undefined }).funding).toBeUndefined();
     expect(ask({ ...i, own: undefined }).some((q) => q.id === 'gap')).toBe(false);
-    expect(ask({ ...i, charges: undefined }).find((q) => q.id === 'gap')!.says).toContain('besides stamp duty and registration');
+    expect(ask({ ...i, charges: undefined }).find((q) => q.id === 'gap')!.says).toContain('plus stamp duty and registration');
   });
 });
 
@@ -88,7 +88,7 @@ describe('existing EMIs', () => {
     expect(r.closeAll).toMatchObject({ emi: 18000, balance: 6 * L, property: false });
     const tight = read(withLoan(home(90000), 18000));
     expect(tight.closeAll).toMatchObject({ eligible: 48 * L, unlocks: 48 * L - tight.eligible, property: true });
-    expect(ask(withLoan(home(90000), 18000)).find((q) => q.id === 'emis')!.says).toContain('to see how much you need to close');
+    expect(ask(withLoan(home(90000), 18000)).find((q) => q.id === 'emis')!.says).toContain('Enter the balance of car loan 1 to see what you gain');
   });
   it('are never named where none is given', () => {
     const q = ask(home(60000, { own: 12 * L }));
@@ -125,7 +125,7 @@ describe('the floating rate', () => {
     expect(r.stress[1].emi).toBe(49395);
     expect([r.foir.toFixed(1), r.stress[1].foir.toFixed(1), r.stress[1].pastAge, r.stress[1].breaks]).toEqual(['51.7', '54.9', true, false]);
     expect(rise(i)).toBeUndefined();
-    expect(JSON.stringify(rateLine(i, r))).toContain('At 9.5% (+1%), the tenure cannot extend past retirement: the EMI rises by ₹2,880 to ₹49,395 (FOIR 54.9%, within 60%).');
+    expect(JSON.stringify(rateLine(i, r))).toContain('Loan sought: at 9.5% (+1%), the tenure cannot extend past retirement: the EMI rises by ₹2,880 to ₹49,395 (FOIR 54.9%, within 60%).');
   });
   it('54.3 lakh at 58.5%: +1% breaches 60%, so the query fires and says both ways out', () => {
     const i = home(90000, { ...wide, wanted: 54.3 * L }), r = read(i), now = pays(54.3 * L, 8.5, 186), up = pays(54.3 * L, 9.5, 186);
@@ -133,7 +133,9 @@ describe('the floating rate', () => {
     expect(r.stress[1].breaks).toBe(true);
     let b = 54.3 * L, n = 0; while (b > 0) { b = b * (1 + 9.5 / 1200) - r.emi; n++; }
     expect([n, tenure(n)]).toEqual([216, '18 yrs']);
-    expect(rise(i)!.says).toContain(`At 9.5% p.a. the EMI goes from ${rs(r.emi)} to ${rs(r.stress[1].emi)}, and the FOIR becomes 62.1%, above the limit of 60%. If the EMI stays the same instead, the loan runs for 18 yrs, beyond retirement.`);
+    expect(rise(i)!.says).toContain(`At 9.5% p.a. the EMI goes from ${rs(r.emi)} to ${rs(r.stress[1].emi)} and the FOIR becomes 62.1%, above the 60% limit.`);
+    // The other way out, worked by the closed form: the largest loan ₹54,000 repays at 9.5% over the 186 months.
+    expect(rise(i)!.says).toContain(`supports up to ₹${(down(worth(54000, 9.5, 186)) / L).toFixed(2)} lakh`);
     expect(rateLine(i, r)).toEqual([]);
   });
   it('a rise only +2 points breaches is no query, nor one a longer tenure still inside retirement can take', () => {

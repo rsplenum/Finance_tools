@@ -151,8 +151,8 @@ describe('closing a running loan: the extra loan, the cash and what is left', ()
     expect(says(of(adds))).toMatch(/which is the same as the increase$/);
     expect(says(of(adds + 100000))).toMatch(/which is more than the increase$/);
     const row = { k: 0, name: 'Personal loan 1', emi: 15000, soon: false, closed: false, capped: false, extra: adds } as unknown as Parameters<typeof closureSaid>[0];
-    expect(closureSaid({ ...row, balance: adds, net: 0 })).toMatch(/can borrow only the same amount more, so you gain nothing\.$/);
-    expect(closureSaid({ ...row, balance: adds + 100000, net: -100000 })).toMatch(/can borrow only .* more, so it is better to keep it running\./);
+    expect(closureSaid({ ...row, balance: adds, net: 0 })).toMatch(/^The extra loan only equals what you pay to close it, so you gain nothing\.$/);
+    expect(closureSaid({ ...row, balance: adds + 100000, net: -100000 })).toMatch(/^You pay more to close it than the extra loan you get, so it is better to keep it running\.$/);
   });
   it('the ways to meet a shortfall come from what was entered', () => {
     const i = { ...case1(20000000, [{ type: 'Personal', emi: 15000, balance: 700000 }]), wanted: 6000000, years: 12 }, b = bridgesOf(i, runElig(i))!;
@@ -172,12 +172,12 @@ describe('the credit officer’s notes: the rule, the figures, what can be done'
   it('no bare equation, no "a month", no numbered "Loan 1"', () => {
     const all = notes(i).map((q) => q.says + ' ' + q.question).join('\n');
     expect(all).not.toMatch(/a month|a year|\bLoan \d| [−=×÷] /);
-    expect(all).toContain('Personal loan 1 and Vehicle loan 1');
+    expect(all).toContain('Enter the balance of each loan');
     for (const q of notes(i)) expect(q.says).toMatch(/^[A-Z][a-z]/);
   });
   it('the age’s note reads as Rahul wrote it', () => {
     const q = notes({ ...i, letting: false, letRent: undefined }).find((x) => x.id === 'ageCap')!;
-    expect(q.says).toMatch(/^Because your loan must end by retirement at age 60 \(22 years left instead of 30 years\), your maximum eligible loan drops by ₹[\d.]+ lakh \(from ₹[\d.]+ lakh to ₹[\d.]+ lakh\)\. Adding a younger earning co-applicant can extend the tenure\.$/);
+    expect(q.says).toMatch(/^Because your loan must end by retirement at age 60 \(22 years left instead of 30\), your maximum eligible loan drops by ₹[\d.]+ lakh \(from ₹[\d.]+ lakh to ₹[\d.]+ lakh\)\. Adding a younger earning co-applicant can extend the tenure\.$/);
   });
 });
 

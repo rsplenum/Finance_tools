@@ -18,7 +18,7 @@ function briefOf(q: EligQuery): string {
     case 'foirCap': return `The loan your income allows is ${by} less than you need`;
     case 'ltvCap': return `The loan the property allows is ${by} less than you need`;
     case 'ageCap': return `Retirement age reduces the loan by ${by}`;
-    case 'gap': return `You still have to arrange ${by}`;
+    case 'gap': return 'The price is not fully covered yet'; // The amount is said once on the answer (UX-115), and in the note itself.
     case 'ownCap': return 'Your savings are less than the margin';
     case 'emis': return `Existing EMIs reduce the loan by ${by}`;
     case 'rateRise': return q.norm !== undefined && q.is > q.norm ? 'If the rate rises by 1%, the FOIR goes above the limit' : 'If the rate rises by 1%, the EMI is more than your income allows';
