@@ -40,7 +40,7 @@ describe('the business loan EMI, Noor Fabrics', () => {
     expect(fact(x, /^Total paid/)).toBe('₹12,65,641');
     expect(fact(x, /^EMI at 14%/)).toBe(`₹${lender(14, n).E.toLocaleString('en-IN')}`);
   });
-  it('every cell of both grids is the lender’s own, at its rate and tenure', () => {
+  it('every cell of both grids is the bank’s own, at its rate and tenure', () => {
     const [emis, interest] = ['The EMI at other rates and tenures', 'Interest over the loan'].map((h) => x.blocks.find((b) => b.head === h)!.table!);
     BIZ_CASE.tenures.forEach((t, i) => BIZ_CASE.rates.forEach((r, j) => {
       const l = lender(r, t * 12);
@@ -48,7 +48,7 @@ describe('the business loan EMI, Noor Fabrics', () => {
       expect(amount(interest.rows[i].cells[j + 1]), `${t}y ${r}%`).toBe(l.interest);
     }));
   });
-  it('each year counts its instalments from November 2026, and its interest is the lender’s months', () => {
+  it('each year counts its instalments from November 2026, and its interest is the bank’s months', () => {
     const t = x.blocks.find((b) => b.head === 'Each year of the loan')!.table!;
     expect(t.rows.map((r) => Number(r.cells[1]))).toEqual([5, 12, 12, 7]);
     let k = 0;

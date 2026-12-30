@@ -61,7 +61,7 @@ function askedPlansBlocks(i: EligInput, e: Eligibility): Block[] {
       rows: pick.tiers.map((t) => ({ cells: [{ text: `${t.from} to ${t.to}` }, money(t.emi), money(t.room)] as Cell[] })) } }] : []),
     ...(!pick.tiers && pick.key !== 'emi' ? [{ kind: 'text' as const, text: `${PLAN_NAME[pick.key]}: ${planLine(pick).replace(/^./, (c) => c.toLowerCase())}.` }] : []),
     ...(pick.atRetire !== undefined ? [{ kind: 'text' as const, text: `${rs(pick.atRetire)} repaid from the retirement benefits.` }] : []),
-    ...(pick.key !== 'emi' ? [{ kind: 'text' as const, text: `${vsEmiWords(pick.vsEmi, plans[0].months)}.${pick.most ? ' This option carries the highest total interest.' : ''}` }] : []),
+    ...(pick.key !== 'emi' ? [{ kind: 'text' as const, text: `${vsEmiWords(pick.vsEmi, plans[0].months)}.${pick.most ? ' This option has the highest total interest.' : ''}` }] : []),
     ...(pick.grows ? [{ kind: 'text' as const, text: `${growsWords(pick.grows)}.` }] : []),
     ...(plans.some((x) => x.key === 'leastInterest' || x.key === 'firstLow') ? [{ kind: 'text' as const, small: true, text: 'Tiers, early repayment: the earlier tiers apply their whole surplus, so the loan is repaid sooner. Tiers, lowest first EMI: the later tiers apply the whole surplus of their months.' }] : []),
   ];
@@ -267,7 +267,7 @@ function eligibilityDocWhole(i: EligInput, e: Eligibility, today: string, on: El
 function officerDoc(i: EligInput, e: Eligibility, r: EligRead, glance: Part, own: { head: Part; answers?: Part; income: Part; emi?: { label: string; value: string } }, loan: string, today: string, on: EligCover): Doc {
   const ok = (x?: string) => (x ?? '').trim().replace(/\s+/g, ' '), name = ok(on.name) || i.applicants.map((a) => ok(a.name)).filter(Boolean).join(' and '), by = ok(on.by), title = `${loan} eligibility`;
   const cover: Block[] = [
-    { kind: 'cover', kicker: 'Loan eligibility statement', title: name || title, sub: `${name ? `${loan}, assessed` : 'Assessed'} on ${i.loan === 'lrd' ? 'the net rent' : i.loan === 'pension' ? 'the pension' : 'income'}${e.cap ? ' and the value of the property' : ''}`, lines: on.bank && ok(on.bank) ? [`Lender: ${ok(on.bank)}`] : [], facts: [],
+    { kind: 'cover', kicker: 'Loan eligibility statement', title: name || title, sub: `${name ? `${loan}, assessed` : 'Assessed'} on ${i.loan === 'lrd' ? 'the net rent' : i.loan === 'pension' ? 'the pension' : 'income'}${e.cap ? ' and the value of the property' : ''}`, lines: on.bank && ok(on.bank) ? [`Bank: ${ok(on.bank)}`] : [], facts: [],
       figures: [...(r.loan !== r.eligible ? [{ label: loanWord(r), value: rs(r.loan) }] : []), { label: 'Maximum eligible loan', value: rs(r.eligible) }, own.emi ?? { label: r.loan !== r.eligible ? `EMI on ${loanWord(r).toLowerCase()}` : emiName(r), value: rs(r.emi) }],
       meta: [['Terms', `${span(r.instalments)} at ${rateOf(r.ratePct)} p.a.`], ...(i.loan === 'home' && i.purpose ? [['Purpose', purposeRule(i.purpose).label] as [string, string]] : []),
         ...(ok(on.address) ? [['Address', ok(on.address)] as [string, string]] : []), ...(by ? [['Prepared by', by] as [string, string]] : []), ['Prepared on', dmy(today)]],

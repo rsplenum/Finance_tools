@@ -105,7 +105,7 @@ export function reportMisfits(c: ReportLinkCase): ReportMisfit[] {
     const least = kept + (c.pmegp ? PMEGP_REPAYMENT.leastYears * 12 : RATIOS.term.shortestMonths), fits = most >= least;
     out.push({
       field: 'term', what: 'Total loan tenure',
-      why: `A total tenure of ${monthsText(h + r)} is longer than the ${longest} lenders commonly allow a small business.`,
+      why: `A total tenure of ${monthsText(h + r)} is longer than the ${longest} banks commonly allow a small business.`,
       fits: { low: Math.min(least, most), high: most, unit: 'months' },
       ...(fits ? { take: { tenure: most }, takeText: `Use ${monthsText(most)}` } : {}),
     });

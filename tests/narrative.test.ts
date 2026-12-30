@@ -86,8 +86,8 @@ describe('the check on the reply', () => {
   it('fails a figure the user did not type, and every rupee, percentage, lakh and crore; passes the user’s own numbers', () => {
     const typed = new Set(['20', '3']), told = 'Pharma units within 20 km; talks with 3 buyers.';
     // A number in words is a figure as a digit is (WRITE1): "two machines" passes only where the user typed it.
-    for (const t of ['It will cost ₹37.86 lakh.', 'Sales grow 10% a year.', 'It earns ₹5,000.', 'Two crore boxes.', 'Ten per cent more.', 'It starts in 2027.', 'Within 25 km.',
-      'It will run two machines.', 'Sales will double.', 'It earns one lakh a month.', 'Half the boxes go to Nashik.', 'Twenty-five workers.'])
+    for (const t of ['It will cost ₹37.86 lakh.', 'Sales grow 10% per year.', 'It earns ₹5,000.', 'Two crore boxes.', 'Ten per cent more.', 'It starts in 2027.', 'Within 25 km.',
+      'It will run two machines.', 'Sales will double.', 'It earns one lakh per month.', 'Half the boxes go to Nashik.', 'Twenty-five workers.'])
       expect(faultOf(t, typed, told), t).toBe('a figure: the report\'s tables carry every figure');
     for (const t of ['Within 20 km.', 'Talks with 3 buyers.', 'Mrs. Rao runs it.', 'In the first year it sells to one of the buyers.']) expect(faultOf(t, typed, told), t).toBeUndefined();
     expect(faultOf('It will run two machines.', typed, 'A unit with two machines.'), 'typed in words').toBeUndefined();

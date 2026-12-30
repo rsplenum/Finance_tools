@@ -68,7 +68,7 @@ describe('ELIG23 point 7: each applicant’s EMIs, the share paid as a percent',
     expect([done.missing, done.counted, done.room]).toEqual([[], 190000, 140000 - 10000]);
     expect(two({ noLoans: true }, {}, [{ emi: 20000, who: 2 }]).room).toBe(140000 - 20000);
     const steps = questions({ ...B, joint: true, applicants: [sal(), sal({ noLoans: true })], loans: [{ emi: 20000, sharePct: 50 }] }).find((s) => s.id === 'running')!;
-    expect(steps.questions.map((q) => `${q.id}${q.who ?? ''}${q.answered ? '' : '?'}`)).toEqual(['emis1', 'loanType1?', 'loanName1?', 'loanEmi1', 'loanEnds1?', 'loanLeft1?', 'loanShare1', 'loanBalance1?', 'emis2']);
+    expect(steps.questions.map((q) => `${q.id}${q.who ?? ''}${q.answered ? '' : '?'}`)).toEqual(['emis1', 'loanType1?', 'loanEmi1', 'loanEnds1?', 'loanBalance1?', 'loanOpened1?', 'loanShare1', 'emis2']);
   });
 });
 
@@ -95,7 +95,7 @@ describe('ELIG23 points 4, 6 and 11: the ticks gate nothing, other deductions, a
     const e = eligibility({ ...B, anyRunning: false, applicants: [sal({ itr: { tax: 180000, total: 1440000 } })] });
     expect(e.missing).toEqual(['deductions']);
   });
-  it('point 11: a blank rate is the personal loan’s 8.45%, said with its date; ₹57,000 a month for 60 months', () => {
+  it('point 11: a blank rate is the personal loan’s 8.45%, said with its date; ₹57,000 per month for 60 months', () => {
     const e = checkedEligibility({ loan: 'personal', joint: false, anyRunning: false, years: 5, applicants: [sal()] });
     expect([e.check.notes, e.missing, e.rate?.pct, e.rate?.typed, e.rate?.date, e.assumed]).toEqual([[], [], 8.45, false, '2026-12-17', ['rateFill']]);
     expect(e.ways.emi!.largest).toBe(down(57000 * pv(60, 8.45)));

@@ -53,8 +53,8 @@ function dairyGuide(m: BusinessModel): Guide {
     slug: m.id, hub: 'report', at: `/project-report/${m.id}/`,
     question: 'Dairy farm project report',
     title: 'Dairy farm project report: cost, loan and DSCR for 2 to 50 buffaloes',
-    description: `A 10-buffalo dairy at ${m.source.prices} prices: a ${rs(printed.finance.termLoan)} loan, an EMI of ${rs(Math.round(exact.firstInstalment))} and a lowest DSCR of ${ratio(exact.lowest?.dscr)}. Pick 2 to 50 buffaloes, change the milk price, yield and feed, and see every lender check.`,
-    lead: `Ten Murrah buffaloes in two batches of five, a ${rs(printed.finance.termLoan)} loan and the checks a lender makes. Pick a herd of 2 to 50 and move any figure.`,
+    description: `A 10-buffalo dairy at ${m.source.prices} prices: a ${rs(printed.finance.termLoan)} loan, an EMI of ${rs(Math.round(exact.firstInstalment))} and a lowest DSCR of ${ratio(exact.lowest?.dscr)}. Pick 2 to 50 buffaloes, change the milk price, yield and feed, and see every bank check.`,
+    lead: `Ten Murrah buffaloes in two batches of five, a ${rs(printed.finance.termLoan)} loan and the checks a bank makes. Pick a herd of 2 to 50 and move any figure.`,
     notes: [],
     who: { name: 'A dairy of 10 buffaloes', line: `${m.unit}, six months apart.` },
     facts: [
@@ -97,10 +97,10 @@ function poultryGuide(m: BusinessModel): Guide {
     slug: m.id, hub: 'report', at: `/project-report/${m.id}/`,
     question: 'Poultry farm project report',
     title: 'Poultry farm project report: cost, loan and DSCR for 1,000 to 20,000 birds',
-    description: `A ${kind} at ${m.source.prices} prices: a ${rs(printed.finance.termLoan)} loan, an EMI of ${rs(Math.round(exact.firstInstalment))} and a lowest DSCR of ${ratio(exact.lowest?.dscr)}. Switch to broilers, pick 1,000 to 20,000 birds and see every lender check.`,
+    description: `A ${kind} at ${m.source.prices} prices: a ${rs(printed.finance.termLoan)} loan, an EMI of ${rs(Math.round(exact.firstInstalment))} and a lowest DSCR of ${ratio(exact.lowest?.dscr)}. Switch to broilers, pick 1,000 to 20,000 birds and see every bank check.`,
     lead: f.kind === 'layer'
       ? `A layer farm feeds chicks for five months before the first egg. Egg sales pay for each next flock, so the first flock’s cost stays tied up. Sheds and cages take a term loan; the flock takes a cash credit limit. At ${birds} hens the term loan is ${rs(printed.finance.termLoan)}, the limit ${rs(printed.wcLimit)}, and the weakest year’s cash covers its instalments ${ratio(exact.lowest?.dscr)} times.`
-      : `A broiler farm pays for chicks, feed and vaccines, then sells the batch about six weeks later. With two weeks to clean the shed, that is six batches a year, and the margin on them repays the loan. At ${birds} birds a batch the loan is ${rs(printed.finance.termLoan)} and the weakest year’s cash covers its instalments ${ratio(exact.lowest?.dscr)} times.`,
+      : `A broiler farm pays for chicks, feed and vaccines, then sells the batch about six weeks later. With two weeks to clean the shed, that is six batches per year, and the margin on them repays the loan. At ${birds} birds a batch the loan is ${rs(printed.finance.termLoan)} and the weakest year’s cash covers its instalments ${ratio(exact.lowest?.dscr)} times.`,
     notes: [],
     who: { name: `A ${kind}`, line: `${m.unit}.` },
     facts: [
@@ -133,7 +133,7 @@ function restaurantGuide(m: BusinessModel): Guide {
     slug: m.id, hub: 'report', at: `/project-report/${m.id}/`,
     question: 'Restaurant project report',
     title: 'Restaurant project report for a bank loan: cost, EMI and DSCR for 20 to 150 seats',
-    description: `A ${seats}-seat restaurant at ${m.source.prices} figures: a ${rs(printed.finance.termLoan)} loan, an EMI of ${rs(Math.round(exact.firstInstalment))} and a lowest DSCR of ${ratio(exact.lowest?.dscr)}. Set the seats, guests, bill, food cost and rent, and see every lender check.`,
+    description: `A ${seats}-seat restaurant at ${m.source.prices} figures: a ${rs(printed.finance.termLoan)} loan, an EMI of ${rs(Math.round(exact.firstInstalment))} and a lowest DSCR of ${ratio(exact.lowest?.dscr)}. Set the seats, guests, bill, food cost and rent, and see every bank check.`,
     lead: `A restaurant pays for its fit-out and kitchen before the first guest. Each bill then pays for the food, then the staff, rent and power, due whether the tables fill or not; what is left repays the loan. At ${seats} seats the loan is ${rs(printed.finance.termLoan)} and the weakest year’s cash covers its instalments ${ratio(exact.lowest?.dscr)} times.`,
     notes: [],
     who: { name: `A ${seats}-seat restaurant`, line: `${m.unit}.` },
@@ -166,7 +166,7 @@ function hotelGuide(m: BusinessModel): Guide {
     slug: m.id, hub: 'report', at: '/project-report/hotel/',
     question: 'Hotel project report',
     title: 'Hotel project report for a bank loan: cost, EMI and DSCR for 10 to 60 rooms',
-    description: `A ${rooms}-room hotel in its own building at ${m.source.prices} figures: a ${rs(printed.finance.termLoan)} loan, an EMI of ${rs(Math.round(exact.firstInstalment))} and a lowest DSCR of ${ratio(exact.lowest?.dscr)}. Switch to a leased building, set the occupancy, tariff, restaurant and staff, and see every lender check.`,
+    description: `A ${rooms}-room hotel in its own building at ${m.source.prices} figures: a ${rs(printed.finance.termLoan)} loan, an EMI of ${rs(Math.round(exact.firstInstalment))} and a lowest DSCR of ${ratio(exact.lowest?.dscr)}. Switch to a leased building, set the occupancy, tariff, restaurant and staff, and see every bank check.`,
     lead: `A hotel pays for its building, rooms and kitchen before the first guest. Each room sold pays its laundry and power; staff, upkeep and licences fall due in a lean month too. What is left repays the loan. At ${rooms} rooms in its own building the loan is ${rs(printed.finance.termLoan)} and the weakest year’s cash covers its instalments ${ratio(exact.lowest?.dscr)} times.`,
     notes: [],
     who: { name: `A ${rooms}-room hotel`, line: `${m.unit}.` },

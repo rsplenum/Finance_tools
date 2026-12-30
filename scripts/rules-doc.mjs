@@ -55,7 +55,7 @@ for (const p of dscr.presets) {
   const picks = Object.entries(p.choice).map(([k, v]) => dscr.options[k].choices[v].label.toLowerCase()).join('; ');
   out.push(`- **${p.label}**: ${picks}. Source: ${p.source} (${date(p.date)}, ${checked(p)}).`);
 }
-out.push('', '### Benchmarks', '', 'Shown as examples only, never used unless chosen. Each lender sets its own.', '',
+out.push('', '### Benchmarks', '', 'Shown as examples only, never used unless chosen. Each bank sets its own.', '',
   '| What | Value | Source | Date | How sure |', '|---|---|---|---|---|');
 for (const b of dscr.benchmarks) out.push(`| ${b.what} | ${b.value.toFixed(2)} | ${b.source} | ${date(b.date)} | ${b.sure} |`);
 out.push('', `### ${dscr.planning.label}`, '', ...dscr.planning.rules.map((r) => `- ${r}`), '');
@@ -85,13 +85,13 @@ out.push(`Units: ${estimate.units.map((u) => `${u.id} (${u.what})`).join(', ')}.
 
 // The project report (engine/report.ts).
 out.push(`## ${report.title}`, '', `Dated ${date(report.date)}. ${report.status}`, '');
-out.push('| Head of the project | Depreciation a year |', '|---|---|', ...report.heads.map((h) => `| ${h.label} | ${h.id === 'preliminary' ? `written off over ${report.preliminaryYears} years` : h.depreciationPct ? `${h.depreciationPct}% on the written-down value` : 'none'} |`), '');
+out.push('| Head of the project | Depreciation per year |', '|---|---|', ...report.heads.map((h) => `| ${h.label} | ${h.id === 'preliminary' ? `written off over ${report.preliminaryYears} years` : h.depreciationPct ? `${h.depreciationPct}% on the written-down value` : 'none'} |`), '');
 out.push(report.depreciationSource, '', `Working capital: ${report.workingCapital.source}`, '');
 out.push('**What the page assumes until you change it**', '', ...report.assumptions.map((a) => `- **${a.what}**: ${a.shown}. ${a.why}.`), '');
 out.push('**How the figures are worked out**', '', ...report.method.map((m) => `- ${m}`), '');
 // The lender's levels the project report and the CMA are read against (engine/ratios.ts, engine/cma-plan.ts, D-UX-51, D-UX-52, D-UX-56).
 out.push(`## ${ratios.title}`, '', `Dated ${date(ratios.date)}. ${ratios.status} Source: ${ratios.source} (${ratios.sure}).`, '');
-out.push(`| Ratio | ${ratios.cases.fresh} | ${ratios.cases.renewal} | How | Source |`, '|---|---|---|---|---|', ...ratios.ratios.map((r) => `| ${r.label} | ${r.at === 'least' ? 'at least' : 'at most'} ${r.fresh.toFixed(2)} | ${r.at === 'least' ? 'at least' : 'at most'} ${r.renewal.toFixed(2)} | ${r.how}; on the CMA, ${r.cmaHow} | ${r.source}. Dated ${date(r.date)}; ${r.sure}${r.lenderSpecific ? ", a lender’s own level, unverified" : ""} |`), '');
+out.push(`| Ratio | ${ratios.cases.fresh} | ${ratios.cases.renewal} | How | Source |`, '|---|---|---|---|---|', ...ratios.ratios.map((r) => `| ${r.label} | ${r.at === 'least' ? 'at least' : 'at most'} ${r.fresh.toFixed(2)} | ${r.at === 'least' ? 'at least' : 'at most'} ${r.renewal.toFixed(2)} | ${r.how}; on the CMA, ${r.cmaHow} | ${r.source}. Dated ${date(r.date)}; ${r.sure}${r.lenderSpecific ? ", a bank’s own level, unverified" : ""} |`), '');
 out.push(`- **Collateral**: realisable sale value ${ratios.collateral.rsvPct}% and distress sale value ${ratios.collateral.dsvPct}% of the market value. ${ratios.collateral.source}.`,
   `- **The longest term**: ${ratios.term.longestMonths} months. ${ratios.term.source}.`, `- **Use of the capacity in a plan**: at most ${ratios.capacity.mostUsePct}%. ${ratios.capacity.source}.`, '');
 
@@ -295,7 +295,7 @@ const rep = [
   '|---|---|---|',
   ...form.rules.map((r) => `| \`${r.id}\` | ${whenText(r.when) || 'always'} | ${words(r.says)} |`),
   '',
-  '### What a lender asks, and where the report answers',
+  '### What a bank asks, and where the report answers',
   '',
   '| Question | Chapters |',
   '|---|---|',

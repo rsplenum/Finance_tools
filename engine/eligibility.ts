@@ -2273,7 +2273,7 @@ export type QuestionId = 'loan' | 'forWhom' | 'purpose' | 'ready' | 'moratorium'
   | 'leaseRent' | 'leaseTaxes' | 'leaseLeft' | 'leaseShare' | 'price' | 'months' | 'card' | 'rate' | 'fee' | 'joint'
   | 'dob' | 'profile' | 'retireAge' | 'gross' | 'deductions' | 'hasVariable' | 'variable' | 'hasBonus' | 'bonusAll3' | 'bonus'
   | 'profit' | 'depreciation' | 'all3' | 'itrTax' | 'itrTotal' | 'itrTaxPrior' | 'itrTotalPrior' | 'itrTaxPrior2' | 'itrTotalPrior2' | 'priorProfit' | 'priorDepreciation' | 'prior2Profit' | 'prior2Depreciation' | 'priorAmount' | 'prior2Amount' | 'basis' | 'hasMore' | 'hasOther' | 'amount' | 'taxes'
-  | 'anyRunning' | 'emis' | 'loanType' | 'loanEmi' | 'loanEnds' | 'loanWho' | 'loanPays' | 'loanPart' | 'loanShare' | 'loanInBooks' | 'loanAmount' | 'loanBalance' | 'loanOpened' | 'loanName' | 'loanLeft' | 'plInterest' | 'profitYear'
+  | 'anyRunning' | 'emis' | 'loanType' | 'loanEmi' | 'loanEnds' | 'loanWho' | 'loanPays' | 'loanPart' | 'loanShare' | 'loanInBooks' | 'loanAmount' | 'loanBalance' | 'loanOpened' | 'plInterest' | 'profitYear'
   | 'letting' | 'home' | 'letValue' | 'value' | 'plot' | 'margin' | 'years' | 'wanted' | 'stepPct' | 'downPct' | 'balloonPct' | 'lump' | 'retirePct' | 'benefits' | 'commute' | 'commutePct' | 'repay'
   | 'pensionBy' | 'pensionTaxPct' | 'anyBullets' | 'bulletAmount' | 'bulletAt' | 'bulletMonth' | 'pension' | 'exitAge' | 'takeHome' | 'letRent'
   | 'name' | 'does' | 'streams' | 'interestPaid' | 'taxIn' | 'upkeep' | 'afford' | 'itrOther' | 'itrOtherPrior' | 'itrOtherPrior2' | 'own' | 'charges';
@@ -2365,27 +2365,24 @@ export function questions(i: EligInput): Step[] {
         if ((ok(l.who) && l.who >= 1 ? l.who : 1) !== w) return;
         const q = { loan: k, who: w };
         ask(sr, 'loanType', Boolean(l.type), { ...q, optional: true });
-        // ELIG-BOOST: the borrower's own name for it, optional; blank, its type and number.
-        ask(sr, 'loanName', Boolean(l.name?.trim()), { ...q, optional: true });
         // The last EMI's month may be skipped, save for a loan in the books, whose interest needs it (Rahul, 03-12-2026).
         ask(sr, 'loanEmi', pos(l.emi), q); ask(sr, 'loanEnds', monthOf(l.ends) !== undefined, { ...q, optional: l.inBooks !== true });
-        // ELIG-BOOST: the EMIs left, for a borrower who knows the count and not the month.
-        if (monthOf(l.ends) === undefined) ask(sr, 'loanLeft', amt(l.left), { ...q, optional: true });
+        // UX-114: the balance today and the month the loan opened, beside the EMI, each optional, save for a loan in a
+        // business's books, whose interest is worked from them.
+        const payer = i.applicants[w - 1], terms = Boolean(payer && booksOf(payer) && l.inBooks && !plInterestOf(payer));
+        ask(sr, 'loanBalance', amt(l.balance), { ...q, optional: !terms }); ask(sr, 'loanOpened', monthOf(l.opened) !== undefined, { ...q, optional: !terms });
         // Blank, the applicant pays all of it (`defaults.json` `runningShare`).
         // ELIG23 point 7: the share as a percent, blank 100; a saved case's pays and part are still asked back.
         if (l.pays && !ok(l.sharePct)) {
           ask(sr, 'loanPays', true, { ...q, optional: true });
           if (l.pays === 'part') ask(sr, 'loanPart', pos(l.part) && (!ok(l.emi) || (l.part as number) <= l.emi), q);
         } else ask(sr, 'loanShare', ok(l.sharePct) && l.sharePct > 0 && l.sharePct <= 100, { ...q, optional: true });
-        // ELIG-BOOST: the balance today, for what closing it takes; a business's books ask it with the loan's terms.
-        const payer = i.applicants[w - 1], terms = Boolean(payer && booksOf(payer) && l.inBooks && !plInterestOf(payer));
-        if (!terms) ask(sr, 'loanBalance', amt(l.balance), { ...q, optional: true });
         if (!payer || !booksOf(payer) || plInterestOf(payer)) return;
         // Blank, its interest is not added back to the profit (less is counted).
         ask(sr, 'loanInBooks', l.inBooks !== undefined, { ...q, optional: true });
         if (!l.inBooks) return;
         books = true;
-        ask(sr, 'loanAmount', pos(l.amount), q); ask(sr, 'loanBalance', amt(l.balance), q); ask(sr, 'loanOpened', monthOf(l.opened) !== undefined, q);
+        ask(sr, 'loanAmount', pos(l.amount), q);
       });
       // ELIG-BOOST: the interest on running loans in the profit and loss, one figure a year, optional, once a loan and a
       // profit from books stand together; blank, each loan's terms give it, or nothing is added back.

@@ -88,7 +88,7 @@ describe('a retail loan’s own money is a down payment (UX-82.2)', () => {
   // The plans table is gone with Make it work (DESK-ELIG): the cockpit's levers and cards say it instead.
   it('no lever or card of the cockpit says margin', () => {
     const words = [...Object.values(SEAT_WORDS).flatMap((w) => [w.head, w.short]), ...(['home', 'vehicle', 'consumer'] as const).map((loan) => headOf('price', { loan, applicants: [] }))];
-    expect(words).toContain('Own money');
+    expect(words).toContain('Your savings');
     expect(words.filter((w) => /margin/i.test(w))).toEqual([]);
   });
   it('no eligibility, home-loan or repayment-schedule screen says margin money', () => {

@@ -29,7 +29,7 @@ describe('the hand-worked case', () => {
     expect(s.average).toBeCloseTo(2561250 / 1445000, 9);
     expect(ids({ ...HAND, proj: years({ taxBy: 'company', taxPct: undefined }) })).not.toContain('no-drawings');
   });
-  it('a proprietor drawing ₹20,000 a month: ₹2,40,000 off each year, and what each reading is short by', () => {
+  it('a proprietor drawing ₹20,000 per month: ₹2,40,000 off each year, and what each reading is short by', () => {
     const c = { ...HAND, proj: years({ drawings: 2_40_000 }) }, s = planOf(c).statement;
     expect(s.minimum!.dscr).toBeCloseTo(411562.5 / 406250, 9);
     // 1.25 × 4,06,250 − 4,11,562.50 = 96,250; 1.5 × 14,45,000 − 16,01,250 = 5,66,250.
@@ -163,7 +163,7 @@ describe('a seat', () => {
 });
 
 describe('the margin of safety', () => {
-  it('each room holds, and one step more fails; the profit’s agrees with the lender’s break point', () => {
+  it('each room holds, and one step more fails; the profit’s agrees with the bank’s break point', () => {
     const f = dscrFragilityOf(HAND)!, ok = (p: object) => !shortfall(runSeat(HAND, {}, p)!.statement, { minimum: 1.25 });
     expect(ok({ profitPct: f.profit!.room })).toBe(true); expect(ok({ profitPct: f.profit!.room + 0.1 })).toBe(false);
     expect(ok({ ratePoints: f.rate!.room })).toBe(true); expect(ok({ ratePoints: f.rate!.room + 0.05 })).toBe(false);
@@ -271,12 +271,12 @@ describe('why the DSCR falls short, worked by hand', () => {
     expect(d.drawings).toBe(0); expect(d.cash).toBeCloseTo(501562.5, 2); expect(d.before).toBeCloseTo(501562.5, 2); expect(d.loadPct).toBeCloseTo((406250 / 501562.5) * 100, 6);
     expect(d.drivers).not.toContain('drawings'); expect(d.drawn).toBeUndefined();
   });
-  it('₹20,000 a month drawn: the cash read is what is left, and the drawings are named, as they alone put it below the instalments (UX-100)', () => {
+  it('₹20,000 per month drawn: the cash read is what is left, and the drawings are named, as they alone put it below the instalments (UX-100)', () => {
     const d = dscrDiagnosisOf({ ...HAND, proj: years({ pbdit: 6_00_000, drawings: 20_000 * 12 }) })!;
     expect(d.drawings).toBe(240000); expect(d.before).toBeCloseTo(501562.5, 2); expect(d.cash).toBeCloseTo(261562.5, 2); expect(d.service).toBeCloseTo(406250, 2);
     expect(d.loadPct).toBeCloseTo((406250 / 261562.5) * 100, 6); expect(d.drawn).toBe(true); expect(d.drivers).toContain('drawings');
   });
-  it('the loans already running: 2,50,000 a year beside it, and alone the new loan passes', () => {
+  it('the loans already running: 2,50,000 per year beside it, and alone the new loan passes', () => {
     /* Interest of 25,000 of the older loan costs the profit 75% of it after tax and is added back: cash 6,57,812.50;
      * debt service 4,06,250 + 2,50,000 = 6,56,250. */
     const d = dscrDiagnosisOf({ ...HAND, proj: years({ otherLoansInterest: 25_000, otherLoansPrincipal: 2_25_000 }) })!;

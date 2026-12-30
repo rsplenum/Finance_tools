@@ -71,7 +71,7 @@ describe('the drawings on the example’s paper (PAPER2b)', () => {
     const firm = of(doc, 'firmness').drawing;
     expect(firm.axis).toEqual(['Firmer', 'Less firm']);
     expect(firm.levels.map((l) => [l.name, l.cards.length])).toEqual([['Written order', 1], ['Letter of intent', 1], ['Sample trial', 1], ['Enquiry', 1]]);
-    expect(firm.levels[0]).toEqual({ name: 'Written order', means: 'Dated order with quantity', cards: [{ who: 'A wholesaler in Nashik city', said: 'Trial order of 300 kg a month for three months from the first sale', date: '02-11-2026' }] });
+    expect(firm.levels[0]).toEqual({ name: 'Written order', means: 'Dated order with quantity', cards: [{ who: 'A wholesaler in Nashik city', said: 'Trial order of 300 kg per month for three months from the first sale', date: '02-11-2026' }] });
 
     // Loan first drawn October 2026, first sales April 2027: seven months across, the draw and the sale as days.
     const time = of(doc, 'timeline').drawing;
@@ -108,7 +108,7 @@ describe('the drawings on the example’s paper (PAPER2b)', () => {
     expect(pageOf('Roasting').replace(/\n/g, ' ')).toContain('Slowest step: determines'); // the flag wraps in its box at 10 pt (INK1)
     const { lines } = await docxLines(docxOf(doc, MADE));
     // The buyers' table, its words wrapping in their column, fits the width whole (PAPER3: a table as wide as its columns).
-    expect(lines).toContain('Written order · Dated order with quantity | A wholesaler in Nashik city | Trial order of 300 kg a month for three months from the first sale | 02-11-2026');
+    expect(lines).toContain('Written order · Dated order with quantity | A wholesaler in Nashik city | Trial order of 300 kg per month for three months from the first sale | 02-11-2026');
     expect(lines).toContain('October 2026 | First disbursement of term loan');
     expect(lines).toContain('Roasting | Batch by batch, by heat and time · Slowest step: determines daily output');
     expect(lines).toContain('• The plot at Example village · To be furnished by the borrower');

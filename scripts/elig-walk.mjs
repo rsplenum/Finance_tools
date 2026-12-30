@@ -34,6 +34,7 @@ const flat = { loan: 'home', today: DAY, anyRunning: false, letting: false, asse
 const KEPT = {
   three: { ...flat, purpose: 'ready', joint: true, applicants: [salary('1991-05-10', 50000), salary('1986-05-10', 50000), salary('1975-05-10', 50000)] },
   stepped: { ...flat, purpose: 'resale', joint: false, anyRunning: true, applicants: [salary('1982-05-10', 90000)], loans: [{ type: 'Vehicle', emi: 18000, ends: `${new Date().getFullYear() + 4}-06`, who: 1, pays: 'all', balance: 600000 }], asset: { value: 6000000, marginPct: 20 }, own: 2800000, charges: 420000 },
+  owing: { ...flat, purpose: 'resale', joint: false, anyRunning: true, applicants: [salary('1984-05-10', 210000)], loans: [{ type: 'Vehicle', emi: 14000, ends: `${new Date().getFullYear() + 4}-06`, who: 1 }, { type: 'Personal', emi: 9500, ends: `${new Date().getFullYear() + 3}-02`, who: 1 }], asset: { value: 30000000, marginPct: 20 }, own: 15000000 },
   building: { ...flat, purpose: 'under-construction', joint: false, applicants: [salary('1986-05-10', 100000)], build: { months: 24, moratorium: true, interest: 'paid' } },
 };
 
@@ -64,6 +65,13 @@ async function walk([w, h, dark]) {
     await pad(p, tab); const said = (await words(p, tab === 'report' ? '[data-testid="pad"]' : '.pad-page'))[0] ?? ''; ok(said.length > 40 && !/NaN|undefined|Infinity/.test(said) && (await over(p)) <= 0, `${name}, ${tab}: empty, broken, or past the screen's edge`, said.slice(0, 80)); await shot(p, `${name}-${tab}`, tab === 'glance' && phone ? 1500 : h); } await shut(p); };
   const clean = async (p, name) => { const all = await p.evaluate(() => document.body.innerText); ok(!/Shortfall, year by year|Limits on the sliders|NaN|undefined/.test(all), `${name}: the old shell's words, or a broken figure`); };
 
+  /** A made-up case put in as the page keeps a draft. */
+  const kept = async (c, I) => {
+    const k = await page('', c); await k.getByText('Home loan', { exact: true }).first().click(); await k.waitForTimeout(500); await k.evaluate((d) => { const at = Object.keys(localStorage).find((x) => /^draft:eligibility:/.test(x)), kept = JSON.parse(localStorage.getItem(at)); localStorage.setItem(at, JSON.stringify({ ...kept, s: { ...kept.s, draft: JSON.stringify({ I: d, skipped: [] }) } })); }, I);
+    await k.reload(); await k.waitForTimeout(600); const on = k.getByRole('button', { name: 'Carry on' }).first(); if (await on.isVisible().catch(() => false)) await on.click();
+    return k;
+  };
+
   // Short of funds, as entered.
   const p = await open('gap'), before = await asked(p), was = await foir(p);
   ok(before.ids.length > 0, 'the short case raises no check', before); ok(!(await p.getByTestId('pad-preview').count()), 'the notes speak of a trial before any change');
@@ -77,7 +85,7 @@ async function walk([w, h, dark]) {
   if (phone) { const s = await p.evaluate(() => { const b = document.querySelector('[data-testid="elig-bar-answer"]'), r = b.getBoundingClientRect(), l = b.closest('ol, ul, nav').getBoundingClientRect(); return { right: r.right, edge: Math.min(l.right, innerWidth) }; }); ok(s.right <= s.edge - 8, 'the Answer step is cut at the edge', s); }
 
   // The largest sum short leads: the purchase, over what the property alone takes off.
-  if (phone) { ok(/unfunded/.test((await words(p, '[data-testid="officer-bar"]'))[0] ?? ''), 'the bar does not name the funding gap', await words(p, '[data-testid="officer-bar"]')); await p.getByTestId('officer-bar').first().click(); await p.waitForTimeout(400); }
+  if (phone) { ok(/You still have to arrange/.test((await words(p, '[data-testid="officer-bar"]'))[0] ?? ''), 'the bar does not name the funding gap', await words(p, '[data-testid="officer-bar"]')); await p.getByTestId('officer-bar').first().click(); await p.waitForTimeout(400); }
   else await pad(p, 'notes');
   ok(await p.getByTestId('pad-ask-gap').first().isVisible(), 'the funding gap has no card', before.ids);
   const charts = (await (async () => { await pad(p, 'glance'); return words(p, '.pad-page'); })())[0] ?? ''; for (const c of ['Loan ceilings compared', 'Surplus available for the EMI', 'Funding of the purchase']) ok(charts.includes(c), `At a glance leaves out: ${c}`); await shut(p);
@@ -107,7 +115,7 @@ async function walk([w, h, dark]) {
   ok(!(await p.locator('[data-testid="elig-plan-use"], [data-testid="elig-plan-back"], [data-testid="elig-undo"]').count()), 'Use asks a second time'); await shot(p, 'used', phone ? 2100 : 1700, '[data-testid="elig-cockpit"]');
 
   // Aggressive, used: 48 lakh stands a 1% rise inside 60%, so the bar raises no query on it; the paper's parts are now on the page.
-  const v = await open('gap'); await tryAll(v); const line = (await words(v, '[data-testid="elig-trial"], [data-testid="elig-clear"]')).join(' '); ok(/New eligible loan ₹48 L/.test(line) && /Closing Vehicle loan 1 takes ₹6,00,000 in cash/.test(line), 'the trial hides what it takes', line);
+  const v = await open('gap'); await tryAll(v); const line = (await words(v, '[data-testid="elig-trial"], [data-testid="elig-clear"]')).join(' '); ok(/New eligible loan ₹48 L/.test(line) && /you need ₹6,00,000 in cash to close Vehicle loan 1/.test(line), 'the trial hides what it takes', line);
   await v.getByTestId('elig-plan-use').click(); await settled(v); const now = await asked(v); ok(!now.ids.includes('rateRise'), 'a rate rise the income can take is still a query', now); await shot(v, 'aggressive-notes'); await shut(v);
   if (phone) ok(!/rate rise/i.test((await words(v, '[data-testid="officer-bar"]'))[0] ?? ''), 'the bar still warns of the rate rise');
   await pad(v, 'glance'); ok(/the EMI rises by ₹[\d,]+ to ₹[\d,]+ \(FOIR [\d.]+%, within 60%\)/.test((await words(v, '.pad-page'))[0] ?? ''), 'At a glance does not say what a rate rise does'); await shut(v);
@@ -140,13 +148,44 @@ async function walk([w, h, dark]) {
   // Three earners in tiers, and a home under construction, from the draft the page keeps.
   for (const [id, I] of Object.entries(KEPT)) {
     const c = await browser.newContext({ viewport: { width: w, height: h }, colorScheme: theme, deviceScaleFactor: SHOTS ? 2 : 1, reducedMotion: 'reduce' });
-    const k = await page('', c); await k.getByText('Home loan', { exact: true }).first().click(); await k.waitForTimeout(500); await k.evaluate((d) => { const at = Object.keys(localStorage).find((x) => /^draft:eligibility:/.test(x)), kept = JSON.parse(localStorage.getItem(at)); localStorage.setItem(at, JSON.stringify({ ...kept, s: { ...kept.s, draft: JSON.stringify({ I: d, skipped: [] }) } })); }, I);
-    await k.reload(); await k.waitForTimeout(600); const on = k.getByRole('button', { name: 'Carry on' }).first(); if (await on.isVisible().catch(() => false)) await on.click();
+    const k = await kept(c, I);
     await k.waitForTimeout(500); await k.getByTestId('elig-bar-answer').first().click({ force: true }); await settled(k); await clean(k, id); await shot(k, `${id}-answer`, phone ? 2600 : 2200);
     if (id === 'three') { await pad(k, 'glance'); ok(/First EMI/.test((await words(k, '.pad-page'))[0]), 'three earners in tiers: At a glance does not say First EMI'); }
-    if (id === 'stepped') { const rows = await words(k, '.cock-way'); ok(rows.length === 3 && /Recommended/.test(rows[1]) && /from m\d+/.test(rows[1]) && rows.filter((x) => /Recommended/.test(x)).length === 1, 'the three ways to repay, one recommended', rows); await shot(k, 'stepped-repay', phone ? 1500 : 1300, '.cock-repay');
+    if (id === 'stepped') { const rows = await words(k, '.cock-way'); ok(rows.length === 3 && /Recommended/.test(rows[1]) && /, then ₹[\d,]+\/mo from month \d+/.test(rows[1]) && rows.filter((x) => /Recommended/.test(x)).length === 1, 'the three ways to repay, one recommended', rows); await shot(k, 'stepped-repay', phone ? 1500 : 1300, '.cock-repay');
       await k.locator('.cock-way').nth(1).click(); await settled(k); ok((await k.getByTestId('elig-tiers').count()) === 1, 'the picked way does not say its phases'); await shot(k, 'stepped-picked', phone ? 1500 : 1300, '.cock-repay'); }
     await tabs(k, id); await c.close();
+  }
+
+  // UX-114: running loans typed in six cells each, all in view; the balance typed on the answer's own row; and on a phone a
+  // finger that scrolls over the sliders changes nothing, a tap sets one and a held knob drags.
+  {
+    const c = await browser.newContext({ viewport: { width: w, height: h }, colorScheme: theme, deviceScaleFactor: SHOTS ? 2 : 1, reducedMotion: 'reduce', hasTouch: phone, isMobile: phone });
+    const k = await kept(c, KEPT.owing), cdp = await c.newCDPSession(k);
+    for (let n = 0; n < 14 && !(await k.getByTestId('walk-emi-row').first().isVisible().catch(() => false)); n++) { await k.getByRole('button', { name: 'Back', exact: true }).last().click(); await k.waitForTimeout(350); }
+    const loan = k.getByTestId('walk-emi-row').first(), cells = await loan.locator('.ec').evaluateAll((l) => l.map((e) => `${e.querySelector('.ec-l')?.textContent}: ${e.getBoundingClientRect().height > 20}`));
+    ok(cells.join() === ['Loan type', 'EMI per month', 'Last EMI in', 'Outstanding balance', 'Opened in', 'Share of this EMI'].map((x) => `${x}: true`).join(), 'a running loan does not show its six cells', cells);
+    ok((await loan.locator('details, button[aria-expanded]').count()) === 0, 'a running loan hides a panel'); ok(/I pay/.test(await loan.innerText()) && (await loan.getByTestId('walk-emi-share').inputValue()) === '100', 'the share does not start at I pay 100%');
+    await loan.evaluate((e) => scrollTo({ top: e.getBoundingClientRect().top + scrollY - 220 })); await k.waitForTimeout(300); await shot(k, 'owing-cells');
+    await k.getByTestId('elig-bar-answer').first().click({ force: true }); await settled(k);
+    const box = k.getByTestId('elig-balance-0'); await box.scrollIntoViewIfNeeded(); await shot(k, 'owing-balance'); await box.fill('3 L'); await box.press('Enter'); await k.waitForTimeout(700);
+    ok(/You pay ₹3\sL to close it/.test((await words(k, '[data-testid="elig-closures"]'))[0] ?? ''), 'a balance typed on the answer is not used there', await words(k, '[data-testid="elig-closures"]')); await shot(k, 'owing-balance-typed');
+    if (phone) {
+    const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+    const all = () => k.locator('[data-testid^="elig-slider-"]').evaluateAll((l) => l.map((e) => e.getAttribute('aria-valuenow')).join());
+    const rails = k.locator('[data-testid^="elig-slider-"]:visible'), many = await rails.count();
+    ok(many > 1, 'no sliders to touch', many);
+    for (let n = 0; n < Math.min(4, many); n++) {
+      const r = rails.nth(n), id = await r.getAttribute('data-testid'); await r.evaluate((e) => scrollTo({ top: e.getBoundingClientRect().top + scrollY - 260 })); await k.waitForTimeout(450);
+      const b = await r.boundingBox(), x = b.x + b.width / 2, was = await all(), top = await k.evaluate(() => scrollY);
+      await touch('touchStart', x, b.y + b.height * 0.5); for (let d = 1; d <= 10; d++) { await touch('touchMove', x, b.y + b.height * 0.5 - d * 14); await k.waitForTimeout(16); } await touch('touchEnd'); await k.waitForTimeout(700);
+      ok((await all()) === was, `${id}: a scroll over the slider changed it`, [was, await all()]); ok((await k.evaluate(() => scrollY)) > top + 40, `${id}: a scroll that starts on the slider does not scroll the page`);
+    }
+    const r = k.getByTestId('elig-slider-rate'); await r.evaluate((e) => scrollTo({ top: e.getBoundingClientRect().top + scrollY - 260 })); await k.waitForTimeout(600);
+    const b = await r.boundingBox(), x = b.x + b.width / 2, val = async () => Number(await r.getAttribute('aria-valuenow')), v0 = await val();
+    await touch('touchStart', x, b.y + b.height * 0.2); await k.waitForTimeout(50); await touch('touchEnd'); await k.waitForTimeout(500); const v1 = await val(); ok(v1 > v0, 'a tap does not set the slider', [v0, v1]);
+    const y = b.y + b.height * 0.2; await touch('touchStart', x, y); await k.waitForTimeout(320); for (let d = 1; d <= 6; d++) { await touch('touchMove', x, y + d * 8); await k.waitForTimeout(16); } await touch('touchEnd'); await k.waitForTimeout(500); ok((await val()) < v1, 'a held knob does not drag', [v1, await val()]);
+    await shot(k, 'owing-deck'); }
+    await c.close();
   }
 
   // Nothing typed yet, in a browser of its own.

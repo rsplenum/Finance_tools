@@ -43,7 +43,7 @@ export function docNeeds(f: DocFacts): string[] {
   // Each in letters the PDF prints and with no PAN, GSTIN, Udyam or Aadhaar number in it (ids.ts, D-BIZ-39 point 7).
   const ask = (t: string | undefined, what: string, wanted = true) => { const n = textNeed(t ?? '', what, wanted); if (n) needs.push(n); };
   ask(f.borrower, "The borrower's name");
-  ask(f.lender, 'The lender');
+  ask(f.lender, 'The bank');
   ask(f.preparedBy, 'Prepared by', false);
   ask(f.activity, "The business's work", false);
   ask(f.address, 'The address', false);
@@ -110,7 +110,7 @@ const holidayWords = (m: number, how?: 'paid' | 'added' | 'lump') => `${m} month
 function termsFacts(l: LoanText): [string, string][][] {
   const rate = numberOf(l.ratePct), month = parseMonth(l.disbursed), m = numberOf(l.moratoriumMonths), k = numberOf(l.instalments), t = numberOf(tenureText(l));
   return [
-    [['Loan amount', amountOf(l.amount) === undefined ? 'Still needed' : `₹${tidyAmount(l.amount)}`], ['Rate of interest', rate === undefined ? 'Still needed' : `${rate}% a year`]],
+    [['Loan amount', amountOf(l.amount) === undefined ? 'Still needed' : `₹${tidyAmount(l.amount)}`], ['Rate of interest', rate === undefined ? 'Still needed' : `${rate}% per year`]],
     [['First disbursement', month ? monthText(month) : 'Still needed'], ['Moratorium', m === undefined ? 'Still needed' : m ? holidayWords(m, l.holidayInterest) : 'None']],
     [['Mode of repayment', l.repayment ? REPAID[l.repayment] : 'Still needed'], ['Instalments', k === undefined ? 'Still needed' : `${k}${l.repayment ? ` ${l.repayment === 'quarterly' ? 'quarterly' : 'monthly'}` : ''}`]],
     // DSCR8c (A7, A8): what the loan buys and its later draws, only when given; else the stated assumptions say them.
@@ -137,7 +137,7 @@ function runningTermsWords(t: RunningTermsText): string {
   const what = !t.by ? 'amount or balance awaited' : fig === undefined ? `${t.by === 'balance' ? 'balance' : 'amount'} awaited`
     : t.by === 'balance' ? `outstanding ₹${tidyAmount(t.figure)} at the start of ${t.asOf ? monthText(t.asOf) : 'this month'}` : `₹${tidyAmount(t.figure)} as disbursed`;
   const repaid = t.repayment ? { emi: 'equated monthly instalments', monthly: 'equal monthly instalments of principal', quarterly: 'equal quarterly instalments of principal' }[t.repayment] : 'mode of repayment awaited';
-  return [what, rate === undefined ? 'rate awaited' : `${rate}% a year`, start ? `first disbursed ${monthText(start)}` : 'month of disbursement awaited',
+  return [what, rate === undefined ? 'rate awaited' : `${rate}% per year`, start ? `first disbursed ${monthText(start)}` : 'month of disbursement awaited',
     ten === undefined ? 'tenure awaited' : `tenure ${ten} months`, hol === undefined ? 'moratorium awaited' : hol ? holidayWords(hol, t.holidayInterest) + ' during the moratorium' : 'no moratorium', repaid].join(', ');
 }
 
@@ -272,7 +272,7 @@ function methodBlocks(s: State, p: Preview, def: Definition): Block[] {
   const available = [...componentsOf(def).available, ...(p.statement?.lines.some((l) => l.id === 'added') ? PLAN_AVAILABLE : [])];
   const service = [...componentsOf(def).service, ...(p.statement?.lines.some((l) => l.id === 'emis') ? PLAN_SERVICE : [])];
   const out: Block[] = [
-    { kind: 'text', text: preset ? `${preset.label}.` : 'Chosen for this lender, one choice at a time.' },
+    { kind: 'text', text: preset ? `${preset.label}.` : 'Chosen for this bank, one choice at a time.' },
     { kind: 'list', items: [
       DSCR.formula,
       `Cash available (A) = ${sum(available, p.statement?.owed)}.`,
@@ -316,12 +316,12 @@ function howGiven(s: State, r: RowDef, mode: RowMode | undefined, years: string[
     : rateText ? (numberOf(rateText) === undefined ? `"${rateText}" (not read as a percentage)` : `${numberOf(rateText)}%`) : 'a rate still needed';
   switch (mode) {
     case 'same': return `${first} every year`;
-    case 'grow': return r.key === 'pbdit' ? W.paper.grows(first, years[0], rate) : `${first} in ${years[0]}, then growing ${rate} a year`;
-    case 'fall': return `${first} in ${years[0]}, then falling ${rate} a year (written-down value)`;
+    case 'grow': return r.key === 'pbdit' ? W.paper.grows(first, years[0], rate) : `${first} in ${years[0]}, then growing ${rate} per year`;
+    case 'fall': return `${first} in ${years[0]}, then falling ${rate} per year (written-down value)`;
     case 'sales': {
       // Grows with sales (DSCR row C, point 5): at the profit line's sales growth.
       const grows = (s.modes.pbdit ?? 'grow') === 'grow', at = growthAt(s), pct = at === undefined ? undefined : +at.toFixed(2);
-      return `${first} in ${years[0]}, then growing with sales, ${!grows ? 'taken as flat' : pct === undefined ? 'a sales growth still needed' : `${pct}% a year`}`;
+      return `${first} in ${years[0]}, then growing with sales, ${!grows ? 'taken as flat' : pct === undefined ? 'a sales growth still needed' : `${pct}% per year`}`;
     }
     case 'years': return years.map((fy, i) => `${fy}: ${typed(cells[i], r.percent)}`).join('; ');
     case 'none': return 'None';
@@ -329,7 +329,7 @@ function howGiven(s: State, r: RowDef, mode: RowMode | undefined, years: string[
     case 'terms': return runningTermsOf(s).map((t, i, all) => `${all.length > 1 ? `Loan ${i + 1}: ` : ''}${runningTermsWords(t)}`).join('; ');
     case 'from': {
       const from = parseMonth(s.asset.from);
-      return `${typed(s.asset.yearly)} a year from ${from ? monthText(from) : s.asset.from.trim() ? `"${s.asset.from.trim()}" (not read as a month)` : 'a month still needed'}`;
+      return `${typed(s.asset.yearly)} per year from ${from ? monthText(from) : s.asset.from.trim() ? `"${s.asset.from.trim()}" (not read as a month)` : 'a month still needed'}`;
     }
     case 'borrower': {
       const b = BORROWER_CHOICES.find((x) => x.id === s.borrower);
@@ -343,7 +343,7 @@ function howGiven(s: State, r: RowDef, mode: RowMode | undefined, years: string[
 function emisGiven(s: State): string {
   const loans = s.running.map((t) => {
     const l = runningLoan(t), last = l.last && /^\d{4}-\d{2}$/.test(l.last) ? `, the last in ${monthText(l.last)}` : l.last ? `, the last in "${l.last}" (not read as a month)` : ', running on';
-    return `${typed(t.emi)} a month${last}`;
+    return `${typed(t.emi)} per month${last}`;
   });
   const counts = BORROWER_CHOICES.find((b) => b.id === s.borrower)?.emis;
   return `EMIs of ${loans.join('; ')}${counts ? `. ${counts}` : ''}`;
@@ -587,7 +587,7 @@ function takenBlocks(s: State, p: Preview, def: Definition, schedule?: number): 
   }
   const h = p.reach?.loan;
   if (h) {
-    lines.push(line(I.holiday.what, `${I.holiday.text}: ${h.effective} a year in effect at ${typed(s.loan.ratePct, true)}`, I.holiday.source));
+    lines.push(line(I.holiday.what, `${I.holiday.text}: ${h.effective} per year in effect at ${typed(s.loan.ratePct, true)}`, I.holiday.source));
     lines.push(line('Interest added, for tax', DSCR.release.text.replace(/\.$/, ''), forLender(DSCR.release.source)));
   }
   if (p.lender?.all) lines.push(line(I.wc.what, I.wc.text));
@@ -701,7 +701,7 @@ function statementDocWhole(s: State, p: Preview, today: string, cased?: CaseView
     ...(by ? [['Prepared by', by] as [string, string]] : []), ['Prepared on', dmy(today)]];
   const cover: Block[] = [
     { kind: 'cover', kicker: 'DSCR statement', title: borrower || 'DSCR statement', sub: `Debt service coverage ratio (DSCR), ${years.length > 1 ? `${years[0]} to ${years[years.length - 1]}` : years[0]}${p.past?.statement ? `, after ${p.past.years.length} past year${p.past.years.length > 1 ? 's' : ''} from the books` : ''}`,
-      lines: [`Lender: ${onPaper(f.lender) || 'Awaited'}`], facts: [],
+      lines: [`Bank: ${onPaper(f.lender) || 'Awaited'}`], facts: [],
       figures: [...(lead?.value ? [lead] : []), ...kpis.slice(0, 2).map(({ label, value }) => ({ label, value }))], meta,
       ...(needs.length ? { mark: { title: `Provisional: ${needs.length} still needed`, text: 'The particulars awaited are listed at the head of DSCR at a glance.' } } : {}),
       contents: 'Contents', notes: [] },
@@ -774,7 +774,7 @@ function loanAsked(s: State): string | undefined {
   if (s.source !== 'plan') return undefined;
   const l = s.loan, amount = amountOf(l.amount), rate = numberOf(l.ratePct), k = numberOf(l.instalments);
   if (amount === undefined) return undefined;
-  return [`₹${tidyAmount(l.amount)}`, rate === undefined ? '' : ` at ${rate}% a year`,
+  return [`₹${tidyAmount(l.amount)}`, rate === undefined ? '' : ` at ${rate}% per year`,
     k === undefined || !l.repayment ? '' : `, repayable in ${k} ${REPAYABLE[l.repayment]}`].join('');
 }
 

@@ -35,7 +35,7 @@ const ABSURD = [
   [/rate/i, '300'], [/^years-in$|^cell-years-/, '99'], [/tenure$/, '0'], [/holiday$|moratorium$/, '2.5'],
   [/-count$|^(fld-floors|fld-basements|fld-workers)$/, '2.5'], [/growth/i, '500'], [/^fld-variablePct$|^cell-margin-/, '120'],
   [/^fld-cost-|-sales$|^fld-proj-est$|^cell-value-|^cell-wanted-|^(fld-fd-amount|fld-tl-amount|fld-amount)$|^loan-\d+-amount$/, '1'],
-  [/^fld-cma-(?!name$|lender$|preparedBy$)|^fld-proj-last-|^cell-(profit|priorProfit|depreciation|itrTax|takeHome)-/, '1,00,00,00,00,00,000'],
+  [/^fld-cma-(?!name$|bank$|preparedBy$)|^fld-proj-last-|^cell-(profit|priorProfit|depreciation|itrTax|takeHome)-/, '1,00,00,00,00,00,000'],
 ];
 const absurdOf = (id) => ABSURD.find(([re]) => re.test(id))?.[1];
 const WORDS = ['1 crore 20 lakh', '1,50,000/-', '25 lakhs only'];

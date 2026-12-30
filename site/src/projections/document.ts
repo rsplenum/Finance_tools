@@ -22,7 +22,7 @@ import { P } from './words';
 export function docNeeds(f: ProjFacts): string[] {
   const needs: string[] = [];
   // In letters the PDF prints, with no PAN, GSTIN, Udyam or Aadhaar number in it (ids.ts, D-BIZ-39 point 7).
-  for (const [t, what, wanted] of [[f.name, 'The business’s name', true], [f.lender ?? '', 'The lender', false], [f.preparedBy, 'Prepared by', false]] as const) {
+  for (const [t, what, wanted] of [[f.name, 'The business’s name', true], [f.lender ?? '', 'The bank', false], [f.preparedBy, 'Prepared by', false]] as const) {
     const n = textNeed(t, what, wanted); if (n) needs.push(n);
   }
   return needs;
@@ -66,7 +66,7 @@ function projDocWhole(s: ProjState, p: ProjPreview, today: string): Doc | undefi
     // How the term loans are repaid only when the books show one owed (Rahul, 28-11-2026: a choice rules out what does not apply).
     [['Constitution', v.taxBy], ...(asksTermLoans(s) ? [['Term loan repayments', v.repaid] as [string, string]] : [])],
   ];
-  if (lender) facts.push([['Lender', lender]]);
+  if (lender) facts.push([['Bank', lender]]);
   if (by) facts.push([['Prepared by', by]]);
   // Every benchmark against its worst year ahead (D-DOC-31): the page's checks, word for word. A reading only where one
   // does not meet (REP1, docs/DESIGN.md "Say it once": Meets stood on every row); all meeting, the verdict above says so.

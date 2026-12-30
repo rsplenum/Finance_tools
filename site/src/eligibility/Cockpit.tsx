@@ -19,15 +19,15 @@ import { Board } from './Deck';
 import { PLANNED, applyEligSeat, effectsOf, full, movesOf, sameSeat, trim, type EligMoved } from './seat';
 import { useStances } from './stances';
 
-/** The loan against each limit a lender sets on it, and the purchase against the money for it. */
+/** The loan against each limit a bank sets on it, and the purchase against the money for it. */
 export function checksOf(i: EligInput, r: EligRead | undefined, e: Eligibility): CheckRow[] {
   if (!r) return [];
   const row = (id: string, label: string, value: string, level: string, meets: boolean, by: number, what: string): CheckRow =>
     ({ id, label, value, level, worst: value, verdict: meets ? 'meets' : 'misses', bar: 0, at: 'most', ...(meets ? {} : { short: `The loan is ${rupees(Math.round(by))} more than ${what}.` }) });
   const most = r.property !== undefined && e.cap ? (r.property / e.cap.cost) * 100 : undefined, f = r.funding;
   return [
-    row('foir', ratioName(i), share(r.foir), share(r.norm), r.loan <= r.aged, r.loan - r.aged, 'the income carries'),
-    ...(most !== undefined && r.ltv !== undefined ? [row('ltv', 'LTV', share(r.ltv), share(most), r.loan <= r.property!, r.loan - r.property!, 'the property allows')] : []),
+    row('foir', ratioName(i), share(r.foir), share(r.norm), r.loan <= r.aged, r.loan - r.aged, 'your income supports'),
+    ...(most !== undefined && r.ltv !== undefined ? [row('ltv', 'LTV', share(r.ltv), share(most), r.loan <= r.property!, r.loan - r.property!, 'the LTV limit allows')] : []),
     ...(f ? [{ ...row('gap', 'Funding gap', brief(Math.round(f.gap)), '₹0', f.gap <= 0, f.gap, ''), ...(f.gap > 0 ? { short: `${rupees(Math.round(f.gap))} of the price and charges is not yet funded.` } : {}) }] : []),
   ];
 }
@@ -51,17 +51,19 @@ export interface CockpitProps {
   asks?: CockpitAdapter['asks'];
   /** A bonus, an add-back or another income typed on its own row, kept as an answer; and a row that opens its step. */
   onAdd?: (b: Bridge, amount: number) => void; onOpen?: (b: Bridge) => void;
-  /** Opens the box for a running loan's outstanding balance. */
-  onBalance?: (k: number) => void;
+  /** Keeps a running loan's outstanding balance, typed on the answer. */
+  onBalance?: (k: number, balance: number | undefined) => void;
   /** The case as the sliders would leave it while they hold changes, for the notepad; nothing once they do not. */
   onTrial?: (t: EligTrial | undefined) => void;
 }
 
 export function Cockpit({ own, i, e, r, put, used, asks, onAdd, onOpen, onBalance, onTrial }: CockpitProps) {
   const key = useMemo(() => JSON.stringify(i), [i]);
-  // The arrangement stands only on the figures it was made on: change an answer, and the cockpit is back at the case.
+  // The arrangement stands only on the figures it was made on: change an answer, and the cockpit is back at the case. A
+  // running loan's balance is typed beside the sliders and moves none of them, so it keeps them where they stand.
+  const base = useMemo(() => JSON.stringify({ ...i, loans: i.loans?.map((l) => ({ ...l, balance: 0 })) }), [i]);
   const [arr, setArr] = useState<{ on: string; a: EligMoved }>({ on: '', a: PLANNED });
-  const a = arr.on === key ? arr.a : PLANNED, set = (n: EligMoved) => setArr({ on: key, a: trim(i, e, n) });
+  const a = arr.on === base ? arr.a : PLANNED, set = (n: EligMoved) => setArr({ on: base, a: trim(i, e, n) });
   const moved = Object.keys(a).length > 0, run = useMemo<EligRun>(() => runEligSeat(i, e, full(i, e, a)), [key, a]);
   const checks = useMemo(() => checksOf(run.input, run.read, run.e), [run]), before = useMemo(() => checksOf(i, r, e), [key]);
   const ok = eligWorks(run), stands = eligStands(r);
@@ -83,13 +85,13 @@ export function Cockpit({ own, i, e, r, put, used, asks, onAdd, onOpen, onBalanc
   const note = useMemo(() => (st.done ? sameSays(i, e, Object.fromEntries(seats.flatMap((s) => (s.same ? [[s.id, s.same]] : [])))) : undefined), [key, st.done]);
   const use = () => { const n = applyEligSeat(own, i, e, a); set(PLANNED); setKept({ of: moves, effects }); put(n, moves); };
   const missing = checks.filter((k) => k.verdict === 'misses').length, room = rested?.on === run ? rested : undefined;
-  const floor = run.read ? (run.read.binds === 'property' ? `${share((run.read.property! / run.e.cap!.cost) * 100)} LTV ceiling` : run.read.binds === 'age' ? 'tenure the age allows' : `${share(run.read.norm)} ${ratioName(run.input)} ceiling`) : undefined;
+  const floor = run.read ? (run.read.binds === 'property' ? `${share((run.read.property! / run.e.cap!.cost) * 100)} LTV limit` : run.read.binds === 'age' ? 'tenure your age allows' : `${share(run.read.norm)} ${ratioName(run.input)} limit`) : undefined;
 
   // The deck speaks of the most the case allows; the benchmarks judge the loan wanted, so they name it when the two differ.
   const verdict = verdictWords('benchmark', checks.length, missing, 0), needs = !!run.read && !!now && Math.abs(run.read.loan - now.loan) >= 1, lakhs = (n: number) => compactRs(n), lower = (t: string) => t[0].toLowerCase() + t.slice(1);
   const officer: CockpitAdapter = {
     pre: 'elig', id: stands ? 'fine-tune' : 'make-it-work', title: stands ? 'Fine-tune' : 'Make it work', paper: 'eligibility statement', mend: !stands, gated: !stands, ok,
-    count: `${needs ? `The ${lakhs(run.read!.loan)} loan ${run.read!.asked ? 'you asked for' : 'this purchase needs'}: ${lower(verdict)}` : verdict}`,
+    count: `${needs ? `The ${lakhs(run.read!.loan)} loan ${run.read!.asked ? 'you asked for' : 'you need for this purchase'} ${lower(verdict)}` : verdict}`,
     diagnosis,
     board: now && first ? <Board i={i} e={e} r={r} a={a} set={set} before={first} now={now} run={run} rows={rows} seats={seats} done={st.done} note={note} picked={here?.id} onPick={(s) => set(s.seat)}
       moved={moved} onUse={use} onBack={() => set(PLANNED)} used={!moved && used.length > 0} onBalance={onBalance}

@@ -205,7 +205,7 @@ describe('the flock’s 24 months', () => {
     expect(t.net.slice(0, 5).every((x) => x < 0)).toBe(true);
   });
 
-  it('broilers: a batch out in one month, its sale in the next, six batches a year', () => {
+  it('broilers: a batch out in one month, its sale in the next, six batches per year', () => {
     const t = flockTimeline(poultryStart('broiler'));
     expect(t.firstSale).toBe(2);
     expect(t.net.filter((_, i) => i % 2 === 0).every((x) => x < 0)).toBe(true);

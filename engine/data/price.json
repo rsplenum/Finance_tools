@@ -60,7 +60,7 @@
       "reads": 30,
       "readsBy": "pass",
       "remind": 7,
-      "source": "Rahul, 14-12-2026 (D-BIZ-58; row SUBS11): \"a subscription for ₹999 per month, that gives unlimited access to all the tools for a month\"; a 30-day pass paid once, AI statement reads 30 a month (SUBS1 point 2), no GST until the registration (D-BIZ-54)",
+      "source": "Rahul, 14-12-2026 (D-BIZ-58; row SUBS11): \"a subscription for ₹999 per month, that gives unlimited access to all the tools for a month\"; a 30-day pass paid once, AI statement reads 30 per month (SUBS1 point 2), no GST until the registration (D-BIZ-54)",
       "sure": "illustrative"
     },
     "pro": {
@@ -72,7 +72,7 @@
       "reads": 30,
       "readsBy": "month",
       "remind": 30,
-      "source": "Rahul, 30-11-2026 (D-BIZ-39; docs/rows/SUBS1.md, For Rahul 1 and 2): Pro ₹4,999 a year + GST for one person, every level of every document; AI statement reads 30 a month a person",
+      "source": "Rahul, 30-11-2026 (D-BIZ-39; docs/rows/SUBS1.md, For Rahul 1 and 2): Pro ₹4,999 per year + GST for one person, every level of every document; 30 AI statement reads per person per month",
       "sure": "illustrative"
     },
     "enterprise": {
@@ -84,7 +84,7 @@
       "reads": 30,
       "readsBy": "month",
       "remind": 30,
-      "source": "Rahul, 30-11-2026 (D-BIZ-39; docs/rows/SUBS1.md, For Rahul 1 and 2): Enterprise ₹17,999 a year + GST for 3 people; AI statement reads 30 a month a person",
+      "source": "Rahul, 30-11-2026 (D-BIZ-39; docs/rows/SUBS1.md, For Rahul 1 and 2): Enterprise ₹17,999 per year + GST for 3 people; 30 AI statement reads per person per month",
       "sure": "illustrative"
     }
   },

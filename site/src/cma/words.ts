@@ -9,7 +9,7 @@ export const W = {
   existing: 'Existing limit, all banks',
   existingHint: '0 if none.',
   typing: 'In rupees, or like 12 L or 1.2 Cr. Leave a year empty if the business is younger.',
-  bars: 'Each ratio in its worse year, estimate or projection. The line is the benchmark, the level lenders commonly look for.',
+  bars: 'Each ratio in its worse year, estimate or projection. The line is the benchmark, the level banks commonly look for.',
   // More options (PROJ1b): the year now running, and the intangibles off the net worth.
   more: 'the year, type of borrower, intangible assets, promoters’ loans, collateral',
   taxByHint: 'Sets the tax for the years ahead, at the statutory rates. If not entered, tax stays the same share of profit as in your latest audited year.',
@@ -24,7 +24,7 @@ export const W = {
   moreBusiness: 'The business',
   intangibles: 'Intangible assets in the books (if any)',
   intangiblesHint: 'Goodwill, software, patents: intangible assets, deducted from net worth for TOL/TNW.',
-  lender: 'Lender',
+  lender: 'Bank',
   preparedBy: 'Prepared by',
   name: 'Name of the business',
   // The DSCR year by year (TWIN3): the shared strip's own words are worked/YearByYear.tsx's.

@@ -513,7 +513,7 @@ export function checkEligibility(input: EligInput, e: Eligibility = eligibility(
       const endLump = inWay.filter((b) => b.m === w.months).reduce((x, b) => x + b.B, 0);
       if (e.cap && w.largest > e.cap.amount) notes.push(`${id}: ${w.largest} over the asset's limit ${e.cap.amount}`);
       if (!asked) {
-        if (w.capped && !(w.carries !== undefined && w.carries > w.largest)) notes.push(`${id}: held to the limit, yet the income carries no more`);
+        if (w.capped && !(w.carries !== undefined && w.carries > w.largest)) notes.push(`${id}: held to the limit, yet the income supports no more`);
         if (w.capped && (!e.cap || w.worth !== e.cap.amount)) notes.push(`${id}: held to a limit not the asset's`);
         if (!w.capped && w.worth !== w.roomWorth) notes.push(`${id}: worth and the room's worth differ though not held`);
       }
@@ -662,7 +662,7 @@ export function checkEligibility(input: EligInput, e: Eligibility = eligibility(
   }
   const en = e.ways.ends, weigh = t ?? one;
   if (en) {
-    if (!weigh || en.largest <= weigh.largest || !e.ends) notes.push('ends: shown, yet adds nothing');
+    if (!weigh || en.largest <= weigh.largest || !e.ends) notes.push('ends: shown, yet adds no loan');
     else {
       near(e.ends.more, en.largest - weigh.largest, 'ends: what they add', 0);
       near(e.ends.moreInterest, en.interest - weigh.interest, 'ends: the interest they add', 0.01);
@@ -670,7 +670,7 @@ export function checkEligibility(input: EligInput, e: Eligibility = eligibility(
     }
   }
   // Part repaid at retirement leads whenever it is shown: it is shown only when it carries more than the way that would lead.
-  if (rw && ((e.main !== 'retire' && !e.chosen) || rw.largest <= Math.max(t?.largest ?? 0, one?.largest ?? 0))) notes.push('retire: shown, yet it does not lead or adds nothing');
+  if (rw && ((e.main !== 'retire' && !e.chosen) || rw.largest <= Math.max(t?.largest ?? 0, one?.largest ?? 0))) notes.push('retire: shown, yet it does not lead or adds no loan');
   if (t && one) {
     near(e.more ?? 0, t.largest - one.largest, 'what the tiers add', 0);
     if (t.largest > one.largest) near(e.moreInterest ?? NaN, t.interest - one.interest, 'what the tiers add to the interest', 0.01);
@@ -947,7 +947,7 @@ function checkNoCost(i: EligInput, c: NonNullable<Eligibility['noCost']>, notes:
   near(c.cost, c.gst + fee, 'the cost', 0.005);
   const x = (c.ratePct as number) / 1200;
   const pv = rows.reduce((s, row) => s + (row.paid + row.gst) / Math.pow(1 + x, row.k), 0);
-  near(pv, c.price - fee, 'what is paid, at its rate a year, today', 1);
+  near(pv, c.price - fee, 'what is paid, at its rate per year, today', 1);
 }
 
 /** The rate dragged, again (EL-1, EL-7 point 1): the case at the moved rate worked again by the second route, the loan

@@ -30,7 +30,7 @@ describe('the documents to submit follow the case', () => {
     expect(listed().ids).not.toContain('quotations');
     expect(listed({ newAsset: true }).ids).toContain('quotations');
     expect(listed({ drawings: 0 }).ids).not.toContain('drawings');
-    expect(listed({ borrower: 'proprietor', drawings: 480000 }).text).toContain('₹4,80,000 a year');
+    expect(listed({ borrower: 'proprietor', drawings: 480000 }).text).toContain('₹4,80,000 per year');
   });
   it('asks each kind of borrower its own constitution papers', () => {
     const own = (b?: string) => listed(b ? { borrower: b } : {}).ids.filter((x) => ['deed', 'company', 'constitution'].includes(x));

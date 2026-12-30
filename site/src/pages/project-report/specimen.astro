@@ -14,7 +14,7 @@ import { SPECIMEN_STATES, specimen, type SpecimenId } from '../../report/specime
 
 /** A chapter's title as plain text, for the linked contents (RC-9). */
 const said = (t: { t: string; s?: string }[]) => t.map((p) => (p.t === 'br' ? ' ' : p.s)).join('').trim();
-const READS = { comfortable: 'comfortable: above what lenders usually look for', tight: 'tight: close to what lenders usually look for', short: 'short: below what lenders usually look for' };
+const READS = { comfortable: 'comfortable: above what banks usually look for', tight: 'tight: close to what banks usually look for', short: 'short: below what banks usually look for' };
 const CASES = (['snacks', 'boxes', 'laundry'] as SpecimenId[]).map((id) => ({ id, doc: SPECIMEN_STATES[id].doc, c: specimen(id) }));
 /** The marked copy, on the dev server only (D-BIZ-35). */
 const MARKED = import.meta.env.DEV;

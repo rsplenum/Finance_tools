@@ -64,7 +64,7 @@ export function docNeeds(f: ReportFacts, w?: ReportWords): string[] {
   ask(f.name, 'The business’s name');
   ask(f.activity, 'What the business does');
   ask(f.address, 'The business’s address');
-  ask(f.lender, 'The lender', false);
+  ask(f.lender, 'The bank', false);
   ask(f.preparedBy, 'Prepared by', false);
   // The AI words (Words.tsx) are off the walk (UX-43.15): words drafted and never ticked do not print, so are no need;
   // words ticked (kept from before) print, so what they still lack is asked.
@@ -193,7 +193,7 @@ function proposal(s0: ReportState): [string, string][] {
   }
   // Whether a Tarun loan was repaid only where Mudra asks it: above Tarun's most (Tarun Plus), or once ticked.
   if (s.scheme === 'mudra') pairs.push(['Scheme', tarunAsked(s) ? `Mudra; ${s.tarunRepaid ? 'earlier Tarun loan availed and repaid' : 'no earlier Tarun loan repaid'}` : 'Mudra']);
-  pairs.push([s.scheme === 'pmegp' || s.scheme === 'pmfme' ? 'Term loan sought' : 'Term loan', `${amount(l.amount)} at ${tidyPlain(l.ratePct)}% a year; first disbursement in ${month ? monthText(month) : l.disbursed}; ${m ? `moratorium of ${m} ${Number(m) === 1 ? 'month' : 'months'}` : 'no moratorium'}; total tenure of ${tidyPlain(tenureText(s))} months, repayable in ${emisOf(inputOf(s).loan) ?? ''} ${rep}`]);
+  pairs.push([s.scheme === 'pmegp' || s.scheme === 'pmfme' ? 'Term loan sought' : 'Term loan', `${amount(l.amount)} at ${tidyPlain(l.ratePct)}% per year; first disbursement in ${month ? monthText(month) : l.disbursed}; ${m ? `moratorium of ${m} ${Number(m) === 1 ? 'month' : 'months'}` : 'no moratorium'}; total tenure of ${tidyPlain(tenureText(s))} months, repayable in ${emisOf(inputOf(s).loan) ?? ''} ${rep}`]);
   // The limit as the page holds it: typed, or worked out by the engine (D-UX-112), with its rate as assumed. A worked limit
   // read "None" here while the cover gave its figure, and simple mode's rate read "undefined" (BUILD1: the live paper showed it).
   // SIM22e: the limit and its rate as the engine takes them (`inputOf`): a typed "50 L" read as no figure by `plainOf`
@@ -201,9 +201,9 @@ function proposal(s0: ReportState): [string, string][] {
   const x = inputOf(s), worked = wcByOf(s) === 'worked', lim = x.wcLimit, rate = x.wcRatePct;
   const limit = worked ? (lim ? `₹${inr(lim)}` : 'To be computed once the particulars are complete') : amount(s.wcLimit);
   const its = s.mode === 'simple' && !s.wcRate.trim() ? ', the rate of the term loan' : '';
-  pairs.push(['Working-capital limit sought', `${limit}${lim !== undefined && lim > 0.5 && rate !== undefined && Number.isFinite(rate) ? ` at ${rate}% a year${its}` : ''}`]);
+  pairs.push(['Working-capital limit sought', `${limit}${lim !== undefined && lim > 0.5 && rate !== undefined && Number.isFinite(rate) ? ` at ${rate}% per year${its}` : ''}`]);
   const g = guaranteeOf(s);
-  if (g) pairs.push(['Guarantee', `${g === 'cgfmu' ? 'CGFMU' : 'CGTMSE'}${g === 'cgtmse' ? `; fee concession: ${CGTMSE.groups.filter((_, k) => s.concessions?.[k]).map((t) => inSentence(t)).join('; ') || 'none'}` : ''}${s.feeRate.trim() ? `; guarantee fee at ${tidyPlain(s.feeRate)}% a year, as quoted by the lender` : ''}`]);
+  if (g) pairs.push(['Guarantee', `${g === 'cgfmu' ? 'CGFMU' : 'CGTMSE'}${g === 'cgtmse' ? `; fee concession: ${CGTMSE.groups.filter((_, k) => s.concessions?.[k]).map((t) => inSentence(t)).join('; ') || 'none'}` : ''}${s.feeRate.trim() ? `; guarantee fee at ${tidyPlain(s.feeRate)}% per year, as quoted by the bank` : ''}`]);
   if (otherOf(s)) pairs.push(['Scheme', otherName(s) as string]);
   const given = s.scheme === 'other' ? otherText(s) : s.subsidy;
   if (given.trim()) pairs.push(['Capital subsidy', amount(given)]);
@@ -220,14 +220,14 @@ function basis(s0: ReportState): [string, string][] {
   // Simple mode's months, fixed costs and their growth as expert mode's fields hold them (as the proposal's loan above):
   // read raw, they printed "undefined" on a simple report's paper.
   const pairs: [string, string][] = [], e = withMode(s, 'expert'), months = plainOf(e.monthsToStart), growth = plainOf(e.fixedGrowth);
-  if (s.salesBy === 'typed') pairs.push(['Annual sales at commencement', `${amount(s.sales)}, growth of ${tidyPlain(s.salesGrowth)}% a year`]);
+  if (s.salesBy === 'typed') pairs.push(['Annual sales at commencement', `${amount(s.sales)}, growth of ${tidyPlain(s.salesGrowth)}% per year`]);
   else {
-    if (s.salesBy === 'expansion') pairs.push(['Existing annual sales at commencement', `${amount(s.sales)}, growth of ${tidyPlain(s.salesGrowth)}% a year`]);
+    if (s.salesBy === 'expansion') pairs.push(['Existing annual sales at commencement', `${amount(s.sales)}, growth of ${tidyPlain(s.salesGrowth)}% per year`]);
     for (const pr of s.products) {
       const u = paperSoldBy(pr);
-      pairs.push([`Sales: ${pr.name.trim()}`, `${tidyPlain(pr.units, true)} ${u.many} a month at full capacity, at ₹${tidyAmount(pr.price)} ${u.per}`]);
+      pairs.push([`Sales: ${pr.name.trim()}`, `${tidyPlain(pr.units, true)} ${u.many} per month at full capacity, at ₹${tidyAmount(pr.price)} ${u.per}`]);
     }
-    pairs.push(['Selling prices', `Increase of ${tidyPlain(s.priceGrowth)}% a year${s.salesBy === 'expansion' ? ', once the new line reaches full capacity' : ''}`]);
+    pairs.push(['Selling prices', `Increase of ${tidyPlain(s.priceGrowth)}% per year${s.salesBy === 'expansion' ? ', once the new line reaches full capacity' : ''}`]);
     pairs.push([s.salesBy === 'expansion' ? 'Capacity utilisation, new line' : 'Capacity utilisation', `${s.utilisation.split(/[,\s]+/).filter(Boolean).join('%, ')}%, year-wise from commencement of sales`]);
   }
   // Both months beside the count (SIM1p point 5): 12 months of holiday typed from a December draw left the first sale in
@@ -237,7 +237,7 @@ function basis(s0: ReportState): [string, string][] {
   pairs.push(['Materials and other variable costs', `${tidyPlain(s.variablePct)}% of sales`]);
   const shape = inputOf(s0).fixedShape, first = inputOf(s0).fixedCosts;
   if (shape && first !== undefined) pairs.push(['Fixed costs, year-wise', `${shape.map((f) => `₹${tidyAmount(String(Math.round(first * f)))}`).join(', ')} from commencement of sales`]);
-  else pairs.push(['Annual fixed costs at commencement', `${amount(e.fixed)}${growth === undefined ? '' : `, growth of ${growth}% a year`}`]);
+  else pairs.push(['Annual fixed costs at commencement', `${amount(e.fixed)}${growth === undefined ? '' : `, growth of ${growth}% per year`}`]);
   pairs.push(['Stock, debtors and creditors', `${tidyPlain(s.days.stock)}, ${tidyPlain(s.days.debtors)} and ${tidyPlain(s.days.creditors)} days`]);
   // DRAW (D-POL-52): a proprietor's drawings, as the engine took them, said as typed (the examiner's question 4 reads it).
   if (s.borrower === 'proprietor') { const d = inputOf(s0).drawingsMonth; pairs.push(['Proprietor’s drawings', d === undefined ? 'Still needed' : drawingsWords(d)]); }
@@ -298,7 +298,7 @@ function coverOf(s: ReportState, lines: string[], mark: { title: string; text: s
 /** Section 2's lines: who the business is, as typed. */
 const businessPairs = (s: ReportState): [string, string][] => {
   const f = factsOf(s), lender = ok(f.lender);
-  return [['Name', ok(f.name) || 'Still needed'], ['Constitution', whoOf(s)?.label ?? ''], ['Activity', ok(f.activity) || 'Still needed'], ['Address', ok(f.address) || 'Still needed'], ...(lender ? [['Lender', lender] as [string, string]] : [])];
+  return [['Name', ok(f.name) || 'Still needed'], ['Constitution', whoOf(s)?.label ?? ''], ['Activity', ok(f.activity) || 'Still needed'], ['Address', ok(f.address) || 'Still needed'], ...(lender ? [['Bank', lender] as [string, string]] : [])];
 };
 const headOf = (s: ReportState, today: string) => {
   const name = ok(s.doc.name), by = ok(s.doc.preparedBy);
@@ -317,8 +317,8 @@ export function draftDoc(typedState: ReportState, p: ReportPreview, today: strin
   const wait = (k: number, name: string, blocks: Block[], ghost: number, flow = false) =>
     ({ name, section: `${k}. ${TITLES[k - 1]}`, blocks: [numbered(k, TITLES[k - 1]), ...blocks, { kind: 'text', text: waits, small: true } as Block], ghost, ...(flow ? { flow } : {}) });
   const typed = HEADS.filter((h) => plainOf(s.cost[h.id] ?? '') !== undefined || s.cost[h.id]?.trim()).map((h) => [h.label, amount(s.cost[h.id])] as [string, string]);
-  const asked = [...(s.loan.amount.trim() ? [['Term loan sought', amount(s.loan.amount)] as [string, string]] : []), ...(s.loan.amount.trim() || s.loan.ratePct.trim() ? [['Interest rate', `${rateText(s).replace(/%$/, '')}% a year`] as [string, string]] : [])];
-  const sells = s.salesBy === 'typed' ? [] : s.products.filter((pr) => pr.name.trim()).map((pr) => [`Sales: ${pr.name.trim()}`, [pr.units.trim() && `${tidyPlain(pr.units, true)} ${paperSoldBy(pr).many} a month at full capacity`, pr.price.trim() && `₹${tidyAmount(pr.price)} ${paperSoldBy(pr).per}`].filter(Boolean).join(', at ') || 'Still needed'] as [string, string]);
+  const asked = [...(s.loan.amount.trim() ? [['Term loan sought', amount(s.loan.amount)] as [string, string]] : []), ...(s.loan.amount.trim() || s.loan.ratePct.trim() ? [['Interest rate', `${rateText(s).replace(/%$/, '')}% per year`] as [string, string]] : [])];
+  const sells = s.salesBy === 'typed' ? [] : s.products.filter((pr) => pr.name.trim()).map((pr) => [`Sales: ${pr.name.trim()}`, [pr.units.trim() && `${tidyPlain(pr.units, true)} ${paperSoldBy(pr).many} per month at full capacity`, pr.price.trim() && `₹${tidyAmount(pr.price)} ${paperSoldBy(pr).per}`].filter(Boolean).join(', at ') || 'Still needed'] as [string, string]);
   return {
     ...headOf(s, today), mark: 'Draft',
     parts: [
@@ -543,8 +543,8 @@ export function glanceParts(s: ReportState, p: ReportPreview, download = false):
   // UX-80.1: a line billed by another line's unit says what is counted on the paper ("494 occupied room nights a month"),
   // so a hotel's restaurant never reads as rooms let a second time; the screen's read-back keeps its own words.
   const basis = new Map(s.products.filter((pr) => pr.units.trim() && paperSoldBy(pr).id !== soldBy(pr.unit).id).map((pr) => [pr.name.trim(), paperSoldBy(pr).many] as [string, string]));
-  const counted = (k: string, v: string) => (download && basis.has(k) ? v.replace(/^(\S+) (?:a|per) month/, `$1 ${basis.get(k)} a month`) : v);
-  const rows = glanceFacts(s, tables.length > 0, PROPOSED).filter(({ head }) => !(download && head === 'Lender and report')).flatMap(({ rows: r }) => r)
+  const counted = (k: string, v: string) => (download && basis.has(k) ? v.replace(/^(\S+) (?:a|per) month/, `$1 ${basis.get(k)} per month`) : v);
+  const rows = glanceFacts(s, tables.length > 0, PROPOSED).filter(({ head }) => !(download && head === 'Bank and report')).flatMap(({ rows: r }) => r)
     .filter(([, v]) => !/^[—–-]?$/.test(v.trim())).map(([k, v]) => [download && k === 'Borrower' ? 'Constitution' : k, counted(k, said(k, v))] as [string, string])
     // A property with its value and "No collateral specified" never stand together (PR-37).
     .filter(([, v]) => !(v === 'No collateral specified' && asked.some(([k]) => k === 'Collateral security')));
@@ -573,7 +573,7 @@ export function glanceParts(s: ReportState, p: ReportPreview, download = false):
   const tests = testsOf(p, download), tiled = tests?.kind === 'tests' ? tests.items.filter((i) => /DSCR/.test(i.label)).map((i) => i.value) : [];
   // The returns and worth stand under the five figures, as on the sheet (UX-47.5); the findings do not say them again.
   const worth = glanceReturns(p);
-  const returns = v.key.map((x) => (/^Guarantee fee/.test(x.label) ? { ...x, value: x.value.replace('% p.a.', '% a year') } : x)).filter(({ label, value }) => !(worth && /return \(IRR\)/.test(label)) && !kpis.some((k) => k.label === label || k.value === value || k.value === `₹${value}`) && !(/DSCR/.test(label) && tiled.includes(value)));
+  const returns = v.key.map((x) => (/^Guarantee fee/.test(x.label) ? { ...x, value: x.value.replace('% p.a.', '% per year') } : x)).filter(({ label, value }) => !(worth && /return \(IRR\)/.test(label)) && !kpis.some((k) => k.label === label || k.value === value || k.value === `₹${value}`) && !(/DSCR/.test(label) && tiled.includes(value)));
   const assumed = assumptionsOf(s, p.taxYears).map((a) => `${a.what}: ${a.shown}`);
   // The guarantee's fee is one of the facility's terms: on the download's paper it stands with them (D-DOC-41), and so does
   // the scheme's grant or margin money, which the means of finance on page 2 already hold (PR-33).

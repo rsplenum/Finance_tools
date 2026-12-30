@@ -12,7 +12,7 @@ export const F = {
   // The reading's question, above it in the DSCR's headline type (UX-19.4).
   asked: 'Assessed limit',
   // CMA2 (Rahul's review C-1, point 2): two ways in, as the DSCR and the estimate (D-UX-360).
-  lead: 'A few questions give the working-capital limit your business can get from banks. The CMA data a lender asks for, Forms I to VI, follows from the same answers.',
+  lead: 'A few questions give the working-capital limit your business can get from banks. The CMA data a bank asks for, Forms I to VI, follows from the same answers.',
   simple: 'Simple',
   simpleLine: 'A few questions, one at a time, then the limit.',
   pro: 'Expert',
@@ -63,7 +63,7 @@ export const F = {
   waitBooks: 'The limit shows once the figures left below are entered.',
   andMore: (n: number) => `and ${n} more`,
   gstHelpTitle: 'Sales without GST, at a glance',
-  gstHelp: 'An invoice of ₹1,18,000 at 18% is ₹1,00,000 of sale and ₹18,000 of GST. A lender counts the sale only.',
+  gstHelp: 'An invoice of ₹1,18,000 at 18% is ₹1,00,000 of sale and ₹18,000 of GST. A bank counts the sale only.',
   gstWhere: 'Your GST returns (GSTR-3B) give the year’s taxable value: that is your sales without GST.',
   gstSale: 'Sale', gstTax: 'GST',
   todayQ: 'Existing limit, all banks',
@@ -77,7 +77,7 @@ export const F = {
   books: 'With last year’s audited books, the limit takes in the working capital you already have',
   booksLine: 'Your net working capital is then counted, and the CMA forms are prepared.',
   toRead: 'Read the statement', toType: 'Type the figures',
-  cmaCard: 'The CMA a lender asks for',
+  cmaCard: 'The CMA a bank asks for',
   cmaLine: 'Five years side by side, and Forms I to VI from them, with the PDF and Excel to hand over.',
   cmaGo: 'See every figure and Forms I to VI',
   yearKinds: { audited: 'Audited', estimate: 'Estimate', projection: 'Projection' } as Record<string, string>,
@@ -93,7 +93,7 @@ export const F = {
   firstReading: (limit: string) => `The working-capital limit your sales support, from all banks together: about ${limit}`,
   // When the turnover method's limit is above ₹5 crore the method is not the lender's (engine/data/cma.json,
   // turnover.maxLimit, D-POL-95): the figure is shown as the turnover method's, never as what a bank may lend.
-  firstAbove: (limit: string) => `The turnover method gives about ${limit}. This is above its ceiling of ${LINE}, so lenders assess the limit by the working-capital gap method`,
+  firstAbove: (limit: string) => `The turnover method gives about ${limit}. This is above its ceiling of ${LINE}, so banks assess the limit by the working-capital gap method`,
   firstBanker: (need: string, margin: string) => `By the turnover method, ${NEED} of your sales is needed, ${need}. Your margin is ${MARGIN} of sales, ${margin}, and the bank finances the rest.`,
   firstLeaves: 'This leaves out the working capital already in your books, which can only lower the limit. Add last year’s audited figures to include it.',
   /** What the books still lack for the limit by them, named (Orchestrator 22's walk of cb2725c: the words say what is missing). */
@@ -103,8 +103,8 @@ export const F = {
   gapsTitle: (fy?: string) => `Still needed from your books${fy ? ` for ${fy}` : ''}`,
   gapsLine: (read: boolean, n: number) => `${read ? 'Not in the statement. ' : ''}Type ${n > 1 ? 'each' : 'it'}, or tap Nil: the limit is then calculated from your books.`,
   /** FLOW1: no audited books yet, so nothing is in books to leave out: what the first figure takes instead. */
-  firstLeavesNone: `Your margin is taken at ${MARGIN} of sales, the minimum a lender asks. Each rupee more of your own funds lowers the bank finance by a rupee.`,
-  above: 'This page calculates the limit by the turnover method only; the CMA forms give the lender every figure for the gap method.',
+  firstLeavesNone: `Your margin is taken at ${MARGIN} of sales, the minimum a bank asks. Each rupee more of your own funds lowers the bank finance by a rupee.`,
+  above: 'This page calculates the limit by the turnover method only; the CMA forms give the bank every figure for the gap method.',
   statement: 'Give us the audited statement',
   orType: 'Or type the figures yourself',
   todayLabel: 'Existing limit, all banks',
@@ -113,7 +113,7 @@ export const F = {
   todayBad: misread.amount('the existing limit', '70,00,000 or 70 L'),
   todayNegative: fault('Type the existing limit as 0 or more.'),
   reading: (limit: string, fy: string) => `The working-capital limit the figures support for ${fy}, from all banks together: ${limit}`,
-  readingAbove: (limit: string, fy: string) => `The turnover method gives ${limit} for ${fy}. This is above its ceiling of ${LINE}, so lenders assess the limit by the working-capital gap method`,
+  readingAbove: (limit: string, fy: string) => `The turnover method gives ${limit} for ${fy}. This is above its ceiling of ${LINE}, so banks assess the limit by the working-capital gap method`,
   readingNil: (fy: string) => `Your net working capital covers the requirement in ${fy}: the turnover method leaves no bank limit`,
   banker: 'By the turnover method (Form V), from your audited books and the years ahead.',
   pencil: (n: number) => `${n} figure${n === 1 ? '' : 's'} of the years ahead ${n === 1 ? 'is' : 'are'} estimated from the trend in your books: grey and in italics in Expert until you type your own.`,
@@ -121,7 +121,7 @@ export const F = {
   aheadTitle: 'The years ahead',
   aheadSub: 'Each estimated until you change it',
   assumedTitle: 'What we assumed',
-  flagsTitle: 'For the lender’s attention',
+  flagsTitle: 'For the bank’s attention',
   more: 'every figure by year, Forms I to VI, the files',
   sampleNote: 'The limits, in rupees.',
   /** MODE4c (ledger UX-24): one form in heads, as the DSCR's; each head's name, its short name on the rail, and the moves. */
@@ -151,7 +151,7 @@ export const F = {
     see: 'See the CMA data', gate: 'Meet the benchmarks first to preview and download the CMA data.', gateTry: 'Use these changes to preview and download the CMA data.',
   },
   basis: {
-    growth: { what: 'Sales growth next year', why: 'How much next year’s sales grow over this year’s. The lender compares it with the growth in the audited years.' },
+    growth: { what: 'Sales growth next year', why: 'How much next year’s sales grow over this year’s. The bank compares it with the growth in the audited years.' },
     margin: { what: 'Gross margin next year', why: 'Sales less materials and other direct costs, as a share of sales.' },
     stockDays: { what: 'Stock holding', why: 'Closing stock in days of the cost of sales, as Form IV works it out.' },
     debtorDays: { what: 'Debtor collection', why: 'Closing debtors in days of sales.' },
@@ -161,10 +161,10 @@ export const F = {
   assumedShort: {
     years: ['April to March', 'The estimate is the year now running and the projection the next. Change the year in Expert.'],
     quasi: ['Counted as borrowing', 'They count as own funds once the promoters agree in writing to keep them in until the bank is repaid.'],
-    quasiOwn: ['Counted as own funds', 'The bank asks for a letter of subordination from each lender of these loans.'],
+    quasiOwn: ['Counted as own funds', 'The bank asks for a letter of subordination from each person or firm that gave these loans.'],
     days: ['A year of 365 days', 'Stock on the cost of sales, debtors on net sales, creditors on materials consumed.'],
     tnw: ['Net worth less intangible assets', 'TOL/TNW and debt-equity are worked out on it. List intangibles in Expert.'],
-    band: ['Twice the audited growth, or holding days 25% different from last year’s', 'The lender will question a projection beyond either.'],
+    band: ['Twice the audited growth, or holding days 25% different from last year’s', 'The bank will question a projection beyond either.'],
     'rule-sales': ['The same percentage each year', 'From the latest audited year to the sales you expect next year.'],
     'rule-costs': ['The same share of sales', 'As in the latest audited year.'],
     'rule-days': ['The latest audited year’s days', 'For stock, debtors and creditors, until changed above.'],

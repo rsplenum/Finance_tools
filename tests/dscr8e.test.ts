@@ -41,7 +41,7 @@ describe('point 18: how far the depreciation may fall', () => {
     const b = ok<BreakPoints>(breakPoints(tripadiYears(), TRIPADI_LOAN, COMMON, 1.25, undefined, { depreciation: true }));
     expect(b.depreciation).toEqual({ nil: expect.closeTo(1.311613, 6), fy: '2028-29' });
   });
-  it('Tripadi against 1.33: it may fall ₹4,51,571.69 a year (45.157169%) before 2028-29 reaches it', () => {
+  it('Tripadi against 1.33: it may fall ₹4,51,571.69 per year (45.157169%) before 2028-29 reaches it', () => {
     const b = ok<BreakPoints>(breakPoints(tripadiYears(), TRIPADI_LOAN, COMMON, 1.33, undefined, { depreciation: true }));
     const d = b.depreciation as { pct: number; by: number; fy: string; varies: boolean };
     expect(d).toMatchObject({ fy: '2028-29', varies: false });

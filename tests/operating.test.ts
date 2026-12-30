@@ -70,13 +70,13 @@ describe('“Make it work” on Rahul’s case', () => {
   // The old lever, kept here to show the case is the right one: with sales three months away, growth alone "worked" near 96%.
   const late = caseOf({ monthsToStart: 3 } as never);
   const works = (g: number) => { const r = projectReport({ ...late, salesGrowthPct: g }); return !('needs' in r) && !('blocked' in r) && diagnose(r, { ...late, salesGrowthPct: g }, 'fresh').misses.length === 0; };
-  it('would have been answered by a growth no lender believes', () => {
+  it('would have been answered by a growth no bank believes', () => {
     expect(works(OPERATING.salesGrowthMostPct)).toBe(false);
     expect(works(90)).toBe(false);
     expect(works(97)).toBe(true);
   });
   for (const [name, x] of [['sales from the start', caseOf()], ['sales after three months', late], ['a ₹50 lakh loan', caseOf({}, { amount: 50 * LAKH })], ['a ₹1 crore loan', caseOf({ cost: { machinery: 110 * LAKH } } as never, { amount: 100 * LAKH })]] as const) {
-    it(`offers only what a lender believes: ${name}`, () => {
+    it(`offers only what a bank believes: ${name}`, () => {
       const { ways, w } = waysOf(x);
       expect(w?.operating?.check.state).toBe('deficit');
       for (const way of ways) {
@@ -161,7 +161,7 @@ describe('the page on Rahul’s case', () => {
     expect(w.unmet).toContain('still lose ₹64,50,000 per year before loan EMIs');
     expect(w.unmet).not.toContain('Sales');
   });
-  it('never raises typed sales past what a lender believes in the sliders’ plan', () => {
+  it('never raises typed sales past what a bank believes in the sliders’ plan', () => {
     const plan = makePlan(caseOf({ taxBy: 'firm', fixedCosts: 45 * LAKH } as never));
     if (!('levers' in plan)) throw new Error('no plan');
     expect(plan.levers.sales).toBeLessThanOrEqual(OPERATING.salesUpMostPct * 10);

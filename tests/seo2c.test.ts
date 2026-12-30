@@ -51,7 +51,7 @@ describe('EMI, equal principal or a flat rate: ₹12 lakh at 10% over 5 years', 
     expect(num(fact(x, /^Equal principal, last/))).toBe(20167);
     expect(num(fact(x, /^Interest, equal principal/))).toBe(305000);
   });
-  it('a flat 5.5%: ₹25,500 a month, 10.01% on the balance', () => {
+  it('a flat 5.5%: ₹25,500 per month, 10.01% on the balance', () => {
     const flat = (c.amount * (1 + (c.flatPct / 100) * c.years)) / n;
     expect(flat).toBe(25500);
     // The rate on the balance by halving: the monthly rate at which 60 payments of ₹25,500 are worth the loan.
@@ -104,7 +104,7 @@ const keep = (income: number) => (income <= 1500000 / 12 ? income * 0.4 : 50000)
 describe('loan against property: ₹24 lakh profit, ₹1.5 lakh depreciation, ₹4.2 lakh tax, ₹20,000 EMI running, a ₹1.2 crore shop', () => {
   const c = MORE_CASES.property, x = g['loan-against-property'];
   const income = (c.profit + c.depreciation - c.tax) / 12, room = income - keep(income) - c.running, n = c.years * 12;
-  it('income ₹1,77,500 a month, ₹50,000 kept, room ₹1,07,500', () => {
+  it('income ₹1,77,500 per month, ₹50,000 kept, room ₹1,07,500', () => {
     expect([income, keep(income), room]).toEqual([177500, 50000, 107500]);
     expect(num(fact(x, /^Monthly in-hand income/))).toBe(177500);
   });

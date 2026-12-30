@@ -35,7 +35,7 @@ describe('the three industry pages', () => {
     for (const f of ['poultry-farm', 'hotel', 'restaurant']) expect(readFileSync(`site/src/pages/project-report/${f}.astro`, 'utf8')).toContain('{pmegpPause(');
     expect(pmegpPause('a hotel', 'x.')).toMatch(/not taking new applications.*late December 2026.*pmegp\.msme\.gov\.in and kviconline\.gov\.in/);
   });
-  it('give the collateral rule and the guarantee’s limits by lender', () => {
+  it('give the collateral rule and the guarantee’s limits by bank', () => {
     for (const w of ['₹20 lakh', '01-04-2026', '₹10 crore at a commercial bank', '₹2 crore at a small finance bank', 'Udyam', 'medium enterprise is not covered']) expect(GUARANTEE).toContain(w);
   });
 });
@@ -86,7 +86,7 @@ describe(TABLE, () => {
     expect(industryPage(TABLE).tables[0].note).toContain('₹2,59,200'); expect(21600 * 12).toBe(259200);
     // Rent and equipment stand under one heading, GST at 18%: 9% central and 9% State tax on rent (No. 11/2017, S. No. 16(iii)).
     expect(R.rentGst.pct).toBe(9 + 9); expect(R.gstRate.standardPct).toBe(R.rentGst.pct);
-    expect(industryPage(TABLE).tables[0].note).toContain('Commercial rent carries 18% GST (SAC 997212)');
+    expect(industryPage(TABLE).tables[0].note).toContain('GST on commercial rent is 18% (SAC 997212)');
     expect(industryPage(TABLE).source).toContain('Notification No. 11/2017-Central Tax (Rate), S. No. 16(iii), Heading 9972 (SAC 997212)');
   });
   it('says a registration or licence from 01-04-2026 needs no renewal', () => {

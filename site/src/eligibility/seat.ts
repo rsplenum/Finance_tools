@@ -8,7 +8,6 @@ import { eligSeatRead, runEligSeat, type EligRun } from '../../../engine/elig-of
 import { closedOf, withSeat, type EligSeat, type EligSeatId } from '../../../engine/elig-seat';
 import { loanName } from '../../../engine/loan-name';
 import type { Moved } from '../desk/Cockpit';
-import { brief } from '../desk/inputs';
 import { rupees } from '../money';
 import { termWords } from '../term';
 import { ratioName, share } from './glance';
@@ -39,26 +38,22 @@ export const SEAT_WORDS: Record<EligSeatId, { head: string; short: string }> = {
   months: { head: 'Tenure', short: 'Tenure' },
   rate: { head: 'Interest rate', short: 'Rate' },
   foir: { head: 'FOIR limit', short: 'FOIR limit' },
-  close: { head: 'Running loans closed', short: 'Closes' },
+  close: { head: 'Running loans closed', short: 'Close' },
   partner: { head: 'Co-applicant’s monthly income', short: 'Co-applicant' },
-  own: { head: 'Own money', short: 'Own money' },
+  own: { head: 'Your savings', short: 'Savings' },
 };
 /** A lever's name on this loan: a vehicle's price is not a property's. */
 export const headOf = (id: EligSeatId, i: EligInput) => (id !== 'price' ? SEAT_WORDS[id].head : i.loan === 'vehicle' ? 'Vehicle price' : i.loan === 'consumer' ? 'Price' : SEAT_WORDS.price.head);
 /** Points on the lender's own FOIR: "5 percentage points lower". */
-export const points = (n: number) => (n ? `${+Math.abs(n).toFixed(1)} percentage point${Math.abs(n) === 1 ? '' : 's'} ${n < 0 ? 'lower' : 'higher'}` : 'Lender’s limit');
+export const points = (n: number) => (n ? `${+Math.abs(n).toFixed(1)} percentage point${Math.abs(n) === 1 ? '' : 's'} ${n < 0 ? 'lower' : 'higher'}` : 'Bank’s limit');
 const names = (i: EligInput, mask: number) => (mask ? andList(closedOf(mask).map((k) => loanName(i.loans, k))) : 'None');
 /** One lever's figure in words. */
 export const said = (id: EligSeatId, v: number | undefined, i: EligInput): string =>
   v === undefined ? '—' : id === 'loan' && !v ? 'The maximum' : id === 'months' ? termWords(v) : id === 'rate' ? `${v}% p.a.` : id === 'foir' ? points(v) : id === 'close' ? names(i, v) : id === 'partner' && !v ? 'None' : rupees(v);
-/** "60 → 84m", "₹40 L → ₹60 L": a move as the trial line writes it. */
-const briefly = (id: EligSeatId, was: number | undefined, now: number, i: EligInput) =>
-  id === 'months' ? `${was} → ${now}m` : id === 'rate' ? `${was}% → ${now}%` : id === 'foir' ? points(now) : id === 'close' ? names(i, now) : id === 'partner' && !was ? `+${brief(now)}/mo` : was === undefined ? brief(now) : `${brief(was)} → ${brief(now)}`;
-
 /** What the reader set, a row a slider. */
 export function movesOf(i: EligInput, e: Eligibility, a: EligMoved): Moved[] {
   const at = eligSeatRead(i, e);
-  return IDS.filter((k) => a[k] !== undefined).map((k) => ({ key: k, label: headOf(k, i), was: said(k, at?.[k], i), now: said(k, a[k], i), brief: `${SEAT_WORDS[k].short} ${briefly(k, at?.[k], a[k]!, i)}` }));
+  return IDS.filter((k) => a[k] !== undefined).map((k) => ({ key: k, label: headOf(k, i), was: said(k, at?.[k], i), now: said(k, a[k], i) }));
 }
 
 /** The balances of the loans ticked, when each is given: the cash it takes to close them. */

@@ -236,9 +236,9 @@ describe('UX-93: one figure under one name', () => {
     for (const said of [(await lines(f)).join(' '), (await f.word).join(' '), (await excel(f)).join(' ')]) expect(said).toContain(note);
   });
 
-  it('asks an encumbrance certificate for the last 13 years (or as required by the lender)', async () => {
+  it('asks an encumbrance certificate for the last 13 years (or as required by the bank)', async () => {
     const f = files(YEARLY);
-    expect(await f.word).toContainEqual(expect.stringContaining('Encumbrance certificate of the property for the last 13 years (or as required by the lender)'));
+    expect(await f.word).toContainEqual(expect.stringContaining('Encumbrance certificate of the property for the last 13 years (or as required by the bank)'));
   });
 });
 

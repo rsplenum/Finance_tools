@@ -52,7 +52,7 @@ export function EstimateCalculator() {
       {/* A walk, not a wall (UX-38.2; smooth-flow 2): the rates, GST and contingency, and the estimate, once an item has an
           amount; the download once the estimate shows figures. Nothing shows before it is true. */}
       {priced && <><Section id="rates" title="Rates, GST and contingency">
-        <TextField id="fld-basis" class="mt-4" label="Basis of rates" hint="Lenders ask for it. Like “Contractor’s quotation of 25-09-2026” or “PWD schedule of rates 2025-26”."
+        <TextField id="fld-basis" class="mt-4" label="Basis of rates" hint="Banks ask for it. Like “Contractor’s quotation of 25-09-2026” or “PWD schedule of rates 2025-26”."
           value={s.basis} onCommit={(basis) => update((x) => ({ ...x, basis }))} />
         <Choice name="fld-gst" legend="GST" columns value={s.gst} onChange={(gst) => update((x) => ({ ...x, gst }))}
           options={[{ value: 'included', label: 'The rates include GST' }, { value: 'add', label: 'Add GST to the rates' }]} />
@@ -182,7 +182,7 @@ function Result({ p }: { p: EstimatePreview }) {
 
 /** The document's own facts, asked once, then the PDF, the Excel copy and the Word copy. */
 /** The quotation's missing facts, each a link to its box (UXR7, as on the CMA and the report). */
-const DOC_LINK = docLink([['The borrower', 'fld-est-borrower'], ['The property', 'fld-est-property'], ['The lender', 'fld-est-lender'],
+const DOC_LINK = docLink([['The borrower', 'fld-est-borrower'], ['The property', 'fld-est-property'], ['The bank', 'fld-est-lender'],
   ['Prepared by', 'fld-est-preparedBy']]);
 function Download({ s, p, update }: { s: EstimateState; p: EstimatePreview; update: Update }) {
   const f = s.doc, set = (patch: Partial<EstimateFacts>) => update((x) => ({ ...x, doc: { ...x.doc, ...patch } }));
@@ -191,11 +191,11 @@ function Download({ s, p, update }: { s: EstimateState; p: EstimatePreview; upda
   const field = (id: keyof EstimateFacts, label: string, hint?: string) =>
     <TextField id={`fld-est-${id}`} autoComplete={autofill(id)} label={label} hint={hint} value={f[id]} said={boxSaid(f[id])} invalid={!!boxSaid(f[id])} onCommit={(t) => set({ [id]: t })} />;
   return <Section id="download" title="Download the estimate">
-    <p class={`mt-2 ${HINT}`}>A PDF for the lender, an Excel copy and a Word copy to edit, made in your browser from the figures above.</p>
+    <p class={`mt-2 ${HINT}`}>A PDF for the bank, an Excel copy and a Word copy to edit, made in your browser from the figures above.</p>
     <div class="mt-4 grid gap-4 sm:grid-cols-2">
       {field('borrower', 'Borrower’s name')}
       {field('property', 'Address of the property')}
-      {field('lender', 'Lender', 'The bank or finance company, and the branch, if known.')}
+      {field('lender', 'Bank', 'The bank or finance company, and the branch, if known.')}
       {field('preparedBy', 'Prepared by', 'The engineer or architect, with registration number, if any.')}
     </div>
     <div class="mt-6">

@@ -36,7 +36,7 @@ const said = (I: EligInput): EligInput => ({ ...I, applicants: I.applicants.map(
 const counted = (I: EligInput) => countLines(said(I)).reduce((s, l) => s + l.counted, 0);
 
 describe('five partners, each brought over on their own', () => {
-  it('each partner’s own income for 2025-26, a month', () => {
+  it('each partner’s own income for 2025-26, per month', () => {
     // By hand, a year then a month:
     //   Asha  9,00,000 + 6,00,000 + 1,80,000 = 16,80,000; / 12 = 1,40,000
     //   Ravi  4,50,000 + 3,60,000 +   90,000 =  9,00,000; / 12 =   75,000
@@ -138,7 +138,7 @@ describe('a director with a salary and a share of the profit', () => {
     // A firm's kinds typed against a company (the card changed who runs it) never come over.
     expect(toEligibility({ ...CO, people: [person('dev', 'Dev Rao', { share: '5 L' })] }, base, 'dev')).toBe(base);
   });
-  it('through the whole eligibility, the income counted is the same 2,50,000 a month', () => {
+  it('through the whole eligibility, the income counted is the same 2,50,000 per month', () => {
     const I = toEligibility(CO, base, 'dev');
     const r = eligibility({ ...I, today: TODAY, applicants: [{ ...said(I).applicants[0], age: 40 }], anyRunning: false, ratePct: 12, years: 5 } as EligInput);
     expect(r.counted).toBe(2_50_000);
@@ -170,7 +170,7 @@ describe('a loss year', () => {
 });
 
 describe('a lakh-crore figure', () => {
-  it('₹1 lakh crore a year comes over whole and counts 1/12 of it a month', () => {
+  it('₹1 lakh crore per year comes over whole and counts 1/12 of it per month', () => {
     const c: Client = { ...EXAMPLE_CLIENT, borrower: 'company', people: [person('d', 'Dev Rao', { director: '1,00,000 Cr' })] };
     // By hand: 1,00,000 crore = 1,00,000 × 1,00,00,000 = 10^12 a year; / 12 = 83,33,33,33,333.33 a month.
     const I = toEligibility(c, base, 'd');

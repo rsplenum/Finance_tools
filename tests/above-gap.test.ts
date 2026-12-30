@@ -46,7 +46,7 @@ describe('D-POL-50: a limit far above the gap it funds', () => {
     expect(a.times).toBeCloseTo(HAND.limit / HAND.gap, 6);
     expect(a.unused).toBeCloseTo(2904109.59, 2);
     expect(a.interest).toBeCloseTo(261369.86, 2);
-    expect(a.text).toBe('Limit asked ₹50,00,000 ÷ ₹20,95,890, the gap it funds in a full year at 2027-28\'s rate (stock and debtors less creditors) = 2.39 times. The limit moves with that gap each year, so drawn in full, as this report takes it, the part beyond what the business holds is at least ₹50,00,000 − ₹20,95,890 = ₹29,04,110 in every year; it sits as cash and costs at least ₹29,04,110 × 9% = ₹2,61,370 a year in interest. The limit asked stands, and no figure here changes.');
+    expect(a.text).toBe('Limit asked ₹50,00,000 ÷ ₹20,95,890, the gap it funds in a full year at 2027-28\'s rate (stock and debtors less creditors) = 2.39 times. The limit moves with that gap each year, so drawn in full, as this report takes it, the part beyond what the business holds is at least ₹50,00,000 − ₹20,95,890 = ₹29,04,110 in every year; it sits as cash and costs at least ₹29,04,110 × 9% = ₹2,61,370 per year in interest. The limit asked stands, and no figure here changes.');
   });
 
   it('either side of 1.5 times, by a rupee', () => {
@@ -65,7 +65,7 @@ describe('D-POL-50: a limit far above the gap it funds', () => {
     expect(a?.times).toBeUndefined();
     expect(a?.unused).toBe(50_00_000);
     expect(a?.interest).toBeCloseTo(4_50_000, 2);
-    expect(a?.text).toMatch(/^No year holds a gap to fund .* costs ₹4.5 lakh a year in interest at 9%/);
+    expect(a?.text).toMatch(/^No year holds a gap to fund .* costs ₹4.5 lakh per year in interest at 9%/);
   });
 
   it('a limit the engine works out is never above the gap, so never flagged', () => {
@@ -107,7 +107,7 @@ describe('D-POL-50: a limit far above the gap it funds', () => {
     // The paper states it in its own voice, the engine's figures as they stand: 1,00,00,000 ÷ 6,50,959 = 15.36;
     // 1,00,00,000 − 6,50,959 = 93,49,041; 93,49,041 × 10% = 9,34,904 (the page's sentence, asserted above, holds the same).
     const said = voiceOf(a.text);
-    expect(said).toBe('Limit sought ₹1,00,00,000 ÷ working-capital gap ₹6,50,959 (stock and debtors less creditors, annualised at the 2027-28 level) = 15.36 times. The limit is taken to move with the gap each year and to be drawn in full: the excess over the gap is at least ₹1,00,00,000 − ₹6,50,959 = ₹93,49,041 in every year, is held as cash and bears interest of at least ₹93,49,041 × 10% = ₹9,34,904 a year. The projections take the limit as sought.');
+    expect(said).toBe('Limit sought ₹1,00,00,000 ÷ working-capital gap ₹6,50,959 (stock and debtors less creditors, annualised at the 2027-28 level) = 15.36 times. The limit is taken to move with the gap each year and to be drawn in full: the excess over the gap is at least ₹1,00,00,000 − ₹6,50,959 = ₹93,49,041 in every year, is held as cash and bears interest of at least ₹93,49,041 × 10% = ₹9,34,904 per year. The projections take the limit as sought.');
     expect(t).not.toContain(a.text);
     expect(t.split(said).length - 1).toBe(2);
     expect(docText(paper).split(said).length - 1).toBe(1);
@@ -123,8 +123,8 @@ describe('D-POL-50: a limit far above the gap it funds', () => {
     expect(brief.indexOf(said)).toBeGreaterThan(at);
     expect(brief).toContain(`Limit sought: 1,00,00,000 (${(a.times as number).toFixed(2)} times the gap)`);
     // No gap at all: the other sentence, the same voice.
-    expect(voiceOf('No year holds a gap to fund (stock and debtors no more than creditors), yet the limit asked is ₹50 lakh. Drawn in full, as this report takes it, all of it sits as cash and costs ₹4.5 lakh a year in interest at 9%. The limit asked stands, and no figure here changes.'))
-      .toBe('No year shows a working-capital gap (stock and debtors do not exceed creditors); the limit sought is ₹50 lakh. The limit is taken to be drawn in full: the whole of it is held as cash and bears interest of ₹4.5 lakh a year at 9%. The projections take the limit as sought.');
+    expect(voiceOf('No year holds a gap to fund (stock and debtors no more than creditors), yet the limit asked is ₹50 lakh. Drawn in full, as this report takes it, all of it sits as cash and costs ₹4.5 lakh per year in interest at 9%. The limit asked stands, and no figure here changes.'))
+      .toBe('No year shows a working-capital gap (stock and debtors do not exceed creditors); the limit sought is ₹50 lakh. The limit is taken to be drawn in full: the whole of it is held as cash and bears interest of ₹4.5 lakh per year at 9%. The projections take the limit as sought.');
   });
 
   it('a limit within the level says nothing on the page or the paper', () => {

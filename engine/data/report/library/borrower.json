@@ -140,7 +140,7 @@
       "parts": {
         "title": "Installed capacity and utilisation",
         "head.what": "[do?Service|Product]",
-        "head.month": "Installed capacity a month",
+        "head.month": "Installed capacity per month",
         "note": [
           { "when": ["years3", "full2"], "text": "Capacity utilisation is projected at {use.1} in the first year and {use.3} from the second year (Chapter 7)." },
           { "when": "years3", "text": "Capacity utilisation is projected at {use.1} in the first year and {use.3} from the third year (Chapter 7)." },

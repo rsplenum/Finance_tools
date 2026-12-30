@@ -87,7 +87,7 @@ describe('Form VI against Form III', () => {
 });
 
 describe('the years ahead against the audited years', () => {
-  it('compounds the audited growth: 300 to 390 in two years is 14.0% a year', () => {
+  it('compounds the audited growth: 300 to 390 in two years is 14.0% per year', () => {
     expect(pastGrowth(run(K))).toBeCloseTo(14.0175, 3);
     expect(ask(K, 'growth')).toBeUndefined();
   });

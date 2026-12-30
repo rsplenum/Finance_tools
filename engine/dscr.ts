@@ -176,7 +176,7 @@ export const HOLIDAY_INTEREST_LABEL = 'Interest during the moratorium (paid each
 /** The loan's facts that must be typed; the holiday's interest is optional (absent: paid, the stated assumption). */
 export const LOAN_LABELS: Record<Exclude<keyof LoanTerms, 'holidayInterest' | 'alongside' | 'draws' | 'purpose'>, string> = {
   amount: 'Loan amount',
-  ratePct: 'Interest rate (% a year)',
+  ratePct: 'Interest rate (% per year)',
   disbursed: 'Month of first disbursement (like 2026-04)',
   moratoriumMonths: 'Moratorium before the first instalment, in months (0 if none)',
   instalments: 'Number of instalments',
@@ -268,7 +268,7 @@ export function loanNeeds(l: LoanInput): string[] {
   if (l.style !== 'equal-principal' && l.style !== 'emi' && l.style !== 'stepped') needs.push(L.style);
   else if (l.style === 'emi' && l.frequency === 'quarterly') needs.push('Monthly instalments for an EMI (it is calculated monthly only), or equal instalments of principal');
   else if (l.style === 'stepped' && l.frequency === 'quarterly') needs.push('Monthly instalments for a stepped repayment (it is calculated monthly only), or equal instalments of principal');
-  needs.push(...beyondSchedule(l).map((b) => b === 'rate' ? `${L.ratePct}, ${MOST.ratePct}% a year at most` : `${L.instalments}, ${MOST.tenureMonths / 12} years at most with the moratorium`));
+  needs.push(...beyondSchedule(l).map((b) => b === 'rate' ? `${L.ratePct}, ${MOST.ratePct}% per year at most` : `${L.instalments}, ${MOST.tenureMonths / 12} years at most with the moratorium`));
   if (l.holidayInterest !== undefined && l.holidayInterest !== 'paid' && l.holidayInterest !== 'added' && l.holidayInterest !== 'lump') needs.push(HOLIDAY_INTEREST_LABEL);
   if (l.purpose !== undefined && l.purpose !== 'in-use' && l.purpose !== 'new-asset') needs.push(PURPOSE_LABEL);
   if (l.draws?.length) needs.push(...drawNeeds(l));
@@ -293,7 +293,7 @@ const lowerFirst = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
 /** What a loan already running needs, given by its terms (DSCR row A, point 3). */
 export const RUNNING_LABELS = {
   amount: 'Original loan amount, or outstanding balance today',
-  ratePct: 'Interest rate (% a year)',
+  ratePct: 'Interest rate (% per year)',
   start: 'Month of first disbursement (like 2024-04)',
   tenureMonths: 'Total tenure in months, including the moratorium',
   holidayMonths: 'Moratorium before its first instalment, in months (0 if none)',

@@ -143,7 +143,7 @@ export function tiles(): Tile[] {
     { ...card('schedule'),
       go: 'Open the schedule',
       does: 'Your EMI, and how much of each goes to interest and principal',
-      fig: { big: schedFig[1], label: `EMI ${s.hero.per.replace(/^a \w+ /, '')}, after a ${SAMPLE_SCHEDULE_CASE.holiday}-month moratorium`, full: `${s.hero.figure} ${s.hero.per}` },
+      fig: { big: schedFig[1], label: `EMI ${s.hero.per.replace(/^per \w+ /, '')}, after a ${SAMPLE_SCHEDULE_CASE.holiday}-month moratorium`, full: `${s.hero.figure} ${s.hero.per}` },
       film: { id: 'schedule', years: s.view.years.map((y) => y.fy), interest: s.view.years.map((y) => y.n.interest), principal: s.view.years.map((y) => y.n.principal) } },
   ];
 }

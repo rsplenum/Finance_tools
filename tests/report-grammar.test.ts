@@ -218,7 +218,7 @@ describe.each(Object.keys(CASES))('the monthly schedule, %s', (name) => {
     expect(measure(signed(table), WIDTH).size).toBeGreaterThanOrEqual(8.5);
     // Five columns a set: no opening balance and no column of what was paid (the instalment is said once, over the table).
     expect(table.columns.map((c) => c.label)).toEqual(['Month', 'No.', 'Interest', 'Principal', 'Balance']);
-    expect(part.blocks.flatMap((x) => (x.kind === 'text' ? [x.text] : [])).join(' ')).toMatch(/^Instalment: ₹[\d,]+ a month\./);
+    expect(part.blocks.flatMap((x) => (x.kind === 'text' ? [x.text] : [])).join(' ')).toMatch(/^Instalment: ₹[\d,]+ per month\./);
     const labels = table.rows.map((r) => said(r.cells[0])), years = table.rows.filter((r) => /^FY \d{4}-\d{2}$/.test(said(r.cells[0])));
     const months = labels.filter((l) => /^[A-Z][a-z]{2} \d{4}$/.test(l));
     expect(years.length).toBeGreaterThan(2);

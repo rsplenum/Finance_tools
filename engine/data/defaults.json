@@ -3,7 +3,7 @@
   "date": "2026-11-29",
   "sure": "illustrative",
   "reviewBy": "2027-10-02",
-  "status": "Set by Claude at the owner's request (30-09-2026: work everything out from this year's figures and sales growth, and assume the rest). Chosen to be reasonable and conservative for a lender; not checked against a published source. Every one is shown on the page and can be changed.",
+  "status": "Set by Claude at the owner's request (30-09-2026: work everything out from this year's figures and sales growth, and assume the rest). Chosen to be reasonable and conservative for a bank; not checked against a published source. Every one is shown on the page and can be changed.",
   "assumptions": [
     {
       "id": "method",
@@ -21,9 +21,9 @@
         "minimum": 1.25
       },
       "shown": "Average 1.50, lowest year 1.25",
-      "why": "The commonly quoted examples (benchmarks in dscr.json); each lender sets its own",
-      "paper": "The figures lenders most often quote",
-      "reason": "The figures lenders most often quote; each lender sets its own."
+      "why": "The commonly quoted examples (benchmarks in dscr.json); each bank sets its own",
+      "paper": "The figures banks most often quote",
+      "reason": "The figures banks most often quote; each bank sets its own."
     },
     {
       "id": "tax",
@@ -171,7 +171,7 @@
       "what": "Growth after this year's estimate",
       "value": "implied",
       "shown": "The later years grow at the rate this year's estimate implies over the latest audited year",
-      "why": "One estimate says how fast the business is growing; the years after it are taken to keep that pace. Pick growth a year instead to set it yourself",
+      "why": "One estimate says how fast the business is growing; the years after it are taken to keep that pace. Pick growth per year instead to set it yourself",
       "brief": "This year's pace",
       "reason": "This year's estimate shows how fast the business grows; the later years keep that pace.",
       "decided": "The owner's seventh review, 22-11-2026 (REV7): the years ahead are always asked, as this year's estimate or the growth expected"
@@ -288,10 +288,10 @@
       "what": "The share of the net rent the EMI may take (lease rental discounting)",
       "value": 85,
       "shown": "85% of the net rent",
-      "why": "Lease rental discounting is repaid from the rent: when the lender's share is not given, the EMI may take up to 85% of the rent less the property's own outgoings (its municipal taxes)",
+      "why": "Lease rental discounting is repaid from the rent: when the bank's share is not given, the EMI may take up to 85% of the rent less the property's own outgoings (its municipal taxes)",
       "brief": "85%",
       "reason": "Rahul's word: \"Yes, 85% of net rent to EMI is right\".",
-      "basis": "Lender practice, not a regulation: no circular is cited for it",
+      "basis": "Bank practice, not a regulation: no circular is cited for it",
       "decided": "Rahul's word for ELIG2, 28-11-2026: \"Assume 85% buy also Ask the user if no answer is forthcoming go with our assumption\", confirmed: \"Yes, 85% of net rent to EMI is right\" (D-POL-32)"
     },
     {
@@ -300,10 +300,10 @@
       "what": "The share of the balance repaid at retirement from the retirement benefits",
       "value": 50,
       "shown": "50% of the balance at retirement",
-      "why": "The lender asks this share of the loan outstanding at retirement to be repaid from the retirement benefits; the EMI is then reset on the rest, paid from the pension",
+      "why": "The bank asks this share of the loan outstanding at retirement to be repaid from the retirement benefits; the EMI is then reset on the rest, paid from the pension",
       "brief": "50%",
       "reason": "Rahul's word, 01-12-2026: \"We can ask for 50% of loan outstanding to be paid on retirement from retirement benefits\"",
-      "basis": "Lender practice, not a regulation: no circular is cited for it",
+      "basis": "Bank practice, not a regulation: no circular is cited for it",
       "decided": "Rahul, 01-12-2026, for a government employee under the old pension scheme"
     },
     {
@@ -314,7 +314,7 @@
       "shown": "counted for the whole term of the new loan",
       "why": "A running loan whose end is not given is counted for the whole term of the new loan, so its EMI is deducted every month. Tiers that rise when it ends are not available until its end is given",
       "brief": "runs through",
-      "reason": "Taking off its EMI every month is conservative",
+      "reason": "Deducting its EMI every month is conservative",
       "basis": "Rahul, 03-12-2026 (verbatim): \"Make the running loan end date optional, ask it as we do now but user can skip it, mention below that tierd based on running loans end date will not be available\"",
       "decided": "Rahul, 03-12-2026"
     },
@@ -327,7 +327,7 @@
       "blank": "Left blank, taken as 100%: the whole EMI is deducted.",
       "why": "A running loan's EMI shared with someone not applying is deducted only at the applicant's share; when the share is not given, the whole EMI is deducted",
       "brief": "taken as 100%",
-      "reason": "Taking off the whole EMI is conservative; Rahul's word: the Share box shows 100%, and left unchanged it means the user pays 100%",
+      "reason": "Deducting the whole EMI is conservative; Rahul's word: the Share box shows 100%, and left unchanged it means the user pays 100%",
       "basis": "Rahul's review ELIG23, point 7 (18-12-2026)",
       "decided": "Rahul, 18-12-2026"
     },
@@ -351,7 +351,7 @@
       "value": 0,
       "shown": "₹0",
       "blank": "Left blank, taken as ₹0: the salary then counts less only its income tax.",
-      "why": "A salary counts after its income tax and its other deductions (provident fund, loans from the employer, and the like); when the other deductions are not given in the simple way they are taken as nil, so the salary counted may be more than a lender would count. The detailed way asks them",
+      "why": "A salary counts after its income tax and its other deductions (provident fund, loans from the employer, and the like); when the other deductions are not given in the simple way they are taken as nil, so the salary counted may be more than a bank would count. The detailed way asks them",
       "brief": "taken as ₹0",
       "reason": "The simple way asks only what is needed for a first figure; the row sits beside the income tax and can be filled at any time",
       "basis": "Rahul's review ELIG23, point 6 (18-12-2026)",
@@ -364,9 +364,9 @@
       "value": null,
       "shown": "the latest published rate: a home loan's for a home loan, the average on banks' fresh loans for any other",
       "blank": "Left blank, the rate in eligibility.json's rates is used and shown with its source and date.",
-      "why": "The loan a room carries depends on the rate; when none is typed, the latest published rate is used, a home loan at RBI's repo rate plus the gap at which new home loans were priced, any other loan at the weighted average rate on banks' fresh loans",
+      "why": "The loan a monthly EMI can repay depends on the rate; when none is typed, the latest published rate is used, a home loan at RBI's repo rate plus the gap at which new home loans were priced, any other loan at the weighted average rate on banks' fresh loans",
       "brief": "the latest published rate",
-      "reason": "A lender's own rate may differ; the rate used is shown and can be changed in one tap",
+      "reason": "A bank's own rate may differ; the rate used is shown and can be changed in one tap",
       "basis": "Rahul's review ELIG23, point 11 (18-12-2026); the rates and their sources in engine/data/eligibility.json, rates (ELIG22, 17-12-2026)",
       "decided": "Rahul, 18-12-2026"
     },
@@ -376,7 +376,7 @@
       "what": "The last basic pay + DA, for the pension",
       "value": null,
       "shown": "today's basic pay + DA, with no rise to retirement",
-      "why": "Given as the basic pay + DA, the pension is 50% of the last basic pay + DA; pay and DA rises before retirement are left out. The pension a month can be given instead (Rahul, 03-12-2026). Whether part is commuted is asked (ELIG6)",
+      "why": "Given as the basic pay + DA, the pension is 50% of the last basic pay + DA; pay and DA rises before retirement are left out. The pension per month can be given instead (Rahul, 03-12-2026). Whether part is commuted is asked (ELIG6)",
       "brief": "today's pay",
       "reason": "Leaving out the rises is conservative",
       "basis": "ELIG5's reading of Rahul's rule of 01-12-2026; the commutation asked since ELIG6 (Rahul, D-POL-37)",
@@ -390,7 +390,7 @@
       "shown": "the slabs' rate on the pension alone, in the new regime",
       "why": "After retirement the pension is taxed as salary: less the standard deduction, at an individual's slabs in the new regime, with the rebate. It is taxed as the only taxable income then: future rent already counts at 60%, which allows for its own tax",
       "brief": "taxed alone",
-      "reason": "The pension is the income that carries the EMI after retirement; the other incomes counted are taken as the page shows them",
+      "reason": "The pension is the income that pays the EMI after retirement; the other incomes counted are taken as the page shows them",
       "basis": "Rahul, D-POL-37: \"count the pension after tax at the slabs in force\"; since 03-12-2026 the rate is asked, and when not given the slabs' rate is said at the question: \"Ask for applicable tax rate for pension if not provided, say right then and there that we are assuming x rate\"",
       "decided": "Rahul, 01-12-2026 (D-POL-38): \"we are already taking only 60% of future rental so that covers taxes on rent income\""
     },
@@ -401,7 +401,7 @@
       "value": 0,
       "shown": "₹0",
       "blank": "Left blank, taken as ₹0: the rent then counts in full.",
-      "why": "A rent counts after the property's municipal taxes and maintenance; when either is not given it is taken as nil, so the rent counted may be more than a lender would count",
+      "why": "A rent counts after the property's municipal taxes and maintenance; when either is not given it is taken as nil, so the rent counted may be more than a bank would count",
       "brief": "taken as ₹0",
       "reason": "Rahul's word: \"If municipal taxes and maintenance is not entered, assume zero and inform the user right below where we ask it\"",
       "basis": "Rahul, 08-12-2026 (ledger EL-28 point 4)",
@@ -451,7 +451,7 @@
       "value": 0,
       "shown": "None",
       "brief": "none",
-      "why": "A term loan most often starts repaying the month after it is drawn; a moratorium is the borrower’s and the lender’s to agree, so it is typed when there is one",
+      "why": "A term loan most often starts repaying the month after it is drawn; a moratorium is the borrower’s and the bank’s to agree, so it is typed when there is one",
       "reason": "Most loans start repaying the month after they are drawn.",
       "basis": "MODE2 (07-12-2026): Simple asks only what cannot be assumed (ledger UX-24); shown and changed in Expert"
     },
@@ -461,8 +461,8 @@
       "what": "An instalment every",
       "value": 1,
       "shown": "Month",
-      "brief": "a month",
-      "why": "Most term loans and nearly every retail loan are repaid in monthly instalments; a quarter, a half year or a year is chosen when the lender agrees it",
+      "brief": "per month",
+      "why": "Most term loans and nearly every retail loan are repaid in monthly instalments; a quarter, a half year or a year is chosen when the bank agrees it",
       "reason": "Most loans are repaid every month.",
       "basis": "MODE2 (07-12-2026): Simple asks only what cannot be assumed (ledger UX-24); shown and changed in Expert"
     },
@@ -471,10 +471,10 @@
       "page": "schedule",
       "what": "Figures",
       "value": 0,
-      "shown": "As a lender rounds",
-      "brief": "as a lender rounds",
-      "why": "Lenders charge each month’s interest to the rupee and round the instalment up to the next rupee, so the schedule is worked that way; to the paisa, unrounded, is the DSCR’s and the project report’s way, chosen when a lender works so",
-      "reason": "Interest to the rupee, the instalment up to the next rupee, as lenders charge.",
+      "shown": "As a bank rounds",
+      "brief": "as a bank rounds",
+      "why": "Banks charge each month’s interest to the rupee and round the instalment up to the next rupee, so the schedule is worked that way; to the paisa, unrounded, is the DSCR’s and the project report’s way, chosen when a bank works so",
+      "reason": "Interest to the rupee, the instalment up to the next rupee, as banks charge.",
       "basis": "REPAY1 (D-BIZ-32): the schedule page’s way; a stated assumption since FLOW3 (13-12-2026, D-UX-435)"
     },
     {
@@ -484,7 +484,7 @@
       "value": 0,
       "shown": "With each instalment",
       "brief": "with each instalment",
-      "why": "A loan repaid in equal principal, shares, runs or one bullet pays its interest with each instalment; some lenders take the interest every month while the principal falls due each quarter, half year or year, and that is chosen when agreed",
+      "why": "A loan repaid in equal principal, shares, runs or one bullet pays its interest with each instalment; some banks take the interest every month while the principal falls due each quarter, half year or year, and that is chosen when agreed",
       "reason": "The interest falls due with each instalment, as most such loans are written.",
       "basis": "REPAY1 (D-BIZ-32); a stated assumption since FLOW3 (13-12-2026, D-UX-435), asked only when instalments are less often than monthly"
     },
@@ -522,7 +522,7 @@
       "value": true,
       "shown": "on payslips and credited to the bank each month",
       "brief": "on payslips, paid into the bank",
-      "why": "A lender counts a salary in full when the payslips and the bank statement show it",
+      "why": "A bank counts a salary in full when the payslips and the bank statement show it",
       "reason": "A salary searched by its figure is a regular salary; a cash salary does not count.",
       "decided": "SEO15 design study, 17-12-2026 (D-BIZ-69); Rahul to confirm"
     },

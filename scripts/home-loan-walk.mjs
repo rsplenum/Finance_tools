@@ -252,7 +252,7 @@ for (const width of [360, 390]) {
   const who = about?.mainEntity;
   if (who?.['@id'] !== id || who?.name !== 'Rahul Sharma' || who?.hasCredential?.name !== 'NIBM certified Credit Management Professional' || who?.hasCredential?.recognizedBy?.url !== 'https://www.nibmindia.org/') fail(`About's Person: ${JSON.stringify(who)}`);
   const bio = await page.locator('[data-testid="about-maker"]').textContent();
-  for (const w of ['NIBM certified Credit Management Professional', '6+ years of practical experience evaluating retail and business loan proposals against public Indian lending norms', 'Independent tool; not affiliated with any bank or lender.']) if (!bio?.includes(w)) fail(`About lacks "${w}"`);
+  for (const w of ['NIBM certified Credit Management Professional', '6+ years of practical experience evaluating retail and business loan proposals against public Indian lending norms', 'Independent tool; not affiliated with any bank or financial institution.']) if (!bio?.includes(w)) fail(`About lacks "${w}"`);
   await page.locator('[data-testid="about-maker"]').scrollIntoViewIfNeeded();
   await page.screenshot({ path: join(out, 'about-390-maker.png') });
   await page.close();

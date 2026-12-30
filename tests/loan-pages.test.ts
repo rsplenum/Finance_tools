@@ -56,7 +56,7 @@ describe('prepayment: ₹40 lakh at 8.5% over 20 years', () => {
       expect(nums(r.cells.slice(1)), r.cells[0]).toEqual([N - s.months, base.interest - s.interest, e.last, base.interest - e.interest]);
     }
   });
-  it('one extra EMI a year, alone and with the lump sum', () => {
+  it('one extra EMI per year, alone and with the lump sum', () => {
     const t = table(PATHS[0], /One extra EMI/), one = ledger(P, R, N, { keep: true, yearly: base.first }), both = ledger(P, R, N, { at: 36, lump: L, keep: true, yearly: base.first });
     expect(nums(t.rows[1].cells.slice(1))).toEqual([N - one.months, base.interest - one.interest, one.interest]);
     expect(nums(t.rows[2].cells.slice(1))).toEqual([N - both.months, base.interest - both.interest, both.interest]);
@@ -112,7 +112,7 @@ describe('a home loan by salary: 8.5%', () => {
     expect(rows.map((r) => num(r.cells[0]))).toEqual([50000, 85000, 125000, 200000]);
     for (const r of rows) { const s = num(r.cells[0]), left = s - keep(s); expect(nums(r.cells.slice(1)), r.cells[0]).toEqual([loan(left, 20), loan(left - 8000, 20), loan(left - 8000, 30)]); }
   });
-  it('one change at a time, and the lender’s own FOIR', () => {
+  it('one change at a time, and the bank’s own FOIR', () => {
     const t = table(PATHS[2], /Raising/).rows.map((r) => nums(r.cells.slice(1))), a = loan(43000, 20);
     const want = [loan(43000, 20, 8), loan(51000, 20), loan(43000, 30), loan(125000 * 0.6 - 8000, 20)];
     expect(t).toEqual(want.map((w) => [w, w - a]));
@@ -132,7 +132,7 @@ describe('a home loan by salary: 8.5%', () => {
   });
 });
 
-describe('break-even: a snack unit at ₹180 and ₹126 a kg, 5,000 kg a month', () => {
+describe('break-even: a snack unit at ₹180 and ₹126 a kg, 5,000 kg per month', () => {
   const E = Math.ceil(annuity(3600000, 11.5, 60)), cash = 115000 * 12, dep = 500000, kg = 54, full = 60000;
   const share = (load: number, k = kg) => ((load / k / full) * 100).toFixed(2);
   it('the three levels by division', () => {

@@ -36,9 +36,9 @@ export function turnoverWalk(o: {
       ? { say: `What is left is paid for with long-term money: the owner’s capital and long-term loans. This is net working capital.`, eq: o.nwcEq }
       : { say: `What is left is paid for with long-term money: the owner’s capital and long-term loans. This is net working capital, ${rs(o.nwc)}.` },
     over
-      ? { say: `The business has ${rs(o.nwc)}, more than the margin, so the bank takes the larger figure, the net working capital, off the need and lends the rest. This is the limit.`,
+      ? { say: `The business has ${rs(o.nwc)}, more than the margin, so the bank deducts the larger figure, the net working capital, from the need and lends the rest. This is the limit.`,
           eq: { name: 'Limit', op: '−', terms: [`need ${rs(o.need)}`, `net working capital ${rs(o.nwc)}`], result: rs(o.limit) } }
-      : { say: `The business has ${rs(o.nwc)}, which ${o.short > 0 ? `falls ${rs(o.short)} short of` : 'covers'} the ${rs(o.margin)} margin. The bank still takes the whole margin off the need and lends the rest. This is the limit.`,
+      : { say: `The business has ${rs(o.nwc)}, which ${o.short > 0 ? `falls ${rs(o.short)} short of` : 'covers'} the ${rs(o.margin)} margin. The bank still deducts the whole margin from the need and lends the rest. This is the limit.`,
           eq: { name: 'Limit', op: '−', terms: [`need ${rs(o.need)}`, `margin ${rs(o.margin)}`], result: rs(o.limit) } },
     ...(o.short > 0 ? [{ say: 'The owner makes up the difference with fresh capital or a long-term loan.',
       eq: { name: 'Margin short', op: '−' as const, terms: [`margin ${rs(o.margin)}`, `net working capital ${rs(o.nwc)}`], result: rs(o.short) } }] : []),
@@ -56,9 +56,9 @@ export function turnoverWalk(o: {
       ? { say: `What is left is paid for with long-term money: ${owns(name)} capital and long-term loans. This is the net working capital.`, eq: o.nwcEq }
       : { say: `What is left is paid for with long-term money: ${owns(name)} capital and long-term loans. This is the net working capital, ${rs(o.nwc)}.` },
     over
-      ? { say: `${name} has ${rs(o.nwc)}, more than the margin, so the bank takes the larger figure, the net working capital, off the need and lends the rest. This is the limit.`,
+      ? { say: `${name} has ${rs(o.nwc)}, more than the margin, so the bank deducts the larger figure, the net working capital, from the need and lends the rest. This is the limit.`,
           eq: { name: 'Limit', op: '−', terms: [`need ${rs(o.need)}`, `net working capital ${rs(o.nwc)}`], result: rs(o.limit) } }
-      : { say: `${name} has ${rs(o.nwc)}, which ${o.short > 0 ? `falls ${rs(o.short)} short of` : 'covers'} the ${rs(o.margin)} margin. The bank still takes the whole margin off the need and lends the rest. This is the limit.`,
+      : { say: `${name} has ${rs(o.nwc)}, which ${o.short > 0 ? `falls ${rs(o.short)} short of` : 'covers'} the ${rs(o.margin)} margin. The bank still deducts the whole margin from the need and lends the rest. This is the limit.`,
           eq: { name: 'Limit', op: '−', terms: [`need ${rs(o.need)}`, `margin ${rs(o.margin)}`], result: rs(o.limit) } },
     ...(o.short > 0 ? [{ say: `${name} makes up the difference with fresh capital or a long-term loan.`,
       eq: { name: 'Margin short', op: '−' as const, terms: [`margin ${rs(o.margin)}`, `net working capital ${rs(o.nwc)}`], result: rs(o.short) } }] : []),

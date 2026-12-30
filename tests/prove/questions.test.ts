@@ -208,7 +208,7 @@ describe('the examiner\'s questions, each on a made-up paper that must raise it 
     expect(raised(apart(3 * L + 1), 'bridge')).toEqual([]);
     expect(raised({ ...apart(6 * L), from: 'ours' }, 'bridge')).toEqual([]);
   });
-  it('13. a printed table whose parts miss their total, as a lender casts it', () => {
+  it('13. a printed table whose parts miss their total, as a bank casts it', () => {
     // The tinsmith's profit, by hand: sales ₹1,20,00,000 less variable ₹72,00,000 less fixed ₹12,00,000 is ₹36,00,000;
     // printed ₹36,00,001, a rupee from its parts.
     const pl = (pbdit: string, pbdit2 = '36,00,000') => made({ text: ['4. Profit and loss', 'Particulars | 2031-32 | 2032-33', 'Sales | 1,20,00,000 | 1,20,00,000',
@@ -231,8 +231,8 @@ describe('the examiner\'s questions, each on a made-up paper that must raise it 
     // Typed, the figure is a typed fact (question 4 asks that it is printed as typed) and kept flat a stated assumption
     // (question 8 no longer asks that the paper says so: D-DOC-36).
     const typed = assumedOf({ ...inputOf(moradabadState()), drawingsMonth: 25000 });
-    expect(typed.filter((f) => f.id.startsWith('drawings')).map((f) => [f.id, f.maker, f.forms[0].slice(0, 32)])).toEqual([['drawings', 'typed', '₹25,000 a month, as entered'], ['drawingsFlat', 'assumption', 'The month’s figure given, the sa']]);
-    expect(raised(made({ facts: [HOLIDAY, ...typed.filter((f) => f.id.startsWith('drawings'))] }), 'typed').map((q) => q.what)).toEqual([expect.stringMatching(/^The owner’s drawings: typed ₹25,000 a month, as entered; the paper never prints it/)]);
+    expect(typed.filter((f) => f.id.startsWith('drawings')).map((f) => [f.id, f.maker, f.forms[0].slice(0, 32)])).toEqual([['drawings', 'typed', '₹25,000 per month, as entered'], ['drawingsFlat', 'assumption', 'The month’s figure given, the sa']]);
+    expect(raised(made({ facts: [HOLIDAY, ...typed.filter((f) => f.id.startsWith('drawings'))] }), 'typed').map((q) => q.what)).toEqual([expect.stringMatching(/^The owner’s drawings: typed ₹25,000 per month, as entered; the paper never prints it/)]);
     expect(raised(made({ facts: [HOLIDAY, ...typed.filter((f) => f.id.startsWith('drawings'))] }), 'maker')).toEqual([]);
   });
 });

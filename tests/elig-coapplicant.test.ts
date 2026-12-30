@@ -14,11 +14,11 @@ const loanOf = (i: EligInput) => eligRead(i, runElig(i))!.eligible;
 const near = (a: number, b: number) => expect(Math.abs(a - b)).toBeLessThanOrEqual(1000);
 
 describe('a co-applicant’s income clubbed', () => {
-  it('₹60,000 and ₹40,000 a month: an EMI of ₹60,000 between them, against ₹36,000 alone', () => {
+  it('₹60,000 and ₹40,000 per month: an EMI of ₹60,000 between them, against ₹36,000 alone', () => {
     near(loanOf(home(60000)), worth(36000));
     near(loanOf(home(60000, 40000)), worth(60000));
   });
-  it('past ₹15 lakh a year between them the family keeps ₹50,000, so the two carry more together than apart', () => {
+  it('past ₹15 lakh per year between them the family keeps ₹50,000, so the two carry more together than apart', () => {
     near(loanOf(home(90000, 60000)), worth(100000));
     expect(loanOf(home(90000, 60000))).toBeGreaterThan(loanOf(home(90000)) + loanOf(home(60000)));
   });

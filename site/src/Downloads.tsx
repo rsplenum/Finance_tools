@@ -196,8 +196,8 @@ function Gate({ id, pre, price, up, paying, err, named, due, wait, failed, close
   onPay: () => void; onPreview: () => void }) {
   const row = 'flex justify-between gap-6';
   return <section data-testid={id} data-pay-at data-one={one || undefined} aria-labelledby={`${id}-h`} class={one ? 'dl-one' : 'mt-3 rounded-card border border-line bg-surface p-4'}>
-    {one ? <h3 id={`${id}-h`} class="sr-only">The final copy, for the lender: <span data-testid={`${id}-price`}>{priceLine(price)}</span></h3> : <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-      <p id={`${id}-h`} class="text-base font-semibold text-ink">The final copy, for the lender</p>
+    {one ? <h3 id={`${id}-h`} class="sr-only">The final copy, for the bank: <span data-testid={`${id}-price`}>{priceLine(price)}</span></h3> : <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+      <p id={`${id}-h`} class="text-base font-semibold text-ink">The final copy, for the bank</p>
       <p data-testid={`${id}-price`} class="text-xl font-semibold num text-ink">{priceLine(price)}</p>
     </div>}
     {up ? <p data-testid={`${id}-up`} class="mt-1 text-sm text-ink">You paid for the {LEVEL_WHAT[up.level]?.what.split(', ').pop() ?? 'lower'} level of this report: this level costs only the difference, and opens until {day(up.until)}, when that payment ends.</p>

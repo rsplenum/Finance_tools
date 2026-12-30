@@ -37,7 +37,7 @@ describe('Rahul’s case, 03-12-2026: ₹40 lakh at retirement, a pension of ₹
   // One EMI, the holiday's interest paid: 83,425 × (1 − 1.0066667^−209) / 0.0066667 = 83,425 × 112.587 = 93,92,8xx; the
   // ₹40 lakh at month 101, 89 months after the EMIs' start: 40,00,000 × 1.0066667^−89 = 40,00,000 × 0.553572 = 22,14,286;
   // together 1,16,07,1xx, to the thousand below: 1,16,07,000.
-  it('the pension a month, taxed at the slabs: 10.65% assumed and said, ₹1,60,825 counted', () => {
+  it('the pension per month, taxed at the slabs: 10.65% assumed and said, ₹1,60,825 counted', () => {
     const i = rahul('paid');
     const t = assumedPensionTaxPct(i.applicants[0].incomes[1]);
     expect(t?.pct).toBeCloseTo(10.6528, 3);
@@ -133,10 +133,10 @@ describe('Rahul’s case with the home let after possession (EL-15 point 1, 03-1
     const i = rahul('paid', let_), e = eligibility(i);
     const plan = repayPlan(e.ways.emi!, e, 1).map((p) => [p.kind, p.from, p.to, p.pay, p.note]);
     expect(plan).toEqual([
-      ['hold', 1, 12, '₹1,11,753 per month', 'Till possession: the interest only, no EMI.'],
-      ['emi', 13, 101, '₹1,29,225 per month', '7 years 5 months, from the applicant’s salary and this home’s rent. The income supports up to ₹1,58,400.'],
-      ['lump', 101, 101, '₹40,00,000 at once', 'At retirement, on top of that month’s EMI.'],
-      ['emi', 102, 221, '₹1,29,208 per month', '10 years, from the applicant’s pension and this home’s rent. The income supports up to ₹1,29,225. The last EMI is ₹1,29,172.'],
+      ['hold', 1, 12, '₹1,11,753 per month', 'Until possession, only the interest is paid.'],
+      ['emi', 13, 101, '₹1,29,225 per month', '7 years 5 months, from the applicant’s salary and this home’s rent. The applicant’s income allows an EMI of up to ₹1,58,400.'],
+      ['lump', 101, 101, '₹40,00,000 at once', 'Paid at retirement, in addition to that month’s EMI.'],
+      ['emi', 102, 221, '₹1,29,208 per month', '10 years, from the applicant’s pension and this home’s rent. The applicant’s income allows an EMI of up to ₹1,29,225. The last EMI is ₹1,29,172.'],
     ]);
     const added = eligibility(rahul('added', let_));
     expect(repayPlan(added.ways.tiered!, added, 1).map((p) => p.pay)).toEqual(['No EMI', '₹1,57,277 per month', '₹40,00,000 at once', expect.stringMatching(/^₹1,28,310 per month/)]);
@@ -148,14 +148,14 @@ describe('the voice: the page says "your", the document "the applicant’s" (COP
   it('the same plan, page and document, differ only in whose income pays', () => {
     const e = eligibility(rahul('paid', { letting: true, home: 'own-live', letValue: 22900000 } as Partial<EligInput>));
     const paper = repayPlan(e.ways.emi!, e, 1).map((p) => p.note), page = repayPlan(e.ways.emi!, e, 1, 'page').map((p) => p.note);
-    expect(page[1]).toBe('7 years 5 months, from your salary and this home’s rent. The income supports up to ₹1,58,400.');
-    expect(page.map((n) => n.replaceAll('your ', 'the applicant’s '))).toEqual(paper);
+    expect(page[1]).toBe('7 years 5 months, from your salary and this home’s rent. Your income allows an EMI of up to ₹1,58,400.');
+    expect(page.map((n) => n.replaceAll('your ', 'the applicant’s ').replaceAll('Your ', 'The applicant’s '))).toEqual(paper);
     expect(page.join(' ')).not.toMatch(/applicant/);
   });
   it('nothing counts: only the causes this case has, and no income is ever told to tick its boxes', () => {
     const cash = eligibility({ loan: 'home', purpose: 'ready', today: '2026-12-06', joint: false, applicants: [{ age: 40, incomes: [{ kind: 'cash', amount: 500000 }] }], running: 0, anyRunning: false, ratePct: 8.5 });
     expect(cash.nothingCounts).toBe(true);
-    expect(nothingLine(cash, 'page')).toBe('A lender counts none of the income given: cash income never counts. Add an income that bank entries, Form 26AS or an agreement prove.');
+    expect(nothingLine(cash, 'page')).toBe('A bank counts none of the income given: cash income never counts. Add an income that bank entries, Form 26AS or an agreement prove.');
     const unticked = eligibility({ loan: 'personal', today: '2026-12-06', joint: false, running: 0, anyRunning: false, ratePct: 11, years: 5,
       applicants: [{ age: 40, profile: 'business', incomes: [{ kind: 'interest', verifiable: true, continuous: false, amount: 600000 }] }] });
     // ELIG23 point 4 (Rahul, 18-12-2026): a box left unticked takes nothing away; what still stops this one is its interest paid.
@@ -164,7 +164,7 @@ describe('the voice: the page says "your", the document "the applicant’s" (COP
     expect(nothingLine(unticked)).not.toMatch(/tick/);
     expect(lineWhy({ out: 'notHome' } as never, undefined, 'page')).toBe('Does not count: you do not own the home you live in.');
     expect(lineWhy({ out: 'notHome' } as never)).toBe('Does not count: the applicants do not own the home they live in.');
-    expect(noRoomLine({ counted: 100, keep: 50, running: 50 } as never, 'page')).toMatch(/counted, you keep/);
+    expect(noRoomLine({ counted: 100, keep: 50, running: 50 } as never, 'page')).toBe('The income counted is ₹100 per month. After ₹50 for your living expenses and ₹50 of running EMIs, nothing is left for a new EMI. A loan becomes possible when a running loan ends or the income increases.');
   });
 });
 
@@ -191,7 +191,7 @@ describe('a guaranteed pension, given either way, its tax rate typed', () => {
     expect(b.ways.emi!.largest).toBe(a.ways.emi!.largest);
     expect(b.assumed).toContain('lastPay');
   });
-  it('a tax rate typed, 10%: ₹1,62,000 a month counted, no rate assumed', () => {
+  it('a tax rate typed, 10%: ₹1,62,000 per month counted, no rate assumed', () => {
     const e = eligibility(rahul('paid', { applicants: [{ ...rahul('paid').applicants[0], incomes: [rahul('paid').applicants[0].incomes[0], { kind: 'oldPension', verifiable: true, continuous: true, pensionBy: 'pension', amount: 180000, commute: false, pensionTaxPct: 10 }] }] }));
     expect(e.lines.find((l) => l.pension)?.pension?.net).toBe(162000);
     expect(e.assumed).not.toContain('pensionTax');
@@ -333,7 +333,7 @@ describe('why no loan shows (EDGE1): the page and the case notes say the cause, 
   const base = mk({ applicants: [sal('1982-05-10', 90000)], ratePct: 8.5, years: 15 } as Partial<EligInput>), why = (o: Partial<EligInput>) => whyNone({ ...base, ...o }, checkedEligibility({ ...base, ...o }));
   it('a loan that stands gives no reason', () => { expect(checkedEligibility(base).main).toBeDefined(); expect(why({})).toBeUndefined(); });
   it('an EMI of ₹2.50 is named as the cause, never the income', () => { expect(why({ afford: 2.5 })).toMatch(/most you can afford, is too small for a loan/); });
-  it('a take-home above the income is named as the cause', () => { expect(why({ takeHome: 95000 })).toMatch(/no surplus is left/); });
+  it('a take-home above the income is named as the cause', () => { expect(why({ takeHome: 95000 })).toBe('The income counted is ₹90,000 per month, which is less than ₹95,000 for your living expenses. So nothing is left for a new EMI. A loan becomes possible when the income increases.'); });
   it('two workings that differ name the entries to look at', () => { expect(why({ wanted: 2.5 })).toMatch(/did not agree\. Check for an amount far too small/); });
   it('nothing is said while an answer is still to give', () => { expect(why({ ratePct: undefined })).toBeUndefined(); });
 });

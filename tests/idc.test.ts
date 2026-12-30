@@ -14,7 +14,7 @@ import { CASE_R } from './report.test';
 
 const T: LoanTerms = { amount: 1000000, ratePct: 12, disbursed: '2026-04', moratoriumMonths: 6, instalments: 12, frequency: 'monthly', style: 'emi', holidayInterest: 'added' };
 
-describe('the closed form: ₹10,00,000 at 12% (1% a month), six months’ moratorium added to the loan', () => {
+describe('the closed form: ₹10,00,000 at 12% (1% per month), six months’ moratorium added to the loan', () => {
   it('the balance at the moratorium’s end is 10,00,000 × 1.01^6 = ₹10,61,520.15', () => {
     // By hand, a month at a time: 10,10,000; 10,20,100; 10,30,301; 10,40,604.01; 10,51,010.05; 10,61,520.15.
     expect(afterHoliday(T)).toBeCloseTo(1061520.150601, 4);

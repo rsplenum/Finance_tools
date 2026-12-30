@@ -59,9 +59,9 @@ describe('every paper is in the issued voice', () => {
     const hits = short.flatMap(([id, d]) => linesOf(d).flatMap((l) => (bareRoomNights(l) ? [`${id}: ${bareRoomNights(l)} in "${l.slice(0, 110)}"`] : [])));
     expect(hits).toEqual([]);
     const hotel = docText(short.find(([id]) => id === 'report hotel')![1]);
-    expect(hotel).toMatch(/494 occupied room nights a month at ₹1,225/);
+    expect(hotel).toMatch(/494 occupied room nights per month at ₹1,225/);
     expect(hotel).toMatch(/₹ per occupied room night/);
-    expect(hotel).toMatch(/494 a month at ₹3,500/);
+    expect(hotel).toMatch(/494 per month at ₹3,500/);
   });
   it('a column shows its amounts to the paisa or in whole rupees, never both', () => {
     const hits = short.flatMap(([id, d]) => tablesOf(d).flatMap((t) => t.columns.flatMap((c, i) => {
@@ -202,9 +202,9 @@ describe('the guides’ own Excel samples', () => {
   it('keep the approved words for a rate and an amount', () => {
     for (const d of [dscrExcel().doc, reportExcel(MADE).doc]) {
       const said = JSON.stringify(d);
-      expect(said).not.toMatch(/Interest rate \(% p\.a\.\)|Growing [\d.]+% per year|Net present value at [\d.]+% p\.a\.|return, per year|per month at ₹|"per year, on/);
+      expect(said).not.toMatch(/Interest rate \(% p\.a\.\)|Net present value at [\d.]+% p\.a\./);
     }
-    expect(JSON.stringify(dscrExcel().doc)).toMatch(/Interest rate \(% a year\)/);
-    expect(JSON.stringify(reportExcel(MADE).doc)).toMatch(/a month at ₹/);
+    expect(JSON.stringify(dscrExcel().doc)).toMatch(/Interest rate \(% per year\)/);
+    expect(JSON.stringify(reportExcel(MADE).doc)).toMatch(/per month at ₹/);
   });
 });

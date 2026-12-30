@@ -63,7 +63,7 @@ describe('the sample papers', () => {
     expect([h.emi.toFixed(4), h.lowest.fy, h.lowest.dscr.toFixed(6), h.average.toFixed(6)]).toEqual(['19503.4097', '2033-34', '1.359173', '1.600236']);
     // The cover first, then DSCR at a glance on page 2 (DESK-DSCR, D-DOC-47).
     const [cover, first] = await read('dscr');
-    expect(cover).toContain('12% a year, repayable in 96 equated monthly instalments');
+    expect(cover).toContain('12% per year, repayable in 96 equated monthly instalments');
     expect(cover).toContain('₹12,00,000');
     expect(first).toContain('DSCR at a glance');
     expect(first).toContain('Term loan sought 12,00,000');

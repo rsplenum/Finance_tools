@@ -164,7 +164,7 @@ export function projNeeds(x: ProjInput): string[] {
     if (L.termLoans > 0 && !(L.tlDue12 > 0) && x.tlEmi === undefined)
       needs.push(`Term loan repayment: last year’s books show nothing due within 12 months against ${rs(L.termLoans)} outstanding; enter the amount due, or the monthly instalment under More options`);
     if (isNum(rates.tl) && L.termLoans > 0 && isNum(x.tlEmi) && x.tlEmi > 0 && x.tlEmi <= (L.termLoans * rates.tl) / 1200 + 1e-9)
-      needs.push(`A monthly instalment above the term loans’ interest of ${rs(r((L.termLoans * rates.tl) / 1200))} a month, or the instalment left empty`);
+      needs.push(`A monthly instalment above the term loans’ interest of ${rs(r((L.termLoans * rates.tl) / 1200))} per month, or the instalment left empty`);
   }
   if (x.existingLimit !== undefined && !(isNum(x.existingLimit) && x.existingLimit >= 0)) needs.push('Existing working-capital limit, as a figure of 0 or more');
   if (x.collateral !== undefined && !(isNum(x.collateral) && x.collateral >= 0)) needs.push('The collateral’s market value, as a figure of 0 or more');
@@ -346,7 +346,7 @@ function flagsOf(p: FlagsIn, x: ProjInput, limit: number): Flag[] {
   const over = (y: ProjYear) => apart(y.growthPct as number, was[0]);
   if (fast.length <= 3) for (const y of fast) flags.push({ id: `growth-${y.id}`, text: `${y.fy}: sales grow ${over(y)[0]}%, more than ${over(y)[1]}%, last year’s` });
   else flags.push({ id: 'growth', text: fast.every((y) => pct(y) === pct(fast[0]))
-    ? `${fast[0].fy} to ${fast.at(-1)!.fy}: sales grow ${over(fast[0])[0]}% a year, more than ${over(fast[0])[1]}%, last year’s`
+    ? `${fast[0].fy} to ${fast.at(-1)!.fy}: sales grow ${over(fast[0])[0]}% per year, more than ${over(fast[0])[1]}%, last year’s`
     : `Sales grow faster than last year’s ${was[0].toFixed(2)}%: ${inYears(fast.map((y) => [pct(y), y.fy]))}` });
   // Two unaudited years must join up: last year's capital and reserves, and its term loans, from the year before.
   const P = x.past.before, L = x.past.last;

@@ -615,7 +615,7 @@ await fly(get, 1, 1800, { dip: 0.3 });
 await hold(500);
 await say('Then the paper to hand the bank.');
 const paper = p.locator('#paper');
-const nameBox = paper.getByLabel('Borrower’s name'), lenderBox = paper.getByLabel('Lender', { exact: true });
+const nameBox = paper.getByLabel('Borrower’s name'), lenderBox = paper.getByLabel('Bank', { exact: true });
 await press(get); // the press opens the form below and re-lays the page: the camera leaves for it at once
 await nameBox.waitFor();
 await fly(nameBox, 1, 900, { dy: 70 });

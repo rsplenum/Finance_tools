@@ -87,7 +87,7 @@ export const P = {
   checksHead: ['Ratio, against its benchmark', 'Worst year ahead'] as const,
   checksSay: { level: 'benchmark', fy: 'worst in' },
   notCounted: 'Not counted',
-  above: (limit: string) => `The turnover method’s limit, ${limit}, is over ${LINE}, above which lenders set the limit by the working-capital gap method.`,
+  above: (limit: string) => `The turnover method’s limit, ${limit}, is over ${LINE}, above which banks set the limit by the working-capital gap method.`,
   gapTitle: 'Funding gap, beyond the bank’s limit',
   gapLede: 'Cash turns negative in these years: the bank lends no more than its limit.',
   /** The check that makes it work (MEND1d; the DSCR's, the report's and the eligibility's carried). */
@@ -124,12 +124,12 @@ export const P = {
   ratiosTitle: 'Every ratio, year by year',
   ratiosLede: 'The balance sheet, profit and turnover ratios each year, past and projected.',
   pro: 'See every statement',
-  proSub: 'The profit and loss, balance sheet, funds flow and the limit, year by year, in the order a lender expects them.',
+  proSub: 'The profit and loss, balance sheet, funds flow and the limit, year by year, in the order a bank expects them.',
   toCma: 'Make the CMA from these',
   toCmaLine: 'Your books and the years ahead, carried into the CMA’s forms to finish there.',
   download: 'Download the projections',
   name: 'Name of the business',
-  lender: 'Lender (if known)',
+  lender: 'Bank (if known)',
   preparedBy: 'Prepared by (optional)',
   docWait: 'The files are ready once the projections show.',
   /** WS2: the example library, one that works and one that falls short (cases P and Q). */

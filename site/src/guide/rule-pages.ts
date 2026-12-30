@@ -65,7 +65,7 @@ function iscr(): RulePage {
   if (!(i >= ISCR_NORM.from && d < LEVEL && d > 1)) throw new Error('/dscr/iscr/: the case no longer passes the ISCR and misses the DSCR');
   return {
     path: '/dscr/iscr/',
-    answer: `The Interest Service Coverage Ratio (ISCR) compares a year’s operating profit with that year’s loan interest. Divide the profit before interest and tax (EBIT) by the interest: an ISCR of 2.0 means the business earned ₹2 for every ₹1 of interest. Some lenders add depreciation back first, because it takes no cash, and use this larger profit (PBDIT).\n\nInterest falls due even in a year when sales drop, so lenders want profit to spare. They commonly look for ${RANGE} times: at ${NORMS.iscr.from.toFixed(1)}, profit could fall by half and still pay the interest. The ISCR leaves out principal, so a business can pass it and still be short of cash for the full EMI. The DSCR counts both.`,
+    answer: `The Interest Service Coverage Ratio (ISCR) compares a year’s operating profit with that year’s loan interest. Divide the profit before interest and tax (EBIT) by the interest: an ISCR of 2.0 means the business earned ₹2 for every ₹1 of interest. Some banks add depreciation back first, because it takes no cash, and use this larger profit (PBDIT).\n\nInterest falls due even in a year when sales drop, so banks want profit to spare. They commonly look for ${RANGE} times: at ${NORMS.iscr.from.toFixed(1)}, profit could fall by half and still pay the interest. The ISCR leaves out principal, so a business can pass it and still be short of cash for the full EMI. The DSCR counts both.`,
     calc: 'ISCR and DSCR calculator',
     live: 'Change any figure. Both ratios update live in your browser.',
     bench: {
@@ -82,7 +82,7 @@ function iscr(): RulePage {
           { cells: ['ISCR on PBDIT', 'PBDIT ÷ interest', `${lakh(c.pbdit)} ÷ ${lakh(c.interest)} = ${ratio(i)}`, `About ${RANGE}`] },
           { cells: ['ISCR on EBIT', '(PBDIT − depreciation) ÷ interest', `${lakh(y.ebit)} ÷ ${lakh(c.interest)} = ${ratio(e)}`, `About ${RANGE}`] },
           { cells: ['DSCR', '(Profit after tax + depreciation + interest) ÷ (interest + principal)', `${lakh(y.cash)} ÷ ${lakh(y.service)} = ${ratio(d, LEVEL)}`, `${AVERAGE.toFixed(2)} on average, ${LEVEL_SAID} in the lowest year`] },
-        ], note: 'Each lender sets its own levels by borrower and sector. Ask which profit the bank uses before comparing: EBIT always gives a lower ratio than PBDIT.' },
+        ], note: 'Each bank sets its own levels by borrower and sector. Ask which profit the bank uses before comparing: EBIT always gives a lower ratio than PBDIT.' },
       { id: 'worked', head: 'One year that passes ISCR and misses DSCR', caption: 'ISCR and DSCR worked side by side for one year',
         text: `The business earns ${lakh(c.pbdit)} before depreciation, interest and tax, and pays ${lakh(c.interest)} of interest. The profit covers the interest easily. Principal of ${lakh(c.principal)} also falls due that year, and after tax that leaves only ${rs(y.cash - y.service)}.`,
         cols: ['Line (₹)', 'ISCR', 'DSCR'], rows: [
@@ -115,7 +115,7 @@ function grossAndNet(): RulePage {
   if (!(gross.dscr >= AVERAGE && net.dscr < LEVEL && steps.find((s) => s.dscr < LEVEL)?.id === 'drawings')) throw new Error('/dscr/gross-and-net/: the case no longer drops through the level');
   return {
     path: '/dscr/gross-and-net/',
-    answer: `Gross DSCR divides all the cash a business earns in a year by the principal and interest due that year. Net DSCR counts only the cash that is free to pay the new loan. It first takes out income from outside the business, which may not continue; income tax, which has to be paid every year; the owners’ drawings, which run the household; and the EMIs on existing loans.\n\nEach deduction lowers the ratio. So a loan can pass on gross DSCR and still fall below the usual ${LEVEL_SAID} on net, which means ₹${LEVEL_SAID} of cash for every ₹1 due. Lenders differ in what they deduct, so ask which one yours uses. Plan the loan on the net figure, because it shows the cash actually left for the new EMI.`,
+    answer: `Gross DSCR divides all the cash a business earns in a year by the principal and interest due that year. Net DSCR counts only the cash that is free to pay the new loan. It first takes out income from outside the business, which may not continue; income tax, which has to be paid every year; the owners’ drawings, which run the household; and the EMIs on existing loans.\n\nEach deduction lowers the ratio. So a loan can pass on gross DSCR and still fall below the usual ${LEVEL_SAID} on net, which means ₹${LEVEL_SAID} of cash for every ₹1 due. Banks differ in what they deduct, so ask which one yours uses. Plan the loan on the net figure, because it shows the cash actually left for the new EMI.`,
     calc: 'Gross and net DSCR calculator',
     live: 'Change any figure or switch off a deduction. Both ratios update live in your browser.',
     bench: {
@@ -131,12 +131,12 @@ function grossAndNet(): RulePage {
           { cells: ['Non-operating income', 'Other income in the profit and loss account', 'Deposit interest, rent or the sale of a machine may not come again next year'] },
           { cells: ['Income tax', 'The income tax return and the challans', 'Tax is paid first, so that money cannot repay a loan'] },
           { cells: ['Partners’ or owner’s drawings', 'The capital account in the balance sheet', 'The owner or partners take it home, so it cannot repay the loan'] },
-          { cells: ['EMIs on existing loans', 'Bank statements and the credit report', 'Those lenders are paid from the same cash; the EMIs join the instalments due'] },
+          { cells: ['EMIs on existing loans', 'Bank statements and the credit report', 'These EMIs are paid from the same cash, so they are added to the instalments due'] },
         ] },
       { id: 'levels', head: 'Levels banks commonly ask for', caption: 'DSCR levels banks commonly ask for in India, against the example', cols: ['DSCR', 'Commonly asked', 'Gross', 'Net'], rows: [
         { cells: ['Average over the loan', AVERAGE.toFixed(2), ratio(gross.dscr, AVERAGE), ratio(net.dscr, AVERAGE)] },
         { cells: ['Lowest single year', LEVEL_SAID, ratio(gross.dscr, LEVEL), ratio(net.dscr, LEVEL)] },
-      ], note: 'Gross and net are the example’s, for its one year. Each lender sets its own levels.' },
+      ], note: 'Gross and net are the example’s, for its one year. Each bank sets its own levels.' },
     ],
     faqs: [
       { q: 'What is the difference between gross and net DSCR?', a: `The cash available. Gross DSCR counts all the cash earned. Net DSCR counts what is left after deducting outside income, tax, drawings and existing EMIs. In the example ${ratio(gross.dscr, LEVEL)} becomes ${ratio(net.dscr, LEVEL)}.` },
@@ -145,7 +145,7 @@ function grossAndNet(): RulePage {
       { q: 'Can net DSCR be raised without more sales?', a: 'Yes. A longer tenure lowers each year’s instalments, closing a small loan removes its EMI, and lower drawings leave more cash in the business.' },
     ],
     next: { head: 'Full DSCR statement', text: 'The statement calculates tax for your type of business and deducts drawings and existing loans for every year of the loan. Download it in PDF, Excel or Word.', cta: 'Open the DSCR statement', href: '/dscr/' },
-    source: `${NORMS_VARY} Lenders commonly ask for ${AVERAGE.toFixed(2)} and ${LEVEL_SAID}, and each lender decides what to deduct.`,
+    source: `${NORMS_VARY} Banks commonly ask for ${AVERAGE.toFixed(2)} and ${LEVEL_SAID}, and each bank decides what to deduct.`,
   };
 }
 
@@ -156,7 +156,7 @@ function workingCapital(): RulePage {
   if (w.aboveLine || !(w.turnover.limit > w.second.limit) || !(w.overGap > 0)) throw new Error('/cma/working-capital/: the case no longer fits its text');
   return {
     path: '/cma/working-capital/',
-    answer: `A working capital limit (cash credit) pays for stock and daily costs until your customers pay you. Banks size it by one of two methods:\n\n- Turnover method, for limits up to ₹${crore} crore: RBI assumes about three months between buying stock and being paid, which is a quarter of the year, so the need is set at ${T.needPct}% of projected annual sales. The bank lends ${lendPct}% of sales and the owner brings ${T.marginPct}%.\n- Second method (MPBF): the owner’s long-term funds must cover ${M.marginPct}% of current assets, such as stock and the money customers owe. Suppliers’ credit covers another part, and the bank lends what is left.\n\nUnder the second method, an owner with less long-term money in the business gets a smaller limit, even when sales are the same.`,
+    answer: `A working capital limit (cash credit) pays for stock and daily costs until your customers pay you. Banks decide the limit by one of two methods:\n\n- Turnover method, for limits up to ₹${crore} crore: RBI assumes about three months between buying stock and being paid, which is a quarter of the year, so the need is set at ${T.needPct}% of projected annual sales. The bank lends ${lendPct}% of sales and the owner brings ${T.marginPct}%.\n- Second method (MPBF): the owner’s long-term funds must cover ${M.marginPct}% of current assets, such as stock and the money customers owe. Suppliers’ credit covers another part, and the bank lends what is left.\n\nUnder the second method, an owner with less long-term money in the business gets a smaller limit, even when sales are the same.`,
     calc: 'Working capital limit calculator',
     live: 'Change any figure. Both limits update live in your browser.',
     bench: {
@@ -171,7 +171,7 @@ function workingCapital(): RulePage {
     tables: [
       { id: 'methods', head: 'The two methods compared', caption: 'The turnover method and the second method compared', words: true, cols: ['Basis', 'Turnover method', 'Second method (MPBF)'], rows: [
         { cells: ['Named after', 'The Nayak Committee', 'The Tandon Committee'] },
-        { cells: ['Commonly used for', `Small businesses with limits up to ₹${crore} crore`, 'Larger limits, and cases where the lender examines the balance sheet in detail'] },
+        { cells: ['Commonly used for', `Small businesses with limits up to ₹${crore} crore`, 'Larger limits, and cases where the bank examines the balance sheet in detail'] },
         { cells: ['Working capital requirement', `${T.needPct}% of projected annual sales`, 'Current assets less creditors and other dues'] },
         { cells: ['Margin money', `${T.marginPct}% of projected annual sales`, `${M.marginPct}% of current assets, from long-term funds`] },
         { cells: ['Bank finance', `${lendPct}% of projected annual sales`, 'The requirement less margin money'] },
@@ -190,7 +190,7 @@ function workingCapital(): RulePage {
       { q: 'How is a working capital limit calculated for an MSME?', a: `On projected sales. The working capital requirement is taken as ${T.needPct}% of sales: the owner brings ${T.marginPct}% and the bank lends ${lendPct}%. Sales of ${rs(c.sales)} give a limit of ${rs(w.turnover.limit)}.` },
       { q: 'What is MPBF under the second method?', a: 'Maximum Permissible Bank Finance: the most a bank lends against current assets after creditors and the margin money are deducted.' },
       { q: 'How much margin money does cash credit need?', a: `${rs(w.turnover.margin)} by the turnover method in the distributor’s case, and ${rs(w.second.margin)} by the second. It comes from capital or long-term loans, never from another short-term loan.` },
-      { q: 'What current ratio do banks ask for working capital?', a: `The second method leaves a current ratio of at least ${CR.toFixed(2)}. Many lenders accept a lower one for a small limit under the turnover method, and each sets its own floor.` },
+      { q: 'What current ratio do banks ask for working capital?', a: `The second method leaves a current ratio of at least ${CR.toFixed(2)}. Many banks accept a lower one for a small limit under the turnover method, and each sets its own floor.` },
     ],
     next: { head: 'The CMA data for a bank', text: 'Forms I to VI from your books: past and projected years, the working capital assessed by both methods, and the ratios.', cta: 'Open the CMA data', href: cmaHref(c.sales) },
     source: '',
@@ -204,7 +204,7 @@ function property(): RulePage {
   const quick = on({ years: 10 });
   return {
     path: '/eligibility/loan-against-property/',
-    answer: `A loan against property has two ceilings, one set by the property and one by your income, and the lender gives the lower amount. On the property, lenders commonly finance ${N.ltvFrom}% to ${N.ltvTo}% of its market price. They keep this gap so that the property still covers the loan if prices fall or it has to be sold quickly.\n\nOn income, the new EMI and your existing EMIs must together stay within a set share of net monthly income (FOIR), because EMIs are paid from income, not from the property. This is why a valuable property cannot make up for a low income. A longer tenure lowers the EMI and so raises the income limit, but you pay interest for more years.`,
+    answer: `A loan against property has two ceilings, one set by the property and one by your income, and the bank gives the lower amount. On the property, banks commonly finance ${N.ltvFrom}% to ${N.ltvTo}% of its market price. They keep this gap so that the property still covers the loan if prices fall or it has to be sold quickly.\n\nOn income, the new EMI and your existing EMIs must together stay within a set share of net monthly income (FOIR), because EMIs are paid from income, not from the property. This is why a valuable property cannot make up for a low income. A longer tenure lowers the EMI and so raises the income limit, but you pay interest for more years.`,
     calc: 'Loan against property EMI calculator',
     live: 'Change any figure. The EMI, the interest and both limits update live in your browser.',
     bench: {
@@ -218,17 +218,17 @@ function property(): RulePage {
     tables: [
       { id: 'rates', head: 'EMI by interest rate and tenure', caption: `EMI on ${lakh(c.loan)} by interest rate and tenure`, text: 'For another amount, change the loan in the calculator.',
         cols: ['Interest rate (%)', '5 years (₹)', '10 years (₹)', '15 years (₹)'], rows: LAP_RATES.map((r) => ({ cells: [String(r), ...[5, 10, 15].map((y) => fig(emi(c.loan, r, y * 12)))] })) },
-      { id: 'levels', head: 'The limits lenders commonly set', caption: 'Limits commonly set on a loan against property', words: true, cols: ['Limit', 'Commonly set', 'Purpose', 'In the example'], rows: [
-        { cells: ['Loan to value (LTV)', `${N.ltvFrom}% to ${N.ltvTo}% of market value`, 'Protects the lender if the property sells for less', `${c.ltvPct}% of ${rs(c.value)} = ${rs(l.cap)}`] },
-        { cells: ['Income for EMIs (FOIR)', 'Each lender’s own share of net income', 'Keeps enough of the month’s income for the household', `${c.foirPct}% of ${rs(c.income)} less ${rs(c.running)} = ${rs(l.room)} per month`] },
+      { id: 'levels', head: 'The limits banks commonly set', caption: 'Limits commonly set on a loan against property', words: true, cols: ['Limit', 'Commonly set', 'Purpose', 'In the example'], rows: [
+        { cells: ['Loan to value (LTV)', `${N.ltvFrom}% to ${N.ltvTo}% of market value`, 'Protects the bank if the property sells for less', `${c.ltvPct}% of ${rs(c.value)} = ${rs(l.cap)}`] },
+        { cells: ['Income for EMIs (FOIR)', 'Each bank’s own share of net income', 'Keeps enough of the month’s income for the household', `${c.foirPct}% of ${rs(c.income)} less ${rs(c.running)} = ${rs(l.room)} per month`] },
         { cells: ['Tenure', `Up to ${N.years} years`, 'A longer one lowers the EMI, so the income supports a larger loan', `${c.years} years`] },
-      ], note: 'A lender’s valuer sets the market value, and it can come in below the price an owner expects.' },
+      ], note: 'A bank’s valuer sets the market value, and it can come in below the price an owner expects.' },
     ],
     faqs: [
       { q: 'How is the EMI on a loan against property calculated?', a: `By the reducing balance: EMI = P × r × (1 + r)ⁿ ÷ ((1 + r)ⁿ − 1), where P is the loan, r the monthly rate and n the months. ${lakh(c.loan)} at ${c.ratePct}% over ${c.years} years is ${rs(l.emi)} per month, rounded up to the next rupee.` },
-      { q: 'How much loan can I get against my property?', a: `The lower of two figures: the lender’s share of the property’s value, and the loan your income can repay after existing EMIs. In the example the property allows ${rs(l.cap)} and the income ${rs(l.carries)}, so the property limit applies.` },
+      { q: 'How much loan can I get against my property?', a: `The lower of two figures: the bank’s share of the property’s value, and the loan your income can repay after existing EMIs. In the example the property allows ${rs(l.cap)} and the income ${rs(l.carries)}, so the property limit applies.` },
       { q: 'Is a shorter tenure better for a loan against property?', a: `It costs less. Over 10 years in place of ${c.years}, the example pays ${rs(l.interest - quick.interest)} less interest, and its EMI rises by ${rs(quick.emi - l.emi)} per month.` },
-      { q: 'Which income counts for a business owner?', a: 'Commonly the profit in the income tax return, after tax, with depreciation added back. Some lenders average the last two or three years.' },
+      { q: 'Which income counts for a business owner?', a: 'Commonly the profit in the income tax return, after tax, with depreciation added back. Some banks average the last two or three years.' },
     ],
     next: { head: 'Full eligibility report', text: 'Add a co-applicant, more than one income and each existing loan, and download the eligibility report in PDF.', cta: 'Open the eligibility calculator', href: '/eligibility/' },
     source: `${NORMS_VARY} The ${c.foirPct}% FOIR is this page’s own assumption, and you can change it in the calculator.`,

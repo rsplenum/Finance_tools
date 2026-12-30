@@ -1,5 +1,5 @@
 {
-  "about": "Fictional: Sample Metals, a new unit. Sales begin seven months after the loan is drawn, so the first year holds three months of sales; prices are held flat while fixed costs rise 5% a year; the loan is about 73% of the project's cost. Model-worked; no real business.",
+  "about": "Fictional: Sample Metals, a new unit. Sales begin seven months after the loan is drawn, so the first year holds three months of sales; prices are held flat while fixed costs rise 5% per year; the loan is about 73% of the project's cost. Model-worked; no real business.",
   "input": {
     "taxBy": "firm",
     "cost": { "building": 3000000, "machinery": 6000000, "furniture": 500000, "preliminary": 200000 },

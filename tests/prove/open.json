@@ -48,7 +48,7 @@
       "tool": "report",
       "check": "the report asks for: The term loan: its repayment, # years at most with the holiday",
       "row": "right",
-      "why": "a 30-year holiday and 30 years of instalments is past any lender's term; the field names the most"
+      "why": "a 30-year holiday and 30 years of instalments is past any bank's term; the field names the most"
     },
     {
       "kind": "refuses",

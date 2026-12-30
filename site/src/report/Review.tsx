@@ -362,7 +362,7 @@ const NOTE_PARTS: { id: string; name: string; steps: StepId[] }[] = [
 ];
 /** The fields a case may leave blank, each in the part its step belongs to; a head the choices rule out is never offered. */
 const MAY_ADD: [string, string, ReportItemKey?][] = [
-  ['fld-rep-name', 'Business name'], ['fld-rep-activity', 'Activity'], ['fld-rep-address', 'Address'], ['fld-rep-lender', 'Lender'], ['fld-rep-preparedBy', 'Prepared by'],
+  ['fld-rep-name', 'Business name'], ['fld-rep-activity', 'Activity'], ['fld-rep-address', 'Address'], ['fld-rep-lender', 'Bank'], ['fld-rep-preparedBy', 'Prepared by'],
   ['fld-subsidy', 'Capital subsidy', 'subsidy'], ['fld-unsecured', 'Unsecured loans'], ['fld-collateral', 'Value of property'], ['fld-cashAtStart', 'Additional cash buffer'], ['fld-fixedYears', 'Fixed costs by year'],
 ];
 type ReportItemKey = Parameters<ReturnType<typeof ruledOut>['has']>[0];

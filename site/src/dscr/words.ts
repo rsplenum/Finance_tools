@@ -51,7 +51,7 @@ export const W = {
     books: 'From your books', drawn: 'Loan disbursed', repay: 'Repayment starts', only: (amt?: string) => (amt ? `Interest only, ${amt}` : 'Interest only'), paid: 'Instalments start',
     cost: 'Interest from the project cost',
   },
-  kind: 'A statement for your lender',
+  kind: 'A statement for your bank',
   title: 'DSCR statement',
   lead: 'Does your business earn enough to repay the loan? Seven questions, then a statement to sign.',
   borrower: 'Borrower',
@@ -165,11 +165,11 @@ export const W = {
   },
   /** FLOW1, point 3: each word once, in the header the years line up under (Rahul: "balance, repaid, interest in every line"). */
   sched: { total: 'Over the loan', owed: 'Balance at the year’s end', repaid: 'Repaid in the year', interest: 'Interest in the year', year: 'Year', left: 'Balance at end', repaidShort: 'Repaid', interestShort: 'Interest' },
-  tests: 'About the lender’s tests',
+  tests: 'About the bank’s tests',
   download: 'Download the statement',
   borrowerName: 'Borrower’s name',
   borrowerLike: 'As written on the loan application.',
-  lender: 'Lender',
+  lender: 'Bank',
   preparedBy: 'Prepared by',
   docNames: 'Names on the statement', docMore: 'The business, address and purpose',
   /** DSCR8 B6 (D-12 points 33, 37): the paper's status when nothing is missing, and the line over the signature. */
@@ -238,7 +238,7 @@ export const N = {
     short: (who: string, most: string, asked: string, signed: boolean) => signed ? `${who} can support ${most} < ${asked} applied for.` : `${who} can support ${most} of the ${asked} applied for.`,
     cannot: (who: string) => `As it stands, ${who.replace(/^The /, 'the ').replace(/^Your /, 'your ')} cannot support this loan.`,
     banker: (avg: string, low: string, fy: string, target?: [string, string]) =>
-      `Banks call this the DSCR: ${avg} on average, ${low} in the lowest year${fy ? `, ${fy}, below the benchmark` : ''}.${target ? ` Lenders often ask for ${target[0]} and ${target[1]}.` : ''}`,
+      `Banks call this the DSCR: ${avg} on average, ${low} in the lowest year${fy ? `, ${fy}, below the benchmark` : ''}.${target ? ` Banks often ask for ${target[0]} and ${target[1]}.` : ''}`,
     wait: (needs: string) => `Still needed: ${needs}.`,
   },
   /** The answer drawn (point 2): who, then these words, then the one figure large, then the words under it. */
@@ -266,12 +266,12 @@ export const N = {
     part: (left: string) => `Still needed: ${left}.`,
   },
   name: {
-    fy: 'the audited year', sizing: 'sizing on the audited years', profit: 'the profit', amount: 'the loan', years: 'the years', rate: 'the rate', borrower: 'the type of borrower', growth: 'the growth', emis: 'existing loans',
+    fy: 'the audited year', sizing: 'the test on the audited years', profit: 'the profit', amount: 'the loan', years: 'the years', rate: 'the rate', borrower: 'the type of borrower', growth: 'the growth', emis: 'existing loans',
     depreciation: 'depreciation', interest: 'working-capital interest', repayment: 'the repayment terms',
     books: 'the audited accounts', ahead: 'the year ahead',
   },
   label: {
-    fy: 'Latest audited year', sizing: 'Size on the last three audited years',
+    fy: 'Latest audited year', sizing: 'Test the last three audited years',
     profit: 'Profit before interest, depreciation and tax, latest audited year', amount: 'Loan amount', years: 'Loan tenure (years)', rate: 'Interest rate (% p.a.)',
     borrower: 'Borrower', growth: 'Annual sales growth (%)', emis: 'Existing loans', depreciation: 'Annual depreciation',
     interest: 'Annual interest on working capital', repayment: 'Disbursement and repayment',
@@ -300,7 +300,7 @@ export const N = {
     noDep: 'no depreciation', depreciation: ' depreciation', noWc: 'no working-capital interest', wc: ' working-capital interest',
     how: { emi: 'by EMI', monthly: 'equal principal monthly', quarterly: 'equal principal quarterly', stepped: 'by stepped EMI' },
     from: (how: string, holiday: number, month: string) => (holiday ? `${how} after a ${holiday}-month moratorium` : `${how} from ${month}`),
-    sized: 'Sized on the last three audited years too', notSized: 'Not sized on the audited years',
+    sized: 'Tested on the last three audited years too', notSized: 'Not tested on the audited years',
   },
   sheet: {
     empty: 'Type a figure to go on.',
@@ -332,7 +332,7 @@ export const N = {
   intro: {
     lead: (target: string) => `Banks check it with the DSCR: the cash your business earns, divided by the loan repayments due each year. Most look for ${target} or more.`,
     simple: 'Simple', simpleLine: (n: number) => `${n} questions, one at a time, with where to find each answer.`,
-    pro: 'Expert', proLine: () => 'Every figure year by year on one form, the method and the lender’s tests.',
+    pro: 'Expert', proLine: () => 'Every figure year by year on one form, the method and the bank’s tests.',
   },
   /** The two ways, switched on top of the report. */
   mode: { label: 'Mode', simple: 'Simple', pro: 'Expert' },
@@ -344,8 +344,8 @@ export const N = {
     untitled: 'Your case', sheet: 'Your case so far', end: 'Your case', loanPart: 'The loan', interestPart: 'Total interest',
     back: 'Back', next: 'Next', see: 'See the answer', answer: 'The answer', answerShort: 'Answer', save: 'Save', saved: 'Saved', help: 'Where to find it', where: 'Where to find these', yearFirst: 'These come from the audited accounts of the year you name. Name it first.', toYear: 'Name the year', useTotal: 'Use this total',
     lender: (avg: string, min: string) => (avg.trim() && min.trim()
-      ? `Filled for you: a DSCR of ${avg} or more on average, and no year below ${min}. Change it if your lender asks for another.`
-      : 'Set the benchmark your lender looks for.'),
+      ? `Filled for you: a DSCR of ${avg} or more on average, and no year below ${min}. Change it if your bank asks for another.`
+      : 'Set the benchmark your bank looks for.'),
   },
   /** Your case (FLOW2, UX-33, D-UX-426): every fact the answer rests on, a ruled table a head, each row whose it is. */
   yourCase: {
@@ -434,7 +434,7 @@ export const N = {
   ask: {
     /** Each question by a short name, for the line over the card ("Now: Profit, then 8 more questions") and the answers so far (UX1b). */
     named: {
-      borrower: "Borrower", fy: "Audited year", sizing: "Years that size it", books: "The audited accounts", ahead: "The year ahead", profit: "Profit",
+      borrower: "Borrower", fy: "Audited year", sizing: "Years tested", books: "The audited accounts", ahead: "The year ahead", profit: "Profit",
       growth: "Growth", interest: "Working-capital interest", depreciation: "Depreciation", emis: "Existing loans", amount: "Loan", rate: "Interest rate",
       years: "Repaid over", repayment: "Repayment terms",
     } as Record<string, string>,
@@ -446,7 +446,7 @@ export const N = {
       amount: 'Loan amount', rate: 'Interest rate', years: 'Tenure in years',
       emis: 'Existing term loans', depreciation: 'Annual depreciation',
       interest: 'Interest on working capital this year', repayment: 'Drawdown and repayment',
-      sizing: 'Years used to size the loan',
+      sizing: 'Audited years to be tested',
       books: 'Audited profit and loss', ahead: 'Year-ahead estimate',
     },
     /** The fy question's last choice (REV7): no audited accounts yet, so the figures are this year's, from the plan. */
@@ -461,7 +461,7 @@ export const N = {
       amount: 'Type 12 L or 12,00,000.', rate: 'As the bank quotes it, like 12.', years: 'Like 5, or 7.5, counting any moratorium.',
       emis: 'One card for each loan, from its statement.', depreciation: 'As in your accounts. It lowers the tax.',
       interest: 'On cash credit or overdraft. Not on term loans.', repayment: 'From the bank’s letter.',
-      sizing: 'Some lenders test the last three audited years too, often for a home loan to a company.',
+      sizing: 'Some banks test the last three audited years too, often for a home loan to a company.',
       books: 'From the profit and loss account and the loan statements. 0 if none.',
       ahead: 'The years after grow from here.',
     },
@@ -534,7 +534,7 @@ export const N = {
     lowest: 'The lowest', keeps: (min: string, years: string) => `Keeps each of ${years} at a DSCR of ${min} or more, with this loan’s EMI in it.`,
     onLtv: (ltv: string) => `The security allows ${ltv} of its value.`,
     none: (fy: string, min: string) => `The books support no new loan: in ${fy} the cash does not cover the existing debt service at a DSCR of ${min}.`,
-    source: 'The method, as lenders publish it: each lender sets its own minimum and number of years. Not yet checked against a named lender.',
+    source: 'The method, as banks publish it: each bank sets its own minimum and number of years. Not yet checked against a named bank.',
   },
   /** The years ahead (REV7): this year's estimate, or the growth over the latest audited year. */
   ahead: {
@@ -574,7 +574,7 @@ export const N = {
     },
     sizing: {
       title: 'Three amounts, the lowest one', books: 'The books', security: 'The security', asked: 'Applied for',
-      say: 'Lenders decide the loan amount from the last three audited years: in each year, the cash left after existing loan repayments must cover this loan’s EMI at a DSCR of 1.25 or more. The security also limits the loan: the lender lends only a share of its value (the LTV). The lowest of the three is the maximum eligible loan.',
+      say: 'Banks decide the loan amount from the last three audited years: in each year, the cash left after existing loan repayments must cover this loan’s EMI at a DSCR of 1.25 or more. The security also limits the loan: the bank lends only a share of its value (the LTV). The maximum eligible loan is the lowest of three amounts: what the cash supports, what the security allows and what you applied for.',
     },
     interest: {
       title: 'One interest line, two kinds', fin: 'Finance costs', wc: 'On cash credit or overdraft', tl: 'On term loans',
@@ -608,7 +608,7 @@ export const N = {
     against: (t: string) => `Benchmark ${t}`, inYear: (fy: string) => `in ${fy}`, years: (n: number) => `over ${n} years`,
     without: (avg: string, fy: string) => `${avg} without ${fy}, the last part year`,
   },
-  years: { band: 'Year by year', title: 'DSCR by year', line: (t: string) => `Line: ${t}, the least a year should reach`, below: 'below', part: 'part year',
+  years: { band: 'Year by year', title: 'DSCR by year', line: (t: string) => `Line: ${t}, the least per year should reach`, below: 'below', part: 'part year',
     partLine: 'A part year counts the whole year’s cash against only the instalments that fall in it, so its DSCR can run high.',
     belowLine: (n: number, of: number, t: string) => (n ? `${n} of ${of} years below ${t}` : undefined) },
   pro: {
@@ -643,16 +643,16 @@ export const N = {
     how: 'How it is calculated',
     /** The first step: the methods as fractions, and this case's DSCR under each (Rahul, 21-11-2026). */
     method: {
-      legend: 'Lender’s DSCR method',
-      lead: 'Most term loans use the first. Not sure? Keep it, and ask your lender. You can change it at any time; your figures stay.',
-      pick: 'Most term loans', choose: 'Your lender’s own method: choose each part',
+      legend: 'Bank’s DSCR method',
+      lead: 'Most term loans use the first. Not sure? Keep it, and ask your bank. You can change it at any time; your figures stay.',
+      pick: 'Most term loans', choose: 'Your bank’s own method: choose each part',
       above: 'Cash', below: 'Due',
       part: { pat: 'Net profit', depreciation: 'Depreciation', nonCash: 'Non-cash charges', interestTL: 'Term-loan interest', principalTL: 'Principal', interestOther: 'Working-capital interest', leaseRentals: 'Lease rentals', existingEmis: 'Other EMIs' },
       when: {
         common: 'Counts only the term loans’ interest. What most banks use for a term loan.',
-        'rbi-2020': 'Adds working-capital interest on both sides, and counts a year of interest only, before the first EMI. For a lender that names the RBI’s 2020 framework.',
+        'rbi-2020': 'Adds working-capital interest to both the cash available and the repayments, and also counts a year in which only interest is paid, before the first EMI. For a bank that names the RBI’s 2020 framework.',
         'schedule-iii': 'Adds working-capital interest and lease rentals on both sides. As a company’s annual accounts show the ratio.',
-        choose: 'For a lender that uses its own method.',
+        choose: 'For a bank that uses its own method.',
       },
       yours: (avg: string, low: string) => `This case: ${avg} average, ${low} lowest`,
       same: 'The marked parts sit on both sides. Adding the same amount above and below the line pulls the DSCR towards 1, so a DSCR above 1 falls: the method alone can turn a pass into a miss.',
@@ -720,12 +720,12 @@ export const STORY = {
     ratiosCaption: 'Cash for every ₹1 due on the loans',
     // The loan's own two figures, the engine's (`loanLine`): what leaves each month, and what the loan costs in all.
     loan: { title: 'The loan', emi: 'EMI', instalment: 'Each instalment', interest: 'Total interest' },
-    above: (fy: string, by: string) => `Even in the lowest year, ${fy}, the cash is ${by} above the lender’s benchmark.`,
-    below: (fy: string, by: string) => `In the lowest year, ${fy}, the cash is ${by} short of the lender’s benchmark.`,
+    above: (fy: string, by: string) => `Even in the lowest year, ${fy}, the cash is ${by} above the bank’s benchmark.`,
+    below: (fy: string, by: string) => `In the lowest year, ${fy}, the cash is ${by} short of the bank’s benchmark.`,
     // No break point to read (a year with nothing due, or the figures still coming): the ratio itself, the engine's text.
     aboveRatio: (fy: string, yours: string, bench: string) => `Even in the lowest year, ${fy}, the business has ₹${yours} of cash for each ₹1 due on the loans. The benchmark is ₹${bench}.`,
     belowRatio: (fy: string, yours: string, bench: string) => `In the lowest year, ${fy}, the business has ₹${yours} of cash for each ₹1 due on the loans. The benchmark is ₹${bench}.`,
-    average: (yours: string, bench: string) => `Every year passes, but the average over the loan is ${yours}, and lenders look for ${bench}.`,
+    average: (yours: string, bench: string) => `Every year passes, but the average over the loan is ${yours}, and banks look for ${bench}.`,
     limit: (by: string, most: string) => `The years ahead pass. ${by} set${/^The (years|last)/.test(by) ? '' : 's'} the loan at ${most}.`,
     under: 'Under each year: its DSCR (debt service coverage ratio), the cash it has for every ₹1 due on the loans.',
     names: { cash: 'Cash available for the loan', due: 'Loan payments due', mark: (t: string) => `The benchmark, ${t}`, above: (t: string) => `Above the benchmark of ${t}`, short: (t: string) => `Short of the benchmark of ${t}` },
@@ -735,7 +735,7 @@ export const STORY = {
     every: 'Every year', tap: 'Cash for every ₹1 due on the loans. Tap a year to see its numbers.',
     picture: (n: number) => `The ${n} years, each year’s cash against what is due on the loans`,
     tests: {
-      caption: 'The lender’s tests', what: 'Cash for every ₹1 due on the loans', bench: 'Lenders look for', yours: 'Yours', passes: 'Passes', yes: 'Yes', no: 'No',
+      caption: 'The bank’s tests', what: 'Cash for every ₹1 due on the loans', bench: 'Banks look for', yours: 'Yours', passes: 'Passes', yes: 'Yes', no: 'No',
       minimum: (fy?: string) => (fy ? `The lowest year, ${fy}` : 'The lowest year'),
       average: 'The average over the loan',
       without: (fy: string) => `The average without ${fy}, a part year`,
@@ -782,7 +782,7 @@ export const STORY = {
     interest: 'total interest.',
   },
   paper: {
-    q: 'Documents for the lender',
+    q: 'Documents for the bank',
     carries: 'This statement, as it stands.',
     short: 'This statement. It shows the shortfall as plainly as this page does.',
     wait: 'This statement, once the figures are in.',

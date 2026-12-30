@@ -10,6 +10,7 @@
  * keyword page. Every figure is `homeSliderAnswer`'s (engine/home-sliders.ts, worked two ways there); this formats it.
  */
 import './sliders.css';
+import { RailHint } from '../rail-drag';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { parseAmount, parseDate, parseSum } from '../../../engine/parse';
 import { FOIR_SHOWN } from '../../../engine/answer-sliders';
@@ -310,6 +311,7 @@ export function HomeSliders({ presets, walk, id, how = true, address }: { preset
           <span class="hs-hd" data-testid="home-head-deal">F–G · Deal</span>
           <span class="hs-say" data-testid="home-say">{lastSay.current}</span>
         </div>
+        <RailHint />
         <div class={`hs-sliders${grab ? ' is-grab' : ''}`}>{D.map((d, i) => <Vertical key={d.k} d={d} v={at[d.k]} set={put(d.k)} n={i + 1} moved={moved} on={active === d.k} grab={grabbed} drop={dropped} held={grab === d.k} />)}</div>
         <p class="hs-note mt-4 text-[0.8125rem] leading-snug text-ink-muted text-pretty num" data-testid="home-sliders-note">{lines.map((l) => <span key={l} role={slipped ? 'status' : undefined} class={`block${slipped ? ' text-ink' : ''}`}>{l}</span>)}</p>
       </div>

@@ -31,8 +31,8 @@ export function reportLimits(x: ReportInput): Limit[] {
   for (const h of HEADS) below0(`cost.${h.id}`, x.cost[h.id as HeadId], h.label);
   const l = x.loan;
   if (isNum(l.amount) && l.amount <= 0) out.push({ field: 'loan.amount', text: 'The loan amount must be above 0. Type the amount you are applying for.' });
-  if (isNum(l.ratePct) && l.ratePct < 0) out.push({ field: 'loan.ratePct', text: 'A rate cannot be below 0. Type the rate a year, like 10.5.' });
-  else if (isNum(l.ratePct) && l.ratePct > MOST.ratePct) out.push({ field: 'loan.ratePct', text: `${MOST.ratePct}% a year at most. Type the rate a year, like 10.5; a rate a month is about a twelfth of it.` });
+  if (isNum(l.ratePct) && l.ratePct < 0) out.push({ field: 'loan.ratePct', text: 'A rate cannot be below 0. Type the rate per year, like 10.5.' });
+  else if (isNum(l.ratePct) && l.ratePct > MOST.ratePct) out.push({ field: 'loan.ratePct', text: `${MOST.ratePct}% per year at most. Type the rate per year, like 10.5; a rate a month is about a twelfth of it.` });
   if (isNum(l.moratoriumMonths) && l.moratoriumMonths < 0) out.push({ field: 'loan.moratoriumMonths', text: 'A moratorium cannot be below 0 months. Type 0 if repayment starts at once.' });
   // PR-02: the total tenure in whole months, the moratorium inside it and a year of instalments after it. The usual slip
   // is the tenure typed in years ("9"): said with the months it most likely meant.
@@ -45,9 +45,9 @@ export function reportLimits(x: ReportInput): Limit[] {
   below0('unsecured', x.unsecured, 'Unsecured loans');
   below0('collateral', x.collateral, 'The collateral’s value');
   below0('cashAtStart', x.cashAtStart, 'The additional cash buffer kept in business');
-  below0('drawingsMonth', x.drawingsMonth, 'Drawings a month');
+  below0('drawingsMonth', x.drawingsMonth, 'Drawings per month');
   below0('wcLimit', x.wcLimit, 'The working-capital limit');
-  if (isNum(x.wcRatePct) && x.wcRatePct < 0) out.push({ field: 'wcRatePct', text: 'A rate cannot be below 0. Type the rate a year, like 11.' });
+  if (isNum(x.wcRatePct) && x.wcRatePct < 0) out.push({ field: 'wcRatePct', text: 'A rate cannot be below 0. Type the rate per year, like 11.' });
   below0('sales', x.sales, 'Sales');
   (x.products ?? []).forEach((p, k) => {
     if (isNum(p.unitsMonth) && p.unitsMonth <= 0) out.push({ field: `products.${k}.unitsMonth`, text: 'Type the units sold in a month at full capacity, above 0.' });

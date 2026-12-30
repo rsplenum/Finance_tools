@@ -110,7 +110,7 @@ export function seoGuardViolations({ pages, entries, site, address, sitemap }) {
     if (street && path !== '/contact/' && raw.includes(street)) out.push(`${path}: prints the postal address, which belongs on /contact/ alone`);
     const bank = words.match(BANK);
     if (path.endsWith('.html') || path.endsWith('/')) for (const p of dataProblems(html)) out.push(`${path}: ${p}`);
-    if (bank) out.push(`${path}: names a bank ("${bank[0]}"): write "a bank" or "the lender"`);
+    if (bank) out.push(`${path}: names a bank ("${bank[0]}"): write "a bank" or "the bank"`);
   }
   const live = entries.filter((e) => e.status === 'live');
   const indexed = live.filter((e) => e.index);

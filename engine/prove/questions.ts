@@ -159,7 +159,7 @@ export function ask(p: Paper, r: Rules = RULES): Question[] {
       if (beyond > r.worth.nearRupees + 1e-9 * size) { raise('worth', `In ${f.fy} the project's flow is ₹${rupees(f.amount)} against cash available of ₹${rupees(y.available)}: ₹${rupees(beyond)} of the bank's limit beyond the gap (stock and debtors less creditors, ₹${rupees(y.wc.gap)}) is counted as the project's own money.`, f.fy); said = true; break; }
     }
     const lastY = p.years[p.years.length - 1], beyondEnd = lastY?.wc ? Math.min(0, lastY.wc.gap) - (p.worth.end - p.worth.netBlock) : 0;
-    if (!said && lastY?.wc && beyondEnd > r.worth.nearRupees + 1e-9 * Math.max(size, Math.abs(p.worth.end))) raise('worth', `The project's value at the end, ₹${rupees(p.worth.end)}, is ₹${rupees(beyondEnd)} below its net fixed assets and the gap's own floor: the bank's limit beyond the gap is taken off the project's value.`, lastY.fy);
+    if (!said && lastY?.wc && beyondEnd > r.worth.nearRupees + 1e-9 * Math.max(size, Math.abs(p.worth.end))) raise('worth', `The project's value at the end, ₹${rupees(p.worth.end)}, is ₹${rupees(beyondEnd)} below its net fixed assets and the gap's own floor: the bank's limit beyond the gap is deducted from the project's value.`, lastY.fy);
   }
 
   // 10. A working-capital limit far above the gap it funds (SIM22b (b)): the largest limit against the largest gap of any
@@ -176,7 +176,7 @@ export function ask(p: Paper, r: Rules = RULES): Question[] {
 
   // 11. One base for growth (SIM22b (d), CONVENTIONS Q6): fixed costs growing faster than the price, by more than the
   // points allowed, put one figure in today's rupees beside another that inflates.
-  if (p.growth && p.growth.fixed - p.growth.price > r.growth.apartPts && !decided('growth', {})) raise('growth', `Fixed costs grow ${round2(p.growth.fixed)}% a year while the price a unit grows ${round2(p.growth.price)}%: the margin narrows every year by that choice alone.`);
+  if (p.growth && p.growth.fixed - p.growth.price > r.growth.apartPts && !decided('growth', {})) raise('growth', `Fixed costs grow ${round2(p.growth.fixed)}% per year while the price a unit grows ${round2(p.growth.price)}%: the margin narrows every year by that choice alone.`);
 
   // 12. The profit the tax sees, bridged from the books (READ, 05-12-2026: ChatGPT's 6 on the Moradabad pack, raised in
   // the first reading too). Where the tax's depreciation differs from the books', a borrower's paper prints it, or the

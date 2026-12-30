@@ -463,7 +463,7 @@ export function auditedYear(a: AuditedInput, first?: { fy: string; pbdit?: numbe
   let next: Audited['next'];
   if (isNum(f.sales) && f.sales > 0 && isNum(f.pbdit)) {
     next = { fy: f.fy, salesGrowth: f.sales / x.sales - 1, margin: f.pbdit / f.sales, ...(x.pbdit > 0 ? { pbditGrowth: f.pbdit / x.pbdit - 1 } : {}) };
-    if (next.margin > margin) flags.push(`The margin in ${f.fy} is above the last audited year's: a lender will ask why`);
+    if (next.margin > margin) flags.push(`The margin in ${f.fy} is above the last audited year's: a bank will ask why`);
   }
   return { fy: prevFy(f.fy), sales: x.sales, pbdit: x.pbdit, depreciation: x.depreciation, interest: x.interest, tax: x.tax, pbt, pat, accrual, margin, ...(next ? { next } : {}), flags };
 }

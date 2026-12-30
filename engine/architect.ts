@@ -1373,7 +1373,7 @@ function flags(ctx: Ctx, bhk: Bhk, carpetSqft: number, lines: Line[], unpriced: 
     if (h.added) {
       // An extension (E5b): what a lender asks besides the estimate, and what stays the house's own. The cities' range is a
       // new house's, so it is not a check on the floors added.
-      check('A new floor needs a structural engineer\'s certificate that the house\'s foundation, columns and beams can carry it, and the approved plan for the extension; lenders ask for both. Strengthening the house, if the engineer calls for it, is not priced.', total);
+      check('A new floor needs a structural engineer\'s certificate that the house\'s foundation, columns and beams can carry it, and the approved plan for the extension; banks ask for both. Strengthening the house, if the engineer calls for it, is not priced.', total);
       note('Not in this estimate: the old stair cabin taken down and the old overhead tank moved; checking that the house\'s sump, septic tank or sewer, and its electricity and water connections, can serve the added home; the plan\'s approval fees, the stability certificate and the labour cess.', total);
     } else {
       if (h.lift) {

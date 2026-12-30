@@ -37,7 +37,7 @@ describe('equal instalments of principal', () => {
 });
 
 describe('EMI', () => {
-  it('matches the textbook: Rs.10,00,000 at 12% for 12 months is Rs.88,848.79 a month', () => {
+  it('matches the textbook: Rs.10,00,000 at 12% for 12 months is Rs.88,848.79 per month', () => {
     // Total interest = 12 × 88,848.7887 − 10,00,000 = 66,185.46, all in 2026-27.
     const s = schedule({ amount: 1000000, ratePct: 12, disbursed: '2026-04', moratoriumMonths: 0, instalments: 12, frequency: 'monthly', style: 'emi' });
     expect(s).toHaveLength(1);
@@ -50,7 +50,7 @@ describe('EMI', () => {
 describe('stepped (OR5)', () => {
   // Figures worked apart from the engine (Python, Decimal at 40 places): the first instalment solved by halving on the
   // balance left after the last instalment, the step by halving on the interest floor; not this code's factor sums.
-  it('Rs.12,00,000 at 12% over 24 months: Rs.53,951.45 a month, then 10% more in the second year', () => {
+  it('Rs.12,00,000 at 12% over 24 months: Rs.53,951.45 per month, then 10% more in the second year', () => {
     const t: LoanTerms = { amount: 1200000, ratePct: 12, disbursed: '2026-04', moratoriumMonths: 0, instalments: 24, frequency: 'monthly', style: 'stepped' };
     expect(stepOf(t)).toBe(0.1);
     expect(levelInstalment(t)).toBeCloseTo(53951.4534, 3);

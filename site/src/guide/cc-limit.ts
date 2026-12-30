@@ -91,13 +91,13 @@ export function ccLimitGuide(): Guide {
           eq: { name: 'Working capital gap', op: '−', terms: [`current assets ${rs(c.currentAssets)}`, `other current liabilities ${rs(c.otherCl)}`], result: rs(s.gap) } },
         { say: `Banks ask the owner to pay for a quarter of the current assets with long-term money. Short-term money then pays for three quarters at most, so current assets stay at least 1.33 times total current liabilities.`,
           eq: { name: 'Margin', op: '×', terms: [pct(S.marginPct), `current assets ${rs(c.currentAssets)}`], result: rs(s.margin) } },
-        { say: s.nwc > s.margin ? 'The net working capital is more than that quarter, so the bank takes it off the gap instead and lends the rest. This is the limit.' : 'The bank takes the whole quarter off the gap and lends the rest. This is the limit.',
+        { say: s.nwc > s.margin ? 'The net working capital is more than that quarter, so the bank deducts it from the gap instead and lends the rest. This is the limit.' : 'The bank deducts the whole quarter from the gap and lends the rest. This is the limit.',
           eq: { name: 'Limit', op: '−', terms: [`gap ${rs(s.gap)}`, taken(s)], result: rs(s.limit) } },
         ...(s.short > 0 ? [{ say: `Net working capital, ${rs(c.nwc)}, falls ${rs(s.short)} short of the ${rs(s.margin)} margin. The owner makes up this difference.`,
           eq: { name: 'Margin short', op: '−' as const, terms: [`margin ${rs(s.margin)}`, `net working capital ${rs(c.nwc)}`], result: rs(s.short) } }] : []),
       ] },
       { head: 'Which method the bank uses', text: [
-        `Banks apply the turnover method to working-capital limits up to ${rs(T.maxLimit)} for a micro or small enterprise, in manufacturing or services, and up to ${rs(T.otherMaxLimit)} for other borrowers; above that, a bank may work the limit by the second method. The business here works out to a limit of ${rs(t.limit)} by the turnover method, ${l.aboveLine ? `more than ${rs(T.maxLimit)}, so lenders use the second method` : `within ${rs(T.maxLimit)}`}. Some lenders check the second method on smaller limits too, so the two are shown side by side.`,
+        `Banks apply the turnover method to working-capital limits up to ${rs(T.maxLimit)} for a micro or small enterprise, in manufacturing or services, and up to ${rs(T.otherMaxLimit)} for other borrowers; above that, a bank may work out the limit by the second method. The business here works out to a limit of ${rs(t.limit)} by the turnover method, ${l.aboveLine ? `more than ${rs(T.maxLimit)}, so banks use the second method` : `within ${rs(T.maxLimit)}`}. Some banks check the second method on smaller limits too, so the two are shown side by side.`,
         `It holds a cash credit of ${rs(c.held)} now. The turnover method supports ${rs(t.limit)} and the second method ${rs(s.limit)}.`,
       ] },
       { head: 'Where each figure sits in the CMA data', table: { caption: `${sentence(name)}, ${c.fy}: Forms II, IV and V`, head: ['Figure', 'Form', c.fy], rows: [

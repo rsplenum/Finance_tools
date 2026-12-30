@@ -719,6 +719,10 @@
         {
           "file": "site/src/guide/loan-pages.ts",
           "why": "the prepayment page names the schedule tool its button opens; no schedule of its own"
+        },
+        {
+          "file": "site/src/eligibility/words.ts",
+          "why": "a case note names the repayment option selected; it draws no schedule"
         }
       ]
     },
@@ -3550,6 +3554,11 @@
           "file": "site/src/answer/Rail.tsx",
           "kind": "copy",
           "where": "the vertical rail shared by /home-loan/ and /eligibility/: it takes the focus on touch without scrolling the page"
+        },
+        {
+          "file": "site/src/MakeItWork.tsx",
+          "kind": "copy",
+          "where": "a slider takes the focus once a finger or a mouse takes hold of its knob, without scrolling the page (`useRailDrag`)"
         }
       ],
       "skip": [
@@ -3841,6 +3850,11 @@
           "file": "site/src/eligibility/StepEmi.tsx",
           "kind": "copy",
           "where": "eligibility: the reader’s own percentage a year"
+        },
+        {
+          "file": "site/src/eligibility/Deck.tsx",
+          "kind": "copy",
+          "where": "eligibility: the outstanding balance typed beside each running loan on the last screen"
         }
       ],
       "skip": [

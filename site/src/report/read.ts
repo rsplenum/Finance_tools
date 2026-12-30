@@ -63,7 +63,7 @@ export function asksOf(id: ReadId, cases: { id: string; label: string }[] = [], 
     case 'buyers': return {
       here: [
         { kind: 'list', path: 'buyers', label: 'Confirmed buyers', one: 'a buyer', fields: [
-          { k: 'who', label: 'Who', hint: 'A buyer the lender could ask: a firm, a shop, a hotel' },
+          { k: 'who', label: 'Who', hint: 'A buyer the bank could ask: a firm, a shop, a hotel' },
           { k: 'firm', label: 'How firm', choices: firmChoices(doing) },
           { k: 'said', label: 'What they said or ordered' },
           { k: 'date', label: 'Dated', hint: 'The date on their order, letter or message' },

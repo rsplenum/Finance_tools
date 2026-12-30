@@ -72,7 +72,7 @@ export function scheduleView(a: Amortization, repayment?: RepaymentWay, step = 0
     level: repayment === 'emi'
       ? `EMI ${rupees(a.level)} per month, interest included, to the nearest rupee.`
       : repayment === 'stepped' ? `${rupees(a.level)} per month in the first year, interest included, rising ${stepWords(step)} per year.`
-      : `Principal ${rupees(a.level)} a ${repayment === 'quarterly' ? 'quarter' : 'month'}, and interest on the balance every month.`,
+      : `Principal ${rupees(a.level)} per ${repayment === 'quarterly' ? 'quarter' : 'month'}, and interest on the balance every month.`,
     years: a.years.map((y, k) => ({
       fy: y.fy, ...money(y, ['interest', 'principal', 'closing'] as const), principal: inr(repaid.parts[k]), interest: inr(paidIn.parts[k]), closing: inr((printed?.[k] ?? y).closing),
       months: a.months.filter((m) => m.fy === y.fy).map((m) => ({

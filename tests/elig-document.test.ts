@@ -153,9 +153,9 @@ describe('an instalment that changes, and a paper with no reading', () => {
     expect(eligGlance(i, e)).toBeUndefined();
     if (doc) { expect(doc.mark).toBe('Provisional'); expect(docText(doc)).not.toContain(GLANCE_TITLE); }
   });
-  it('the borrower, the lender and who prepared it stand on the cover when typed', () => {
+  it('the borrower, the bank and who prepared it stand on the cover when typed', () => {
     const c = build(PERSONAL), t = docText({ ...c.doc, parts: [once(eligibilityDoc(c.i, c.e, TODAY, { name: 'Meera Joshi', bank: 'Example Bank', by: 'R. Iyer' })!).parts[0]] });
-    for (const x of ['Meera Joshi', 'Lender: Example Bank', 'R. Iyer']) expect(t).toContain(x);
-    expect(docText({ ...c.doc, parts: [c.doc.parts[0]] })).not.toContain('Lender');
+    for (const x of ['Meera Joshi', 'Bank: Example Bank', 'R. Iyer']) expect(t).toContain(x);
+    expect(docText({ ...c.doc, parts: [c.doc.parts[0]] })).not.toContain('Bank');
   });
 });

@@ -33,13 +33,13 @@ export function moradabadState(): ReportState {
  * the engine's reading of the loan's terms (`kept`) is added by `paperOf`. */
 export const MORADABAD_FACTS: PaperFact[] = [
   { id: 'amount', label: 'The term loan', typed: '1,41,58,808', forms: ['1,41,58,808'], maker: 'typed' },
-  { id: 'rate', label: 'Its rate', typed: '9% a year', forms: ['9% a year'], maker: 'typed' },
+  { id: 'rate', label: 'Its rate', typed: '9% per year', forms: ['9% per year'], maker: 'typed' },
   { id: 'drawn', label: 'First drawn', typed: '2026-12', forms: ['December 2026'], maker: 'typed' },
   { id: 'holiday', label: 'The holiday before the first instalment, in months', typed: '12', forms: ["12 months' moratorium", '12 months'], maker: 'typed' },
   { id: 'instalments', label: 'The instalments', typed: '108', forms: instalmentForms(108), maker: 'typed' },
   { id: 'start', label: 'When sales start', typed: '2028-01', forms: ['January 2028', 'Jan 2028'], maker: 'typed' },
   { id: 'price', label: 'The price a tonne', typed: '25,000', forms: ['25,000'], maker: 'typed' },
-  { id: 'units', label: 'Tonnes a month at full running', typed: '100', forms: ['100'], maker: 'typed' },
+  { id: 'units', label: 'Tonnes per month at full running', typed: '100', forms: ['100'], maker: 'typed' },
   { id: 'use', label: 'Use of the capacity', typed: '85%', forms: ['85%'], maker: 'typed' },
   { id: 'variable', label: 'Materials and other variable costs', typed: '60% of sales', forms: ['60% of sales'], maker: 'typed' },
   { id: 'fixed', label: 'Fixed costs in a full first year', typed: '45,24,000', forms: ['45,24,000'], maker: 'typed' },

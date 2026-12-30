@@ -165,7 +165,7 @@ export function fromWalk(s: EstimateState, plan: PlanState | null): EstimateStat
   return { ...s, kind, area, doc, items: s.items.map((it) => (it.head && !heads.some((h) => h.id === it.head) ? { ...it, head: '' } : it)) };
 }
 
-const UNIT_PER: Record<string, string> = { sqft: 'a sq ft', sqm: 'a sq m', rmt: 'a running metre', rft: 'a running ft', cum: 'a cu m', cft: 'a cu ft', kg: 'a kg', MT: 'a tonne', nos: 'each', set: 'a set', LS: 'a lot', bag: 'a bag', litre: 'a litre' };
+const UNIT_PER: Record<string, string> = { sqft: 'per sq ft', sqm: 'per sq m', rmt: 'per running metre', rft: 'per running ft', cum: 'per cu m', cft: 'per cu ft', kg: 'per kg', MT: 'per tonne', nos: 'each', set: 'per set', LS: 'per lot', bag: 'per bag', litre: 'per litre' };
 const money = (n: number) => inr(n, Number.isInteger(n) ? 0 : 2);
 const levelsText = (r: QuoteResult) => {
   if (r.family && FAMILIES.get(r.family)?.fixed) return 'the band';
@@ -190,7 +190,7 @@ export const FAMILY_CHOICES = [...FAMILIES.values()].map((f) => ({ value: f.id, 
 function checkLine(r: QuoteResult, unit: string): CheckLine {
   const name = r.family ? FAMILIES.get(r.family)?.name ?? '' : '';
   const by = r.how === 'words' ? `Matched by its words to ${name}. ` : r.how === 'picked' ? `Taken as ${name}. ` : '';
-  const band = r.band ? `₹${money(r.band.low)}–${money(r.band.high)} ${UNIT_PER[unit] ?? `a ${unit}`}` : '';
+  const band = r.band ? `₹${money(r.band.low)}–${money(r.band.high)} ${UNIT_PER[unit] ?? `per ${unit}`}` : '';
   const at = levelsText(r);
   const text = r.where === 'not-matched' ? 'Not matched to our list of rates: pick the matching item to compare its rate.'
     : r.where === 'left-out' ? `${by}Left out of the quotation: no rate.`

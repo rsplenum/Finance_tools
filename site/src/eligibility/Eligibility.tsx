@@ -294,7 +294,7 @@ export function EligibilityTool({ given }: { given?: Given } = {}) {
               {/* RC-6: only the answer's one line is spoken as it changes, never the whole section on each keystroke. */}
               <p data-testid="elig-spoken" aria-live="polite" class="sr-only">{last ? figure : ''}</p>
               {last && <div id="elig-answer" data-testid="elig-answer" class="max-w-[52rem] scroll-mt-24">
-                {whole && e && read && <Cockpit own={s.I as EligInput} i={input} e={e} r={read} put={use} used={used} onTrial={setTrial} asks={{ n: live.length, onReview: () => desk.review() }} onBalance={(k) => { const q = all.find((z) => z.id === 'loanBalance' && z.loan === k); if (q) openQ(q); }}
+                {whole && e && read && <Cockpit own={s.I as EligInput} i={input} e={e} r={read} put={use} used={used} onTrial={setTrial} asks={{ n: live.length, onReview: () => desk.review() }} onBalance={(k, v) => edit((I) => { const l = I.loans?.[k]; if (!l) return; if (v === undefined) delete l.balance; else l.balance = v; })}
                   onAdd={input.simple ? addBridge : undefined} onOpen={openBridge} />}
                 {!gated && <Answer input={input} e={e} many={many} all={all} whole={whole} open={open} first={first} openQ={openQ} goTerms={() => desk.go(stops.some((z) => z.id === 'newLoan') ? 'newLoan' : stops[0].id)} edit={edit} />}
                 {ready && !bare && !gated && <div class="mt-8 border-t border-line pt-6"><CoverDetails c={cover} put={putCover} /></div>}

@@ -37,7 +37,7 @@ function Property({ c, who }: { c: Extract<Calc, { kind: 'elig-lap' }>; who: str
       <Box id="rate" label="Interest rate p.a." value={v[5]} set={set(5)} bad={rate === undefined} unit="%" />
       <Box id="years" label="Tenure" value={v[6]} set={set(6)} bad={yrs === undefined} unit="years" />
       <Box id="value" label="Property’s value" value={v[7]} set={set(7)} bad={val === undefined} />
-      <Box id="margin" label="Lender’s margin" value={v[8]} set={set(8)} bad={m === undefined} unit="%" />
+      <Box id="margin" label="Bank’s margin" value={v[8]} set={set(8)} bad={m === undefined} unit="%" />
     </div>
     <div aria-live="polite" class="mt-6 border-t border-line pt-5"><Result f={f} what="property" /></div>
   </Shell>);

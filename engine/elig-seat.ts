@@ -58,8 +58,14 @@ function partnerOf(i: EligInput, e: Eligibility, monthly: number): Applicant {
   return { ...(a.dob ? { dob: a.dob } : { age: a.age }), noRetire: true, noLoans: true, itr: { tax: 0 },
     incomes: [{ kind: 'other', amount: monthly * 12, verifiable: true, continuous: true, all3: true, ...(exits.length ? { exitAge: Math.max(...exits) } : {}) }] };
 }
+/** The months the loan runs: the tenure asked, else what the way of repaying it takes. One EMI ends with the income that stops at
+ * retirement though another income goes on, so it can be shorter than the longest the case allows. */
+export const termOf = (e: Eligibility): number => {
+  const h = e.horizon?.months ?? 0, w = e.main && e.horizon?.sets !== 'asked' ? e.ways[e.main] : undefined;
+  return w && w.months > 0 ? Math.min(h, w.months) : h;
+};
 export const seatOf = (i: EligInput, e: Eligibility, loan: number): EligSeat =>
-  ({ loan, price: priceOf(i), months: e.horizon?.months ?? 0, rate: rateOf(i).pct, foir: i.foirShift ?? 0, close: closedIn(i), partner: 0, ...(ok(i.own) ? { own: i.own } : {}) });
+  ({ loan, price: priceOf(i), months: termOf(e), rate: rateOf(i).pct, foir: i.foirShift ?? 0, close: closedIn(i), partner: 0, ...(ok(i.own) ? { own: i.own } : {}) });
 
 /** The case with the seat on it. `e` is the case as entered. */
 export function withSeat(i: EligInput, e: Eligibility, s: EligSeat): EligInput {
@@ -72,7 +78,7 @@ export function withSeat(i: EligInput, e: Eligibility, s: EligSeat): EligInput {
     x = { ...x, asset: { ...x.asset, value: s.price - (plot ?? 0), ...(plot !== undefined ? { plot } : {}) }, ...(ok(i.charges) ? { charges: Math.round(i.charges * f) } : {}) };
   }
   if (s.partner > 0 && x.applicants.length < DATA.caps.partnerMost) x = { ...x, joint: true, applicants: [...x.applicants, partnerOf(i, e, s.partner)] };
-  if (s.months !== (e.horizon?.months ?? 0)) x = { ...x, years: s.months === e.longest ? undefined : s.months / 12 };
+  if (s.months !== termOf(e)) x = { ...x, years: s.months === e.longest ? undefined : s.months / 12 };
   if (ok(s.own)) x = { ...x, own: s.own };
   return { ...x, wanted: s.loan > 0 ? s.loan : undefined };
 }

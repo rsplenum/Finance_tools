@@ -85,14 +85,14 @@ describe('more than one new term loan (point 2)', () => {
 
   it('names what a second loan still needs, and the repayment schedule shows the first alone', () => {
     const r = planStatement(proj(), { ...NEW, alongside: { loans: [{ amount: 500000 } as LoanTerms] } }, COMMON);
-    expect('needs' in r && r.needs).toContain('New term loan 2: interest rate (% a year)');
+    expect('needs' in r && r.needs).toContain('New term loan 2: interest rate (% per year)');
     expect('months' in amortization({ ...NEW, alongside: { loans: [{ amount: 500000 } as LoanTerms] } })).toBe(true);
   });
 });
 
 describe('what a running loan needs', () => {
   it('asks for each term, never assumes one', () => {
-    expect(runningNeeds({})).toEqual(expect.arrayContaining(['Original loan amount, or outstanding balance today', 'Interest rate (% a year)', 'Month of first disbursement (like 2024-04)']));
+    expect(runningNeeds({})).toEqual(expect.arrayContaining(['Original loan amount, or outstanding balance today', 'Interest rate (% per year)', 'Month of first disbursement (like 2024-04)']));
     expect(runningNeeds({ ...RUNNING, balance: 1 })).toContain('Original loan amount or outstanding balance today, not both');
     const { amount: _, ...rest } = RUNNING;
     expect(runningNeeds({ ...rest, balance: 100, asOf: '2028-06' })[0]).toMatch(/repaid by now/);

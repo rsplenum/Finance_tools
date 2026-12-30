@@ -663,7 +663,7 @@ describe('O21\'s review of 3765fd9 (30-11-2026)', () => {
     expect(59.5 + 1).toBeGreaterThan(60);
     const x = inputOf({ ...reportExample(), loan: { ...reportExample().loan, ratePct: '59.5' } })!;
     const t = whatIfTable(x)!;
-    const need = 'The term loan: its interest rate, 60% a year at most';
+    const need = 'The term loan: its interest rate, 60% per year at most';
     for (const id of ['rate', 'rate2', 'all']) {
       const r = t.rows.find((y) => y.id === id)!;
       expect([r.lowest, r.misses, r.unworked], id).toEqual([undefined, [], need]);
@@ -849,7 +849,7 @@ describe('O22\'s review of 7ad23e5 (30-11-2026)', () => {
     expect(li).toContain('Misses the benchmark');
   });
 
-  it('the lender’s tests say the average without 2031-32 as its own row, under the whole one (ANSWER2a: rows, not tiles)', () => {
+  it('the bank’s tests say the average without 2031-32 as its own row, under the whole one (ANSWER2a: rows, not tiles)', () => {
     const rows = testsOf(preview(s));
     expect(rows.map((r) => r.id)).toEqual(['minimum', 'average', 'average-without']);
     expect(rows[2]).toMatchObject({ label: 'The average without 2031-32, a part year', yours: '1.44' });

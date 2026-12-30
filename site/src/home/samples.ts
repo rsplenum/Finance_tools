@@ -85,7 +85,7 @@ export function samples(today = todayIso()): Record<SampleId, Sample> {
     cma: sample('cma', 'cma-data', 'CMA data', cmaDoc(c, cp, today), cmaNeeds(c, cp),
       { heading: 'CMA at a glance', what: 'The limit sought against the assessed MPBF, each ratio against its benchmark, and the working-capital gap year by year' }),
     eligibility: sample('eligibility', 'loan-eligibility', 'Loan eligibility', eligibilityDoc(g, gp, today), [...gp.missing, ...gp.check.notes],
-      { heading: 'Income counted for eligibility', what: 'Each income and how much of it a lender counts, then how the maximum loan is calculated' }),
+      { heading: 'Income counted for eligibility', what: 'Each income and how much of it a bank counts, then how the maximum loan is calculated' }),
     schedule: sample('schedule', 'repayment-schedule', 'Repayment schedule', scheduleDoc(sd, today), 'needs' in sa ? sa.needs : [],
       { heading: 'Month-wise schedule', what: 'Each month’s instalment, its interest and principal, and the outstanding balance' }),
   };

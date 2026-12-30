@@ -178,7 +178,7 @@ export function partnersAddBack(fy: string, profit: number, p: Partners | undefi
 }
 /** What a firm’s partners still need, as needs: a figure typed but not understood (NaN), asked again, never taken as
  * nil; and the years no Act’s limits in the data cover (before 2024-25). */
-const PARTNERS_ASKED = { pay: 'The partners’ pay a year', interest: 'The interest to partners a year', ratePct: 'The rate of interest to partners' } as const;
+const PARTNERS_ASKED = { pay: 'The partners’ pay per year', interest: 'The interest to partners per year', ratePct: 'The rate of interest to partners' } as const;
 export function partnersNeeds(fys: string[], p: Partners | undefined, by?: string): string[] {
   if (by !== 'firm' || !p) return [];
   const bad = (Object.keys(PARTNERS_ASKED) as (keyof typeof PARTNERS_ASKED)[]).filter((k) => p[k] !== undefined && !Number.isFinite(p[k]));

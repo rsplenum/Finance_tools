@@ -70,7 +70,7 @@ describe('1. no raw float on a paper (UX-77.1)', () => {
   it('the hotel’s particulars say its capacity and its variable costs as the chapters do', async () => {
     const f = await read(PAPERS[0][0], hotel);
     for (const lines of [f.pdf, f.word]) {
-      expect(lines.some((l) => /Room nights.*\b494 a month at ₹3,500/.test(l))).toBe(true);
+      expect(lines.some((l) => /Room nights.*\b494 per month at ₹3,500/.test(l))).toBe(true);
       expect(lines.some((l) => /31\.35% of sales/.test(l))).toBe(true);
     }
   }, 120_000);
@@ -167,7 +167,7 @@ describe('4. the DSCR statement as issued (UX-77.4)', () => {
     a.forEach((x, i) => expect(Math.abs(num(x) / num(b[i]) - num(ratio[i])), `year ${i + 1}`).toBeLessThan(0.006 + (0.0051 * (1 + num(ratio[i]))) / num(b[i])));
   }, 120_000);
 
-  it('(c) a year the statement’s lines do not make keeps the engine’s figure', () => {
+  it('(c) per year the statement’s lines do not make keeps the engine’s figure', () => {
     const none = { statement: { rows: [] }, years: [], profit: [] } as unknown as DscrFigures;
     expect(castIscr([{ fy: '2027-28', cash: 100.4, interest: 20.6 }], none, { ...none })).toEqual([{ cash: 100.4, interest: 20.6 }]);
   });

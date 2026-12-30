@@ -2,9 +2,9 @@
   "title": "A credit officer’s questions, and each plan’s margin of safety",
   "date": "2026-12-26", "sure": "illustrative", "reviewBy": "2027-06-26",
   "source": "Rahul's brief for the project report, Wave 3 (REPORT37-W3, 26-12-2026)",
-  "status": "Our own tests, not a lender's norm: each lender sets its own. The usual margins, shares, limits and covers a query reads stay in their own files (report/bands.json, report.json, ratios.json, solve.json)",
+  "status": "Our own tests, not a bank's norm: each bank sets its own. The usual margins, shares, limits and covers a query reads stay in their own files (report/bands.json, report.json, ratios.json, solve.json)",
   "moratorium": {
-    "pastSalesMonths": 6, "sure": "illustrative", "date": "2026-12-26", "source": "A placeholder until read in a lender's published policy",
+    "pastSalesMonths": 6, "sure": "illustrative", "date": "2026-12-26", "source": "A placeholder until read in a bank's published policy",
     "why": "A moratorium this many months past the first sales is asked about: the business is earning and repaying nothing."
   },
   "rooms": {

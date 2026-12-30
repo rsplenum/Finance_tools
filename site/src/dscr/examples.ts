@@ -78,9 +78,9 @@ export const LLP: Running = {
 const RUN_HINTS = {
   borrower: 'The borrower: an individual, a firm or a company. The tax rate depends on this.',
   fy: 'The latest year whose accounts are audited: the year on the audit report.',
-  sizing: 'Lenders size some loans on the last three audited years. Not here: No.',
+  sizing: 'For some loans, banks also test the last three audited years. This loan does not need it: No.',
   books: 'Each line from the audited profit and loss account and its notes: the finance cost split into the term loans’ and the cash credit’s.',
-  ahead: 'How much profit grows a year from here, from the business’s own plan. Type 8 for 8%.',
+  ahead: 'How much profit grows per year from here, from the business’s own plan. Type 8 for 8%.',
   emis: 'Each existing loan, one card each, from its sanction letter: the amount, the rate, the month of disbursement and the tenure in months.',
   amount: 'The loan amount, from the bank’s quote. Type 24 L or 24,00,000.',
   rate: 'The yearly rate on the bank’s quote. Type 9.5 for 9.5%.',

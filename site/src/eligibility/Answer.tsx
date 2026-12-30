@@ -110,7 +110,7 @@ export function Answer({ input, e, many, all, whole, open, first: firstOpen, ope
     <p class="mt-2 max-w-prose text-pretty text-ink-muted">So no loan figure is shown rather than a wrong one. Your answers are all kept. {ELIG_LOOK}</p>
     <button type="button" class={`mt-4 ${BUTTON}`} onClick={goTerms}>Go to the new loan</button></div>;
   if (e.dscr) return <div data-testid="elig-dscr"><p class="text-sm text-ink-muted">A business’s loan</p>
-    <p class="mt-2 font-display text-xl text-ink text-balance">A loan for a business is sized by what the business earns against what it repays: its DSCR.</p>
+    <p class="mt-2 font-display text-xl text-ink text-balance">For a business loan, banks compare the cash the business earns with the instalments it must pay. This ratio is the DSCR.</p>
     <a href="/dscr/" class={`mt-3 ${LINK}`}>Calculate the DSCR</a></div>;
   if (input.loan === 'nce') return <NoCost e={e} chips={chips} />;
   if (!main && !chips && !e.noRoom && !e.noTenure && !e.nothingCounts && !e.noIncome) return stuck();
@@ -247,7 +247,7 @@ function NoCost({ e, chips }: { e: Eligibility; chips?: ComponentChildren }) {
       <span>Price {rs(n.price)}</span>
       {n.card && <span>GST on the interest {rs(n.gst)}</span>}
       <span>Fee {rs(n.fee)}</span></p>
-    <p class="mt-4 text-ink text-pretty">Loan = price {rs(n.price)} − {rs(n.discount)} the seller takes off to pay the lender’s interest = {rs(n.loan)}. {n.card ? `On a credit card, GST of ${n.gstPct}% falls on each month’s interest.` : 'Not on a card: no GST on the interest.'} With the fee, it costs {pct(n.ratePct!, 2)} per year.</p>
+    <p class="mt-4 text-ink text-pretty">Loan = price {rs(n.price)} − {rs(n.discount)} discount from the seller to cover the bank’s interest = {rs(n.loan)}. {n.card ? `On a credit card, GST of ${n.gstPct}% falls on each month’s interest.` : 'Not on a card: no GST on the interest.'} With the fee, it costs {pct(n.ratePct!, 2)} per year.</p>
     {n.rows && <><h3 class={`mt-8 ${H3}`}>Each month</h3>
       {(() => {
         // Whole rupees, the unit once in the head, and a ruled total (POL3): each column cast (engine/cast.ts), so the months add to it.

@@ -51,7 +51,7 @@ const TABLED = /^fld-(cost-|tl-amount$|subsidy$|unsecured$)/;
 /** The case by its heads, as the sheet reads it back: each step by name with its answers as typed, those the two tables
  *  hold left out, a head with nothing to say left out. */
 /** A group's heading as the reader of the facts sees it, where the step's name speaks to the user (audit P1-17, COPY3). */
-const HEAD: Record<string, string> = { who: 'The borrower', sales: 'Products and sales', check: 'Lender and report' };
+const HEAD: Record<string, string> = { who: 'The borrower', sales: 'Products and sales', check: 'Bank and report' };
 
 export function glanceFacts(s: ReportState, tabled: boolean, stated?: RegExp): { head: string; rows: [string, string][] }[] {
   const rows = answerRows(s);

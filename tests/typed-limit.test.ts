@@ -33,13 +33,13 @@ describe('SIM22e: a typed working-capital limit, in the paper\'s words', () => {
   });
 
   it('the proposal keeps the rate of a limit typed in lakh ("50 L" read as no figure and dropped it)', () => {
-    expect(paper(moradabadState())).toContain('Working-capital limit sought: ₹50,00,000 at 9% a year');
+    expect(paper(moradabadState())).toContain('Working-capital limit sought: ₹50,00,000 at 9% per year');
   });
 
   it('a simple report\'s empty rate box: the term loan\'s rate, said so; a rate typed is printed bare', () => {
     const s = { ...reportExample(), wcBy: 'typed' as const, wcLimit: '5 L', wcRate: '' };
-    expect(paper(s)).toContain('Working-capital limit sought: ₹5,00,000 at 10% a year, the rate of the term loan');
-    expect(paper({ ...s, wcRate: '11' })).toContain('Working-capital limit sought: ₹5,00,000 at 11% a year\n');
+    expect(paper(s)).toContain('Working-capital limit sought: ₹5,00,000 at 10% per year, the rate of the term loan');
+    expect(paper({ ...s, wcRate: '11' })).toContain('Working-capital limit sought: ₹5,00,000 at 11% per year\n');
   });
 
   it('under the working-capital table, beside a typed limit, the one the site would work out and which it takes', () => {

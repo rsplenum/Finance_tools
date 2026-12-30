@@ -1,6 +1,6 @@
 /**
- * One name for each running loan (ELIG-BOOST, Rahul, 30-12-2026: never "Loan 1"): the borrower's own words for it, else its
- * type numbered among the loans of that type ("Personal loan 2"), on the screen, in every note and on the paper. Pure.
+ * One name for each running loan (ELIG-BOOST, Rahul, 30-12-2026: never "Loan 1", and never a box asking for a name, UX-114): its
+ * type, numbered among the loans of that type ("Personal loan 2"), on the screen, in every note and on the paper. Pure.
  */
 import { rs } from './util';
 
@@ -8,14 +8,14 @@ const TYPE: Record<string, string> = { 'Credit card': 'Credit card EMI', Other: 
 /** A type as the name it gives: "Personal" is a Personal loan. */
 export const loanKind = (type?: string): string => (type ? TYPE[type] ?? `${type} loan` : 'Running loan');
 
-type Named = { type?: string; name?: string };
+type Named = { type?: string };
 /** The loans' names, in the order entered. */
 export function loanNames(loans: readonly Named[] | undefined): string[] {
   const seen = new Map<string, number>();
   return (loans ?? []).map((l) => {
     const kind = loanKind(l.type), n = (seen.get(kind) ?? 0) + 1;
     seen.set(kind, n);
-    return l.name?.trim() || `${kind} ${n}`;
+    return `${kind} ${n}`;
   });
 }
 export const loanName = (loans: readonly Named[] | undefined, k: number): string => loanNames(loans)[k] ?? `Running loan ${k + 1}`;

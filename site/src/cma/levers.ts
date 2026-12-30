@@ -30,7 +30,7 @@ export const COLLATERAL_HINT = `Property or deposits offered as security. Its re
 const pct = (t: number) => `${(Math.abs(t) / 10).toFixed(1)}%`;
 const fyOf = (s: CmaState) => { const c = columnsOf(s.startYear); return { e: c[3].fy, p: c[4].fy }; };
 const fig = (x: CmaInput, id: 'est' | 'proj') => x.figures[id] as Figures;
-const FOOT = (c: string, lv: Levels) => `${Object.keys(lv).length ? 'The benchmark ratios: yours where you changed them, else the defaults' : 'The default benchmark ratios'}: ${c === 'renewal' ? 'a renewal’s' : 'a fresh or enhanced limit’s'}, said to follow RBI and not yet checked against an RBI publication; each bank sets its own. They are read on the estimate and the projection, each ratio in its worse year. Each change is worked by the engine on these figures; change them only to what the business can really reach.`;
+const FOOT = (c: string, lv: Levels) => `${Object.keys(lv).length ? 'The benchmark ratios: yours where you changed them, else the defaults' : 'The default benchmark ratios'}: ${c === 'renewal' ? 'a renewal’s' : 'a fresh or enhanced limit’s'}, not yet checked against an RBI publication; each bank sets its own. They are read on the estimate and the projection, each ratio in its worse year. Each change is worked by the engine on these figures; change them only to what the business can really reach.`;
 const caseOf = (s: CmaState) => (s.loanCase || undefined) as 'fresh' | 'renewal' | undefined;
 /** The rows for the bars: the security cover reads once on the business's own assets when they reach the level alone
  * (D-UX-93, as the report); short of it, it waits, in Expert under the limit, for the collateral (0 if none). */

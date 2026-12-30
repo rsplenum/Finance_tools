@@ -110,7 +110,7 @@ describe('drawing power when creditors exceed the stock', () => {
     const p = drawingPower(m)!;
     expect([p.paidStock, p.overStock, p.eligibleDebtors, p.power, p.binds]).toEqual([0, 50000, 250000, 150000, 'power']);
   });
-  it('nets them against the debtors when the lender does', () => {
+  it('nets them against the debtors when the bank does', () => {
     expect(drawingPower({ ...m, creditorsOff: 'both' })!.power).toBe(120000);
   });
   it('lets the limit set the draw when it is lower', () => {

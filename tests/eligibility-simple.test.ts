@@ -59,7 +59,7 @@ describe('ELIG22: the Simple way counts each income as D-UX-449 says', () => {
     const e = eligibility(base([a]));
     expect(e.missing).toContain('itr');
   });
-  it('a figure typed a month counts as the same figure a year', () => {
+  it('a figure typed a month counts as the same figure per year', () => {
     const y = eligibility(base([asha()])), m = asha();
     m.incomes = m.incomes.map((l) => ({ ...l, per: 'month' as const, amount: (l.amount as number) / 12, prior: { amount: (l.prior!.amount as number) / 12 } }));
     expect(byWho(eligibility(base([m])), 1)).toBeCloseTo(byWho(y, 1), 6);
@@ -105,7 +105,7 @@ describe('ELIG22: the loan from the Simple income, worked again', () => {
   const cases: [string, EligInput, Flow[], number, number?][] = [
     ['Asha and Dev, a home of ₹1.25 crore', base([asha(), dev()]), [...ashaFlows(), ...devFlows()], 18500],
     ['Asha alone', base([asha()]), ashaFlows(), 18500],
-    ['Asha and Dev, ₹40,000 a month at most', base([asha(), dev()], { afford: 40000 }), [...ashaFlows(), ...devFlows()], 18500, 40000],
+    ['Asha and Dev, ₹40,000 per month at most', base([asha(), dev()], { afford: 40000 }), [...ashaFlows(), ...devFlows()], 18500, 40000],
   ];
   for (const [name, input, flows, running, afford] of cases) {
     it(name, () => {

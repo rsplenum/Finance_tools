@@ -187,7 +187,7 @@ describe('the occupancy that pays the loan, month by month', () => {
     expect([s.need, s.short, s.peak.month, s.lean.month]).toEqual([lean.need, 2, 'Dec', 'Jul']);
   });
 
-  it('pays one person for each ₹15,000 of the staff cost a month, the rest as a part-timer', () => {
+  it('pays one person for each ₹15,000 of the staff cost per month, the rest as a part-timer', () => {
     expect([10, 25, 60].map((n) => [staffOf({ rooms: n, staffRoom: 12000 }).full, staffOf({ rooms: n, staffRoom: 12000 }).partPct])).toEqual([[8, 0], [20, 0], [48, 0]]);
     expect([staffOf({ rooms: 15, staffRoom: 12500 }).full, staffOf({ rooms: 15, staffRoom: 12500 }).partPct]).toEqual([12, 50]);
     const r = roomNightsOf(HOTEL_START);

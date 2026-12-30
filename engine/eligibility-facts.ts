@@ -67,8 +67,6 @@ export interface RunningLoan {
   who?: number;
   /** ELIG23 point 7: the loan's type as the applicant says it (home, vehicle, gold), for the paper; never read by the maths. */
   type?: string;
-  /** ELIG-BOOST: the borrower's own name for it ("car loan"), printed in place of its type and number. */
-  name?: string;
   /** The loan's whole EMI a month: the one fact a running loan needs (ELIG23 point 7). */
   emi?: number;
   /** The month of its last EMI, 'YYYY-MM'; blank, it runs through the whole new loan (`defaults.json` `runningEnd`). */

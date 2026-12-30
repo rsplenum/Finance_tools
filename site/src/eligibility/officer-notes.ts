@@ -15,17 +15,17 @@ export type EligAsked = OfficerAsked<string, EligQueryId>;
 function briefOf(q: EligQuery): string {
   const by = short(Math.ceil(Math.abs(q.by ?? 0)));
   switch (q.id) {
-    case 'foirCap': return `Income allows ${by} less than needed`;
-    case 'ltvCap': return `Property allows ${by} less than needed`;
-    case 'ageCap': return `Age reduces the loan by ${by}`;
-    case 'gap': return `${by} of the purchase is unfunded`;
-    case 'ownCap': return 'Own money is below the margin';
+    case 'foirCap': return `The loan your income allows is ${by} less than you need`;
+    case 'ltvCap': return `The loan the property allows is ${by} less than you need`;
+    case 'ageCap': return `Retirement age reduces the loan by ${by}`;
+    case 'gap': return `You still have to arrange ${by}`;
+    case 'ownCap': return 'Your savings are less than the margin';
     case 'emis': return `Existing EMIs reduce the loan by ${by}`;
-    case 'rateRise': return q.norm !== undefined && q.is > q.norm ? 'A 1% rate rise takes the FOIR past the norm' : 'A 1% rate rise puts the EMI above what the income supports';
+    case 'rateRise': return q.norm !== undefined && q.is > q.norm ? 'If the rate rises by 1%, the FOIR goes above the limit' : 'If the rate rises by 1%, the EMI is more than your income allows';
     case 'variable': return 'Variable pay is a large part of the income';
     case 'rent': return 'Rent needs written proof';
     case 'selfIncome': return 'ITRs must support the income';
-    case 'selfAge': return `The loan runs past the age of ${q.norm}`;
+    case 'selfAge': return `The loan continues after age ${q.norm}`;
     case 'retire': return 'Retirement age not entered';
   }
 }

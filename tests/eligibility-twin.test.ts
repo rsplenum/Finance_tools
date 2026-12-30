@@ -329,7 +329,7 @@ describe('ELIG2 twin: the engine against the twin, on the named cases and the ha
 });
 
 describe('ELIG6c twin: incomes from the last ITR, after their share of its tax (D-POL-40)', () => {
-  it('Rahul’s scenario: ₹1,34,375 a month counted, as worked by hand in tests/eligibility.test.ts (ELIG23 point 4)', () => {
+  it('Rahul’s scenario: ₹1,34,375 per month counted, as worked by hand in tests/eligibility.test.ts (ELIG23 point 4)', () => {
     const { t } = figures({ loan: 'home', ...READY, applicants: [{ profile: 'business', age: 45, incomes: [
       { kind: 'business', verifiable: true, continuous: true, amount: 1200000, depreciation: 0, all3: true }, { kind: 'commission', verifiable: true, continuous: false, amount: 200000, all3: false },
       { kind: 'interest', verifiable: true, continuous: true, amount: 100000, paid: 0, all3: true }, { kind: 'exempt', verifiable: true, continuous: true, amount: 300000, all3: true }], itr: { tax: 250000, total: 2000000 } }], running: 0, ratePct: 8.5 });

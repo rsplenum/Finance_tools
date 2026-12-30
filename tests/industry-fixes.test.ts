@@ -67,8 +67,8 @@ describe('what fixes it, each value the engine asked again', () => {
 
 describe('why it misses, and a sunk check said in words', () => {
   it('one line a check, its figure against the level', () => {
-    expect(view({ ...poultryStart('layer'), marginPct: 15 }).why).toEqual(['Fixed-asset cover is 1.19, below the 1.20 lenders ask for']);
-    expect(view({ ...poultryStart('layer'), years: 3 }).why).toEqual(['Lowest DSCR is 1.16, below the 1.25 lenders ask for', 'Average DSCR is 1.21, below the 1.50 lenders ask for']);
+    expect(view({ ...poultryStart('layer'), marginPct: 15 }).why).toEqual(['Fixed-asset cover is 1.19, below the 1.20 banks ask for']);
+    expect(view({ ...poultryStart('layer'), years: 3 }).why).toEqual(['Lowest DSCR is 1.16, below the 1.25 banks ask for', 'Average DSCR is 1.21, below the 1.50 banks ask for']);
     expect(view(poultryStart('layer')).why).toEqual([]);
   });
   it('net worth below nil and cash below nil read as such, falling short, never None or a negative ratio', () => {

@@ -38,7 +38,7 @@ const STEPS: Record<string, RegExp[]> = {
   '/repayment-schedule/term-loan-emi/': [/principal is spread over more instalments/, /Interest still runs/, /fewer months are left to repay the loan and each EMI is higher/],
   '/project-report/mudra/': [/Shishu.*Kishor.*Tarun/s, /loan, not a grant/, /guarantees the loan to the bank/, /must cover both the EMI and this fee/],
   '/project-report/msme-loan/': [/₹1\.25 of cash for every ₹1 due/, /RBI does not let banks take collateral/, /usually secured on property/],
-  '/project-report/cgtmse/': [/because it stands to lose only the rest/, /amount in default/, /protects the lender, not you: after the trust pays, you still owe the full amount/, /rising with the loan to 1\.20%/],
+  '/project-report/cgtmse/': [/because it stands to lose only the rest/, /amount in default/, /protects the bank, not you: after the trust pays, you still owe the full amount/, /rising with the loan to 1\.20%/],
   '/project-report/pmegp/': [/higher in villages/, /₹20 lakh in the business or service sector\./, /holds the subsidy for 3 years/, /sets it against what you owe/, /applications were paused/],
   '/project-report/dairy-farm/': [/must still be fed/, /two batches/, /cash still covers the EMIs in the dry months/],
   '/project-report/poultry-farm/': [/about five months before its first egg/, /cash goes out while no sales come in/, /through a cash credit limit/, /runs out of cash before its first sale/],

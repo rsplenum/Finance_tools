@@ -93,9 +93,9 @@ describe('running loans: a year or less left, and one closed before the new loan
 });
 
 describe('the running loans’ names', () => {
-  const loans = [{ type: 'Personal', emi: 10956 }, { type: 'Vehicle', emi: 1042 }, { type: 'Personal', emi: 5000 }, { emi: 900 }, { type: 'Credit card', name: '  Card  ', emi: 700 }, { type: 'Other' }];
-  it('the type numbered among its own, or the borrower’s own words', () => {
-    expect(loanNames(loans)).toEqual(['Personal loan 1', 'Vehicle loan 1', 'Personal loan 2', 'Running loan 1', 'Card', 'Other loan 1']);
+  const loans = [{ type: 'Personal', emi: 10956 }, { type: 'Vehicle', emi: 1042 }, { type: 'Personal', emi: 5000 }, { emi: 900 }, { type: 'Credit card', emi: 700 }, { type: 'Other' }];
+  it('the type numbered among its own, with no name asked for', () => {
+    expect(loanNames(loans)).toEqual(['Personal loan 1', 'Vehicle loan 1', 'Personal loan 2', 'Running loan 1', 'Credit card EMI 1', 'Other loan 1']);
     expect([loanTag(loans, 0), loanTag(loans, 1), loanTag(loans, 5), loanName(undefined, 0)]).toEqual(['Personal loan 1 (₹10,956/mo)', 'Vehicle loan 1 (₹1,042/mo)', 'Other loan 1', 'Running loan 1']);
   });
 });
@@ -148,11 +148,11 @@ describe('closing a running loan: the extra loan, the cash and what is left', ()
   it('a closure that adds as much as it takes, or less, says what it is compared with', () => {
     const of = (balance: number) => ({ ...case1(20000000, [{ type: 'Personal', emi: 15000, balance }]), wanted: 6000000 }), says = (i: EligInput) => bridgesOf(i, runElig(i))!.list.find((b) => b.id === 'close')!.does;
     const adds = eligRead(of(700000), runElig(of(700000)))!.closures[0].unlocks;
-    expect(says(of(adds))).toMatch(/which is the same as the extra loan$/);
-    expect(says(of(adds + 100000))).toMatch(/which is more than the extra loan$/);
+    expect(says(of(adds))).toMatch(/which is the same as the increase$/);
+    expect(says(of(adds + 100000))).toMatch(/which is more than the increase$/);
     const row = { k: 0, name: 'Personal loan 1', emi: 15000, soon: false, closed: false, capped: false, extra: adds } as unknown as Parameters<typeof closureSaid>[0];
-    expect(closureSaid({ ...row, balance: adds, net: 0 })).toMatch(/the same as the loan it adds, so nothing is gained\.$/);
-    expect(closureSaid({ ...row, balance: adds + 100000, net: -100000 })).toMatch(/₹1 L more than the loan it adds/);
+    expect(closureSaid({ ...row, balance: adds, net: 0 })).toMatch(/can borrow only the same amount more, so you gain nothing\.$/);
+    expect(closureSaid({ ...row, balance: adds + 100000, net: -100000 })).toMatch(/can borrow only .* more, so it is better to keep it running\./);
   });
   it('the ways to meet a shortfall come from what was entered', () => {
     const i = { ...case1(20000000, [{ type: 'Personal', emi: 15000, balance: 700000 }]), wanted: 6000000, years: 12 }, b = bridgesOf(i, runElig(i))!;
@@ -160,7 +160,7 @@ describe('closing a running loan: the extra loan, the cash and what is left', ()
     const biz = { ...home({ profile: 'business', itr: { tax: 0 }, incomes: [{ kind: 'business', amount: 1200000 }] }, { loans: [{ emi: 15000 }] }), wanted: 9000000 }, w = bridgesOf(biz, runElig(biz))!;
     expect(w.list.map((x) => x.id)).toEqual(expect.arrayContaining(['depreciation', 'plInterest', 'other', 'close', 'partner'])); expect(w.list.some((x) => x.id === 'bonus')).toBe(false);
     // Depreciation of ₹1 lakh per year: 60% of 8,333 is ₹5,000 more EMI.
-    expect(w.list.find((x) => x.id === 'depreciation')!.does).toMatch(/^Each ₹1 lakh of annual depreciation raises the loan by ₹\d/);
+    expect(w.list.find((x) => x.id === 'depreciation')!.does).toMatch(/^Each ₹1 lakh of annual depreciation increases the loan by ₹\d/);
     const capped = { ...case1(6000000, undefined), wanted: 5500000 }, c = bridgesOf(capped, runElig(capped))!;
     expect(c.list.map((x) => x.id)).toEqual(['own', 'price']);
   });
@@ -168,11 +168,11 @@ describe('closing a running loan: the extra loan, the cash and what is left', ()
 
 describe('the credit officer’s notes: the rule, the figures, what can be done', () => {
   const notes = (i: EligInput) => eligOfficerQueries(i, runElig(i));
-  const i = { ...home({ age: 38, itr: { tax: 0 }, profile: 'salaried', incomes: [{ ...salary, amount: 1200000 }, { kind: 'bonus', amount: 400000 }] }, { letting: true, letRent: 60000, loans: [{ type: 'Personal', emi: 15000 }, { type: 'Vehicle', emi: 5000, name: 'Scooter' }] }), wanted: 9000000 } as EligInput;
+  const i = { ...home({ age: 38, itr: { tax: 0 }, profile: 'salaried', incomes: [{ ...salary, amount: 1200000 }, { kind: 'bonus', amount: 400000 }] }, { letting: true, letRent: 60000, loans: [{ type: 'Personal', emi: 15000 }, { type: 'Vehicle', emi: 5000 }] }), wanted: 9000000 } as EligInput;
   it('no bare equation, no "a month", no numbered "Loan 1"', () => {
     const all = notes(i).map((q) => q.says + ' ' + q.question).join('\n');
     expect(all).not.toMatch(/a month|a year|\bLoan \d| [−=×÷] /);
-    expect(all).toContain('Personal loan 1 and Scooter');
+    expect(all).toContain('Personal loan 1 and Vehicle loan 1');
     for (const q of notes(i)) expect(q.says).toMatch(/^[A-Z][a-z]/);
   });
   it('the age’s note reads as Rahul wrote it', () => {
@@ -200,7 +200,7 @@ describe('the repayment’s words and its picture', () => {
   it('equal principal: from Month 1 to the final month, with what it saves and what it takes off the loan', () => {
     const says = principalSays(row('principal'));
     expect(says).toMatch(/^The EMI starts at ₹[\d,]+\/mo in Month 1 and drops every month to ₹[\d,]+\/mo in the final month/);
-    expect(says).toMatch(/Saves ₹[\d.]+ (L|Cr) in total interest but reduces the eligible loan by ₹[\d.]+ L, because lenders test the higher payment in Month 1 against FOIR\.$/); expect(says).not.toContain('→');
+    expect(says).toMatch(/Saves ₹[\d.]+ (L|Cr) in total interest but reduces the eligible loan by ₹[\d.]+ L, because the FOIR limit applies to the EMI in Month 1, which is the highest\.$/); expect(says).not.toContain('→');
   });
   it('a bar a year: each 5% above, or below, the one before it, to the rupee', () => {
     for (const [id, by] of [['step', 1.05], ['down', 0.95]] as const) {

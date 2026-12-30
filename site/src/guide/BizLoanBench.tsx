@@ -46,7 +46,7 @@ export default function BizLoanBench({ start, who, rows, cta }: { start: Case<K>
               </table>
             </div>
             {after && <p class="mt-4 text-sm text-ink">{s.type === 'floating'
-              ? `To close this loan after a year, you repay the balance of ${rs(Math.round(after.balance))}. A commercial bank cannot add a prepayment charge if you are a micro or small enterprise. For other lenders, see the table of prepayment charges below.`
+              ? `To close this loan after a year, you repay the balance of ${rs(Math.round(after.balance))}. A commercial bank cannot add a prepayment charge if you are a micro or small enterprise. For other banks, see the table of prepayment charges below.`
               : `To close this loan after a year, you repay the balance of ${rs(Math.round(after.balance))}. Each 1% of prepayment charge adds ${rs(Math.round(after.onePct))}.`}</p>}
             <Go href={scheduleHref({ amount, rate, tenure: years * 12, holiday: 0, treat: 'paid' })} cta={cta} />
           </>}

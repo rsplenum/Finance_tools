@@ -103,7 +103,7 @@ describe('why it falls short, in words', () => {
   });
   /* Cash of 11,90,925 less 20,000 × 12 = 2,40,000 is 9,50,925, against 10,43,636 of instalments (12 × ₹86,970, and the rounding
    * of an exact EMI): 0.91 times. */
-  it('₹20,000 a month drawn: what is left after them, never the cash before (UX-100)', () => {
+  it('₹20,000 per month drawn: what is left after them, never the cash before (UX-100)', () => {
     const drawn = { ...press, drawings: '20,000' } as State;
     expect(diagnosisOf(dscrCaseOf(drawn)!)).toBe('After ₹2.40 L of drawings, cash flow is ₹9.51 L in 2027-28, short of the ₹10.44 L loan instalments. A tenure of 5 years is too short for this loan.');
     // Rahul's own figure, ₹8.91 L, is ₹25,000 a month: 11,90,925 − 3,00,000.

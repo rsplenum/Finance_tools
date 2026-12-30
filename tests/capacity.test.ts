@@ -97,7 +97,7 @@ describe('the figure', () => {
     expect(Math.round(c.how.forInstalments)).toBe(400000);
   });
 
-  it("Rahul's example of §1: ₹8,00,000 a year of instalments at 10%, worked by the schedule and the annuity's closed form", () => {
+  it("Rahul's example of §1: ₹8,00,000 per year of instalments at 10%, worked by the schedule and the annuity's closed form", () => {
     // ₹10,00,000 a year for the loan at the lowest year's 1.25 leaves ₹8,00,000 for the instalments, ₹66,666.67 a
     // month. The closed form: the loan an annuity of A a month repays over n months at r a month is A × (1 − (1 + r)^−n) ÷ r.
     const A = 800000 / 12, r = 0.1 / 12, pv = (n: number) => (A * (1 - (1 + r) ** -n)) / r;

@@ -61,7 +61,7 @@
     },
     {
       "id": "cost.loan", "v": 4, "rule": "ch.cost",
-      "parts": { "text": "The term loan of {asked} carries interest at {rate} a year.[netted? The capital subsidy of {subsidy} is set off against it, and interest and instalments run on the other {loan}.|] It is repayable in {n} [monthly?monthly|quarterly] instalments from {first}, the first being {instalment}." }
+      "parts": { "text": "The term loan of {asked} carries interest at {rate} per year.[netted? The capital subsidy of {subsidy} is set off against it, and interest and instalments run on the other {loan}.|] It is repayable in {n} [monthly?monthly|quarterly] instalments from {first}, the first being {instalment}." }
     },
     {
       "id": "cost.wc", "v": 6, "rule": "ch.cost", "when": ["wc"],
@@ -102,7 +102,7 @@
           { "when": "profit2", "text": "Net loss in the first year, {fy.1}; net profit from the second year" },
           { "text": "Sales and profit, year-wise" }
         ],
-        "note": "[pricesFlat?Selling prices are held constant throughout|Selling prices are escalated by {price.growth} a year]; [fixedByYear?fixed costs are as estimated for each year|fixed costs are escalated by {fixed.growth} a year].",
+        "note": "[pricesFlat?Selling prices are held constant throughout|Selling prices are escalated by {price.growth} per year]; [fixedByYear?fixed costs are as estimated for each year|fixed costs are escalated by {fixed.growth} per year].",
         "head": "₹ lakh, unless stated",
         "use": "Capacity utilisation",
         "head.sold": "Quantity sold",
@@ -145,11 +145,11 @@
     },
     {
       "id": "worth.reading", "v": 3, "rule": "ch.sales", "when": ["irr"],
-      "parts": { "text": "Over the loan period the project IRR is {irr.project} a year, against a cost of borrowing of {rate}. The computation is at A.7." }
+      "parts": { "text": "Over the loan period the project IRR is {irr.project} per year, against a cost of borrowing of {rate}. The computation is at A.7." }
     },
     {
       "id": "lede.repay", "v": 2, "rule": "ch.repay",
-      "parts": { "text": "Lenders generally look for a DSCR of at least {level.low} in each year and an average of at least {level.avg} over the loan period." }
+      "parts": { "text": "Banks generally look for a DSCR of at least {level.low} in each year and an average of at least {level.avg} over the loan period." }
     },
     {
       "id": "picture.cover-by-year", "v": 6, "rule": "ch.repay",
@@ -208,7 +208,7 @@
       "id": "table.ratios", "v": 2, "rule": "ch.repay.ratios",
       "parts": {
         "title": "Selected projected financial ratios",
-        "note": "Each ratio is computed from the statements in Annex A. Under its name: its trend and, where lenders set a benchmark for a new loan, that benchmark; a year short of it is marked ↓ (↑ where the benchmark is a maximum), and the benchmark is met only where every year meets it. For the other ratios the trend is from the first full year to the last.",
+        "note": "Each ratio is computed from the statements in Annex A. Under its name: its trend and, where banks set a benchmark for a new loan, that benchmark; a year short of it is marked ↓ (↑ where the benchmark is a maximum), and the benchmark is met only where every year meets it. For the other ratios the trend is from the first full year to the last.",
         "head.what": "Ratio",
         "least": "benchmark ≥",
         "most": "benchmark ≤",
@@ -346,7 +346,7 @@
     },
     {
       "id": "statement.wc-worth-repay", "v": 4, "rule": "annex.a",
-      "parts": { "wc": "Working-capital assessment", "worth": "Project return (IRR and NPV)", "schedule": "Term loan repayment schedule", "fy": "Year", "interest": "Interest", "principal": "Principal", "closing": "Closing balance", "worth.what": "Cash outflow and inflow", "worth.annual": "Annual net cash inflows (cash available less working-capital margin addition)", "worth.amount": "₹", "worth.irr": "Project IRR, a year" },
+      "parts": { "wc": "Working-capital assessment", "worth": "Project return (IRR and NPV)", "schedule": "Term loan repayment schedule", "fy": "Year", "interest": "Interest", "principal": "Principal", "closing": "Closing balance", "worth.what": "Cash outflow and inflow", "worth.annual": "Annual net cash inflows (cash available less working-capital margin addition)", "worth.amount": "₹", "worth.irr": "Project IRR, per year" },
       "data": { "wc": "A.6", "worth": "A.7", "schedule": "A.8" }
     }
   ]

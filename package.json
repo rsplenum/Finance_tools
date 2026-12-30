@@ -23,6 +23,7 @@
     "seo-guard": "node scripts/seo-guard.mjs",
     "source-guard": "node scripts/source-guard.mjs",
     "edge": "node scripts/edge.mjs",
+    "notes": "node scripts/notes.mjs",
     "sim": "vitest run tests/dscr.sim.test.ts --silent=false",
     "prove": "node scripts/prove.mjs",
     "find": "node scripts/find.mjs",

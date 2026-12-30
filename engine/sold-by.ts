@@ -7,29 +7,29 @@
 export interface SoldBy { id: string; label: string; many: string; per: string; sold: string }
 
 export const SOLD_BY: SoldBy[] = [
-  { id: 'piece', label: 'Piece', many: 'pieces', per: 'a piece', sold: 'Pieces sold' },
-  { id: 'kg', label: 'Kilogram (kg)', many: 'kg', per: 'a kg', sold: 'Kg sold' },
-  { id: 'tonne', label: 'Tonne', many: 'tonnes', per: 'a tonne', sold: 'Tonnes sold' },
-  { id: 'litre', label: 'Litre', many: 'litres', per: 'a litre', sold: 'Litres sold' },
-  { id: 'metre', label: 'Metre', many: 'metres', per: 'a metre', sold: 'Metres sold' },
-  { id: 'sqft', label: 'Square foot (sq ft)', many: 'sq ft', per: 'a sq ft', sold: 'Sq ft sold' },
-  { id: 'hour', label: 'Hour', many: 'hours', per: 'an hour', sold: 'Hours sold' },
-  { id: 'day', label: 'Day', many: 'days', per: 'a day', sold: 'Days sold' },
-  { id: 'job', label: 'Job', many: 'jobs', per: 'a job', sold: 'Jobs done' },
-  { id: 'month', label: 'Month (a monthly fee)', many: 'customers billed', per: 'a month', sold: 'Months billed' },
-  { id: 'room night', label: 'Room night', many: 'room nights', per: 'a room night', sold: 'Room nights sold' },
-  { id: 'meal', label: 'Meal', many: 'meals', per: 'a meal', sold: 'Meals served' },
-  { id: 'visit', label: 'Visit', many: 'visits', per: 'a visit', sold: 'Visits' },
-  { id: 'appointment', label: 'Appointment', many: 'appointments', per: 'an appointment', sold: 'Appointments' },
-  { id: 'order', label: 'Order', many: 'orders', per: 'an order', sold: 'Orders' },
-  { id: 'trip', label: 'Trip', many: 'trips', per: 'a trip', sold: 'Trips' },
+  { id: 'piece', label: 'Piece', many: 'pieces', per: 'per piece', sold: 'Pieces sold' },
+  { id: 'kg', label: 'Kilogram (kg)', many: 'kg', per: 'per kg', sold: 'Kg sold' },
+  { id: 'tonne', label: 'Tonne', many: 'tonnes', per: 'per tonne', sold: 'Tonnes sold' },
+  { id: 'litre', label: 'Litre', many: 'litres', per: 'per litre', sold: 'Litres sold' },
+  { id: 'metre', label: 'Metre', many: 'metres', per: 'per metre', sold: 'Metres sold' },
+  { id: 'sqft', label: 'Square foot (sq ft)', many: 'sq ft', per: 'per sq ft', sold: 'Sq ft sold' },
+  { id: 'hour', label: 'Hour', many: 'hours', per: 'per hour', sold: 'Hours sold' },
+  { id: 'day', label: 'Day', many: 'days', per: 'per day', sold: 'Days sold' },
+  { id: 'job', label: 'Job', many: 'jobs', per: 'per job', sold: 'Jobs done' },
+  { id: 'month', label: 'Month (a monthly fee)', many: 'customers billed', per: 'per month', sold: 'Months billed' },
+  { id: 'room night', label: 'Room night', many: 'room nights', per: 'per room night', sold: 'Room nights sold' },
+  { id: 'meal', label: 'Meal', many: 'meals', per: 'per meal', sold: 'Meals served' },
+  { id: 'visit', label: 'Visit', many: 'visits', per: 'per visit', sold: 'Visits' },
+  { id: 'appointment', label: 'Appointment', many: 'appointments', per: 'per appointment', sold: 'Appointments' },
+  { id: 'order', label: 'Order', many: 'orders', per: 'per order', sold: 'Orders' },
+  { id: 'trip', label: 'Trip', many: 'trips', per: 'per trip', sold: 'Trips' },
 ];
 
 const WORD = /^[a-z][a-z -]{0,23}$/;
 const plural = (w: string) => (/(?:s|x|z|ch|sh)$/.test(w) ? `${w}es` : /[^aeiou]y$/.test(w) ? `${w.slice(0, -1)}ies` : `${w}s`);
 const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
-/** A unit the list lacks, in its own word: "plate" is plates, a plate. */
-const made = (w: string): SoldBy => ({ id: w, label: cap(w), many: plural(w), per: `${/^[aeiou]/.test(w) ? 'an' : 'a'} ${w}`, sold: `${cap(plural(w))} sold` });
+/** A unit the list lacks, in its own word: "plate" is plates, per plate. */
+const made = (w: string): SoldBy => ({ id: w, label: cap(w), many: plural(w), per: `per ${w}`, sold: `${cap(plural(w))} sold` });
 
 /** A line's unit by its id; a word the list lacks as it is; the piece when none is given or it is no word. */
 /** What a line sells in a month at full capacity: the quantity at its price; nothing until both are typed. */
@@ -48,4 +48,4 @@ export const paperSoldBy = (q: { name?: string; unit?: string }): SoldBy => {
 };
 
 /** One of the unit, without its article: "kg", "room night". */
-export const oneOf = (u: SoldBy): string => u.per.replace(/^an? /, '');
+export const oneOf = (u: SoldBy): string => u.per.replace(/^per /, '');

@@ -126,7 +126,7 @@ export default function CycleBench({ calc: c, who, rows, go }: { calc: C; who: s
             hint="The owner’s own funds already in the business. Left blank, the whole margin money is still to be brought." />
           <Typed id="cy-growth" label="Growth in sales" unit="%" value={s.growth} set={put('growth')} hint="Leave blank to skip the extra cash that growth needs." />
           <Typed id="cy-limit" label="Sanctioned cash credit limit" value={s.limit} set={put('limit')} bad={limit === undefined} />
-          <Typed id="cy-old" label={`Debtors past ${AGE} days`} value={s.old} set={put('old')} bad={old === undefined} hint="Bills unpaid longer than this; the lender leaves them out of drawing power. Type 0 for none." />
+          <Typed id="cy-old" label={`Debtors past ${AGE} days`} value={s.old} set={put('old')} bad={old === undefined} hint="Bills unpaid longer than this; the bank leaves them out of drawing power. Type 0 for none." />
         </MoreOptions>
       </Controls>
 

@@ -707,7 +707,7 @@ export const IMPORTANT = 'Important information';
 
 /** The document's own facts, asked once, then the planning estimate as a PDF, an Excel copy and a Word copy. */
 /** The estimate's missing facts, each a link to its box (UXR7, as on the CMA and the report). */
-const DOC_LINK = docLink([['The owner', 'fld-pl-owner'], ['The property', 'fld-pl-property'], ['The lender', 'fld-pl-lender'],
+const DOC_LINK = docLink([['The owner', 'fld-pl-owner'], ['The property', 'fld-pl-property'], ['The bank', 'fld-pl-lender'],
   ['Prepared by', 'fld-pl-preparedBy']]);
 /** `plan`: the rooms as drawn, for the papers' plan annex (PLAN1). */
 export function PlanDownload({ s, p, update, bare, plan }: { s: PlanState; p: PlanPreview; update: Update; bare?: boolean; plan?: PlanSheet }) {

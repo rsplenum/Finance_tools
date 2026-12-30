@@ -34,7 +34,7 @@ describe('the rule: a flow is the running total rounded, less the last', () => {
 });
 
 describe('the Moradabad paper, cast', () => {
-  it('a lender casting every table finds no miss, and the examiner does not ask question 13', () => {
+  it('a bank casting every table finds no miss, and the examiner does not ask question 13', () => {
     const p = sitePaper(moradabadState(), 'Moradabad', MORADABAD_FACTS);
     if ('refused' in p) throw new Error(p.refused);
     expect(footings(p.text)).toEqual([]);

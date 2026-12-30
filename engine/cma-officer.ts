@@ -175,7 +175,7 @@ export function cmaOfficerQueries(x: CmaInput, r: Cma | undefined, ask: QueryAsk
       const i = r.years.indexOf(v), was = r.years[i - 1], g = was?.f.sales > 0 ? (v.f.sales / was.f.sales - 1) * 100 : undefined, added = v.f.netBlock - was.f.netBlock;
       const cap = Math.max(past * (added > 0 ? H.capexTimes : H.growthTimes), past + H.growthPoints);
       if (g === undefined || g <= cap + EPS || (worst && g - past <= (worst.by as number))) continue;
-      worst = { id: 'growth', field: `${v.id}.sales`, tone: 'ask', eq: `Sales growth ${p1(g)} against ${p1(past)} a year in the audited years`, says: added > 0 ? `Sales rise to ${rs(v.f.sales)} in ${v.fy}, with net fixed assets up by ${rs(added)}.` : `Sales rise to ${rs(v.f.sales)} in ${v.fy}, with no addition to net fixed assets.`,
+      worst = { id: 'growth', field: `${v.id}.sales`, tone: 'ask', eq: `Sales growth ${p1(g)} against ${p1(past)} per year in the audited years`, says: added > 0 ? `Sales rise to ${rs(v.f.sales)} in ${v.fy}, with net fixed assets up by ${rs(added)}.` : `Sales rise to ${rs(v.f.sales)} in ${v.fy}, with no addition to net fixed assets.`,
         question: 'Which orders, contracts or new capacity support this growth?', fy: v.fy, is: g, norm: past, by: g - past, unit: 'percent' };
     }
     if (worst) add(worst);
