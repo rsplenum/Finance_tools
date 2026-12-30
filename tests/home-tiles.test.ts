@@ -60,7 +60,7 @@ describe('home\'s tiles, each figure worked a second way', () => {
     expect(d.fig.label).toContain(lowest.fy);
   });
 
-  it('the project report: its return 32.2% a year, found again by halving, and its worth at the loan\'s rate', () => {
+  it('the project report: its return 32.2% per year, found again by halving, and its worth at the loan\'s rate', () => {
     const w = reportPreview(SAMPLE_REPORT_CASE).view!.tables.find((t) => t.id === 'worth')!;
     const flows = w.rows.slice(0, 7).map((row, k) => ({ years: Math.min(k, 5), amount: row.n![0] as number }));
     expect(SAMPLE_REPORT_CASE.loan.disbursed).toBe('2026-04');
@@ -108,7 +108,7 @@ describe('home\'s tiles, each figure worked a second way', () => {
     expect([g.fig.about, g.fig.big, g.fig.unit, g.fig.full]).toEqual([true, `₹${(largest / 1e7).toFixed(2)}`, 'crore', inr(largest)]);
   });
 
-  it('the schedule: ₹44,359 a month, by closed form and up to the rupee', () => {
+  it('the schedule: ₹44,359 per month, by closed form and up to the rupee', () => {
     const L = 25_00_000, r = 0.105 / 12, g = (1 + r) ** 78, emi = (L * r * g) / (g - 1);
     expect(emi.toFixed(2)).toBe('44358.10');
     const s = tile('schedule');

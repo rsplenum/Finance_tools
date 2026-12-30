@@ -147,7 +147,7 @@ export function viewOf(r: Cma, quasi: boolean, s?: Pick<CmaState, 'loanCase' | '
       { label: `Assessed by the second method of lending for ${ys.at(-1)?.fy}`, values: [inr(secondPrinted(printed).at(-1)?.limit ?? 0)], n: [secondYears(r).at(-1)?.limit ?? 0] },
       { label: `Assessed by the turnover method for ${ys.at(-1)?.fy}`, values: [inr(printed.limit)], n: [r.limit], kind: 'total' },
       // P1-24: above the turnover method's line the lender sets the maximum permissible bank finance (MPBF) by the gap method.
-      ...(r.aboveLine ? [{ label: `The turnover method’s limit is over ${lakhCrore(TURNOVER.maxLimit)}: lenders set the maximum permissible bank finance (MPBF) by the working-capital gap method`, values: [''] }] : []),
+      ...(r.aboveLine ? [{ label: `The turnover method’s limit is over ${lakhCrore(TURNOVER.maxLimit)}: banks set the maximum permissible bank finance (MPBF) by the working-capital gap method`, values: [''] }] : []),
     ],
   };
   const formII: ViewTable = {

@@ -28,7 +28,7 @@ export function planDocNeeds(f: PlanFacts): string[] {
   };
   ask(f.owner, "The owner's name");
   ask(f.property, 'The property’s address');
-  ask(f.lender, 'The lender', false);
+  ask(f.lender, 'The bank', false);
   ask(f.preparedBy, 'Prepared by', false);
   return needs;
 }
@@ -93,7 +93,7 @@ function planDocWhole(s: PlanState, p: PlanPreview, today: string, plan?: PlanSh
     [['Property', ok(f.property) || 'Still needed']],
     [['Work', [v.kind, ['Flat', 'House'].includes(v.home) ? v.home.toLowerCase() : v.home, v.bhk].filter(Boolean).join(', ')], [v.areaName, v.area]],
     [['City', v.city], ['Level', v.level]],
-    [['Rates as of', v.ratesDate], ...(ok(f.lender) ? [['Lender', ok(f.lender)] as [string, string]] : [])],
+    [['Rates as of', v.ratesDate], ...(ok(f.lender) ? [['Bank', ok(f.lender)] as [string, string]] : [])],
   ];
   if (by) facts.push([['Prepared by', by]]);
 

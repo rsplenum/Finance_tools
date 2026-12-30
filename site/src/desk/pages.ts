@@ -18,7 +18,8 @@ export const padTabs = (keep: readonly PadTab[]) => PAD_TABS.filter((t) => keep.
  * finance, the particulars, the eight ratios, then the two charts. */
 export function glancePart(doc: Doc): Part | undefined {
   const at = doc.parts.findIndex((p) => p.blocks.some((b) => b.kind === 'side') && p.blocks.some((b) => b.kind === 'figures') && !p.flow);
-  if (at < 0) return undefined;
+  // The eligibility's compares two loans in one table, with no figures and no `side`: its page is found by its name.
+  if (at < 0) return doc.parts.find((p) => GLANCE.has(p.name));
   const first = doc.parts[at].blocks, after = doc.parts[at + 1]?.joins ? doc.parts[at + 1].blocks : [];
   const all = [...first, ...after], find = (kind: Block['kind'], ok: (b: Block) => boolean = () => true) => all.find((b) => b.kind === kind && ok(b));
   const plain = <B extends Block>(b: B): B => { const own = { ...b }; delete own.again; return own; };

@@ -49,7 +49,7 @@ function dscr(f: Extract<FilmData, { id: 'dscr' }>): string {
     out.push(text(x + 16, base - h - 8, v.toFixed(2), { anchor: 'middle', fill: C.ink, size: 15, num: true }, { a: 'up', d: 0.5 + i * 0.07 }));
     out.push(text(x + 16, base + 20, short(f.years[i]), { anchor: 'middle', size: 12 }));
   });
-  out.push(level(10, 440, base - f.level * s, ['Lender’s', `level ${f.level.toFixed(2)}`], 0.3));
+  out.push(level(10, 440, base - f.level * s, ['Bank’s', `level ${f.level.toFixed(2)}`], 0.3));
   return out.join('');
 }
 

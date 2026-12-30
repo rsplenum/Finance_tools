@@ -69,7 +69,7 @@ describe('the search, trust and privacy guard', () => {
     expect(run((s) => swap(s, '/dscr/formula/', '<h1>F</h1><h2>Tripadi Enterprises</h2><tbody><tr></tr></tbody>'))[0]).toMatch(/names a real firm \("Tripadi Enterprises"\)/);
     expect(run((s) => swap(s, '/about/', `<h1>About</h1><p>${POSTAL_ADDRESS}</p>`))).toEqual(['/about/: prints the postal address, which belongs on /contact/ alone']);
     const bank = ['State', 'Bank'].join(' ');
-    expect(run((s) => swap(s, '/dscr/formula/', `<h1>F</h1><h2>x</h2><p>A loan from ${bank}</p><tbody><tr></tr></tbody>`))).toEqual([`/dscr/formula/: names a bank ("${bank}"): write "a bank" or "the lender"`]);
+    expect(run((s) => swap(s, '/dscr/formula/', `<h1>F</h1><h2>x</h2><p>A loan from ${bank}</p><tbody><tr></tr></tbody>`))).toEqual([`/dscr/formula/: names a bank ("${bank}"): write "a bank" or "the bank"`]);
     expect(run((s) => swap(s, '/dscr/formula/', '<h1>F</h1><h2>x</h2><p>As the Reserve Bank of India directs</p><tbody><tr></tr></tbody>'))).toEqual([]);
   });
   it('(c) fails a page with no self-canonical, no static h1, a guide with no h2, and a reference table drawn only by script', () => {
@@ -107,7 +107,7 @@ describe('notes to ourselves never reach a page (UX-101.1)', () => {
     expect(seoGuardViolations(s as never).join()).toContain('/dscr/formula/: prints a note to ourselves');
   });
   it('plain banking words pass, and so does code no reader sees', () => {
-    for (const t of ['Lender norms for ISCR, DSCR, LTV, and tenure vary by bank; no single RBI rule fixes them.', 'Row 16 must read 0', 'Read the RBI circular dated 04-07-2025', 'Section 37(1) of the Income-tax Act, 2025', 'the documents a bank asks for', 'https://www.example.org/docs/circular.pdf']) expect(said(t), t).toEqual([]);
+    for (const t of ['Bank norms for ISCR, DSCR, LTV, and tenure vary by bank; no single RBI rule fixes them.', 'Row 16 must read 0', 'Read the RBI circular dated 04-07-2025', 'Section 37(1) of the Income-tax Act, 2025', 'the documents a bank asks for', 'https://www.example.org/docs/circular.pdf']) expect(said(t), t).toEqual([]);
     expect(leaksIn('<script>const a = "docs/SEO-PLAN.md"</script><style>/* UX-101 */</style>')).toEqual([]);
   });
 });

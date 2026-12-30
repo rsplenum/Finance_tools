@@ -43,7 +43,7 @@ describe('the DSCR page, a firm', () => {
   // 31.2% (30% and 4% cess) and each year's tax rises by 30,000 × 31.2% = ₹9,360 while it pays any.
   const firm = withBorrower({ ...CASE_A, modes: { ...CASE_A.modes, taxPct: 'borrower' } }, 'firm');
   const base = preview(firm), given = preview({ ...firm, partners: { interest: '1.5 L', rate: '15' } });
-  it('adds back ₹30,000 a year, and taxes it', () => {
+  it('adds back ₹30,000 per year, and taxes it', () => {
     expect(n(given, /^Add: partners’ pay and interest above the limits/)?.slice(0, 4)).toEqual([30000, 30000, 30000, 30000]);
     expect(n(base, /partners’ pay/)).toBeUndefined();
     const t0 = n(base, 'Less: tax') as number[], t1 = n(given, 'Less: tax') as number[];
@@ -57,7 +57,7 @@ describe('the DSCR page, a firm', () => {
   });
   it('asks again for a figure not understood, at its box', () => {
     const s = { ...firm, partners: { interest: 'lots' } }, p = preview(s);
-    expect(p.needs).toContain('The interest to partners a year, as a figure');
+    expect(p.needs).toContain('The interest to partners per year, as a figure');
     expect(needLinks(s, p).find((l) => l.full.startsWith('The interest to partners'))?.to).toBe('fld-dscr-partners-interest');
   });
 });

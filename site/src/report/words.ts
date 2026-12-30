@@ -80,7 +80,7 @@ export const W = {
   title: 'Project report',
   // The verdict's question, above its word in the DSCR's headline type (UX-19.4).
   asked: 'Viability',
-  lead: 'The report a lender asks for with a new term loan. Keep your costs and expected sales at hand.',
+  lead: 'The report a bank asks for with a new term loan. Keep your costs and expected sales at hand.',
   cost: 'Leave a head blank if it does not apply. The working-capital margin is added automatically.',
   promoters: 'The balance is the promoters’ contribution.',
   // FLOW1: PMEGP's own condition (engine/data/report.json): only new units can apply.
@@ -139,7 +139,7 @@ export const W = {
   gateTry: 'Use these changes to preview and download the report.',
   docAs: 'Or download it as it stands',
   adjust: 'Try your own changes',
-  bars: 'Each ratio in its worst year. The line is the benchmark, the level lenders commonly look for.',
+  bars: 'Each ratio in its worst year. The line is the benchmark, the level banks commonly look for.',
   sliders: 'Each slider moves one figure, from your figures as they stand. The score stays in view as you move them; nothing changes until you use it.',
   most: 'Without it, the sliders have no upper limit.',
 };

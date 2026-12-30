@@ -3,7 +3,7 @@
   "date": "2026-12-05",
   "reviewBy": "2027-12-05",
   "sure": "illustrative",
-  "source": "Our own choice (D-TECH-132, docs/rows/SIM.md section 11). The ranges are ours, drawn wide so each kind is tried at its edges; they are not benchmarks, not any lender's norms and not taken from any real business. Add a kind by adding a line.",
+  "source": "Our own choice (D-TECH-132, docs/rows/SIM.md section 11). The ranges are ours, drawn wide so each kind is tried at its edges; they are not benchmarks, not any bank's norms and not taken from any real business. Add a kind by adding a line.",
   "kinds": [
     { "id": "maker", "label": "A maker: plant, stock and buyers who pay later", "who": ["proprietor", "firm", "company"], "facts": { "plantPct": [50, 85], "marginPct": [15, 45], "stockDays": [20, 90], "debtorDays": [15, 90], "salesTimes": [1, 4] } },
     { "id": "trader", "label": "A thin-margin trader: little plant, much stock, sales many times the cost", "who": ["proprietor", "firm"], "facts": { "plantPct": [0, 25], "marginPct": [2, 10], "fixedPct": [1, 6], "stockDays": [15, 75], "salesTimes": [6, 40], "wcPct": [5, 25] } },

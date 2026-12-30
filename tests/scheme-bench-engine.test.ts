@@ -25,7 +25,7 @@ describe('the rules, as their sources print them', () => {
       general: [75, 75, 75], micro: [85, 75, 75], northeast: [80, 80, 75], special: [85, 85, 85], women: [90, 90, 90] });
     expect(RULES.pmegp.second).toEqual({ ownPct: 10, subsidyPct: 15, hillSubsidyPct: 20, ceiling: { manufacturing: 10000000, service: 2500000 } });
   });
-  it('holds each lender to its own CGTMSE ceiling (CGS-I para 4; NBFCs by SIDBI)', () => {
+  it('holds each bank to its own CGTMSE ceiling (CGS-I para 4; NBFCs by SIDBI)', () => {
     expect(RULES.cgtmseLenders.rows.map((x) => x.cap)).toEqual([1e8, 5e7, 2e7, 5e6]);
     expect([5000000, 5000001, 20000001, 50000001, 100000001].map((l) => cgtmseLenders(l).length)).toEqual([4, 3, 2, 1, 0]);
     expect([RULES.smallEnterprise.investment, RULES.smallEnterprise.turnover]).toEqual([25e7, 100e7]);
@@ -34,7 +34,7 @@ describe('the rules, as their sources print them', () => {
 });
 
 describe('Mudra', () => {
-  it('₹3,00,000 at 11% over 5 years: ₹11,400 a month covers it 1.70 times, and 1.03 times once ₹4,500 goes home', () => {
+  it('₹3,00,000 at 11% over 5 years: ₹11,400 per month covers it 1.70 times, and 1.03 times once ₹4,500 goes home', () => {
     const m = must(mudraBench({ loan: 300000, tarunRepaid: false, ratePct: 11, years: 5, surplusMonth: 11400, drawingsMonth: 4500 }));
     expect(m.emi).toBe(emiByHand(300000, 11, 60)); expect(m.emi).toBe(6523);
     // 0.75% of 3,00,000 = 2,250 a year, 187.50 a month; 6,523 + 187.50 = 6,710.50; 11,400 ÷ 6,710.50 and 6,900 ÷ 6,710.50.
@@ -50,7 +50,7 @@ describe('Mudra', () => {
 });
 
 describe('CGTMSE', () => {
-  it('₹40,00,000 for a woman owner: 90% covered, 0.50% a year, and 10.83% once the fee is counted', () => {
+  it('₹40,00,000 for a woman owner: 90% covered, 0.50% per year, and 10.83% once the fee is counted', () => {
     const c = must(cgtmseCover(4000000, 'women', 10.25, 7));
     expect([c.pct, c.covered, c.uncovered, c.firstClaim]).toEqual([90, 3600000, 400000, 2700000]);
     // 0.55% less a tenth is 0.495%, printed 0.50%: 20,000 in the first year.

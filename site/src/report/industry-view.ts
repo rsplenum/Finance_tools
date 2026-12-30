@@ -102,7 +102,7 @@ function whyOf(ks: RatioCheck[], short?: { first: string; need: number }): strin
     if (sunkOf(k)) { if (k === sunk[0]) out.push(`Net worth turns negative${k.fy ? ` in ${k.fy}` : ''}, so ${sunk.map((x, i) => (i ? x.label.toLowerCase() : x.label)).join(' and ')} cannot be calculated`); continue; }
     if (deficitOf(k)) { out.push(`Current ratio: current assets turn negative${k.fy ? ` in ${k.fy}` : ''}, as the cash runs out`); continue; }
     if (k.worst === undefined || !Number.isFinite(k.worst)) continue;
-    out.push(`${k.label} is ${sidedRatio(k.worst, k.level, k.at)}, ${k.at === 'least' ? 'below' : 'above'} the ${two(k.level)} lenders ${k.at === 'least' ? 'ask for' : 'allow'}`);
+    out.push(`${k.label} is ${sidedRatio(k.worst, k.level, k.at)}, ${k.at === 'least' ? 'below' : 'above'} the ${two(k.level)} banks ${k.at === 'least' ? 'ask for' : 'allow'}`);
   }
   if (short) out.push(`Cash falls short by up to ${rs(short.need)}, first in ${short.first}`);
   return out;

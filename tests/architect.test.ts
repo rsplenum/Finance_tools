@@ -330,7 +330,7 @@ describe('E5b: a floor added on a house, 1,000 sq ft, 2 BHK, Pune, Basic, by han
       for (const s of x.stages as Stage[]) expect(c.stages.get(s.id), s.id).toBeCloseTo(s.amount, 1);
     }
   });
-  it('the flags: the engineer\'s certificate and the extension\'s plan, lenders ask for both; the stair cabin, the old tank and the connections left out; no plot, compound or rainwater flag', () => {
+  it('the flags: the engineer\'s certificate and the extension\'s plan, banks ask for both; the stair cabin, the old tank and the connections left out; no plot, compound or rainwater flag', () => {
     const cert = e.flags.find((f) => f.text.startsWith('A new floor needs a structural engineer\'s certificate'));
     expect(cert?.decides).toBe(true);
     expect(e.flags.some((f) => f.text.startsWith('Not in this estimate: the old stair cabin taken down'))).toBe(true);

@@ -6,6 +6,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import type { EligInput, Eligibility, Question } from '../../../engine/eligibility';
+import { loanName } from '../../../engine/loan-name';
 import { rs } from '../../../engine/util';
 import { Downloads, useFirm } from '../Downloads';
 import { markExample } from '../LoadExample';
@@ -20,6 +21,7 @@ import type { BoxProps } from './Boxes';
 import { boxText, key, readAnswer, shown } from './ask';
 import { eligibilityDoc, type EligCover } from './document';
 import type { EligAsked } from './officer-notes';
+import { loanFacts } from './words';
 import { boxOf, leftAt, openIn, type Stop } from './steps';
 
 /** Where the walk opens: on the step it was left at, else the first with a box still needed. */
@@ -38,6 +40,19 @@ export function inlineFor(q: Question, p: BoxProps): Edit | undefined {
     onCommit={(raw) => { if (!raw.trim()) { p.put(q, undefined); return; } const res = readAnswer(d, raw, p.today); if (!res.problem) p.put(q, res.v); }} done={done} />;
 }
 
+/** A running loan's boxes together, where its line was tapped: each kept as it is typed. */
+function LoanBoxes({ p, qs, done }: { p: BoxProps; qs: Question[]; done: () => void }) {
+  const name = loanName(p.input.loans, qs[0].loan ?? 0), short = (t: string) => { const s = t.startsWith(`${name}: `) ? t.slice(name.length + 2) : t; return s.charAt(0).toUpperCase() + s.slice(1); };
+  return <div class="pad-loan" role="group" aria-label={name}>
+    {qs.map((q) => { const d = p.def(q), id = `inline-${boxOf(q)}`, label = short(d.short);
+      if (d.type === 'choice') return <label key={key(q)}><span>{label}</span><select id={id} value={d.get() === undefined ? '' : String(d.get())} onChange={(ev) => { const o = d.options?.find((x) => String(x.v) === ev.currentTarget.value); p.put(q, o?.v); }}>
+        <option value="">Not entered</option>{d.options?.map((o) => <option key={String(o.v)} value={String(o.v)}>{o.label}</option>)}</select></label>;
+      return <label key={key(q)}><span>{label}{d.type === 'money' ? ' (₹)' : d.unit ? ` (${d.unit})` : ''}</span><input id={id} type="text" autoComplete="off" inputMode={d.type === 'text' ? undefined : 'decimal'} placeholder={d.type === 'month' ? 'mm-yyyy' : ''} defaultValue={boxText(d, d.get())}
+        onChange={(ev) => { const raw = ev.currentTarget.value; if (!raw.trim()) { p.put(q, undefined); return; } const res = readAnswer(d, raw, p.today); if (!res.problem) p.put(q, res.v); else ev.currentTarget.value = boxText(d, d.get()); }} /></label>; })}
+    <div class="ls-inline-actions"><button type="button" class="ls-inline-save" onClick={done}>Done</button></div>
+  </div>;
+}
+
 export interface NotesAsk { stops: Stop[]; p: BoxProps; was?: Record<string, string>; asks: EligAsked[]; go: (q: Question) => void }
 /** The case in the order an officer reads it: the loan, each applicant with their income, the EMIs, the property, the new loan. */
 export function caseNotes({ stops, p, was, asks, go }: NotesAsk): NotePart[] {
@@ -50,14 +65,22 @@ export function caseNotes({ stops, p, was, asks, go }: NotesAsk): NotePart[] {
     { id: 'terms', name: 'Interest and repayment', steps: ['newLoan', 'ways'] },
   ];
   const last = people[people.length - 1];
+  // A running loan is one line under its own name, its answers read together (Rahul, 30-12-2026), and all of them open in place.
+  const loanLine = (k: number, qs: Question[]): NoteLine[] => {
+    const text = loanFacts(p.input, k, (id) => { const q = qs.find((x) => x.id === id && x.answered), d = q && p.def(q); return d && shown(d, d.get()); }, p.e?.loans?.some((l) => l.k === k && l.soon));
+    const q = qs.find((x) => x.id === 'loanEmi') ?? qs[0], keys = new Set(qs.map(boxOf)), before = qs.flatMap((x) => (was?.[key(x)] && was[key(x)] !== shown(p.def(x), p.def(x).get()) ? [was[key(x)]] : []));
+    return text ? [{ key: boxOf(q), label: loanName(p.input.loans, k), text, go: () => go(q), asks: asks.filter((a) => a.box !== undefined && keys.has(a.box)),
+      inline: (done) => <LoanBoxes p={p} qs={qs} done={done} />, ...(before.length ? { was: before.join(', ') } : {}) }] : [];
+  };
   return parts.map((part): NotePart => {
     const at = stops.filter((s) => part.steps.includes(s.id));
-    const lines = at.flatMap((s) => s.qs).filter((q) => q.id !== 'streams' && !(q.id === 'emis' && p.input.loans?.length)).flatMap((q): NoteLine[] => {
+    const lines = at.flatMap((s) => s.qs).filter((q) => q.id !== 'streams' && !(q.id === 'emis' && p.input.loans?.length)).flatMap((q, n, qs): NoteLine[] => {
+      if (q.loan !== undefined) return qs.findIndex((x) => x.loan === q.loan) === n ? loanLine(q.loan, qs.filter((x) => x.loan === q.loan)) : [];
       const d = p.def(q), v = d.get(), text = shown(d, v), box = boxOf(q), inline = inlineFor(q, p);
       // A figure left at nil in an optional box says nothing to an officer.
       return !text || (q.optional && v === 0) ? [] : [{ key: box, label: d.short, text, go: () => go(q), asks: asks.filter((a) => a.box === box), ...(inline ? { inline } : {}), ...(was?.[key(q)] && was[key(q)] !== text ? { was: was[key(q)] } : {}) }];
     });
-    const has = new Set(lines.map((l) => l.key));
+    const has = new Set([...lines.map((l) => l.key), ...at.flatMap((s) => s.qs).filter((q) => q.loan !== undefined && q.answered).map(boxOf)]);
     const blanks = at.flatMap(openIn).filter((q) => !has.has(boxOf(q))).map((q): NoteBlank => { const inline = inlineFor(q, p); return { key: boxOf(q), label: p.def(q).short, wanted: true, go: () => go(q), ...(inline ? { inline } : {}) }; });
     return { id: part.id, name: part.name, steps: at.map((s) => s.id), left: at.reduce((n, s) => n + leftAt(s), 0), lines, blanks, added: [],
       ...(part.id === `applicant-${last}` && p.e?.counted ? { total: { label: `Monthly income counted${many ? ', all applicants' : ''}`, value: rs(Math.round(p.e.counted)) } } : {}),

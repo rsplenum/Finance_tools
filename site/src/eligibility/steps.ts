@@ -89,11 +89,11 @@ export function whyOf(s: Stop, i: EligInput): string | undefined {
   if (s.kind === 'person') return s.who === 1
     ? 'The last EMI must fall before your income stops: at retirement for a salary, later for a business or a profession. A nearer age means a shorter tenure and a larger EMI.'
     : 'A co-applicant’s income is added to yours, so the limit on EMIs rises. Their existing EMIs are counted too.';
-  if (s.kind === 'grid') return 'FOIR (fixed obligations to income ratio) is the share of the monthly income a lender lets all EMIs take together, the new one included.';
-  if (s.id === 'mind') return 'The tenure sets the EMI: more months make each EMI smaller and the total interest larger.';
-  if (s.id === 'property' && (i.loan === 'home' || i.loan === undefined)) return `LTV (loan to value) is the most a lender may lend against the home. ${RBI_LTV.why}. The rest of the price, and the stamp duty, come from your own money.`;
-  if (s.id === 'property' || s.id === 'price') return 'The lender lends a part of the value and expects the rest, the margin, from you.';
+  if (s.kind === 'grid') return 'FOIR (fixed obligations to income ratio) is the highest share of your monthly income that a bank allows for all your EMIs together, including the new one.';
+  if (s.id === 'mind') return 'A longer tenure means a smaller EMI but more total interest.';
+  if (s.id === 'property' && (i.loan === 'home' || i.loan === undefined)) return `LTV (loan to value) is the highest share of the home’s value that a bank can lend. ${RBI_LTV.why}. You pay the rest of the price, the stamp duty and the registration from your own money.`;
+  if (s.id === 'property' || s.id === 'price') return 'The bank lends a part of the value. You pay the rest, called the margin.';
   if (s.id === 'newLoan' && (i.loan === 'home' || i.loan === undefined)) return 'A home loan’s rate usually floats with the RBI’s repo rate, so the EMI or the tenure moves when the repo rate does.';
-  if (s.id === 'running') return 'Every EMI you already pay leaves less room for the new one. A loan closed before applying frees its whole EMI.';
+  if (s.id === 'running') return 'Banks deduct the EMIs you already pay before they decide the EMI you can pay on the new loan. If you close a loan before applying, its EMI is no longer deducted.';
   return undefined;
 }

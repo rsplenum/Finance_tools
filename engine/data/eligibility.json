@@ -1,13 +1,13 @@
 {
-  "title": "Loan eligibility from income: the norms a lender applies",
+  "title": "Loan eligibility from income: the norms a bank applies",
   "date": "2026-11-30",
   "sure": "illustrative",
   "reviewBy": "2027-11-30",
-  "status": "ELIG1 (D-BIZ-32). The norms are Rahul's, given on 27-11-2026 as the common rules of Indian banking practice: in his words, \"general rules that every bank uses like the common rules in banking industry parlance\", not any one bank's. No bank is named and none of the material is from Rahul's employer bank (rules 19, 20; D-BIZ-02). ELIG2 (Rahul, 27-11-2026): eight loans, the profile, the purpose, the margin, the ways to repay, lease rental discounting and the no-cost EMI. The loans and their longest tenures, the ways each allows, the purposes and the rounding are Claude's planning levels for Rahul to confirm; RBI's housing-loan ceiling and the GST on credit card interest are public, read on 28-11-2026. Each lender sets its own and reads the documents behind each income: unverified against a published lender policy.",
+  "status": "ELIG1 (D-BIZ-32). The norms are Rahul's, given on 27-11-2026 as the common rules of Indian banking practice: in his words, \"general rules that every bank uses like the common rules in banking industry parlance\", not any one bank's. No bank is named and none of the material is from Rahul's employer bank (rules 19, 20; D-BIZ-02). ELIG2 (Rahul, 27-11-2026): eight loans, the profile, the purpose, the margin, the ways to repay, lease rental discounting and the no-cost EMI. The loans and their longest tenures, the ways each allows, the purposes and the rounding are Claude's planning levels for Rahul to confirm; RBI's housing-loan ceiling and the GST on credit card interest are public, read on 28-11-2026. Each bank sets its own and reads the documents behind each income: unverified against a published bank policy.",
   "source": "Rahul (the owner), common banking practice in India, 27-11-2026; the loans' longest tenures, ways and purposes and the rounding set by Claude for Rahul's review; RBI and the GST notifications as cited where used",
   "unverified": true,
   "counted": {
-    "what": "How much of an income a lender counts",
+    "what": "How much of an income a bank counts",
     "verifiablePct": 100,
     "cashPct": 0,
     "proof": "bank entries, Form 26AS, or an appointment letter or agreement",
@@ -24,19 +24,21 @@
     "yieldPct": 4,
     "countedPct": 60,
     "why": "60% of a yearly rent of 4% of the property's market value, before taxes: the 40% left out allows for taxes, upkeep and months it stands empty, so nothing more is taken off",
-    "source": "Rahul's word, 28-11-2026: \"Then we ask about property market value and assume 3.5% annual rent before taxes and we take 60% of that as usable future rent income\", corrected the same day: \"I meant 4% not 3.5%\" (D-POL-33; ELIG1's 4% kept); lender practice, not a regulation",
+    "source": "Rahul's word, 28-11-2026: \"Then we ask about property market value and assume 3.5% annual rent before taxes and we take 60% of that as usable future rent income\", corrected the same day: \"I meant 4% not 3.5%\" (D-POL-33; ELIG1's 4% kept); bank practice, not a regulation",
     "when": "Counted whether or not the applicants live in a home they own (Rahul's review ELIG23, point 5, 18-12-2026; before it, only when they did). When they do not say they live in a home they own, the page asks for proof of the home they will live in (the engine's rentNeedsHome).",
     "homeProof": "When the applicants do not say they live in a home they own, the new property's rent still counts and the page asks for proof of where they will live (Rahul's review ELIG23, point 5, 18-12-2026)",
     "fromPossession": "A property under construction earns no rent until possession"
   },
   "salary": {
     "sure": "illustrative",
-    "what": "A salary counted a month, after tax",
-    "why": "The gross salary a month less its deductions (tax deducted at source, provident fund, professional tax), plus the variable pay a month on average, plus the annual bonus a month when it came in each of the last three years",
-    "variablePct": 100,
-    "variableWhy": "Variable pay counts in full at the monthly average typed, until a lender's share is named",
+    "what": "A salary counted per month, after tax",
+    "why": "The gross monthly salary less its deductions (tax deducted at source, provident fund, professional tax), plus half of the average monthly variable pay, plus a twelfth of half the annual bonus, averaged over the years typed",
+    "variablePct": 50,
+    "variableWhy": "Half of the variable pay counts, because it can fall in a poor year",
+    "bonusPct": 50,
     "bonusYears": 3,
-    "bonusWhy": "An annual bonus counts as last year's ÷ 12, and only when it came in each of the last three years",
+    "bonusWhy": "Half of the average annual bonus of the years typed (one to three) counts, spread over twelve months, because a bonus can fall in a poor year",
+    "bonusSource": "Rahul's brief ELIG-BOOST, 30-12-2026 (item 3): \"Average the entered years and apply a transparent, conservative bank haircut (e.g., 50% of average annual bonus ÷ 12, explicitly shown in assumptions)\"; each bank sets its own share, unverified until one is named",
     "loansOff": "A loan recovered from the salary is a running EMI, so it is not a deduction too: it comes off once",
     "source": "Rahul's notes, 28-11-2026 (EL-1 points 3 to 6): \"Salary Gross, deductions, Net income\", \"Salary should be asked Monthly\", \"Does Salary include variable monthly pay — If yes how much\", \"Does the applicant receive Annual Bonus [Is it continuously received over last 3 years]\"; the variable pay's share and the bonus a month are ELIG2's reading, to confirm"
   },
@@ -48,15 +50,24 @@
     "presumptive": { "sure": "review", "kinds": ["presumptive"], "why": "Depreciation is deemed allowed in income under section 44AD, and the income is a share of the turnover, never struck after a loan's interest: no depreciation asked, no interest added back", "source": "Income-tax Act 1961, s.44AD(1) and (2); to confirm against the Income-tax Act 2025" },
     "source": "Rahul's notes, 28-11-2026 (EL-1 points 7 and 8): \"Business income — Net profit, depreciation, Taxes\"; \"Is Net profit in continuous increasing trend; if yes then Bank will Average; you can enter the figures for last two years now or continue with one latest year figures\"; \"If net profit has declined in latest year then only latest year\""
   },
+  "runningLoans": {
+    "sure": "illustrative",
+    "what": "A running EMI with 12 months or fewer left is not counted in the FOIR",
+    "soonMonths": 12,
+    "why": "Banks commonly leave out an EMI that ends within a year, because it ends early in a long loan’s tenure; each bank sets its own cut-off",
+    "interest": "The interest on running loans charged in the profit and loss is added back once, up to a year of the EMIs counted, because those EMIs, interest and principal, come off the income in full",
+    "source": "Rahul's brief ELIG-BOOST, 30-12-2026 (item 3): \"Indian banks typically exclude ≤12-month EMIs from FOIR without needing foreclosure\"; unverified until a bank's own policy is read",
+    "date": "2026-12-30"
+  },
   "runningInterest": {
     "sure": "illustrative",
     "what": "Last year's interest on a running loan whose interest the books charged, added back to the profit",
-    "why": "The profit was struck after this interest, and the loan's EMI comes off the room in full, so the interest is added back and not taken twice; at the part of the EMI the applicants pay",
+    "why": "The profit has already paid this interest and the full EMI is deducted again, so the interest is added back once, for the part of the EMI the applicants pay",
     "firstEmi": "The first EMI falls the month after the loan opened",
     "balanceAfter": "The balance today is after this month's EMI",
     "agreeWithinEmis": 1,
     "agreeWhy": "The schedule run on from the amount and the balance typed differ by more than one EMI after a part prepayment or a rate reset: the page says so, and the balance today rules last year's interest",
-    "source": "Rahul, 28-11-2026 (EL-1 point 10, EL-4, D-POL-31): \"we can calculate last year interest that was subtracted to arrive at net prodit and we can add that back to income as we are deducitng emi any way. If running loan emi is paid partly by applicant then we use part deduction only\"; lender practice, not a regulation"
+    "source": "Rahul, 28-11-2026 (EL-1 point 10, EL-4, D-POL-31): \"we can calculate last year interest that was subtracted to arrive at net prodit and we can add that back to income as we are deducitng emi any way. If running loan emi is paid partly by applicant then we use part deduction only\"; bank practice, not a regulation"
   },
   "dates": {
     "sure": "illustrative",
@@ -79,15 +90,15 @@
     "what": "The range of the FOIR slider on the home loan answer pages: the share of the in-hand salary a bank lets all EMIs take (the table of levels went, Rahul 18-12-2026)",
     "range": { "min": 30, "max": 80 },
     "why": "Each bank sets its own FOIR, and often a higher one for a higher salary, so the pages show the loan at a few levels rather than one bank's",
-    "source": "Levels chosen to show the spread (Rahul, 18-12-2026, review SEO16 point 3: 'like 60%, 70%, 75% … as each bank has their own'); not any lender's norm",
+    "source": "Levels chosen to show the spread (Rahul, 18-12-2026, review SEO16 point 3: 'like 60%, 70%, 75% … as each bank has their own'); not any bank's norm",
     "date": "2026-12-18"
   },
   "foirLow": {
     "sure": "review",
-    "what": "The FOIR many lenders allow on smaller salaries, shown beside the home loan tables, which are worked at 60%",
+    "what": "The FOIR many banks allow on smaller salaries, shown beside the home loan tables, which are worked at 60%",
     "range": { "min": 40, "max": 50 },
-    "why": "Lenders often allow a lower FOIR on smaller salaries, about 40 to 50%, so the loan may be less than the table shows",
-    "source": "Rahul's brief HLP1, 18-12-2026; not any one lender's norm, to be read at lenders' own pages",
+    "why": "Banks often allow a lower FOIR on smaller salaries, about 40 to 50%, so the loan may be less than the table shows",
+    "source": "Rahul's brief HLP1, 18-12-2026; not any one bank's norm, to be read at banks' own pages",
     "date": "2026-12-18"
   },
   "pensionLoan": {
@@ -97,10 +108,10 @@
     "room": "The pension less its tax, less the running EMIs, less the take-home",
     "keepOn": "gross",
     "keep": "The take-home is worked on the gross pension by the take-home rule (40% of a pension up to ₹15 lakh per year, ₹50,000 per month for a higher one), or is the take-home the borrower enters",
-    "exit": "Asked: the age the loan must end by; most often 75. No default: it is the lender's term",
+    "exit": "Asked: the age the loan must end by; most often 75. No default: it is the bank's term",
     "tenure": "Asked: no longest tenure of its own; the exit age bounds it",
     "entry": "Any age after retirement",
-    "toRead": "Any RBI guideline on the exit age, to be read and cited (D-POL-55). 06-12-2026: a search found none; the lenders set it in their own schemes (two banks' published pension loan pages, as search summaries give them, end by 78: leads, not read). So it stays asked, never assumed",
+    "toRead": "Any RBI guideline on the exit age, to be read and cited (D-POL-55). 06-12-2026: a search found none; the banks set it in their own schemes (two banks' published pension loan pages, as search summaries give them, end by 78: leads, not read). So it stays asked, never assumed",
     "why": "Not an appraisal: the pension is guaranteed, so the loan is what its surplus repays before the exit age (Rahul: \"There is really nothing holding us back in pension loan. You are not appraising the loan.\")",
     "source": "Rahul, 05-12-2026 (D-POL-55)",
     "date": "2026-12-05"
@@ -112,7 +123,7 @@
   },
   "moratorium": {
     "what": "A property under construction: whether the instalments wait for possession is asked, never assumed",
-    "why": "A lender may start the EMIs at once or after possession (a moratorium), so the applicants say which (the owner, 08-12-2026); with a moratorium only interest runs until possession, paid each month or added to the loan"
+    "why": "A bank may start the EMIs at once or after possession (a moratorium), so the applicants say which (the owner, 08-12-2026); with a moratorium only interest runs until possession, paid each month or added to the loan"
   },
   "oldPension": {
     "sure": "illustrative",
@@ -138,7 +149,7 @@
       "76": 5.657, "77": 5.443, "78": 5.229, "79": 5.018, "80": 4.812, "81": 4.611
     },
     "factorsSource": "Table II, 'Commutation value for a pension of Re. 1 per annum', ages next birthday 20 to 81, basis LIC (94-96) Ultimate Tables and 8.00% interest, signed by the Director, Department of Pension & Pensioners' Welfare, Government of India: the 6th CPC table (OM 38/37/08-P&PW(A), 02-09-2008), sent by Rahul on 01-12-2026 (ELIG6b) and read here from his copy; published at https://pensionersportal.gov.in/commtable.aspx (Rahul, 01-12-2026), which timed out from this session, so not read here",
-    "why": "The lump sum is the pension commuted a month x 12 x the factor at the age next birthday on the day after retirement; the pension paid drops by the part commuted until it is restored, 15 years on",
+    "why": "The lump sum is the pension commuted per month x 12 x the factor at the age next birthday on the day after retirement; the pension paid drops by the part commuted until it is restored, 15 years on",
     "source": "The factors: Rahul's copy of Table II (factorsSource), read 01-12-2026. Not yet read: the CCS (Commutation of Pension) Rules, 1981, for the largest share (40%) and restoration after 15 years, so the block stays under review for those two",
     "date": "2026-12-01"
   },
@@ -157,7 +168,7 @@
     "what": "Rent from a property let now, counted after its tax (ELIG6b)",
     "borrower": "proprietor",
     "houseDeductionPct": 30,
-    "why": "The tax paid on the rent a year when given (asked under More options); otherwise the tax on the applicant's total income today, at an individual's slabs in the new regime with the rebate, shared to the rent by its part of that income. The rent's part is its annual value (the rent a year less the municipal taxes) less 30%; salary and pension less the standard deduction once; a profit as typed, before tax; interest and other income in full; exempt and farm income, cash, future rent and the old scheme's pension (not yet paid) none. Worked on today's incomes and kept to the rent's end: after retirement the salary ends and the share would be less, so the rent counts low",
+    "why": "The annual tax paid on the rent when given (asked under More options); otherwise the tax on the applicant's total income today, at an individual's slabs in the new regime with the rebate, shared to the rent by its part of that income. The rent's part is its annual value (the annual rent less the municipal taxes) less 30%; salary and pension less the standard deduction once; a profit as typed, before tax; interest and other income in full; exempt and farm income, cash, future rent and the old scheme's pension (not yet paid) none. Worked on today's incomes and kept to the rent's end: after retirement the salary ends and the share would be less, so the rent counts low",
     "law": "The 30% from the annual value: section 24(a) of the Income-tax Act, 1961; its section in the Income-tax Act, 2025 to be confirmed",
     "source": "Rahul, 01-12-2026 (verbatim): \"Existing rent income, we can ask for income tax paid or we can take the tax on pro rata basis as per tax on total income.\" Rahul on the 30%, 01-12-2026 (verbatim): \"Keep 30%\". The slabs and the standard deduction from tax.json",
     "date": "2026-12-01"
@@ -167,7 +178,7 @@
     "read": "2026-12-08",
     "what": "Every income counts after what it costs to earn and its income tax (EL-21)",
     "salary": "A salary: less the slip's deductions. The borrower says whether those deductions hold the income tax; when they do not, the salary bears its own tax (typed, or its share of the return's tax by its part of the return's income).",
-    "rent": "Rent: less the municipal taxes and the maintenance paid on the property a year, both asked; either left blank counts as nil, said under its box and among the assumptions (Rahul, EL-28 point 4, `defaults.json` `rentNil`), and its income tax.",
+    "rent": "Rent: less the municipal taxes and the annual maintenance paid on the property, both asked; either left blank counts as nil, said under its box and among the assumptions (Rahul, EL-28 point 4, `defaults.json` `rentNil`), and its income tax.",
     "tax": "The income tax, an applicant: either typed on each income counted, or one figure, the return's tax, shared to each income counted by its part of the return's total income (the rule since ELIG6c; blank is one figure).",
     "source": "Rahul, 08-12-2026 (verbatim): \"Every income stream earned incurs some expenses, like rent incurs municipal taxes, maintainence expenses and salary incurs salary slip deductions ( ask if they include taxes as well) business net profit incurs tax etc.\" \"User Either provides each income streamwise tax or one consolidated tax figure and in case only part income is considered then we can ask for total itr income and itr tax and calculate pro rata tax on part income.\""
   },
@@ -215,7 +226,7 @@
     "what": "Bullet repayments (ELIG7): one or more lump sums on top of the EMIs, each at retirement, with the last EMI or in a month; the EMI is worked again on the balance after each",
     "why": "A bullet repays part of the loan in its month, so the loan can be larger by what the bullet is worth at the loan's start; the EMI after it is reset on the balance left for the months left",
     "ways": ["emi", "tiered", "ends", "retire", "principal", "step", "down", "balloon", "bullet"],
-    "waysWhy": "Every way takes bullets (ELIG12): a level (one EMI, a tier, a step-up or step-down, the EMI before a balloon, the EMI after retirement) is the same before each lump sum and after it, as the loan was sized on it; equal principal and interest only share the principal left again over the months left",
+    "waysWhy": "Every way takes bullets (ELIG12): a level (one EMI, a tier, a step-up or step-down, the EMI before a balloon, the EMI after retirement) is the same before each lump sum and after it, as the loan amount was worked out on it; equal principal and interest only share the principal left again over the months left",
     "source": "Rahul, 01-12-2026 (verbatim, ELIG7): \"an option for bullet repayment as a general option that can be used in every repayment ... one or more bullet repayment either in any month during the tenure or at the end of the tenure and then we can reset the emi after that for outstanding balance for the remaining tenure. User can opt for bullet repayment.\"; 03-12-2026: \"Add feature for bullet repayment for all category of applicants\". The ways it goes with are this build's choice; 06-12-2026 (UX-22.9): \"yes, offer bullets in the eligibility tool too\", for every way of repaying (ELIG12)",
     "date": "2026-12-07"
   },
@@ -302,13 +313,13 @@
   },
   "incomes": [
     { "id": "salary", "label": "Salary", "period": "month", "counts": "full", "exit": "retire", "hint": "Monthly gross salary, before tax, as the salary slip shows", "why": "A salary counts in full when the salary slip, bank entries and Form 26AS show it" },
-    { "id": "variable", "label": "Variable pay", "period": "month", "counts": "full", "exit": "retire", "hint": "Average monthly variable pay, as the salary slips show", "why": "Variable pay counts at the share in salary.variablePct, to the retirement age, when the slips show it" },
-    { "id": "bonus", "label": "Annual bonus", "period": "year", "counts": "full", "exit": "retire", "hint": "Last year's bonus, as credited after its tax", "why": "An annual bonus counts a twelfth a month, to the retirement age, when it came in each of the last three years" },
+    { "id": "variable", "label": "Variable pay", "period": "month", "counts": "full", "exit": "retire", "hint": "Average monthly variable pay, as the salary slips show", "why": "Half of the variable pay counts, to the retirement age, when the slips show it" },
+    { "id": "bonus", "label": "Annual bonus", "period": "year", "counts": "full", "exit": "retire", "hint": "The latest year's bonus", "why": "Half of the average annual bonus counts, spread over twelve months, to the retirement age" },
     { "id": "director", "label": "Director's salary", "period": "year", "counts": "full", "exit": "self", "hint": "Annual gross salary, before tax, from Form 16 or 26AS", "why": "A director's salary counts in full when Form 16 or 26AS shows it" },
     { "id": "dividend", "label": "Dividend", "period": "year", "counts": "full", "exit": "self", "hint": "Annual dividends, as Form 26AS or the return shows them", "why": "Dividends count in full when Form 26AS or the return shows them" },
     { "id": "business", "label": "Business", "period": "year", "counts": "full", "exit": "self", "hint": "Annual net profit before tax, from the last return; depreciation and the tax beside it", "why": "Business profit counts in full when the return and bank entries show it" },
     { "id": "presumptive", "label": "Business under section 44AD", "period": "year", "counts": "full", "exit": "self", "hint": "The annual income declared under section 44AD, from the last return; its tax beside it", "why": "Income declared under section 44AD counts as a business profit; depreciation is deemed allowed in it, so none is asked or added (Income-tax Act 1961, s.44AD(2))" },
-    { "id": "addback", "label": "Interest on running loans, added back", "period": "year", "counts": "full", "exit": "self", "hint": "Last year's interest on the running loans the books charged, worked from their terms", "why": "The profit was struck after this interest and the EMIs come off in full, so it is added back (D-POL-31)" },
+    { "id": "addback", "label": "Interest on running loans, added back", "period": "year", "counts": "full", "exit": "self", "hint": "Last year's interest on the running loans the books charged, worked from their terms", "why": "The profit is what remains after this interest was paid, and the full EMIs, which include the same interest, are deducted again. So the interest is added back once, for as long as the profit lasts" },
     { "id": "profession", "label": "Profession (doctor, advocate, CA and others)", "period": "year", "counts": "full", "exit": "self", "hint": "Annual net professional income before tax, from the last return, depreciation and the tax beside it; a salary as well goes on its own line", "why": "Professional income counts in full when the return and Form 26AS show it" },
     { "id": "share", "label": "Partner's share of profit", "period": "year", "counts": "full", "exit": "self", "hint": "Your annual share of the firm's profit, from the return", "why": "A partner's share counts in full when the firm's return and bank entries show it" },
     { "id": "remuneration", "label": "Partner's remuneration", "period": "year", "counts": "full", "exit": "self", "hint": "Annual remuneration from the firm, from the return", "why": "A partner's remuneration counts in full when the firm's return and bank entries show it" },
@@ -324,7 +335,7 @@
     { "id": "rent", "label": "Rent", "period": "month", "counts": "rent", "exit": "self", "hint": "Monthly rent received, on a rent agreement", "why": "Rent counts less the municipal taxes paid on the property and its income tax" },
     { "id": "future", "label": "Future rent from the property being bought", "period": "value", "counts": "future", "exit": "self", "hint": "The property's market value today", "why": "60% of a yearly rent of 4% of the market value, from possession" },
     { "id": "other", "label": "Other income that can be proved", "period": "year", "counts": "full", "exit": "self", "hint": "A year's income, proved by bank entries, Form 26AS or an agreement", "why": "Any income counts in full when bank entries, Form 26AS or an agreement prove it" },
-    { "id": "lease", "label": "Lease rent", "period": "month", "counts": "lease", "exit": "none", "hint": "The monthly rent under the lease", "why": "The lease's rent less the municipal taxes; the lender lets the EMI take a share of it" },
+    { "id": "lease", "label": "Lease rent", "period": "month", "counts": "lease", "exit": "none", "hint": "The monthly rent under the lease", "why": "The lease's rent less the municipal taxes; the bank lets the EMI take a share of it" },
     { "id": "cash", "label": "Cash income", "period": "year", "counts": "none", "exit": "self", "hint": "Annual income received in cash", "why": "Cash income never counts: no record proves it" }
   ],
   "loans": [
@@ -346,22 +357,22 @@
     { "id": "build", "label": "Building a house on a plot you own", "cost": "value", "costLabel": "The building's cost, as the estimate says", "build": "finish" },
     { "id": "plot", "label": "A plot to build on later", "cost": "value", "costLabel": "The plot's purchase price, as the agreement says" },
     { "id": "improve", "label": "Extending or repairing your home", "cost": "value", "costLabel": "The work's cost, as the estimate says", "ltv": false },
-    { "id": "takeover", "label": "Moving a home loan from another lender", "cost": "value", "costLabel": "The home's value today" }
+    { "id": "takeover", "label": "Moving a home loan from another bank", "cost": "value", "costLabel": "The home's value today" }
   ],
   "forWhom": {
     "what": "A mortgage loan or a loan against property: for the applicants' own needs, or for a business",
-    "why": "A loan for a business or an MSME is sized on the business's cash, by its DSCR, not on the applicants' income"
+    "why": "For a loan to a business or an MSME, banks decide the amount from the cash the business earns (its DSCR), not from the applicants' personal income"
   },
   "profiles": [
     { "id": "salaried", "label": "Salaried", "main": "salary", "own": ["salary", "commission", "director", "oldPension"] },
     { "id": "business", "label": "Business", "main": "business", "own": ["business", "share", "remuneration", "capital", "exempt", "director", "commission"],
-      "standIn": { "kinds": ["share", "remuneration", "capital", "director", "commission"], "sure": "illustrative", "why": "A partner's share of profit, remuneration and interest on capital, and a director's salary and commission, are a person's business income in their own right; with any of them, a business of the person's own is asked but optional, and the firm's or the company's profit is never the person's", "source": "D-UX-403, 30-11-2026 (SUBS2b, under Rahul's word of D-UX-402, 30-11-2026: \"Yes take it over to eligibility tool as well\"); lender practice, not a regulation" } },
+      "standIn": { "kinds": ["share", "remuneration", "capital", "director", "commission"], "sure": "illustrative", "why": "A partner's share of profit, remuneration and interest on capital, and a director's salary and commission, are a person's business income in their own right; with any of them, a business of the person's own is asked but optional, and the firm's or the company's profit is never the person's", "source": "D-UX-403, 30-11-2026 (SUBS2b, under Rahul's word of D-UX-402, 30-11-2026: \"Yes take it over to eligibility tool as well\"); bank practice, not a regulation" } },
     { "id": "professional", "label": "Professional", "main": "profession", "own": ["profession", "salary", "commission"] }
   ],
   "common": ["rent", "future", "pension", "farm", "interest", "other", "cash"],
   "margin": {
-    "what": "The share of the property's value (or the vehicle's or the goods' price) the applicants pay themselves; the lender lends the rest",
-    "why": "A lender lends at most the value less its margin, so the loan is the lower of what the income carries and what the property allows"
+    "what": "The share of the property's value (or the vehicle's or the goods' price) the applicants pay themselves; the bank lends the rest",
+    "why": "A bank lends at most the value less its margin, so the loan is the lower of what the income can repay and what the property allows"
   },
   "rbiLtv": {
     "sure": "review",
@@ -379,8 +390,10 @@
   "simple": {
     "sure": "verified",
     "read": "2026-12-17",
-    "what": "The Simple way (ELIG22): each income counts as typed, with no ticks; one income tax figure a year an applicant, spread over that year's taxed incomes by their size; salary, bonus and rent from the latest year, every other income the average of the latest two years once the year before is typed",
-    "latestOnly": ["salary", "variable", "bonus", "rent"],
+    "what": "The Simple way (ELIG22): each income counts as typed, with no ticks; one income tax figure per year an applicant, spread over that year's taxed incomes by their size; salary and rent from the latest year, every other income, a bonus among them, the average of the years typed, up to three",
+    "latestOnly": ["salary", "rent"],
+    "taxLatest": ["variable", "bonus"],
+    "taxLatestWhy": "An earlier year's bonus or variable pay whose own year's income tax is left blank bears the latest year's rate of tax, so no earlier year is ever forced (ELIG-BOOST, 30-12-2026)",
     "untaxed": "Depreciation, exempt profit, farm income and HUF income bear none of the tax (itr.untaxed)",
     "rent": "Rent counts as typed, less its share of the tax; municipal taxes and upkeep are asked in Expert only",
     "source": "Rahul, D-UX-449 (17-12-2026), points 1 to 6: Simple \"should neither overstate nor understate income\"; Professional \"just asks for more detail that banks look for\"",
@@ -395,9 +408,9 @@
   },
   "lease": {
     "what": "Lease rental discounting: a loan repaid from the rent a let property earns",
-    "net": "The lease's rent a month less the municipal taxes a month",
+    "net": "The lease's rent per month less the municipal taxes per month",
     "why": "The rent repays the loan, so no take-home share, running EMI or exit age applies; the loan never runs past the lease's months left",
-    "share": "The share of the net rent the lender lets the EMI take is asked; when it is left blank, the stated assumption in defaults.json holds"
+    "share": "The share of the net rent the bank lets the EMI take is asked; when it is left blank, the stated assumption in defaults.json holds"
   },
   "noCost": {
     "what": "A no-cost EMI: the price in equal EMIs, the seller's discount paying the interest",

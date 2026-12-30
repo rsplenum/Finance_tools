@@ -15,14 +15,14 @@ describe('reviewSums', () => {
     expect(r.funds?.total).toBe(1600000);
     expect(r.funds?.loanSharePct).toBeCloseTo(75, 9);
   });
-  it('works each line’s sales a month and a year at full capacity', () => {
+  it('works each line’s sales per month and a year at full capacity', () => {
     // Boxes: 2,000 a month × ₹45 = 90,000 a month, 10,80,000 a year. Trays: 500 × ₹120 = 60,000, 7,20,000 a year.
     // Together 18,00,000 a year.
     const r = reviewSums({ ...base(), salesBy: 'drivers', products: [{ name: 'Boxes', unitsMonth: 2000, price: 45 }, { name: 'Trays', unitsMonth: 500, price: 120 }, { name: 'Lids' }] });
     expect(r.sales?.lines).toEqual([{ name: 'Boxes', month: 90000, year: 1080000 }, { name: 'Trays', month: 60000, year: 720000 }]);
     expect(r.sales?.year).toBe(1800000);
   });
-  it('says what is left of each ₹100 of sales and the fixed costs a month', () => {
+  it('says what is left of each ₹100 of sales and the fixed costs per month', () => {
     // Variable 62%: 38 left of each 100. Fixed 4,80,000 a year: 40,000 a month.
     const r = reviewSums({ ...base(), variablePct: 62, fixedCosts: 480000 });
     expect(r.costs).toEqual({ variablePct: 62, leftPer100: 38, fixedYear: 480000, fixedMonth: 40000 });
@@ -70,7 +70,7 @@ describe('reportNeeds refuses what the limits flag', () => {
   it('a rate below 0, a moratorium below 0, growth of −100% or less', () => {
     expect(needs({ loan: { ratePct: -1 } })).toContain('The term loan: its interest rate, 0% or more');
     expect(needs({ loan: { moratoriumMonths: -3 } })).toContain('The term loan: the moratorium in months (0 if none)');
-    expect(needs({ fixedGrowthPct: -100 })).toContain('Fixed costs growth a year (%), above −100');
-    expect(needs({ salesBy: 'typed', salesGrowthPct: -150 })).toContain('Sales growth a year (%), above −100');
+    expect(needs({ fixedGrowthPct: -100 })).toContain('Fixed costs growth per year (%), above −100');
+    expect(needs({ salesBy: 'typed', salesGrowthPct: -150 })).toContain('Sales growth per year (%), above −100');
   });
 });

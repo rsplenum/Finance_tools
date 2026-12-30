@@ -3,7 +3,7 @@
   "date": "2026-12-27",
   "sure": "review",
   "reviewBy": "2027-12-27",
-  "source": "Rahul's brief of 27-12-2026 (row DESK-DSCR) and the published checklists the CMA's list already reads (engine/data/cma-documents.json). Each row names its source in `sources`; a row whose source is a bank's published checklist is usual practice, and the lender may ask for more or for less.",
+  "source": "Rahul's brief of 27-12-2026 (row DESK-DSCR) and the published checklists the CMA's list already reads (engine/data/cma-documents.json). Each row names its source in `sources`; a row whose source is a bank's published checklist is usual practice, and the bank may ask for more or for less.",
   "status": "Written 27-12-2026. The years and months are each row's own `n`.",
   "sources": {
     "brief": {
@@ -94,7 +94,7 @@
             "months": 12
           },
           "what": "Statement of withdrawals by the {owners} for the last {months} months",
-          "why": "Drawings of {drawings} a year deducted from the cash available"
+          "why": "Drawings of {drawings} per year deducted from the cash available"
         }
       ]
     },
@@ -178,7 +178,7 @@
           "id": "kyc",
           "from": "rbi",
           "what": "Identity and address documents of the business and its {owners}",
-          "why": "KYC norms of the lender"
+          "why": "KYC norms of the bank"
         },
         {
           "id": "deed",

@@ -142,7 +142,7 @@ export function llmsTxt({ site, tools = READY, guides, samples, live = LIVE, pap
   const out = [
     `# ${SITE_NAME}`,
     '',
-    `> ${SITE_NAME} makes the documents a lender in India reads before a loan, from the figures you type: ${names(tools)}. Every step of the working is shown, and no sign-up is needed.`,
+    `> ${SITE_NAME} makes the documents a bank in India reads before a loan, from the figures you type: ${names(tools)}. Every step of the working is shown, and no sign-up is needed.`,
     '',
     'It is used by borrowers, and by the accountants and consultants who prepare documents for them. Every figure is worked out by a fixed calculation, never by AI, and each rule, benchmark and rate it uses carries its source and date.',
     '',

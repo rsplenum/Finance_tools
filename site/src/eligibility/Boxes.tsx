@@ -5,10 +5,11 @@
  */
 import './boxes.css';
 import { useRef, useState } from 'preact/hooks';
-import { LOANS, PRESUMPTIVE, PROFIT, SIMPLE, STREAMS, incomeRule, otherPeriod, simpleCounts, ticksFor, typedPeriods, yearFigure, type CountedLine, type EligInput, type Eligibility, type IncomeKind, type IncomeLine, type Question } from '../../../engine/eligibility';
+import { LOANS, PRESUMPTIVE, PROFIT, SIMPLE, STREAMS, incomeRule, otherPeriod, paidPct, simpleCounts, ticksFor, typedPeriods, yearFigure, type CountedLine, type EligInput, type Eligibility, type IncomeKind, type IncomeLine, type Question } from '../../../engine/eligibility';
 import { fyLabel, lastFyEnd } from '../../../engine/eligibility-facts';
 import { underRepo, REPO } from '../../../engine/repo-rate';
 import SENSE from '../../../engine/data/sense.json';
+import { loanName } from '../../../engine/loan-name';
 import { rs } from '../../../engine/util';
 import { INPUT, ONE_LEFT_SPANS, RadioCard, dateMask, keypad } from '../fields';
 import { inLakhs } from '../desk';
@@ -53,7 +54,7 @@ const CELL: Partial<Record<Question['id'], [row: Row, y: 0 | 1 | 2]>> = {
   itrTotal: ['total', 0], itrTotalPrior: ['total', 1], itrTotalPrior2: ['total', 2],
 };
 /** The EMIs paid now, drawn as the EMI box and its rows (ELIG23 point 7). */
-const EMI_ROW: Question['id'][] = ['loanEmi', 'loanEnds', 'loanType', 'loanShare'];
+const EMI_ROW: Question['id'][] = ['loanType', 'loanEmi', 'loanEnds', 'loanBalance', 'loanOpened', 'loanShare'];
 
 /** What is typed in a box is kept as soon as it reads; a slip is said on leaving it. */
 export function useBox(q: Question, d: Def, today: string, put: BoxProps['put']) {
@@ -85,8 +86,8 @@ export function useBox(q: Question, d: Def, today: string, put: BoxProps['put'])
  * or crore, a monthly or yearly one the other period too. */
 export function Ask({ p, q, quiet }: { p: BoxProps; q: Question; quiet?: boolean }) {
   const d = p.def(q), b = useBox(q, d, p.today, p.put), id = boxOf(q), v = b.v;
-  // "Loan 2: type" under its own head "Loan 2" is "Type".
-  const own = q.loan !== undefined || q.bullet !== undefined ? d.short.replace(/^(Loan|Lump sum) \d+: /, '') : d.short, short = own.charAt(0).toUpperCase() + own.slice(1);
+  // "Vehicle loan 1: type" under its own head "Vehicle loan 1" is "Type".
+  const head = q.loan !== undefined ? `${loanName(p.input.loans, q.loan)}: ` : '', own = head && d.short.startsWith(head) ? d.short.slice(head.length) : q.bullet !== undefined ? d.short.replace(/^Lump sum \d+: /, '') : d.short, short = own.charAt(0).toUpperCase() + own.slice(1);
   if (d.type === 'choice') return <fieldset id={id} data-cell={key(q)} data-box="choice" data-optional={q.optional || undefined} aria-labelledby={`${id}-l`} class="@container min-w-0">
     <span id={`${id}-l`} class={quiet ? 'sr-only' : 'mb-2 block text-base text-ink'}>{short}</span>
     <div class={`grid gap-2 ${ONE_LEFT_SPANS}`}>{(q.id === 'loan' ? LOANS.map((l) => ({ v: l.id as unknown, label: l.label, hint: l.say })) : d.options ?? []).map((o, i) =>
@@ -125,10 +126,10 @@ export function Asks({ p, qs }: { p: BoxProps; qs: Question[] }) {
   }
   return <div class="grid gap-5">{groups.map((g, j) => { const list = g.qs.map((q) => <Ask key={key(q)} p={p} q={q} />);
     if (!g.id) return <div key={j} class="grid gap-5">{list}</div>;
-    const name = `${g.id === 'loan' ? 'Loan' : 'Lump sum'} ${g.n! + 1}`;
+    const name = g.id === 'loan' ? loanName(p.input.loans, g.n!) : `Lump sum ${g.n! + 1}`;
     return <div key={`${g.id}${g.n}`} data-testid={`sheet-${g.id}`} class="grid gap-5 border-t border-line pt-4">
       <div class="flex items-center justify-between gap-3"><h3 class="text-sub font-semibold text-ink">{name}</h3>
-        <button type="button" data-testid={`sheet-remove-${g.id}`} class={QUIET} aria-label={`Remove ${name.toLowerCase()}`} onClick={() => p.edit((I) => { if (g.id === 'loan') removeLoan(I, [], g.n!); else removeBullet(I, [], g.n!); })}>Remove</button></div>
+        <button type="button" data-testid={`sheet-remove-${g.id}`} class={QUIET} aria-label={`Remove ${name}`} onClick={() => p.edit((I) => { if (g.id === 'loan') removeLoan(I, [], g.n!); else removeBullet(I, [], g.n!); })}>Remove</button></div>
       {list}</div>; })}</div>;
 }
 
@@ -153,8 +154,24 @@ function Per({ label, per, onPick }: { label: string; per: 'month' | 'year'; onP
     <button key={x} type="button" data-testid="grid-per" aria-pressed={per === x} aria-label={`${label} ${x === 'month' ? 'per month' : 'per year'}`} onClick={() => onPick(x)}>{x === 'month' ? 'Monthly' : 'Yearly'}</button>)}</span>;
 }
 
+/** The applicant's share of an EMI: "I pay 100%" as it stands, changed only when someone else pays part of it (UX-114). */
+function ShareCell({ p, q, name, says }: { p: BoxProps; q: Question; name: string; says: string }) {
+  const d = p.def(q), v = d.get() as number | undefined, [t, setT] = useState<string>(), [bad, setBad] = useState<string>();
+  const leave = () => {
+    if (t === undefined) return;
+    if (!t.trim()) { setT(undefined); setBad(undefined); return p.put(q, undefined); }
+    const r = readAnswer(d, t, p.today);
+    if (r.problem) return setBad(r.problem);
+    setT(undefined); setBad(undefined); p.put(q, r.v === 100 ? undefined : r.v);
+  };
+  return <span class="ec" data-cell={key(q)} data-optional="true"><span class="ec-l" aria-hidden="true">Share of this EMI</span>
+    <span class="ec-pay" data-bad={bad ? '' : undefined}><span aria-hidden="true">{says}</span><input id={boxOf(q)} data-testid="walk-emi-share" type="text" autocomplete="off" inputMode="decimal" aria-label={`Share of this EMI, ${name}, percent`} aria-invalid={bad ? true : undefined}
+      value={t ?? String(v ?? 100)} onFocus={(ev) => (ev.target as HTMLInputElement).select()} onInput={(ev) => { setT((ev.target as HTMLInputElement).value); setBad(undefined); }} onBlur={leave} onKeyDown={(ev) => { if (ev.key === 'Enter') leave(); }} /><span aria-hidden="true">%</span></span>
+    {bad && <span role="alert" class="text-warn" style={{ fontSize: '12.5px', lineHeight: 1.3 }}>{bad}</span>}</span>;
+}
+
 /** Each applicant's EMIs paid now (ELIG23 point 7): one box, the EMIs typed with + between them (a + button, as a phone's
- * number pad has none), and a row an EMI under it with its EMI, end, type and share, the box and the rows one list. */
+ * number pad has none), and under it each loan with its six cells, all in view (UX-114). The box and the loans are one list. */
 function Emis({ p, w, qs }: { p: BoxProps; w: number; qs: Question[] }) {
   const I = p.input, mine = (I.loans ?? []).map((l, k) => ({ l, k })).filter(({ l }) => (l.who && l.who >= 1 ? l.who : 1) === w);
   const box = qs.find((q) => q.id === 'emis'), field = useRef<HTMLInputElement>(null);
@@ -189,25 +206,27 @@ function Emis({ p, w, qs }: { p: BoxProps; w: number; qs: Question[] }) {
         <button type="button" class="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-ink/6 text-ink hover:bg-ink/12" aria-label="Add another EMI" onMouseDown={(ev) => ev.preventDefault()}
           onClick={() => { const s = (t ?? text).replace(/\s*\+?\s*$/, ''); setT(s ? `${s} + ` : ''); field.current?.focus(); }}>
           <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14"><path d="M7 1.5v11M1.5 7h11" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg></button></span>
-      <span aria-live="polite" class={`text-sm text-pretty ${bad ? 'text-warn' : 'text-ink-muted'}`}>{bad ?? (n > 1 ? `${n} EMIs, a row each below` : n === 1 ? 'End date, type and share go in the row below. Tap + to add another.' : 'Each EMI with a + between: 18,500 + 6,200')}</span>
+      <span aria-live="polite" class={`text-sm text-pretty ${bad ? 'text-warn' : 'text-ink-muted'}`}>{bad ?? (n > 1 ? `${n} EMIs. Fill in each loan’s details below.` : n === 1 ? 'Fill in the loan’s details below. Tap + to add another EMI.' : 'Each EMI with a + between: 18,500 + 6,200')}</span>
     </label>
     {n > 0 && <div data-testid="walk-emi-rows" class="elig-emis">
-      <span class="yh r hd">EMI</span><span class="yh r hd">End date</span><span class="yh hd">Loan type</span><span class="yh r hd">Share</span><span class="hd" />
-      {mine.map(({ k }, j) => {
-        const type = p.def(qOf('loanType', k)), tv = type.get(), name = `EMI ${j + 1}`;
-        return <span key={k} data-testid="walk-emi-row" style={{ display: 'contents' }}>
-          <Cellbox p={p} q={qOf('loanEmi', k)} cls="c-emi" aria={`${name}, per month`} ph="₹" />
-          <Cellbox p={p} q={qOf('loanEnds', k)} cls="c-end" aria={`${name}, the month of its last EMI`} ph="mm-yyyy" />
-          <select class="c-type" data-cell={key(qOf('loanType', k))} aria-label={`${name}, loan type`} value={tv === undefined ? '' : String(tv)}
-            onChange={(ev) => { const s = (ev.target as HTMLSelectElement).value; p.put(qOf('loanType', k), s || undefined); }}>
-            <option value="">Type</option>{LOAN_TYPES.map((x) => <option key={x} value={x}>{x}</option>)}</select>
-          <Cellbox p={p} q={qOf('loanShare', k)} cls="c-share" aria={`${name}, your share of it, percent`} ph="100%" />
+      {mine.map(({ l, k }) => {
+        const tv = l.type, name = loanName(I.loans, k), box = (id: Question['id'], label: string, ph: string) => <span class="ec"><span class="ec-l" aria-hidden="true">{label}</span><Cellbox p={p} q={qOf(id, k)} cls="ec-b" aria={`${label}, ${name}`} ph={ph} /></span>;
+        return <div key={k} data-testid="walk-emi-row" role="group" aria-label={name} class="elig-emi">
+          <p class="ec-h"><b>{name}</b>
           <button type="button" class="x" data-testid="walk-emi-remove" aria-label={`Remove ${name}`} onClick={() => p.edit((X) => { X.loans!.splice(k, 1); })}>
-            <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12"><path d="M1.5 1.5 10.5 10.5M10.5 1.5 1.5 10.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg></button>
-        </span>;
+            <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12"><path d="M1.5 1.5 10.5 10.5M10.5 1.5 1.5 10.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg></button></p>
+          <span class="ec"><span class="ec-l" aria-hidden="true">Loan type</span><select data-cell={key(qOf('loanType', k))} aria-label={`Loan type, ${name}`} value={tv === undefined ? '' : String(tv)}
+            onChange={(ev) => { const s = (ev.target as HTMLSelectElement).value; p.put(qOf('loanType', k), s || undefined); }}>
+            <option value="">Choose</option>{LOAN_TYPES.map((x) => <option key={x} value={x}>{x}</option>)}</select></span>
+          {box('loanEmi', 'EMI per month', '₹')}
+          {box('loanEnds', 'Last EMI in', 'mm-yyyy')}
+          {box('loanBalance', 'Outstanding balance', '₹')}
+          {box('loanOpened', 'Opened in', 'mm-yyyy')}
+          <ShareCell p={p} q={qOf('loanShare', k)} name={name} says={p.many > 1 ? 'Pays' : 'I pay'} />
+        </div>;
       })}
     </div>}
-    {n > 0 && <span class="text-sm text-ink-muted text-pretty">Share: the part of an EMI this applicant pays. Left blank, all of it.</span>}
+    {n > 0 && <p class="text-sm text-ink-muted text-pretty">The outstanding balance shows whether closing a loan is worth it. Change your share from 100% only if someone else pays part of the EMI.</p>}
     {(() => { const rest = qs.filter((q) => q.loan !== undefined && !EMI_ROW.includes(q.id)); return rest.length ? <Asks p={p} qs={rest} /> : null; })()}
   </div>;
 }
@@ -224,7 +243,7 @@ function Grid({ p, s }: { p: BoxProps; s: Stop }) {
   }); };
   const lines = rowsOf(a.incomes);
   const kinds = [...FIRST, ...STREAMS.groups.flatMap((g) => g.kinds).filter((k) => !FIRST.includes(k))].filter((k) => !(simple && (k === 'variable' || k === 'oldPension')));
-  const others = s.qs.filter((q) => q.line === undefined && q.loan === undefined && !CELL[q.id] && q.id !== 'streams' && q.id !== 'emis');
+  const others = s.qs.filter((q) => q.line === undefined && q.loan === undefined && !CELL[q.id] && q.id !== 'streams' && q.id !== 'emis' && q.id !== 'plInterest'), inProfit = s.qs.filter((q) => q.id === 'plInterest');
   const hasPrior = lines.some(({ l }) => !SIMPLE.latestOnly.includes(l.kind) && yearFigure(l, 1) !== undefined);
   const otherOf = (v: number | undefined, per: 'month' | 'year') => (typeof v === 'number' && v > 0 ? `${rs(Math.round(otherPeriod(v, per)))} ${per === 'month' ? 'per year' : 'per month'}` : '');
   // ELIG23 point 5, said again 18-12-2026: every income shows all three years, the two before marked optional inside the
@@ -291,8 +310,11 @@ function Grid({ p, s }: { p: BoxProps; s: Stop }) {
     {!simple && lines.some(({ l }) => ticksFor(l.kind)) && <span data-testid="grid-ticks-note" class="text-sm text-ink-muted text-pretty">Verifiable: a document proves it. Continuous: it came in each of the last three years and goes on. Both are optional; a tick adds a line to the report, and the income counts the same without it.</span>}
     {simple && lines.length > 0 && <span data-testid="grid-years-note" class="text-sm text-ink-muted text-pretty">
       Apart from salary and rent, banks usually take the average of two years. {hasPrior ? `Where ${names[1]} is filled, we take the average.` : `With only ${names[0]} filled, we use that year.`}</span>}
+    {simple && lines.some(({ l }) => paidPct(l.kind) !== 100) && <span data-testid="grid-bonus-note" class="text-sm text-ink-muted text-pretty">
+      Banks usually count {paidPct('bonus')}% of a bonus or variable pay, because it can fall. Earlier years are optional: fill them and we take the average.</span>}
     {others.length > 0 && <Asks p={p} qs={others} />}
     <Emis p={p} w={w} qs={s.qs.filter((q) => q.id === 'emis' || q.loan !== undefined)} />
+    {inProfit.length > 0 && <Asks p={p} qs={inProfit} />}
     {lines.length > 0 && p.e && !!p.e.counted && <Room p={p} />}
   </div>;
 }
@@ -327,6 +349,6 @@ export function StepBody({ p, s, onGo }: { p: BoxProps; s: Stop; onGo: (id: stri
     {s.id === 'ways' && I.anyBullets && <div class="mt-5"><button type="button" data-testid="elig-add-bullet" class={QUIET} onClick={() => p.edit((X) => { (X.bullets ??= []).push({}); })}>Add a lump sum</button></div>}
     {s.id === 'property' && p.e?.rentNeedsHome && <p data-testid="walk-rent-home" class="mt-4 text-sm text-ink-muted text-pretty">Banks usually count the rent only with proof that you own at least one home you live in, in your name.</p>}
     {cap && <div data-testid="walk-cap" class="num mt-5 rounded-card bg-surface p-4">
-      <p class="font-semibold text-ink">The most a lender can lend on it: {rs(cap.amount)}</p>
-      <p class="mt-0.5 text-sm text-ink-muted">{cap.sets === 'rbi' && cap.rbi ? `RBI’s ${cap.rbi.pct}% of ${rs(cap.cost)}. Stamp duty and registration come on top.` : `${100 - cap.marginPct}% of ${rs(cap.cost)}, after the bank’s margin`}</p></div>}</>;
+      <p class="font-semibold text-ink">A bank can lend up to {rs(cap.amount)} on this property</p>
+      <p class="mt-0.5 text-sm text-ink-muted">{cap.sets === 'rbi' && cap.rbi ? `RBI’s ${cap.rbi.pct}% of ${rs(cap.cost)}. You also pay the stamp duty and registration yourself.` : `${100 - cap.marginPct}% of ${rs(cap.cost)}, after the bank’s margin`}</p></div>}</>;
 }

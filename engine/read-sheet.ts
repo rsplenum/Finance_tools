@@ -584,7 +584,7 @@ export function readSheets(sheets: Sheet[], opts: SheetOptions = {}): SheetRead 
   for (const sheet of derived) notes.push(read.has(sheet)
     ? `Sheet ‘${sheet}’, from ‘${skipFrom.get(sheet) ?? 'its title'}’ on, is not read: the CMA works it out from the operating statement and the balance sheet.`
     : `Sheet ‘${sheet}’ is not read: the CMA works it out from the operating statement and the balance sheet.`);
-  for (const [sheet, rs] of skipped) notes.push(`Sheet ‘${sheet}’, row${rs.length > 1 ? 's' : ''} ${rs.join(', ')}: two figures for the same year on one line, so not read (never taken as nil). Keep one figure a year on ${rs.length > 1 ? 'each' : 'it'}, save the file, and choose it again.`);
+  for (const [sheet, rs] of skipped) notes.push(`Sheet ‘${sheet}’, row${rs.length > 1 ? 's' : ''} ${rs.join(', ')}: two figures for the same year on one line, so not read (never taken as nil). Keep one figure per year on ${rs.length > 1 ? 'each' : 'it'}, save the file, and choose it again.`);
   // A sheet waits for its units only when a figure needs them: not one with its own scale word, unread, or Cr read as crore.
   for (const u of units) if (u.mult === undefined && !(derived.has(u.name) && !read.has(u.name)) && parsed.find((p) => p.sheet.name === u.name)!.rows.some((r) => r.spans.some((s) => s.figs.some((f) => !f.nil && !f.unread && !f.mult && !(f.crWord && u.cr === 'crore'))))) {
     u.waits = true;

@@ -167,7 +167,7 @@ describe('the project report to download', () => {
     expect(findings).not.toContain('What is assumed');
     for (const l of [...glance, ...findings]) expect(l).not.toMatch(/\{|\}|\.text|summary\.|Still to be written/);
   });
-  it('the lender’s working: A and B above the DSCR that divides them, in Annexure D', () => {
+  it('the bank’s working: A and B above the DSCR that divides them, in Annexure D', () => {
     const a4 = lines.lastIndexOf('Annexure D · Debt service coverage computation'), at = lines.findIndex((l, i) => i > a4 && l.startsWith('DSCR (A ÷ B) | '));
     expect(a4).toBeGreaterThan(0);
     const a = lines.findIndex((l, i) => i > a4 && l.startsWith('Cash available (A) | ')), b = lines.findIndex((l, i) => i > a4 && l.startsWith('Debt service (B) | '));
@@ -304,7 +304,7 @@ describe('changed benchmarks on the page (BEN1)', () => {
   });
 });
 
-describe('the lender\'s levels and make it viable, in words', () => {
+describe('the bank\'s levels and make it viable, in words', () => {
   const weak = { ...R, sales: '70 L' };
   // By hand (tests/viable.test.ts): the promoters 8,75,342.47 less the year's loss of 72,083.33, 8,03,259.14, less the
   // 80,000 of preliminary expenses left, a tangible net worth of 7,23,259.14; owed 20,00,000 + 5,00,000 + 3,73,972.60.
@@ -338,7 +338,7 @@ describe('the lender\'s levels and make it viable, in words', () => {
       ['facr', '57.9', undefined], ['securityCover', '62.2', undefined],
     ]);
   });
-  it('the borrower\'s changes first, then the lender\'s, each a card with how far it moves and what it fixes', () => {
+  it('the borrower\'s changes first, then the bank\'s, each a card with how far it moves and what it fixes', () => {
     const v = viableOf(weak);
     // Each names what sets it (SIM1p, D-POL-47 point 6): the level that misses one step short of it, in its year. Case R
     // sells from its first month, so it has no interest before sales and no part first year: only the words are new.
@@ -364,7 +364,7 @@ describe('the lender\'s levels and make it viable, in words', () => {
       ['A larger cash buffer', '+₹6,25,645'], ['A longer moratorium', expect.stringMatching(/^\+\d+ months?$/)], ['A longer tenure', expect.stringMatching(/^\+\d+ instalments?$/)]]);
     expect(v?.lines[0].bars).toEqual({ now: expect.closeTo(7000000, 6), to: expect.closeTo(9121000, 6), nowText: '₹70,00,000', toText: '₹91,21,000' });
     // PR-22 (D-POL-88): 30.3% more is said for what it is, past the most a lender would accept above the plan.
-    expect([v?.lines[0].reach, v?.lines[2].fixes, v?.lines[2].still]).toEqual([{ out: true, text: 'Out of reach: a lender would not accept sales more than 25% above the plan. Look at the costs and the loan first.' }, [], []]);
+    expect([v?.lines[0].reach, v?.lines[2].fixes, v?.lines[2].still]).toEqual([{ out: true, text: 'Out of reach: a bank would not accept sales more than 25% above the plan. Look at the costs and the loan first.' }, [], []]);
     expect([v?.lines[3].fixes, v?.lines[3].bars?.to]).toEqual([['current ratio'], 625645]);
     expect([v?.lines[4].fixes, v?.lines[4].still]).toEqual([['current ratio', 'average DSCR', 'lowest DSCR'], ['interest cover', 'fixed-asset cover']]);
   });
@@ -394,7 +394,7 @@ describe('the lender\'s levels and make it viable, in words', () => {
     // 12 months' holiday and 170 monthly instalments: 182 months, 15 years 2 months; the instalments 14 years 2 months.
     expect(periodLine({ ...R, loan: { ...R.loan, moratoriumMonths: '12', instalments: '170' } })).toEqual({
       text: 'Loan tenure: 15 years 2 months (a moratorium of 12 months, then 14 years 2 months of instalments).',
-      checks: [{ within: false, by: 'msme', text: 'Longer than the 180 months lenders commonly allow a small business. Reduce the total tenure to 180 months or less.' }] });
+      checks: [{ within: false, by: 'msme', text: 'Longer than the 180 months banks commonly allow a small business. Reduce the total tenure to 180 months or less.' }] });
     expect(periodLine(R)?.text).toBe('Loan tenure: 5 years (no moratorium, 5 years of instalments).');
     expect(periodLine({ ...R, loan: { ...R.loan, instalments: '' } })).toBeUndefined();
   });
@@ -466,7 +466,7 @@ describe('the ways to repay on a miss no way fixes (the owner, 26-10-2026)', () 
       expect(r.lines).toHaveLength(1);
       expect(r.lines[0]).toMatchObject({ meets: false, text: expect.stringMatching(/^Fixed-asset cover \d\.\d\d in 20\d\d-\d\d: misses, benchmark 1\.20 or more\.$/) });
     }
-    expect(w.notes[0]).toBe("A stepped instalment is level within each year and rises each new year by up to 10%. The last year's is held to 2 times the first year's at most, until a lender sets its own.");
+    expect(w.notes[0]).toBe("A stepped instalment is level within each year and rises each new year by up to 10%. The last year's is held to 2 times the first year's at most, until a bank sets its own.");
   });
 });
 
@@ -713,8 +713,8 @@ describe('a sales line with no name takes the business\'s word (UX-82.1)', () =>
   const open = (s: ReportState) => ({ ...s, products: [{ name: '', units: '10,000', price: '' }, { name: '', units: '', price: '1,500' }] });
   const words = (s: ReportState) => preview(open(s)).needs.filter((n) => /^\w+ \d+: /.test(n));
   it('the need: Services against Manufacturing', () => {
-    expect(words({ ...FS, kind: 'service' })).toEqual(['Service 1: name of the service', 'Service 1: price a piece', 'Service 2: name of the service', 'Service 2: monthly capacity (pieces)']);
-    expect(words({ ...FS, kind: 'making' })).toEqual(['Product 1: name of the product', 'Product 1: price a piece', 'Product 2: name of the product', 'Product 2: monthly capacity (pieces)']);
+    expect(words({ ...FS, kind: 'service' })).toEqual(['Service 1: name of the service', 'Service 1: price per piece', 'Service 2: name of the service', 'Service 2: monthly capacity (pieces)']);
+    expect(words({ ...FS, kind: 'making' })).toEqual(['Product 1: name of the product', 'Product 1: price per piece', 'Product 2: name of the product', 'Product 2: monthly capacity (pieces)']);
   });
   it('Trading sells products, a profession sells services, PMEGP\'s activity is read when the kind is unsaid, and neither is an item', () => {
     expect(words({ ...FS, kind: 'trading' })[0]).toBe('Product 1: name of the product');
@@ -746,17 +746,17 @@ describe('sold by (OR6)', () => {
     const values = (p: ReturnType<typeof preview>) => p.view!.tables.find((t) => t.id === 'sales')!.rows.map((r) => r.values);
     expect(values(b).length).toBeGreaterThan(2);
     expect(values(b)).toEqual(values(a));
-    expect([row(b, 'sales', 'Kg sold')?.values[0], row(b, 'sales', 'Price a kg')?.values[0]]).toEqual([row(a, 'sales', 'Pieces sold')?.values[0], row(a, 'sales', 'Price a piece')?.values[0]]);
-    expect(preview({ ...kg, products: [{ ...kg.products[0], price: '' }] }).needs).toContain('Item 1: price a kg');
+    expect([row(b, 'sales', 'Kg sold')?.values[0], row(b, 'sales', 'Price per kg')?.values[0]]).toEqual([row(a, 'sales', 'Pieces sold')?.values[0], row(a, 'sales', 'Price per piece')?.values[0]]);
+    expect(preview({ ...kg, products: [{ ...kg.products[0], price: '' }] }).needs).toContain('Item 1: price per kg');
     const pk = { ...P, products: P.products.map((p) => ({ ...p, unit: 'kg' })) };
-    expect(docText(reportDoc(pk, preview(pk), TODAY)!)).toContain('2,500 kg a month, roasted chana; 1,500 kg a month, roasted peanuts');
+    expect(docText(reportDoc(pk, preview(pk), TODAY)!)).toContain('2,500 kg per month, roasted chana; 1,500 kg per month, roasted peanuts');
     expect(docText(reportDoc(pk, preview(pk), TODAY)!)).toContain('₹200 per kg, roasted chana');
   });
   it('every unit has its words; a word the list lacks is kept, and a missing one is the piece', () => {
     expect(SOLD_BY.map((u) => u.id)).toEqual(['piece', 'kg', 'tonne', 'litre', 'metre', 'sqft', 'hour', 'day', 'job', 'month', 'room night', 'meal', 'visit', 'appointment', 'order', 'trip']);
-    expect([soldBy().id, soldBy('hour').per, soldBy('12 x').id]).toEqual(['piece', 'an hour', 'piece']);
+    expect([soldBy().id, soldBy('hour').per, soldBy('12 x').id]).toEqual(['piece', 'per hour', 'piece']);
     // A word the list lacks is kept as typed, with a regular plural (D-UX-455): a service never falls back to the piece.
-    expect([soldBy('plate').many, soldBy('plate').per, soldBy('Class').many, soldBy('delivery').many]).toEqual(['plates', 'a plate', 'classes', 'deliveries']);
+    expect([soldBy('plate').many, soldBy('plate').per, soldBy('Class').many, soldBy('delivery').many]).toEqual(['plates', 'per plate', 'classes', 'deliveries']);
   });
 });
 
@@ -777,12 +777,12 @@ describe('check and confirm (OR8)', () => {
     expect(g.cost.at(-1)).toBe('Total cost of the project: ₹33,63,904'); // the sum of the lines as printed (row CAST), the ₹3,00,000 of working capital in it (PR-01: a composite loan)
     expect(g.finance).toEqual(table('finance'));
     expect(g.loan).toEqual(['Interest rate: 10% p.a.', 'Loan tenure: 4 years 6 months (a moratorium of 6 months, then 4 years of instalments)', 'Repayment method: Equal principal every month']);
-    expect(g.sales).toEqual(['Roasted chana: 2,500 pieces per month at full capacity, at ₹200 a piece', 'Roasted peanuts: 1,500 pieces per month at full capacity, at ₹200 a piece',
+    expect(g.sales).toEqual(['Roasted chana: 2,500 pieces per month at full capacity, at ₹200 per piece', 'Roasted peanuts: 1,500 pieces per month at full capacity, at ₹200 per piece',
       'Capacity utilisation: 60% in 2026-27, 70% in 2027-28, 80% from 2028-29']);
     expect(g.costs).toEqual(['Materials and other variable costs: 70% of sales', 'Fixed costs: ₹12,00,000 in a full first year', 'Annual fixed-cost growth: 5%']);
     expect(g.wc).toEqual(['Working-capital limit: ₹3,00,000, as entered', 'Interest rate on the limit: 11% p.a.']);
   });
-  it('reads back simple mode: the fixed costs a month, the limit worked out, what backs the loan', () => {
+  it('reads back simple mode: the fixed costs per month, the limit worked out, what backs the loan', () => {
     const g = lines(S);
     expect(g.business[2]).toBe('Security for the loan: The project’s own assets only');
     expect(g.loan[2]).toBe('Repayment method: EMI every month');
@@ -795,7 +795,7 @@ describe('check and confirm (OR8)', () => {
   it('reads back the first page’s facts, a needed one not given said so, one that may be left out only once typed (D-UX-216)', () => {
     expect(lines(P).document).toEqual(['Business name: Meera Foods', 'Business activity: Roasted snacks', 'Business address: Example village, Nashik']);
     expect(lines({ ...S, doc: { name: '', activity: '', address: '', lender: 'Example Bank, Pune', preparedBy: '' } }).document)
-      .toEqual(['Business name: Not added yet', 'Business activity: Roasted chana and roasted peanuts', 'Business address: Not added yet', 'Lender: Example Bank, Pune']);
+      .toEqual(['Business name: Not added yet', 'Business activity: Roasted chana and roasted peanuts', 'Business address: Not added yet', 'Bank: Example Bank, Pune']);
   });
   it('has nothing to read back before the report has figures', () => {
     expect(checkOf(EMPTY, preview(EMPTY))).toEqual([]);

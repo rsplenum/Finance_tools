@@ -361,7 +361,7 @@ describe('the levers, the largest loan and the fewest instalments read the loss 
    * 2027-28 is now the lowest year: its cash 5,83,000 with no loss (1.1614 on its debt service of 5,02,000) + 50,000 =
    * 6,33,000 / 5,02,000 = 1.2610.
    */
-  it('takes a loss a year, the oldest first and lapsing in its own year', () => {
+  it('takes a loss per year, the oldest first and lapsing in its own year', () => {
     const B = { ...A, losses: { business: '4,00,000', fy: '2018-19', more: [{ business: '2,00,000', fy: '2024-25' }] } } as State;
     const r = runDscr(dscrCaseOf(B)!, DSCR_AS_TYPED) as Plan;
     expect([r.statement.average?.toFixed(4), r.statement.minimum?.dscr.toFixed(4)]).toEqual(['1.5115', '1.2610']);

@@ -229,7 +229,7 @@ export function examine(w: World, o: Depth = {}): Seen {
     });
     const scanOnly = (name: string, f: () => unknown) => { const r = run(T, name, f); if (r && typeof r === 'object' && !('why' in r)) outcome(T, name, r); };
     scanOnly('the what-if table', () => whatIfTable(xr));
-    scanOnly('the lender\'s readings', () => lenderReadings(rep));
+    scanOnly('the bank\'s readings', () => lenderReadings(rep));
     scanOnly('the project\'s worth', () => worthOf(rep, xr));
     return v;
   }

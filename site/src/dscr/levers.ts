@@ -60,7 +60,7 @@ export function dscrLevelsOf(s: State, lender?: LenderView): DscrLevelsView | un
   const checks = targetRows(st, c.target, c), floor = LENDER.floor.value;
   const misses = checks.some((k) => k.verdict === 'misses');
   (lender?.stress ?? []).forEach((l, i) => checks.push({
-    id: `stress-${LENDER.stress[i]?.id ?? i}`, label: `${l.label}: lowest year`, level: `${floor.toFixed(2)} or more, a lender’s test`, worst: `${l.lowest} in ${l.lowestYear}`,
+    id: `stress-${LENDER.stress[i]?.id ?? i}`, label: `${l.label}: lowest year`, level: `${floor.toFixed(2)} or more, a bank’s test`, worst: `${l.lowest} in ${l.lowestYear}`,
     verdict: l.below ? 'misses' : 'meets', bar: bar(l.low, floor), at: 'least',
   }));
   return { checks, misses, foot: FOOT };

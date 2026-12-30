@@ -184,7 +184,7 @@ describe('the repayment schedule, month by month', () => {
     expect(a.months[11].closing).toBeCloseTo(0, 6);
   });
   it('names what is missing', () => {
-    expect(amortization({ ...LOAN, ratePct: undefined })).toEqual({ needs: ['Interest rate (% a year)'] });
+    expect(amortization({ ...LOAN, ratePct: undefined })).toEqual({ needs: ['Interest rate (% per year)'] });
   });
 });
 

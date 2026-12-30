@@ -27,7 +27,7 @@ const S1: EligInput = { loan: 'home', joint: false, purpose: 'ready', asset: { v
   applicants: [{ age: 35, retireAge: 60, incomes: [{ kind: 'salary', ...T, amount: 80000, ...SAL }, { kind: 'rent', ...T, amount: 20000, taxes: 12000, upkeep: 0 }] }] };
 
 describe('EL-28 point 2: the rent expected, 60% of it counted', () => {
-  it('₹25,000 a month expected: ₹15,000 counted, ₹75,00,000', () => {
+  it('₹25,000 per month expected: ₹15,000 counted, ₹75,00,000', () => {
     const e = checkedEligibility({ ...S1, letRent: 25000 });
     expect(e.check.notes).toEqual([]);
     expect(e.lines.find((l) => l.kind === 'future')?.counted).toBe(15000);
@@ -41,8 +41,8 @@ describe('EL-28 point 2: the rent expected, 60% of it counted', () => {
   });
 });
 
-describe('EL-28 point 3: the take-home the lender leaves, and FOIR', () => {
-  it('the lender’s own ₹30,000: room ₹71,000, ₹88,17,000', () => {
+describe('EL-28 point 3: the take-home the bank leaves, and FOIR', () => {
+  it('the bank’s own ₹30,000: room ₹71,000, ₹88,17,000', () => {
     const e = checkedEligibility({ ...S1, takeHome: 30000 });
     expect(e.check.notes).toEqual([]);
     expect([e.ways.emi?.largest, e.split?.keep]).toEqual([Math.floor((71000 * a(300)) / 1000) * 1000, 30000]);

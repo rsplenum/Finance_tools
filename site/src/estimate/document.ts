@@ -23,7 +23,7 @@ export function docNeeds(f: EstimateFacts): string[] {
   };
   ask(f.borrower, "The borrower's name");
   ask(f.property, 'The property’s address');
-  ask(f.lender, 'The lender', false);
+  ask(f.lender, 'The bank', false);
   ask(f.preparedBy, 'Prepared by', false);
   return needs;
 }
@@ -52,7 +52,7 @@ function estimateDocWhole(s: EstimateState, p: EstimatePreview, today: string): 
   if (!v || p.blocked || !s.kind) return undefined;
   const f = s.doc, needs = allNeeds(s, p), borrower = ok(f.borrower), by = ok(f.preparedBy), area = plainOf(s.area);
   const what = `${KINDS[s.kind].label}${area ? `, built-up area ${quantityText(area)} sq ft` : ''}`;
-  const facts: [string, string][][] = [[['Property', ok(f.property) || 'Awaited']], [['Lender', ok(f.lender) || 'Not stated'], ['Prepared on', dmy(today)]]];
+  const facts: [string, string][][] = [[['Property', ok(f.property) || 'Awaited']], [['Bank', ok(f.lender) || 'Not stated'], ['Prepared on', dmy(today)]]];
   if (by) facts.push([['Prepared by', by]]);
   facts.push([['Basis of rates', s.basis.trim()]]);
 

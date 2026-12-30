@@ -10,7 +10,7 @@ import { rs } from '../../../engine/util';
 import { inScale, scaleOf as unitOf } from '../money';
 const lakh = (n: number) => inScale(Math.abs(n), unitOf(Math.abs(n)));
 import type { AskedPlan, Matters, Way, WayRow } from '../../../engine/eligibility';
-import { PLAN_NAME, planLine, growsShort, bulletShort, rowName, span, vsEmiWords, type PlanStep } from './words';
+import { PLAN_NAME, principalSays, shortRs as short, planLine, growsShort, bulletShort, rowName, span, vsEmiWords, type PlanStep } from './words';
 
 /** The scale every shape shares: months across, rupees a month up (the room's top, so a balloon's last month is cut). */
 export function scaleOf(rows: WayRow[]) {
@@ -118,20 +118,21 @@ export function AskedPlansTable({ amount, plans, pick, matters, onMatters, h3 }:
   </section>;
 }
 
-/** A sum in lakh or crore to two places, zeros kept, as short as the row needs. */
-const short = (n: number) => lakh(n).replace(/ lakh$/, ' L').replace(/ crore$/, ' Cr');
 const signed = (n: number) => `${n < 0 ? '−' : '+'}${short(n)}`;
-/** What is paid a month, on one line: the same throughout with its tenure, or first to last with the month it changes. */
+/** What is paid per month, in words: the same throughout with its tenure, or first to last with the month it changes. */
 function Pay({ r, one }: { r: WayRow; one?: WayRow }) {
   const w = r.way, steps = w.retire || ((r.id === 'tiered' || r.id === 'ends') && w.tiers.length > 1);
   const pays = steps ? w.tiers.map((t) => t.first) : w.last === w.first || r.id === 'emi' || r.id === 'balloon' || r.id === 'bullet' ? [w.first] : [w.first, w.last];
   const own = pays.length === 1 || w.instalments !== one?.way.instalments;
-  return <span class="num"><span class="sr-only">EMI </span>{pays.map((p, k) => <>{k > 0 && <><span aria-hidden="true"> → </span><span class="sr-only"> then </span></>}{rs(p)}</>)}/mo{steps && pays.length === 2 ? ` from m${w.tiers[1].from}` : ''}{own ? ` · ${tenure(w.instalments)}` : ''}</span>;
+  const says = pays.length === 1 ? `${rs(pays[0])}/mo`
+    : pays.length === 2 ? steps ? `${rs(pays[0])}/mo, then ${rs(pays[1])}/mo from month ${w.tiers[1].from}` : `${rs(pays[0])}/mo in Month 1, ${pays[1] > pays[0] ? 'rising' : 'falling'} to ${rs(pays[1])}/mo`
+      : `${pays.slice(0, -1).map(rs).join(', ')}, then ${rs(pays[pays.length - 1])}/mo`;
+  return <span class="num"><span class="sr-only">EMI </span>{says}{own ? ` · ${tenure(w.instalments)}` : ''}</span>;
 }
 
 /** Every way to repay, two lines each (UX-104.2): the loan it gives, what is paid a month, and what it gives and costs against
  * one EMI. A tap puts it in use; the one in use says its phases. A figure stands on one line only. */
-export function WayList({ rows, onPick, plan }: { rows: WayRow[]; onPick: (r: WayRow) => void; plan: PlanStep[] }) {
+export function WayList({ rows, onPick, plan, hold }: { rows: WayRow[]; onPick: (r: WayRow) => void; plan: PlanStep[]; hold?: number }) {
   const one = rows.find((r) => r.id === 'emi');
   return <ul data-testid="elig-ways" class="cock-ways">
     {rows.map((r) => { const vs = r.vs, notes = [
@@ -143,9 +144,9 @@ export function WayList({ rows, onPick, plan }: { rows: WayRow[]; onPick: (r: Wa
       <button type="button" data-testid="elig-way" aria-pressed={r.main} onClick={() => onPick(r)} class="cock-way w-full">
         <span class="flex flex-wrap items-center gap-x-2 gap-y-1"><b>{rowName(r)}</b>{r.recommended && <span data-testid="elig-way-best" class="way-best">Recommended</span>}</span>
         <span class="cock-pay num"><span class="sr-only">, maximum loan </span>{short(r.way.largest)}{vs && Math.abs(vs.loan) >= 1000 && <span class="way-vs"> ({signed(vs.loan)})</span>}</span>
-        <Pay r={r} one={one} />
-        <span data-testid="elig-way-cost" class="cock-int">{!vs ? r.id === 'emi' && rows.length > 1 ? 'same EMI throughout' : '' : Math.abs(vs.interest) < 1000 ? 'same interest' : <><span class="num">{signed(vs.interest)}</span> interest</>}</span>
-        {r.main && plan.length > 1 && <span data-testid="elig-tiers" class="way-note">{plan.map((p, k) => <span key={k} data-kind={p.kind} class="block">{p.from === p.to ? `Month ${p.from}` : `Months ${p.from} to ${p.to}`}: {p.kind === 'lump' ? `${p.pay}. ${p.note}` : `${plan.length > 2 ? `${p.pay}, ` : ''}${p.brief}`}</span>)}</span>}
+        {r.id === 'principal' ? <span data-testid="elig-way-says" class="way-note way-says">{principalSays(r, hold)}</span> : <><Pay r={r} one={one} />
+        <span data-testid="elig-way-cost" class="cock-int">{!vs ? r.id === 'emi' && rows.length > 1 ? 'same EMI throughout' : '' : Math.abs(vs.interest) < 1000 ? 'same interest' : <><span class="num">{signed(vs.interest)}</span> interest</>}</span></>}
+        {r.main && plan.length > 1 && plan.some((p) => p.pay !== plan[0].pay) && <span data-testid="elig-tiers" class="way-note">{plan.map((p, k) => <span key={k} data-kind={p.kind} class="block">{p.from === p.to ? `Month ${p.from}` : `Months ${p.from} to ${p.to}`}: {p.kind === 'lump' ? `${p.pay}. ${p.note}` : `${plan.length > 2 ? `${p.pay}, ` : ''}${p.brief}`}</span>)}</span>}
         {notes.map((t) => <span key={t} data-testid={r.way.bullets?.length ? 'elig-way-bullets' : undefined} class="way-note">{t}</span>)}
         {warn.map((t) => <span key={t} data-testid={r.way.grows ? 'elig-way-grows' : undefined} class="way-note text-bad">{t}</span>)}
       </button></li>; })}

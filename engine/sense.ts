@@ -79,15 +79,15 @@ export function senseOf(kind: SenseKind, text: string): Sense | undefined {
       if (v === 0) return check('A rate of zero means a loan with no interest. If that is right, leave it; if not, type the rate.');
       if (v >= hi) {
         const s = dropped(v, lo, hi);
-        return check(`${n2(v)}% a year is far above any lender's rate.${s !== undefined ? ` If you meant ${n2(s)}%, type ${n2(s)}.` : ' Check the figure.'}`);
+        return check(`${n2(v)}% per year is far above any bank's rate.${s !== undefined ? ` If you meant ${n2(s)}%, type ${n2(s)}.` : ' Check the figure.'}`);
       }
-      if (v < 0.5) return check(`${n2(v)}% a year is very low. If you meant ${n2(v * 100)}%, type ${n2(v * 100)}.`);
-      if (v < D.monthRate.below) return check(`${n2(v)}% a year is very low. If that is the rate a month, the year's rate is ${n2(v * 12)}%: type ${n2(v * 12)}.`);
+      if (v < 0.5) return check(`${n2(v)}% per year is very low. If you meant ${n2(v * 100)}%, type ${n2(v * 100)}.`);
+      if (v < D.monthRate.below) return check(`${n2(v)}% per year is very low. If that is the rate per month, the year's rate is ${n2(v * 12)}%: type ${n2(v * 12)}.`);
       return undefined;
     }
     case 'growth':
       if (v <= -100) return wrong('A fall of 100% or more leaves nothing: type a smaller fall.');
-      if (v > D.growth.most) return check(`A rise of ${n2(v)}% a year more than doubles every year. Check it is a percentage, not the figure itself.`);
+      if (v > D.growth.most) return check(`A rise of ${n2(v)}% per year more than doubles every year. Check it is a percentage, not the figure itself.`);
       return undefined;
     case 'share':
       if (v < 0) return wrong('This cannot be below zero.');

@@ -186,7 +186,7 @@ describe('the edges (UX-66 checks)', () => {
     expect(prose).not.toMatch(/Kiran/);
     expect(g.who.name).toBe('a steel furniture manufacturer');
     expect(steps[0].say).toBe('A business buys stock, makes or prepares what it sells, delivers it and waits for buyers to pay. Only then does the money come back, to buy stock again.');
-    expect(steps[6].say).toBe('The business has ₹23,80,000, which falls ₹2,20,000 short of the ₹26,00,000 margin. The bank still takes the whole margin off the need and lends the rest. This is the limit.');
+    expect(steps[6].say).toBe('The business has ₹23,80,000, which falls ₹2,20,000 short of the ₹26,00,000 margin. The bank still deducts the whole margin from the need and lends the rest. This is the limit.');
     expect(steps[11].say).toMatch(/^Banks ask the owner/);
     // The generic walk over a surplus: 25,00,000 − 8,00,000 = 17,00,000, the net working capital taken off, no short step.
     const t = turnoverLimit(10_000_000, 800_000);

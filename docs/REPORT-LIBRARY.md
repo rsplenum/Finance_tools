@@ -49,7 +49,7 @@ The standard project report: its chapters in story order, and when each part app
 | `ch.cost` | always | Every report. |
 | `ch.sales` | always | Every report; products when sales are by product. |
 | `ch.repay` | always | A term loan: the cover by year against the usual levels, and the reading (comfortable, tight or short). |
-| `ch.repay.ratios` | always | A term loan: every ratio a lender checks, year by year, each with a line on what it means, against the usual level where lenders set one (RATIOS). |
+| `ch.repay.ratios` | always | A term loan: every ratio a bank checks, year by year, each with a line on what it means, against the usual level where banks set one (RATIOS). |
 | `ch.monthly` | always | The Professional report (levels.json): the first year from the first sale, month by month, each month's cash against what falls due, worked twice (engine/report-month.ts) and withheld with its reason when the two ways differ. |
 | `ch.timeline.milestones` | `level.professional` | The Professional report: the dates that matter, from the loan's first draw to its last instalment, each from the engine's schedule. |
 | `ch.cost.facilities` | `level.professional` | The Professional report: each loan and limit, with its amount, rate and how it is repaid. |
@@ -63,7 +63,7 @@ The standard project report: its chapters in story order, and when each part app
 | `annex.b` | `machines` | A unit with machines. |
 | `pack` | `pack` | The trade's own words from its pack (engine/data/report/trades/): the trade, how such units usually run, how buyers buy and pay, the documents it needs and the risks it usually watches; general to the trade, said so on the page (LIB2). |
 
-### What a lender asks, and where the report answers
+### What a bank asks, and where the report answers
 
 | Question | Chapters |
 |---|---|
@@ -121,7 +121,7 @@ How units of each kind usually work, printed in Chapters 2, 3, 4 and 10 as gener
 
 | Paper | Why | Source |
 |---|---|---|
-| Udyam registration | The unit’s identity as a small enterprise, for lenders and government schemes; online and free. | Udyam registration: online, free, on self-declaration (https://udyamregistration.gov.in/), checked |
+| Udyam registration | The unit’s identity as a small enterprise, for banks and government schemes; online and free. | Udyam registration: online, free, on self-declaration (https://udyamregistration.gov.in/), checked |
 | The Indian Standard for corrugated boxes | Not needed to sell, but many factories buy boxes tested to it: the strength of the board, its layers and how much load it carries. | IS 2771 (Part 1), Corrugated fibreboard boxes: Specification (Bureau of Indian Standards); title and status not yet found on bis.gov.in (https://www.bis.gov.in/), to check |
 | Factory, pollution and fire permissions | Set by the state, by the number of workers and the power used; to be confirmed with the state’s offices for this unit. | State rules for factories, pollution consent and fire safety: they differ by state and by the unit's size; confirm with the state's offices for this unit, to check |
 
@@ -146,7 +146,7 @@ How units of each kind usually work, printed in Chapters 2, 3, 4 and 10 as gener
 
 | Paper | Why | Source |
 |---|---|---|
-| Udyam registration | The unit’s identity as a small enterprise, for lenders and government schemes; online and free. | Udyam registration: online, free, on self-declaration (https://udyamregistration.gov.in/), checked |
+| Udyam registration | The unit’s identity as a small enterprise, for banks and government schemes; online and free. | Udyam registration: online, free, on self-declaration (https://udyamregistration.gov.in/), checked |
 | Factory or shop registration, and labour registrations | Set by the state and by the number of workers; to be confirmed with the state’s offices for this unit. | State rules for factories, shops and labour registrations: they differ by state and by the number of workers; confirm with the state's offices for this unit, to check |
 
 | Usual risk | First sign | Not shown when the borrower's risks name |
@@ -170,7 +170,7 @@ How units of each kind usually work, printed in Chapters 2, 3, 4 and 10 as gener
 
 | Paper | Why | Source |
 |---|---|---|
-| Udyam registration | The unit’s identity as a small enterprise, for lenders and government schemes; online and free. | Udyam registration: online, free, on self-declaration (https://udyamregistration.gov.in/), checked |
+| Udyam registration | The unit’s identity as a small enterprise, for banks and government schemes; online and free. | Udyam registration: online, free, on self-declaration (https://udyamregistration.gov.in/), checked |
 | Trade licence and consent for waste water | From the city and the state pollution board; they differ by place, to be confirmed for this unit. | Local body trade licence, and the state pollution board's consent for waste water: they differ by state and city; confirm with the offices for this unit, to check |
 
 | Usual risk | First sign | Not shown when the borrower's risks name |
@@ -196,7 +196,7 @@ How units of each kind usually work, printed in Chapters 2, 3, 4 and 10 as gener
 | Food safety registration or licence (FSSAI) | No food business may make or sell without one; a small unit registers, a larger one takes a licence. | Food Safety and Standards Act, 2006, section 31: no food business without a licence; small operators register (https://www.fssai.gov.in/docs/food-law/act-2006/Food_Safety_and_Standards_Act_2006.pdf), checked |
 | Labels as the food labelling rules ask | Each pack carries the FSSAI logo and licence number, the batch, the date of making or packing and the date to use it by. | Food Safety and Standards (Labelling and Display) Regulations, 2020, regulation 5(7), 5(9), 5(10) (https://www.fssai.gov.in/docs/food-law/regulations/5fd87c6a0f6adGazette_Notification_Labelling_Display_14_12_2020.pdf), checked |
 | Hygiene and making practice | Clean premises and safe water, with daily records of what is made, bought and sold; the food safety officer may inspect. | Food Safety and Standards (Licensing and Registration of Food Businesses) Regulations, 2011, Schedule 4 (https://www.fssai.gov.in/docs/food-law/regulations/Licensing_Regulations.pdf), checked |
-| Udyam registration | The unit’s identity as a small enterprise, for lenders and government schemes; online and free. | Udyam registration: online, free, on self-declaration (https://udyamregistration.gov.in/), checked |
+| Udyam registration | The unit’s identity as a small enterprise, for banks and government schemes; online and free. | Udyam registration: online, free, on self-declaration (https://udyamregistration.gov.in/), checked |
 
 | Usual risk | First sign | Not shown when the borrower's risks name |
 |---|---|---|
@@ -405,7 +405,7 @@ Rule `ch.unit`.
 |---|---|
 | `title` | Installed capacity and utilisation |
 | `head.what` | [do?Service\|Product] |
-| `head.month` | Installed capacity a month |
+| `head.month` | Installed capacity per month |
 | `note` | when `years3` and `full2`: Capacity utilisation is projected at {use.1} in the first year and {use.3} from the second year (Chapter 7).<br>when `years3`: Capacity utilisation is projected at {use.1} in the first year and {use.3} from the third year (Chapter 7).<br>else: Capacity utilisation is projected at {use.1} in the first year (Chapter 7). |
 
 #### `table.operating` version 3
@@ -454,7 +454,7 @@ Rule `ch.inputs`.
 
 ### The report's words: the risks, the assumptions, the close and Annex B (Chapters 10, 11 and 13)
 
-`close.json`, dated 22-11-2026. Words only. Changed from SPEC4 where its words claimed what the facts do not hold: the interest rate is the owners' own figure, not the lender's; the variable costs are the owners' estimate, with nothing said of how it was made. Source: SPEC4 (docs/design-reference/report-specimen-4/build.cjs, lines 334–369 and 422–424), as Rahul read it (docs/REPORT-REVIEW.md §11). The assumptions' reasons come from engine/data/report.json, each as the site states it.
+`close.json`, dated 22-11-2026. Words only. Changed from SPEC4 where its words claimed what the facts do not hold: the interest rate is the owners' own figure, not the bank's; the variable costs are the owners' estimate, with nothing said of how it was made. Source: SPEC4 (docs/design-reference/report-specimen-4/build.cjs, lines 334–369 and 422–424), as Rahul read it (docs/REPORT-REVIEW.md §11). The assumptions' reasons come from engine/data/report.json, each as the site states it.
 
 #### `lede.risks` version 2
 
@@ -504,8 +504,8 @@ Rule `ch.assume`.
 | `start` | Commencement of sales |
 | `start.backs` | [one?The proprietor’s\|The partners’] plan[has.timeline? (Chapter 5)\|][payFromSale?; the first instalment falls due in the same month\|] |
 | `capacity` | Installed capacity |
-| `capacity.value` | {units} {many} a month, {product} |
-| `capacity.value.same` | {units} {many} a month |
+| `capacity.value` | {units} {many} per month, {product} |
+| `capacity.value.same` | {units} {many} per month |
 | `capacity.backs` | when `quote.machinery`: The line as quoted, as per the {quote.machinery}<br>else: [one?The proprietor’s\|The partners’] estimate |
 | `use` | Capacity utilisation |
 | `use.in` | in |
@@ -514,7 +514,7 @@ Rule `ch.assume`.
 | `prices` | Selling prices |
 | `prices.value` | {price} per {one}, {product} |
 | `prices.value.same` | {price} per {one} |
-| `prices.backs` | [one?The proprietor’s\|The partners’] price[sellers?, set against prevailing market prices (Chapter 3)\|]; [pricesFlat?held constant throughout\|escalated by {price.growth} a year] |
+| `prices.backs` | [one?The proprietor’s\|The partners’] price[sellers?, set against prevailing market prices (Chapter 3)\|]; [pricesFlat?held constant throughout\|escalated by {price.growth} per year] |
 | `sales` | Annual sales at commencement |
 | `sales.value` | {sales.full}, with annual growth of {sales.growth} |
 | `sales.backs` | [one?The proprietor’s\|The partners’] estimate |
@@ -525,13 +525,13 @@ Rule `ch.assume`.
 | `staff.value` | {staff} |
 | `staff.backs` | [one?The proprietor’s\|The partners’] estimate |
 | `fixed` | Annual fixed costs at commencement |
-| `fixed.value` | [fixedByYear?{fixed}, then as estimated for each year\|{fixed}, escalated by {fixed.growth} a year] |
+| `fixed.value` | [fixedByYear?{fixed}, then as estimated for each year\|{fixed}, escalated by {fixed.growth} per year] |
 | `fixed.backs` | when `assumed.simpleFixedGrowth`: [one?The proprietor’s\|The partners’] estimate: salaries, rent, fixed power charges and maintenance. The escalation is assumed<br>else: [one?The proprietor’s\|The partners’] estimate: salaries, rent, fixed power charges and maintenance |
 | `days` | Holding periods: stock, receivables and creditors |
 | `days.value` | Stock {days.stock}, receivables {days.debtors}, creditors {days.creditors} |
 | `days.backs` | when `assumed.days`: Assumed<br>else: [one?The proprietor’s\|The partners’] estimate |
 | `rate` | Interest rate |
-| `rate.value` | {rate} a year |
+| `rate.value` | {rate} per year |
 | `rate.backs` | [one?The proprietor’s\|The partners’] estimate |
 | `assets` | Fixed assets |
 | `assets.each` | {asset.label} {asset.amount} |
@@ -585,7 +585,7 @@ Rule `ch.close`.
 | Part | Words |
 |---|---|
 | `title` | Declaration |
-| `text` | [one?The proprietor declares\|The partners declare] that the facts in this report are true to the best of [one?the proprietor’s\|their] knowledge, that the documents enclosed are true copies, and that the lender will be informed of any change before sanction. |
+| `text` | [one?The proprietor declares\|The partners declare] that the facts in this report are true to the best of [one?the proprietor’s\|their] knowledge, that the documents enclosed are true copies, and that the bank will be informed of any change before sanction. |
 | `place` | Place and date |
 
 #### `table.machines` version 3
@@ -766,7 +766,7 @@ Data: `{"see":"close"}`
 
 ### The report's words: the documents to submit with the application (Chapter 12)
 
-`documents.json`, dated 25-12-2026. Read 25-12-2026. The years, months and paragraphs are each row's own `n`. The encumbrance certificate's 13 years is Rahul's figure and usual practice: no published checklist read gives a number of years, so it stays unverified. Source: Rahul's list of 25-12-2026 (review of the 37 points, PR-32), each row checked against the source it names in `sources`. A row whose source is a scheme or an RBI direction is a rule; a row whose source is a bank's published checklist is usual practice, and the lender may ask for more or for less.
+`documents.json`, dated 25-12-2026. Read 25-12-2026. The years, months and paragraphs are each row's own `n`. The encumbrance certificate's 13 years is Rahul's figure and usual practice: no published checklist read gives a number of years, so it stays unverified. Source: Rahul's list of 25-12-2026 (review of the 37 points, PR-32), each row checked against the source it names in `sources`. A row whose source is a scheme or an RBI direction is a rule; a row whose source is a bank's published checklist is usual practice, and the bank may ask for more or for less.
 
 #### `lede.docs` version 1
 
@@ -843,7 +843,7 @@ Rule `ch.docs`.
 | `unsecured.what` | Confirmation letter from each lender of the unsecured loans |
 | `unsecured.why` | Unsecured loans: {amount} in the means of finance |
 | `rent.what` | Rent or lease deed of the business premises |
-| `rent.why` | [rentSaid?Rent of {amount} a year in the projected expenses\|Right to occupy the business premises] |
+| `rent.why` | [rentSaid?Rent of {amount} per year in the projected expenses\|Right to occupy the business premises] |
 | `own.what` | Ownership deed and latest property-tax receipt of the business premises |
 | `own.why` | Right to occupy the business premises |
 | `premises.what` | Rent or lease deed, or ownership deed, of the business premises |
@@ -860,18 +860,18 @@ Rule `ch.docs`.
 | `title` | Security and net worth |
 | `title-deeds.what` | Title deed of the property with the chain of earlier deeds, and the latest property-tax receipt |
 | `title-deeds.why` | [valued?Property offered as security: market value {amount}\|Property offered as security] |
-| `encumbrance.what` | Encumbrance certificate of the property for the last {years} years (or as required by the lender) |
+| `encumbrance.what` | Encumbrance certificate of the property for the last {years} years (or as required by the bank) |
 | `encumbrance.why` | Absence of earlier charges on the property |
-| `valuation.what` | Valuation report by a valuer on the lender’s panel |
+| `valuation.what` | Valuation report by a valuer on the bank’s panel |
 | `valuation.why` | Market value and security cover |
 | `deposit.what` | Fixed deposit receipt, with the depositor’s consent to a lien |
-| `deposit.why` | Lien in favour of the lender[depositValued?, value {amount}\|] |
+| `deposit.why` | Lien in favour of the bank[depositValued?, value {amount}\|] |
 | `insurance.what` | Life insurance policy, its latest premium receipt and the insurer’s surrender value certificate |
-| `insurance.why` | Assignment in favour of the lender[insuranceValued?, surrender value {amount}\|] |
+| `insurance.why` | Assignment in favour of the bank[insuranceValued?, surrender value {amount}\|] |
 | `savings.what` | National Savings Certificates or Kisan Vikas Patra, with the pledge form |
-| `savings.why` | Pledge in favour of the lender[savingsValued?, value {amount}\|] |
+| `savings.why` | Pledge in favour of the bank[savingsValued?, value {amount}\|] |
 | `goldBond.what` | Holding certificate or demat statement of the Sovereign Gold Bonds |
-| `goldBond.why` | Pledge in favour of the lender[goldBondValued?, value {amount}\|] |
+| `goldBond.why` | Pledge in favour of the bank[goldBondValued?, value {amount}\|] |
 | `guarantor.what` | Identity and address proof, income-tax returns, and statement of assets and liabilities of the third-party guarantor |
 | `guarantor.why` | The guarantor’s net worth |
 | `cgtmse.what` | Consent of the borrower to CGTMSE cover and its annual guarantee fee |
@@ -997,7 +997,7 @@ Rule `ch.cost`.
 
 | Part | Words |
 |---|---|
-| `text` | The term loan of {asked} carries interest at {rate} a year.[netted? The capital subsidy of {subsidy} is set off against it, and interest and instalments run on the other {loan}.\|] It is repayable in {n} [monthly?monthly\|quarterly] instalments from {first}, the first being {instalment}. |
+| `text` | The term loan of {asked} carries interest at {rate} per year.[netted? The capital subsidy of {subsidy} is set off against it, and interest and instalments run on the other {loan}.\|] It is repayable in {n} [monthly?monthly\|quarterly] instalments from {first}, the first being {instalment}. |
 
 #### `cost.wc` version 6
 
@@ -1081,7 +1081,7 @@ Rule `ch.sales`.
 | Part | Words |
 |---|---|
 | `title` | when `profit1` and `patGrows` and `useRises`: Net profit from the first year, {fy.1}, rising with capacity utilisation<br>when `profit1`: Net profit from the first year, {fy.1}<br>when `profit2`: Net loss in the first year, {fy.1}; net profit from the second year<br>else: Sales and profit, year-wise |
-| `note` | [pricesFlat?Selling prices are held constant throughout\|Selling prices are escalated by {price.growth} a year]; [fixedByYear?fixed costs are as estimated for each year\|fixed costs are escalated by {fixed.growth} a year]. |
+| `note` | [pricesFlat?Selling prices are held constant throughout\|Selling prices are escalated by {price.growth} per year]; [fixedByYear?fixed costs are as estimated for each year\|fixed costs are escalated by {fixed.growth} per year]. |
 | `head` | ₹ lakh, unless stated |
 | `use` | Capacity utilisation |
 | `head.sold` | Quantity sold |
@@ -1124,7 +1124,7 @@ Rule `ch.sales`; only when `irr`.
 
 | Part | Words |
 |---|---|
-| `text` | Over the loan period the project IRR is {irr.project} a year, against a cost of borrowing of {rate}. The computation is at A.7. |
+| `text` | Over the loan period the project IRR is {irr.project} per year, against a cost of borrowing of {rate}. The computation is at A.7. |
 
 #### `lede.repay` version 2
 
@@ -1132,7 +1132,7 @@ Rule `ch.repay`.
 
 | Part | Words |
 |---|---|
-| `text` | Lenders generally look for a DSCR of at least {level.low} in each year and an average of at least {level.avg} over the loan period. |
+| `text` | Banks generally look for a DSCR of at least {level.low} in each year and an average of at least {level.avg} over the loan period. |
 
 #### `picture.cover-by-year` version 6
 
@@ -1185,7 +1185,7 @@ Rule `ch.repay.ratios`.
 | Part | Words |
 |---|---|
 | `title` | Selected projected financial ratios |
-| `note` | Each ratio is computed from the statements in Annex A. Under its name: its trend and, where lenders set a benchmark for a new loan, that benchmark; a year short of it is marked ↓ (↑ where the benchmark is a maximum), and the benchmark is met only where every year meets it. For the other ratios the trend is from the first full year to the last. |
+| `note` | Each ratio is computed from the statements in Annex A. Under its name: its trend and, where banks set a benchmark for a new loan, that benchmark; a year short of it is marked ↓ (↑ where the benchmark is a maximum), and the benchmark is met only where every year meets it. For the other ratios the trend is from the first full year to the last. |
 | `head.what` | Ratio |
 | `least` | benchmark ≥ |
 | `most` | benchmark ≤ |
@@ -1355,7 +1355,7 @@ Rule `annex.a`.
 | `worth.what` | Cash outflow and inflow |
 | `worth.annual` | Annual net cash inflows (cash available less working-capital margin addition) |
 | `worth.amount` | ₹ |
-| `worth.irr` | Project IRR, a year |
+| `worth.irr` | Project IRR, per year |
 
 Data: `{"wc":"A.6","worth":"A.7","schedule":"A.8"}`
 

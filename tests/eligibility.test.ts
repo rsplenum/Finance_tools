@@ -61,8 +61,8 @@
  * DOB: born 15-06-1966, a business of ₹12,00,000 a year: to 75, June 2041, 175 months from December 2026; room ₹60,000;
  *   60,000 × a(175) = 60,07,573.28 → ₹60,07,000; equal principal (the twin) 46,88,372.09.
  * Salary parts: ₹1,00,000 less deductions ₹10,000, variable pay ₹5,000, a bonus of ₹1,20,000 a year in each of three
- *   years (₹10,000 a month): ₹1,05,000; 40% kept, room ₹63,000 to 60 (240 months); 63,000 × a(240) = 72,59,542.91;
- *   equal principal 63,000 ÷ (1/240 + 8.5/1200) = ₹56,00,000.
+ *   years (₹10,000 a month), half of each counted (ELIG-BOOST): 90,000 + 2,500 + 5,000 = ₹97,500; 40% kept, room ₹58,500 to
+ *   60 (240 months); 58,500 × a(240) = 67,41,004.13; equal principal 58,500 ÷ (1/240 + 8.5/1200) = ₹52,00,000.
  * Two years of profit: ₹12 lakh, depreciation ₹1 lakh, tax ₹2 lakh (₹11 lakh) after ₹10 lakh, ₹1 lakh, ₹1.5 lakh (₹9.5
  *   lakh): it rose, so their mean, ₹10.25 lakh, ₹85,416.67 a month, room 51,250 × a(360) = 66,65,249.22; it fell (the years
  *   swapped): the latest, ₹9.5 lakh, room 47,500 × a(360) = 61,77,548.06. Equal principal (the twin) 51,97,183.10, 48,16,901.41.
@@ -274,10 +274,10 @@ describe('ELIG1 eligibility, on ELIG2’s facts', () => {
     // Possession still dates the rent of a home to be let: from month 25, wait or no wait.
     const let_ = (moratorium: boolean) => checkedEligibility({ ...none, home: 'own-live', letting: true, letValue: 6000000, build: { months: 24, moratorium, interest: 'paid' } });
     for (const m of [true, false]) { const x = let_(m); expect(x.check.notes).toEqual([]); expect(x.lines.find((l) => l.kind === 'future')!.from).toBe(25); }
-    expect(working(none, e, 'home loan').join(' ')).toContain('No moratorium: the EMIs start the month after the loan, 24 months before possession.');
+    expect(working(none, e, 'home loan').join(' ')).toContain('No moratorium: the EMIs start in the month after the loan, 24 months before possession.');
   });
 
-  it('the take-home floor: 40% up to ₹15 lakh a year, ₹50,000 a month above; the line meets itself', () => {
+  it('the take-home floor: 40% up to ₹15 lakh per year, ₹50,000 per month above; the line meets itself', () => {
     const at = (amount: number) => checkedEligibility({ loan: 'home', ...READY, applicants: [{ age: 40, incomes: [{ kind: 'business', verifiable: true, continuous: true, amount, ...BIZ }], itr: NIL }], running: 0, ratePct: 8.5 });
     expect(at(1500000).keep).toBeCloseTo(50000, 6);
     expect(at(1500012).keep).toBe(TAKE_HOME.aboveMonth);
@@ -296,7 +296,7 @@ describe('ELIG1 eligibility, on ELIG2’s facts', () => {
     expect(e.ends).toMatchObject({ against: 'emi', more: 534000, recommended: true, freed: [{ emi: 12000, month: 19 }] });
   });
 
-  it('extremes: the last year before 75, past 75, no room, cash alone, a rate of 0, ₹500 crore a year', () => {
+  it('extremes: the last year before 75, past 75, no room, cash alone, a rate of 0, ₹500 crore per year', () => {
     expect(largest({ loan: 'home', ...READY, applicants: [{ age: 74, incomes: [{ kind: 'pension', verifiable: true, continuous: true, amount: 60000, all3: true }], itr: NIL }], running: 0, ratePct: 9 })).toMatchObject({ emi: 411000 });
     expect(checkedEligibility({ loan: 'home', ...READY, applicants: [{ age: 75, incomes: [{ kind: 'pension', verifiable: true, continuous: true, amount: 60000, all3: true }], itr: NIL }], running: 0, ratePct: 9 }).noTenure).toBe(true);
     const full = checkedEligibility({ loan: 'home', ...READY, applicants: [{ age: 30, retireAge: 60, incomes: [{ kind: 'salary', verifiable: true, continuous: true, amount: 50000, ...SAL }] }], running: 30000, ratePct: 9 });
@@ -454,9 +454,9 @@ describe('ELIG2: the facts by date and terms, the asset’s limit and every loan
 
   it('a salary’s parts and a profit’s two years', () => {
     const sal = checkedEligibility({ loan: 'home', ...READY, applicants: [{ age: 40, retireAge: 60, incomes: [{ kind: 'salary', verifiable: true, continuous: true, amount: 100000, deductions: 10000, hasVariable: true, variable: 5000, hasBonus: true, bonus: { all3: true, amount: 120000 } }] }], running: 0, ratePct: 8.5 });
-    expect([sal.check.notes, sal.counted, sal.keep, sal.room]).toEqual([[], 105000, 42000, 63000]);
-    expect(sal.ways.emi!.largest).toBe(7259000);
-    near(sal.ways.principal?.largest, 5600000);
+    expect([sal.check.notes, sal.counted, sal.keep, sal.room]).toEqual([[], 97500, 39000, 58500]);
+    expect(sal.ways.emi!.largest).toBe(6741000);
+    near(sal.ways.principal?.largest, 5200000);
     // ELIG11: the borrower's pick replaced Rahul's earlier rule; picked as that rule would (rose: the average; fell: the latest),
     // the figures stand.
     const biz = (latest: [number, number, number], prior: [number, number, number], basis: 'latest' | 'avg2') => checkedEligibility({ loan: 'home', ...READY, applicants: [{ age: 40, incomes: [{ kind: 'business', verifiable: true, continuous: true, amount: latest[0], depreciation: latest[1], all3: true,
@@ -603,15 +603,15 @@ describe('ELIG2: the facts by date and terms, the asset’s limit and every loan
     expect(q({ dob: '1980-05-02', incomes: [{ kind: 'business', ...T }] }, { today: TODAY })).toMatch(/^dob name\? does\? streams profit\?/);
     const running = (more: Partial<EligInput>, a: object = { age: 40, profile: 'business', incomes: [{ kind: 'business', verifiable: true, continuous: true, amount: 1 }] }) => questions({ loan: 'personal', joint: false, applicants: [{ incomes: [], ...a }], ...more } as EligInput)
       .find((s) => s.id === 'running')!.questions.map((x) => x.id + (x.answered ? '' : '?')).join(' ');
-    // ELIG23 point 7: each applicant's EMIs (`emis`); a loan by its type, EMI, end and share, all but the EMI optional; a case
+    // ELIG23 point 7: each applicant's EMIs (`emis`); a loan by its type, EMI, end, balance, opening month and share, all but the EMI optional; a case
     // saved with "pays" keeps it, asked back.
     expect(running({ anyRunning: false })).toBe('emis');
     expect(running({}, { age: 40, profile: 'business', noLoans: true, incomes: [] })).toBe('emis');
     expect(running({})).toBe('emis?');
-    expect(running({ anyRunning: true })).toBe('emis loanType? loanEmi? loanEnds? loanShare? loanInBooks?');
-    expect(running({ anyRunning: true }, { age: 40, profile: 'salaried', incomes: [] })).toBe('emis loanType? loanEmi? loanEnds? loanShare?');
-    expect(running({ loans: [{ emi: 1, sharePct: 50 }] })).toBe('emis loanType? loanEmi loanEnds? loanShare loanInBooks?');
-    expect(running({ anyRunning: true, loans: [{ pays: 'part', inBooks: true }] })).toBe('emis loanType? loanEmi? loanEnds? loanPays loanPart? loanInBooks loanAmount? loanBalance? loanOpened? profitYear?');
+    expect(running({ anyRunning: true })).toBe('emis loanType? loanEmi? loanEnds? loanBalance? loanOpened? loanShare? loanInBooks?');
+    expect(running({ anyRunning: true }, { age: 40, profile: 'salaried', incomes: [] })).toBe('emis loanType? loanEmi? loanEnds? loanBalance? loanOpened? loanShare?');
+    expect(running({ loans: [{ emi: 1, sharePct: 50 }] })).toBe('emis loanType? loanEmi loanEnds? loanBalance? loanOpened? loanShare loanInBooks? plInterest?');
+    expect(running({ anyRunning: true, loans: [{ pays: 'part', inBooks: true }] })).toBe('emis loanType? loanEmi? loanEnds? loanBalance? loanOpened? loanPays loanPart? loanInBooks loanAmount? profitYear?');
     const home = (more: Partial<EligInput>) => questions({ loan: 'home', purpose: 'plot-build', joint: false, applicants: [{ incomes: [] }], ...more } as EligInput).filter((s) => ['letting', 'property'].includes(s.id))
       .map((s) => `${s.id}: ${s.questions.map((x) => x.id + (x.answered ? '' : '?')).join(' ')}`);
     expect(home({})).toEqual(['letting: letting?', 'property: value? plot? margin? charges? own?']);
@@ -664,8 +664,8 @@ describe('ELIG1 paper', async () => {
     // The plan picked under "what matters most", from the engine's plans (askedPlans); 30,00,000's lowest first EMI is
     // 9,823, below its month's interest (hand-worked in the F4 test above): the balance grows for months 1 to 132.
     const i: EligInput = { ...F4, wanted: 3000000, matters: 'first' }, t = onlyEngine(i);
-    for (const f of ['Loan sought of ₹30,00,000: lowest first EMI', 'Tiers, lowest first EMI', 'Selected', '₹9,823', 'The balance grows for 11 years at first',
-      'The first EMI is below the month’s interest: the balance grows for 11 years, then falls.', '1 to 132']) expect(t).toContain(f);
+    for (const f of ['Loan sought of ₹30,00,000: lowest first EMI', 'Tiers, lowest first EMI', 'Selected', '₹9,823', 'The balance increases for the first 11 years',
+      'The first EMI is less than the monthly interest, so the balance increases for 11 years and then reduces.', '1 to 132']) expect(t).toContain(f);
     expect(t).not.toContain('sought, in tiers');
     // No pick: one EMI is shown, the plans beside it; the most interest named.
     const none = onlyEngine({ ...F4, wanted: 8000000 });
@@ -676,7 +676,7 @@ describe('ELIG1 paper', async () => {
     const sal: EligInput = { ...S1, applicants: [{ ...S1.applicants[0], itr: { tax: 60000, total: 1200000 }, incomes: [{ ...S1.applicants[0].incomes[0], deductions: 9000, taxIn: false, source: 'Acme Tools Ltd' }, S1.applicants[0].incomes[1]] }] };
     const st = onlyEngine(sal), line = checkedEligibility(sal).lines[0].salary!;
     expect(st).toContain('Salary: Acme Tools Ltd');
-    expect(st).toContain(`₹80,000 a month before deductions, less ₹9,000 deductions, less its share of the last ITR’s income tax, ₹${Math.round(line.tax!).toLocaleString('en-IN')} a year (none of it among the deductions): ₹${Math.round(line.net!).toLocaleString('en-IN')} a month.`);
+    expect(st).toContain(`₹80,000 per month before deductions, less ₹9,000 deductions, less its share of the last ITR’s income tax, ₹${Math.round(line.tax!).toLocaleString('en-IN')} per year (none of it among the deductions): ₹${Math.round(line.net!).toLocaleString('en-IN')} per month.`);
     // Second computation: the salary's share of the ITR's tax by its part of the return's income, 9,60,000 of 12,00,000.
     expect([line.tax, line.net]).toEqual([48000, 80000 - 9000 - 4000]);
   });
@@ -708,7 +708,7 @@ describe('ELIG1 paper', async () => {
   it('R1 (ELIG3, EL-15): the limits with the one that holds it, what is paid and when, and what we asked', () => {
     const t = onlyEngine(R1);
     for (const f of ['Limits on the loan amount', 'Loan-to-value ceiling: RBI’s 75% of ₹5,00,00,000', '₹3,75,00,000', 'Sets the limit', 'Exceeds eligibility',
-      'Repayment plan', 'Tier 2 | 181 to 300 | ₹59,999 a month | 10 years, from applicant 1’s business profit.', 'Particulars stated by the applicant', 'Purpose of the loan | Purpose | A ready flat from a builder']) expect(t).toContain(f);
+      'Repayment plan', 'Tier 2 | 181 to 300 | ₹59,999 per month | 10 years, from applicant 1’s business profit.', 'Particulars stated by the applicant', 'Purpose of the loan | Purpose | A ready flat from a builder']) expect(t).toContain(f);
   });
 
   it('EL-13: one EMI or a count of tiers, each option\u2019s loan and interest; the tiers at a loan\u2019s end only when picked', () => {
@@ -723,10 +723,10 @@ describe('ELIG1 paper', async () => {
     for (const r of wayRows(checkedEligibility(T3))) if (r.vs) expect(t).toContain(`| ${sign(r.vs.loan)} | ${sign(r.vs.interest)}`);
     expect(onlyEngine({ ...T3, repay: 2 })).toContain('Two tiers by exit age (selected by the applicant)');
     expect(onlyEngine({ ...T3, repay: 1 })).toContain('One EMI (selected by the applicant)');
-    const ends = 'With an EMI that steps up when a running loan ends, the maximum eligible loan is';
+    const ends = 'If the EMI increases when a running loan ends, the maximum eligible loan is';
     expect(onlyEngine(F5)).not.toContain(ends);
     const picked = onlyEngine({ ...F5, repay: 'ends' });
-    for (const f of [ends + ' ₹81,98,000: ₹6,20,000 (', 'Stepped at loan end (selected by the applicant)']) expect(picked).toContain(f);
+    for (const f of [ends + ' ₹81,98,000, which is ₹6,20,000 (', 'EMI rises when a loan ends (selected by the applicant)']) expect(picked).toContain(f);
   });
 
   it('is marked provisional while a fact is missing', () => {
@@ -821,7 +821,7 @@ describe('ELIG6: the pension commuted, taxed, and the interest the tiers cost (R
     expect([e.ways.tiered?.largest, e.ways.emi?.largest]).toEqual([13077000, 11688000]);
   });
 
-  it('X, 40% commuted: 62,592 a month till restored after 15 years; the lump sum joins the sum repaid at retirement (ELIG6b)', () => {
+  it('X, 40% commuted: 62,592 per month till restored after 15 years; the lump sum joins the sum repaid at retirement (ELIG6b)', () => {
     const e = checkedEligibility(X({ commute: true, commutePct: 40 }));
     expect(e.check.notes).toEqual([]);
     const p = e.lines.find((l) => l.kind === 'oldPension')!;
@@ -1172,7 +1172,7 @@ describe('ELIG9: the pension loan, on the guaranteed pension only (Rahul, D-POL-
     const e = checkedEligibility({ ...PL, anyRunning: true, loans: [{ emi: 8000, ends: '2029-05', pays: 'all' }] });
     expect([e.check.notes, e.ways.emi!.largest, e.ways.ends!.largest]).toEqual([[], 2118000, 2518000]);
   });
-  it('PLT: a tax rate typed, over ₹15 lakh a year, ₹50,000 kept', () => {
+  it('PLT: a tax rate typed, over ₹15 lakh per year, ₹50,000 kept', () => {
     expect(largest({ ...PL, applicants: [{ dob: '1964-06-01', exitAge: 75, incomes: [{ kind: 'pension', verifiable: true, continuous: true, amount: 160000, pensionTaxPct: 20 }] }] })).toBe(5902000);
   });
   it('asks the pension, the date of birth, the exit age, the rate and the tenure; nothing defaulted', async () => {
@@ -1223,20 +1223,20 @@ describe('ELIG21: ChatGPT’s eligibility cases, batches 1 and 2 (13-12-2026)', 
     const none = checkedEligibility(withPensions([P(60000, { continuous: false })]));
     expect([none.check.notes, none.nothingCounts, none.ways.emi!.largest]).toEqual([[], undefined, 2724000]);
   });
-  it('untyped pensions are taxed together at the slabs: ₹80,000 + ₹80,000 as ₹1,60,000, tax ₹14,646.67 a month', () => {
+  it('untyped pensions are taxed together at the slabs: ₹80,000 + ₹80,000 as ₹1,60,000, tax ₹14,646.67 per month', () => {
     // By hand: ₹19,20,000 a year less ₹75,000 = ₹18,45,000; 5% of ₹4 to 8 lakh ₹20,000, 10% to 12 ₹40,000, 15% to 16
     // ₹60,000, 20% of ₹2,45,000 ₹49,000: ₹1,69,000, cess 4%: ₹1,75,760 a year. Room ₹1,60,000 − ₹14,646.67 − ₹50,000
     // kept = ₹95,353.33; × 75.67116 = ₹72,15,498, so ₹72,15,000.
     const e = checkedEligibility(withPensions([P(80000), P(80000)]));
     expect([e.check.notes, Math.round(e.pension!.tax * 100) / 100, e.ways.emi!.largest]).toEqual([[], 14646.67, 7215000]);
   });
-  it('a rate typed taxes its own pension; one without is at the slabs (₹1,20,000 a year, nil)', () => {
+  it('a rate typed taxes its own pension; one without is at the slabs (₹1,20,000 per year, nil)', () => {
     // By hand: ₹1,60,000 at 20% is ₹32,000 a month; ₹10,000 a month is ₹1,20,000 a year, under the rebate: nil. Gross
     // ₹1,70,000 is above ₹15 lakh a year, so ₹50,000 kept. Room ₹88,000 × 75.67116 = ₹66,59,062, so ₹66,59,000.
     const e = checkedEligibility(withPensions([P(160000, { pensionTaxPct: 20 }), P(10000)]));
     expect([e.check.notes, e.pension?.tax, e.pension?.keep, e.ways.emi!.largest, e.assumed.includes('pensionTax')]).toEqual([[], 32000, 50000, 6659000, true]);
   });
-  it('any loan: income a lender never counts is said as such, never left without a word; the ticks keep nothing out (ELIG23 point 4)', () => {
+  it('any loan: income a bank never counts is said as such, never left without a word; the ticks keep nothing out (ELIG23 point 4)', () => {
     const e = eligibility({ loan: 'personal', today: '2026-12-06', joint: false, running: 0, anyRunning: false, ratePct: 11, years: 5,
       applicants: [{ age: 40, profile: 'business', incomes: [{ kind: 'interest', verifiable: true, continuous: false, amount: 600000, paid: 0 }] }] });
     expect([e.nothingCounts, e.missing, e.lines[0].vouched]).toEqual([undefined, ['itr'], ['verifiable']]);
@@ -1248,7 +1248,7 @@ describe('ELIG21: ChatGPT’s eligibility cases, batches 1 and 2 (13-12-2026)', 
     const { working } = await import('../site/src/eligibility/words');
     const i = { ...PL, years: 20 }, e = checkedEligibility(i);
     expect([e.horizon?.asked, e.horizon?.months, e.horizon?.sets]).toEqual([240, 150, 'exit']);
-    expect(working(i, e, 'pension loan')).toContain('The tenure asked for is 20 years; the loan may run 12 years 6 months: the age the loan must end by, 75.');
+    expect(working(i, e, 'pension loan')).toContain('The tenure asked for is 20 years, but the maximum tenure is 12 years 6 months: the age the loan must end by, 75.');
   });
 });
 
@@ -1283,7 +1283,7 @@ describe('EL-21, D-POL-63: each income less its expenses, and its share of the y
   const T = { verifiable: true, continuous: true };
   const base = { loan: 'personal' as const, today: '2026-12-01', ratePct: 11 };
   const lines = (i: EligInput) => { const e = checkedEligibility(i); expect(e.check.notes).toEqual([]); return e; };
-  it('one tax a year for the applicant: a profit and interest each bear their share, farm income none', () => {
+  it('one tax per year for the applicant: a profit and interest each bear their share, farm income none', () => {
     const e = lines({ ...base, applicants: [{ dob: '1986-12-01', itr: { tax: 132000, total: 1320000 }, incomes: [
       { kind: 'business', ...T, amount: 1200000, depreciation: 100000 },
       { kind: 'interest', ...T, amount: 120000, paid: 0 }, { kind: 'farm', ...T, amount: 60000 }] }] });
@@ -1368,7 +1368,7 @@ describe('ELIG14: a rent taxed beside interest earned less interest paid, worked
   // The interest's share of the ITR's tax: 60,000 × 2,00,000 ÷ 15,00,000 = 8,000. Counted a month: 80,000 +
   // (20,000 − 7,390.39 ÷ 12 = 19,384.13) + (2,00,000 − 8,000) ÷ 12 = 16,000: ₹1,15,384.13. Taxing the interest before what
   // was paid (12,53,000 → 13,53,000) would give the rent 10,711.6 of tax and ₹1,15,107.35: the check did, and withheld it.
-  it('counts ₹1,15,384.13 a month and the check agrees', () => {
+  it('counts ₹1,15,384.13 per month and the check agrees', () => {
     const T = { verifiable: true, continuous: true };
     const e = checkedEligibility({ loan: 'home', ...READY, joint: false, applicants: [{ age: 35, retireAge: 60, itr: { tax: 60000, total: 1500000 }, incomes: [
       { kind: 'salary', ...T, amount: 80000, ...SAL }, { kind: 'rent', ...T, amount: 20000 }, { kind: 'interest', ...T, amount: 300000, paid: 100000 }] }], running: 0, ratePct: 8.5 });

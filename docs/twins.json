@@ -300,7 +300,12 @@
         {
           "file": "site/src/eligibility/Cockpit.tsx",
           "kind": "shared",
-          "where": "eligibility: the desk’s cockpit, its three plans, trial bar and sliders over applyEligSeat (DESK-ELIG)"
+          "where": "eligibility: the desk’s cockpit, its cards (up to three, never two alike) over applyEligSeat; the deck and the checklist are Deck.tsx (UX-113)"
+        },
+        {
+          "file": "site/src/eligibility/StepEmi.tsx",
+          "kind": "copy",
+          "where": "eligibility: the EMI that changes every year, picked with Use this"
         }
       ],
       "skip": [
@@ -527,6 +532,10 @@
         {
           "file": "site/src/guide/loan-pages.ts",
           "why": "the average-or-lowest page names a loan’s years in words and a table; no year cards or chart"
+        },
+        {
+          "file": "site/src/eligibility/StepEmi.tsx",
+          "why": "a prompt to pick a percentage; the bars are the EMI each year, not a table by year"
         }
       ]
     },
@@ -710,6 +719,10 @@
         {
           "file": "site/src/guide/loan-pages.ts",
           "why": "the prepayment page names the schedule tool its button opens; no schedule of its own"
+        },
+        {
+          "file": "site/src/eligibility/words.ts",
+          "why": "a case note names the repayment option selected; it draws no schedule"
         }
       ]
     },
@@ -2538,6 +2551,12 @@
           "file": "site/src/guide/RuleTables.astro",
           "kind": "shared",
           "where": "the Gate 2 rule pages: an h2 over each table and over the formulas"
+        },
+        {
+          "file": "site/src/eligibility/Bridges.tsx",
+          "kind": "copy",
+          "where": "eligibility: Ways to cover the shortfall",
+          "at": "<h[23]\\b"
         }
       ],
       "skip": [
@@ -2781,6 +2800,11 @@
           "file": "site/src/desk/Cockpit.tsx",
           "kind": "shared",
           "where": "the desk kit: the page brings the trial line into view, at once under reduced motion"
+        },
+        {
+          "file": "site/src/eligibility/deck.css",
+          "kind": "copy",
+          "where": "eligibility: the FOIR and LTV bars of the deck, still under reduced motion"
         }
       ]
     },
@@ -3525,6 +3549,21 @@
           "file": "site/src/eligibility/Boxes.tsx",
           "kind": "copy",
           "where": "the eligibility’s EMI box: + adds a figure and hands the box its focus back; the walk between steps is the desk’s"
+        },
+        {
+          "file": "site/src/eligibility/Bridges.tsx",
+          "kind": "copy",
+          "where": "eligibility: “Close a running loan” moves to the checklist and puts the focus on its first box, a tick box, so no keyboard opens"
+        },
+        {
+          "file": "site/src/answer/Rail.tsx",
+          "kind": "copy",
+          "where": "the vertical rail shared by /home-loan/ and /eligibility/: it takes the focus on touch without scrolling the page"
+        },
+        {
+          "file": "site/src/MakeItWork.tsx",
+          "kind": "copy",
+          "where": "a slider takes the focus once a finger or a mouse takes hold of its knob, without scrolling the page (`useRailDrag`)"
         }
       ],
       "skip": [
@@ -3806,6 +3845,21 @@
           "file": "site/src/guide/YearsBench.tsx",
           "kind": "copy",
           "where": "the average-or-lowest workbench: each year’s cash and debt service, a grid of amounts"
+        },
+        {
+          "file": "site/src/eligibility/Bridges.tsx",
+          "kind": "copy",
+          "where": "eligibility: the box a way to cover the shortfall opens"
+        },
+        {
+          "file": "site/src/eligibility/StepEmi.tsx",
+          "kind": "copy",
+          "where": "eligibility: the reader’s own percentage a year"
+        },
+        {
+          "file": "site/src/eligibility/Deck.tsx",
+          "kind": "copy",
+          "where": "eligibility: the outstanding balance typed beside each running loan on the last screen"
         }
       ],
       "skip": [
@@ -3907,6 +3961,18 @@
         {
           "file": "site/src/report/read.ts",
           "why": "Ask there is the type of a fact the owners write, not the step part"
+        },
+        {
+          "file": "site/src/answer/HomeSliders.tsx",
+          "why": "Rail here is a vertical slider, not the steps’ rail"
+        },
+        {
+          "file": "site/src/answer/Rail.tsx",
+          "why": "Rail here is a vertical slider, not the steps’ rail"
+        },
+        {
+          "file": "site/src/eligibility/Deck.tsx",
+          "why": "Rail here is a vertical slider, not the steps’ rail"
         }
       ]
     },
@@ -4813,6 +4879,12 @@
           "file": "engine/dscr-officer.ts",
           "kind": "copy",
           "where": "DSCR: the size of a round step"
+        }
+      ],
+      "skip": [
+        {
+          "file": "engine/elig-officer.ts",
+          "why": "₹1 lakh a year is the example a way to add income is shown by, not a unit to print in"
         }
       ]
     },

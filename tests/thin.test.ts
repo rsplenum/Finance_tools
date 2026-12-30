@@ -45,7 +45,7 @@ describe('thin-page check', () => {
     expect(maskedWords('<main><p>A loan of ₹12,50,000 at 9.5% for 2026-27, 7 years.</p></main>').join(' ')).toBe('a loan of #amt at #pct for #yr #n years');
   });
   it('fails two guides of one hub that are one text with the figures swapped, and passes two told from their own cases', () => {
-    const body = (n: string) => Array.from({ length: 12 }, (_, i) => `<p>Line ${i}: the unit sells ${n} a month, its margin ${i + 7}%, and pays a term loan from the year's cash.</p>`).join('');
+    const body = (n: string) => Array.from({ length: 12 }, (_, i) => `<p>Line ${i}: the unit sells ${n} per month, its margin ${i + 7}%, and pays a term loan from the year's cash.</p>`).join('');
     const twin = (n: string) => guide('Asha', { calc: `<div data-calc><p>Change any figure.</p><input value="${n}"></div>` }).replace('</article>', `${body(n)}</article>`);
     expect(similarity(maskedWords(twin('₹4,00,000')), maskedWords(twin('₹9,10,000')))).toBeGreaterThan(MAX_SIMILAR);
     expect(run(twin('₹4,00,000'), twin('₹9,10,000')).join()).toMatch(/reads like \/dscr\/a\/ with the figures swapped/);

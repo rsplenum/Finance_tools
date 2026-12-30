@@ -151,7 +151,7 @@ export function dscrOfficerQueries(x: Pick<DscrCase, 'target' | 'def'> & Partial
   // 2. An average that passes only on the part years in it.
   if (t.average !== undefined && s.average !== undefined && s.average >= t.average && full.parts.length && full.average !== undefined && full.average < t.average)
     add({ id: 'part-year', field: 'instalments', tone: tested !== undefined && tested < t.average ? 'stop' : 'ask', eq: `Average ${x2(s.average, t.average)} over all years, ${x2(full.average, t.average)} over full years`,
-      says: `${full.parts.join(' and ')} ${full.parts.length > 1 ? 'carry' : 'carries'} only part of a year’s instalments against a whole year’s cash, which lifts the average. Over the full operating years it is ${x2(full.average, t.average)}.`,
+      says: `${full.parts.join(' and ')} ${full.parts.length > 1 ? 'have' : 'has'} only part of a year’s instalments but a whole year’s cash, which makes the average look higher. Over the full operating years it is ${x2(full.average, t.average)}.`,
       question: 'Is the average met on full operating years alone?', is: full.average, norm: t.average, by: Math.max(0, t.average * full.service - full.available), unit: 'times' });
 
   if (!c) return out;
@@ -191,8 +191,8 @@ export function dscrOfficerQueries(x: Pick<DscrCase, 'target' | 'def'> & Partial
     const byMin = t.minimum !== undefined && debts.all.minimum.dscr < t.minimum;
     const [a, b, n, what] = byMin ? [debts.terms.minimum.dscr, debts.all.minimum.dscr, t.minimum as number, 'Lowest DSCR'] : [debts.terms.average as number, debts.all.average as number, t.average as number, 'Average DSCR'];
     add({ id: 'all-borrowings', field: 'interestOther', tone: 'ask', eq: `${what} ${x2(a, n)} on term loans, ${x2(b, n)} on all borrowings`,
-      says: `With the working-capital interest counted as debt service too, the ratio falls below ${at(n)}. Some lenders calculate it this way.`,
-      question: 'Does the lender test term loans alone, or every borrowing?', fy: debts.all.minimum.fy, is: b, norm: n, unit: 'times' });
+      says: `With the working-capital interest counted as debt service too, the ratio falls below ${at(n)}. Some banks calculate it this way.`,
+      question: 'Does the bank test term loans alone, or every borrowing?', fy: debts.all.minimum.fy, is: b, norm: n, unit: 'times' });
   }
 
   // 6. A long moratorium, or one whose interest swells the loan. The heaviest of the new loans speaks.

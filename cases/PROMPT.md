@@ -15,7 +15,7 @@ For each case:
 
 Vary the cases: ordinary ones first (they show whether the basics hold), then edge cases (zero, nil income, a loss, a very long tenure, a very high rate, a moratorium longer than the loan, retirement before the loan ends, a balloon larger than the loan, rounding at the thousand, a year with no debt service), then inconsistent inputs (the engine should ask or refuse, not answer). A case expecting the tool to ask for more uses `"outcome": "needs"` and lists words of what it should ask in `expect.needs`: each entry one or two words that its request will hold, matched as written (any case), such as "amount", "instalments" or "2029-30", never a sentence.
 
-Rules: every person and business is fictional; no real name, PAN, GSTIN, bank or lender name. Amounts are in rupees as plain numbers (12 lakh is 1200000). Months are "YYYY-MM", financial years "2027-28". A figure left out is never taken as 0: the engine asks for it, so a case meant to be answered writes 0 where there is none.
+Rules: every person and business is made up; no real name, PAN, GSTIN or bank name. Amounts are in rupees as plain numbers (12 lakh is 1200000). Months are "YYYY-MM", financial years "2027-28". A figure left out is never taken as 0: the engine asks for it, so a case meant to be answered writes 0 where there is none.
 
 ## The file you return
 
@@ -60,10 +60,10 @@ The page: arthaganit.com/eligibility. The input is `EligInput`.
 
 - Give `today` as "YYYY-MM-DD" in every case: ages, retirement and running loans count from it.
 - An income stream counts only when it is ticked both `verifiable: true` and `continuous: true`.
-- Amounts are rupees: a salary a month, a business's or profession's profit a year (the `period` of each kind is in the IncomeLine comments).
+- Amounts are rupees: a salary per month, a business's or profession's profit per year (the `period` of each kind is in the IncomeLine comments).
 - The tenure: `years` left blank takes the longest the loan may run (its own longest, bounded by the exit age), never asked; `years` above that is cut to it and said; `years` of 0 or less is asked again (needs "years").
-- A pension loan (`loan: "pension"`) counts only the first applicant's guaranteed pensions, summed; their ticks are not asked, but one ticked `false` counts nothing. The tax: at `pensionTaxPct` when typed, else an individual's slabs (new regime, the standard deduction off). The take-home kept: 40% of the gross pension while it is ₹15,00,000 a year or less, ₹50,000 a month above, unless `takeHome` is typed. The EMI's room is the pension less its tax, the take-home and the running EMIs.
-- The largest loan is rounded down to the ₹1,000. At 0% the loan is the room × the instalments. Income that counts nothing (cash, unticked, ticked false) is said as "no income a lender counts"; no income at all needs "income".
+- A pension loan (`loan: "pension"`) counts only the first applicant's guaranteed pensions, summed; their ticks are not asked, but one ticked `false` counts nothing. The tax: at `pensionTaxPct` when typed, else an individual's slabs (new regime, the standard deduction off). The take-home kept: 40% of the gross pension while it is ₹15,00,000 per year or less, ₹50,000 per month above, unless `takeHome` is typed. The EMI's room is the pension less its tax, the take-home and the running EMIs.
+- The largest loan is rounded down to the ₹1,000. At 0% the loan is the room × the instalments. Income that counts nothing (cash, unticked, ticked false) is said as "no income a bank counts"; no income at all needs "income".
 
 ### The input, as the engine declares it
 
@@ -150,6 +150,9 @@ interface EligInput {
    * counted (`incomePct`, a percent), so the credit officer can say what the age costs and how far the income may fall. */
   ageless?: true;
   incomePct?: number;
+  /** The answer page's FOIR lever and the Conservative card (ELIG-BOOST): the share of income EMIs may take, moved this many
+   * percentage points from the rule's in every month (−10: ten points lower), so a month under any rule keeps its own. */
+  foirShift?: number;
 }
 
 type LoanKind = 'home' | 'mortgage' | 'property' | 'lrd' | 'vehicle' | 'personal' | 'consumer' | 'pension' | 'nce';
@@ -187,6 +190,9 @@ interface Applicant {
    * once a year for an applicant, never on an income; so the two years before have their ITR here too, read once a
    * profit's figures for that year are given. */
   itr?: ItrYear; itrPrior?: ItrYear; itrPrior2?: ItrYear;
+  /** ELIG-BOOST: the interest on running loans the profit and loss was charged last year, one figure a year, as typed; it
+   * stands for the interest worked from each loan's terms (`plInterestOf`). */
+  plInterest?: number;
   /** ELIG23 point 2: the period the ITR rows were typed in (tax, other deductions, total); blank, a year. A month's figures
    * are read as twelve times a year (`typedPeriods`). */
   itrPer?: 'month' | 'year';
@@ -275,6 +281,11 @@ interface RunningLoan {
   emi?: number;
   /** The month of its last EMI, 'YYYY-MM'; blank, it runs through the whole new loan (`defaults.json` `runningEnd`). */
   ends?: string;
+  /** ELIG-BOOST: the months left from next month, typed in place of the last EMI's month (`ends` rules when both are). */
+  left?: number;
+  /** ELIG-BOOST: closed before the new loan starts (a plan's or a ticked loan's): its EMI is not counted, while the interest
+   * the profit bore for it still comes back, as it stops too. Set by the engine's plans, never asked. */
+  closed?: boolean;
   /** All of the EMI is paid by the applicants (alone, or with another applicant on this loan), or a part, shared with
    * someone who is not applying. Blank: all of it (ELIG23 point 7, `defaults.json` `runningShare`). */
   pays?: 'all' | 'part';
@@ -310,26 +321,26 @@ Ids ending `.<fy>` or `.<year>` repeat for each year (e.g. `dscr.2027-28`, `curr
 |---|---|
 | `way` | The way the answer leads with |
 | `loan` | The largest loan, the way it leads with (₹) |
-| `firstEmi` | Its first instalment a month (₹) |
-| `lastEmi` | Its last instalment a month (₹) |
+| `firstEmi` | Its first instalment per month (₹) |
+| `lastEmi` | Its last instalment per month (₹) |
 | `instalments` | Its instalments |
 | `interest` | All interest over the loan (₹) |
 | `emiLoan` | The largest loan on one EMI (₹) |
-| `emi` | That one EMI a month (₹) |
-| `counted` | Income counted a month, first month (₹) |
-| `keep` | What the applicants keep a month (₹) |
-| `running` | Running EMIs a month (₹) |
-| `room` | Surplus for the new EMI a month (₹) |
+| `emi` | That one EMI per month (₹) |
+| `counted` | Income counted per month, first month (₹) |
+| `keep` | What the applicants keep per month (₹) |
+| `running` | Running EMIs per month (₹) |
+| `room` | Surplus for the new EMI per month (₹) |
 | `longest` | The longest tenure possible (months) |
 | `tenureAsked` | The tenure asked (months; none: the longest is taken) |
 | `tenure` | The tenure the loan may run (months) |
 | `tenureSetBy` | What sets it (asked, loan, exit, lease) |
-| `pensionGross` | Pension loan: the gross pension a month (₹) |
-| `pensionTax` | Pension loan: its tax a month (₹) |
+| `pensionGross` | Pension loan: the gross pension per month (₹) |
+| `pensionTax` | Pension loan: its tax per month (₹) |
 | `pensionTaxPct` | Pension loan: its tax, % of the pension |
 | `pensionTaxBy` | Pension loan: the tax by (typed, slabs) |
-| `pensionKeep` | Pension loan: the take-home kept a month (₹) |
-| `line1` | Line 1, Guaranteed pension: counted a month (₹) |
+| `pensionKeep` | Pension loan: minimum monthly take-home (₹) |
+| `line1` | Line 1, Guaranteed pension: counted per month (₹) |
 | `assumed` | Stated assumptions used |
 
 ### A sample case that runs
@@ -378,7 +389,7 @@ The page: arthaganit.com/repayment-schedule. The input is `Plan`.
 
 - A tiered plan with no `amount` asks the engine for the largest loan the tiers' surpluses repay (reading `largest`).
 - Lump sums along the way (bullet payments) are `prepay` entries, for every kind of repaying.
-- Without `exact: true`, instalments are rounded up to the rupee as a lender does.
+- Without `exact: true`, instalments are rounded up to the rupee as a bank does.
 
 ### The input, as the engine declares it
 
@@ -1280,7 +1291,7 @@ Ids ending `.<fy>` or `.<year>` repeat for each year (e.g. `dscr.2027-28`, `curr
 |---|---|
 | `limit` | The working-capital limit (₹) |
 | `limitFy` | The year the limit is for |
-| `growthPct` | Sales growth a year (%) |
+| `growthPct` | Sales growth per year (%) |
 | `sales.<year>` | Sales, <fy> (₹) |
 | `netProfit.<year>` | Net profit, <fy> (₹) |
 | `currentRatio.<year>` | Current ratio, <fy> |

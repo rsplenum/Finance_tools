@@ -3,7 +3,7 @@
   "date": "2026-09-30",
   "sure": "review",
   "reviewBy": "2027-09-30",
-  "status": "The three methods' formulas confirmed by the owner, a practising lender, on 21-11-2026 (D-DATA-32); the rest written from general practice by Claude. No figures, formats or norms from any employer (D-BIZ-02).",
+  "status": "The three methods' formulas confirmed by the owner, who works in lending, on 21-11-2026 (D-DATA-32); the rest written from general practice by Claude. No figures, formats or norms from any employer (D-BIZ-02).",
   "formula": "DSCR for a year = cash available for debt service ÷ debt service in that year.",
   "components": {
     "pat": "Profit after tax",
@@ -58,7 +58,7 @@
       "label": "Common term-loan DSCR",
       "choice": { "interest": "term-loans", "leases": "no", "years": "repayment", "average": "totals" },
       "source": "Term-loan practice of Indian banks and chartered accountants: (net profit + depreciation + interest on term loans) ÷ (principal + interest on term loans), averaged over the repayment years",
-      "note": "Built like the DSCR in the RBI circular of 7 September 2020, but counting only the term loans' interest and principal; a practice of lenders, not a regulation",
+      "note": "Built like the DSCR in the RBI circular of 7 September 2020, but counting only the term loans' interest and principal; a practice of banks, not a regulation",
       "confirmed": "The owner, 21-11-2026: the three formulas are correct (D-DATA-32)",
       "date": "2026-09-30",
       "sure": "cross-checked"
@@ -68,7 +68,7 @@
       "label": "RBI resolution framework (2020)",
       "choice": { "interest": "all-borrowings", "leases": "no", "years": "debt-service", "average": "totals" },
       "source": "RBI circular DOR.No.BP.BC/13/21.04.048/2020-21 of 7 September 2020: DSCR = (net cash accruals + interest and finance charges) ÷ (current portion of long-term debt + interest and finance charges), averaged over the period of the loan",
-      "note": "The circular was read at rbi.org.in on 03-12-2026 (notification 11961): its words for the DSCR and the average are as given here. Its floors, 1.0 in every year and 1.2 on average, are for resolution plans, not a lender’s norm for a new loan",
+      "note": "The circular was read at rbi.org.in on 03-12-2026 (notification 11961): its words for the DSCR and the average are as given here. Its floors, 1.0 in every year and 1.2 on average, are for resolution plans, not a bank’s norm for a new loan",
       "confirmed": "The owner, 21-11-2026: the three formulas are correct (D-DATA-32)",
       "date": "2026-09-30",
       "sure": "cross-checked"
@@ -86,8 +86,8 @@
   ],
   "lastPartYear": {
     "rule": "both",
-    "text": "A benchmark for the average is met only when the average meets it both with and without a last part year (the loans' final instalments falling in fewer than a year's): that year sets a whole year's cash against part of a year's instalments, so it can carry the average past a benchmark the other years miss. The average shown is the usual one, by totals over the years counted, as a bank works it from the table; the one without the last part year is said beside it.",
-    "source": "The owner, a practising lender, 26-11-2026 (D-POL-25), on case S meeting 1.50 at 7 years 7 months only through a last year of one instalment: \"benchmark must be met\"",
+    "text": "A benchmark for the average is met only when the average meets it both with and without a last part year (the loans' final instalments falling in fewer than a year's): that year sets a whole year's cash against part of a year's instalments, so it can lift the average above a benchmark the other years miss. The average shown is the usual one, by totals over the years counted, as a bank works it from the table; the one without the last part year is said beside it.",
+    "source": "The owner, who works in lending, 26-11-2026 (D-POL-25), on case S meeting 1.50 at 7 years 7 months only through a last year of one instalment: \"benchmark must be met\"",
     "date": "2026-11-26",
     "sure": "illustrative"
   },
@@ -115,7 +115,7 @@
   "release": {
     "rule": "earliest",
     "text": "Interest added to a loan in its moratorium is a cost in the books in the year it is added, but it is not paid, so tax does not deduct it then. Each instalment's principal repays first the added interest still unpaid, and that part is deducted in the year it is repaid, until all of it has been; over the loan it is deducted once, in full. Added interest that went into the project's cost before the first sale comes back as the preliminary expenses written off, never again here. In the cash available it is added back, as it was charged and never paid; it is no debt service.",
-    "source": "Income-tax Act 2025 s.37(1) (\"only in the tax year in which such sums are actually paid\") and s.37(4) (interest \"converted into a loan or advance ... shall not be deemed to have been actually paid\"); Income-tax Act 1961 s.43B Explanation 3D; docs/LAWS-DRAFT.md T2, T3. Earliest first: the owner, a practising lender, 29-11-2026 (D-POL-29), on DSCR8's Q1",
+    "source": "Income-tax Act 2025 s.37(1) (\"only in the tax year in which such sums are actually paid\") and s.37(4) (interest \"converted into a loan or advance ... shall not be deemed to have been actually paid\"); Income-tax Act 1961 s.43B Explanation 3D; docs/LAWS-DRAFT.md T2, T3. Earliest first: the owner, who works in lending, 29-11-2026 (D-POL-29), on DSCR8's Q1",
     "date": "2026-11-29",
     "sure": "illustrative"
   },
@@ -124,7 +124,7 @@
       "what": "Average DSCR",
       "target": "average",
       "value": 1.5,
-      "source": "Commonly quoted in Indian lending; not checked against a published source. Each lender sets its own",
+      "source": "Commonly quoted in Indian lending; not checked against a published source. Each bank sets its own",
       "date": "2026-09-30",
       "sure": "illustrative"
     },
@@ -132,7 +132,7 @@
       "what": "Lowest year",
       "target": "minimum",
       "value": 1.25,
-      "source": "Commonly quoted in Indian lending; 1.25 chosen by the owner so all four tools use one target (25-10-2026); not checked against a published source. Each lender sets its own",
+      "source": "Commonly quoted in Indian lending; 1.25 chosen by the owner so all four tools use one target (25-10-2026); not checked against a published source. Each bank sets its own",
       "date": "2026-10-25",
       "sure": "illustrative"
     }
@@ -142,7 +142,7 @@
     "years": 3,
     "minimum": 1.25,
     "rule": "Each audited year keeps its own cash available and debt service, as in the books; the new loan's instalments for its fullest twelve months are added to the debt service in full. No tax saving on the new loan's interest is counted, so the DSCR is conservative. The largest loan is the lowest of three: the largest one that keeps every year at or above the minimum, the value offered as security times the loan-to-value, and the amount applied for.",
-    "source": "Banks' public documentation on their own websites, as the owner reports (22-11-2026); the bank and page are not yet recorded, so it stays to review. Each lender sets its own minimum and number of years",
+    "source": "Banks' public documentation on their own websites, as the owner reports (22-11-2026); the bank and page are not yet recorded, so it stays to review. Each bank sets its own minimum and number of years",
     "date": "2026-11-22",
     "sure": "review"
   },
@@ -158,7 +158,7 @@
       "Profit before interest, depreciation and tax is taken after lease rentals.",
       "Extra income from the new asset is added to profit before interest, depreciation and tax from the month the asset starts running: in that year a twelfth of the yearly figure for each month left to 31 March, then the whole yearly figure. It does not grow. Leaving it out is conservative.",
       "Years are Indian financial years, April to March.",
-      "A line given as one figure and a percentage a year: each year is the year before × (1 + the percentage) when it grows, or × (1 − the percentage) when it falls (depreciation on the written-down value). One figure for every year is the same in each year. A figure for each year is taken as typed.",
+      "A line given as one figure and a percentage per year: each year is the year before × (1 + the percentage) when it grows, or × (1 − the percentage) when it falls (depreciation on the written-down value). One figure for every year is the same in each year. A figure for each year is taken as typed.",
       "When the figures start after the loan's first year (operations start later), no instalment may fall before they start; the interest before then is taken as paid from the project cost (capitalised, as Ind AS 23 does for an asset under construction), and those years are left out of the statement.",
       "Existing EMIs (loans already running) count in full as debt service under every method: each EMI for every month of every year, or only up to the month of its last EMI when that is given. A year that pays them has instalments, so it counts. Their interest is not known apart from the principal, so none of it is set against tax: the DSCR is understated by the tax on that interest, no more (the interest was never taken out of profit before interest, depreciation and tax). To count it exactly, give each loan by its terms instead.",
       "Loans already running by their terms (DSCR row A, 21-11-2026): the amount when taken, or the balance at the start of the month it is typed in; the rate; the month first drawn; the whole tenure in months with the moratorium inside it; how it is repaid; and, with a moratorium, whether its interest was paid or added to the loan. Each is scheduled from the month first drawn by the same rules as the new loan; given a balance, the amount is the one whose schedule leaves that balance then. In each year of the figures its interest is charged in the profit (so set against tax) and added back to cash available, and its interest paid and principal count as debt service. Years before the figures are past and left out; years after them are not asked for.",
@@ -168,7 +168,7 @@
   "stepped": {
     "stepPct": 10,
     "lastToFirstMost": 2,
-    "source": "A placeholder for the owner to confirm (OR1's tradeoff 2, OR5): the instalment rising 10% per year, the last year's at most twice the first year's so the loan is not loaded on its end; each lender negotiates its own step-up",
+    "source": "A placeholder for the owner to confirm (OR1's tradeoff 2, OR5): the instalment rising 10% per year, the last year's at most twice the first year's so the loan is not loaded on its end; each bank negotiates its own step-up",
     "date": "2026-10-26",
     "sure": "illustrative"
   },
@@ -188,7 +188,7 @@
     "title": "Taken as given",
     "date": "2026-11-29",
     "sure": "illustrative",
-    "why": "DSCR8 B4, on the forensic audit of 28-11-2026 (D-12): every choice that moves a figure is printed on the document, named and sourced, so the CA and the lender need not ask",
+    "why": "DSCR8 B4, on the forensic audit of 28-11-2026 (D-12): every choice that moves a figure is printed on the document, named and sourced, so the CA and the bank need not ask",
     "items": {
       "books": {
         "what": "The figures",
@@ -220,21 +220,21 @@
       },
       "averageMean": {
         "what": "The average",
-        "text": "The mean of the yearly DSCRs, as chosen for this lender; a part year’s high DSCR pulls it up, which the average by totals does not"
+        "text": "The mean of the yearly DSCRs, as chosen for this bank; a part year’s high DSCR pulls it up, which the average by totals does not"
       },
       "levels": {
         "what": "The benchmarks",
-        "text": "Commonly quoted in Indian lending, not checked against a published source; each lender sets its own"
+        "text": "Commonly quoted in Indian lending, not checked against a published source; each bank sets its own"
       },
       "borrower": {
         "what": "Who the borrower is",
-        "given": "The constitution given, which sets the tax. Its PAN, its CIN or registration and its registered office go to the lender with this statement",
-        "none": "Not given: the tax rate given stands for it. The constitution, PAN, CIN or registration and registered office go to the lender with this statement"
+        "given": "The constitution given, which sets the tax. Its PAN, its CIN or registration and its registered office go to the bank with this statement",
+        "none": "Not given: the tax rate given stands for it. The constitution, PAN, CIN or registration and registered office go to the bank with this statement"
       },
       "framework": {
         "what": "Accounting framework",
         "text": "That of the borrower’s books, Ind AS or the Accounting Standards as its CA applies them",
-        "cash": "The cash available is worked as lenders work it, the profit after tax with the depreciation and the term loans’ interest added back, not as a cash-flow statement under either"
+        "cash": "The cash available is worked as banks work it, the profit after tax with the depreciation and the term loans’ interest added back, not as a cash-flow statement under either"
       },
       "pbdit": {
         "what": "Profit before interest, depreciation and tax",
@@ -247,16 +247,16 @@
       },
       "wcBuild": {
         "what": "The working-capital limit",
-        "text": "Behind the interest entered: the stock, debtors, drawing power and peak use that size it are worked out in a CMA, not in this statement"
+        "text": "Behind the interest entered: the stock, debtors, drawing power and peak use that decide it are worked out in a CMA, not in this statement"
       },
       "leaves": {
         "what": "What a DSCR leaves out",
-        "text": "The money more sales tie up in stock and debtors, new capital spending, the loan’s fees and a forecast of cash month by month. The cash check in chapter 2 counts the first two when they are given; the rest a lender finds in the project report or a cash-flow forecast"
+        "text": "The money more sales tie up in stock and debtors, new capital spending, the loan’s fees and a forecast of cash month by month. The cash check in chapter 2 counts the first two when they are given; the rest a bank finds in the project report or a cash-flow forecast"
       }
     },
     "schedules": {
       "title": "The five schedules of a full appraisal, and where each is",
-      "why": "D-12 point 40: the DSCR stays the short document of its few inputs; the other four schedules are the project report’s and the CMA’s, named here so a lender knows where to read them",
+      "why": "D-12 point 40: the DSCR stays the short document of its few inputs; the other four schedules are the project report’s and the CMA’s, named here so a bank knows where to read them",
       "columns": ["Schedule", "Where it is"],
       "rows": [
         ["Operating projections: sales, each cost and the PBDIT they give", "The project report; here the PBDIT is the borrower’s own figure"],
@@ -271,7 +271,7 @@
   },
   "lender": {
     "date": "2026-10-11",
-    "status": "Our own tests, set by Claude at the owner's request (D1, 11-10-2026), not a lender's norm: lenders set their own sensitivity cases. Shown beside the DSCR; they never change the verdict.",
+    "status": "Our own tests, set by Claude at the owner's request (D1, 11-10-2026), not a bank's norm: banks set their own sensitivity cases. Shown beside the DSCR; they never change the verdict.",
     "stress": [
       { "id": "price", "pct": 5, "label": "Sales price 5% lower", "how": "Profit before interest, depreciation and tax less 5% of sales: the price falls and every cost stays as it was" },
       { "id": "costs", "pct": 10, "label": "Costs 10% higher", "how": "Profit before interest, depreciation and tax less 10% of costs, where costs are sales less that profit" }
@@ -280,7 +280,7 @@
     "notStressed": "The new asset's extra income is not stressed: its sales are not asked",
     "promoters": {
       "assumed": "Unsecured loans from promoters stay in until this loan is repaid (subordinated)",
-      "repaid": "With the owners' loans paid back as given, counted with the instalments as a lender would",
+      "repaid": "With the owners' loans paid back as given, counted with the instalments as a bank would",
       "why": "Banks usually ask that the owners' own loans stay in the business until their loan is repaid: every rupee paid back to the owners first is one less for the instalments"
     },
     "cash": "Cash available less the growth in working capital (its % of the rise in sales) and replacement capex, against the debt service",
@@ -291,15 +291,15 @@
       "label": "Rate {n} point higher",
       "labelMany": "Rate {n} points higher",
       "how": "The new term loans' rate raised by the points for the whole loan, the moratorium too; the schedule, its instalment, the interest, the tax and the DSCR worked again. Loans already running keep their rate",
-      "why": "A floating rate can rise over a long loan: one and two points over its life are the downside and severe downside a lender commonly reads beside the base case",
-      "source": "DSCR8 A3, on the forensic audit's points 30 and 41 (D-12, 28-11-2026): \"a bank appraisal should include at least a rate sensitivity\"; the points are our own test, not a lender's norm",
+      "why": "A floating rate can rise over a long loan: one and two points over its life are the downside and severe downside a bank commonly reads beside the base case",
+      "source": "DSCR8 A3, on the forensic audit's points 30 and 41 (D-12, 28-11-2026): \"a bank appraisal should include at least a rate sensitivity\"; the points are our own test, not a bank's norm",
       "date": "2026-11-29",
       "sure": "illustrative"
     },
     "all": {
       "label": "Over all borrowings, working capital too",
-      "how": "The working-capital interest added back to the cash available and counted in the debt service, as a lender reading the cover of every borrowing does; the DSCR in chapter 1 counts the term loans alone",
-      "source": "DSCR8 A6, on the forensic audit's point 9 (D-12, 28-11-2026); our own reading beside the DSCR, not a lender's norm",
+      "how": "The working-capital interest added back to the cash available and counted in the debt service, as a bank reading the cover of every borrowing does; the DSCR in chapter 1 counts the term loans alone",
+      "source": "DSCR8 A6, on the forensic audit's point 9 (D-12, 28-11-2026); our own reading beside the DSCR, not a bank's norm",
       "date": "2026-11-29",
       "sure": "illustrative"
     },
@@ -310,7 +310,7 @@
       "brief": "cash before interest ÷ interest",
       "how": "Cash before interest (profit after tax, with depreciation, other non-cash charges and every interest charged added back, less any drawings) over every interest charged in the year: the term loans', new and running, any added to a loan in a moratorium too, and working capital's. Worked for each year of the new loans' life with interest charged, the moratorium's years too; the average is total cash over total interest, or the mean of the years where the method averages the years. An EMI typed as one sum is counted whole as interest, its interest not being known, so the cover is conservative",
       "level": "It is shown as a figure, with no pass or fail",
-      "source": "Row ISCR (Rahul, 14-12-2026; docs/SEO-PLAN.md tradeoff 4): the interest service coverage ratio as Indian term lending commonly reads it, interest alone against the cash before interest; our own reading beside the DSCR, not a lender's norm",
+      "source": "Row ISCR (Rahul, 14-12-2026; docs/SEO-PLAN.md tradeoff 4): the interest service coverage ratio as Indian term lending commonly reads it, interest alone against the cash before interest; our own reading beside the DSCR, not a bank's norm",
       "date": "2026-12-14",
       "sure": "illustrative"
     },

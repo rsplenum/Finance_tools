@@ -5,18 +5,21 @@
  */
 import type { EligInput, Eligibility } from '../../../engine/eligibility';
 import { eligSeatRead, runEligSeat, type EligRun } from '../../../engine/elig-officer';
-import { openLoans, withSeat, type EligSeat, type EligSeatId } from '../../../engine/elig-seat';
+import { closedOf, withSeat, type EligSeat, type EligSeatId } from '../../../engine/elig-seat';
+import { loanName } from '../../../engine/loan-name';
 import type { Moved } from '../desk/Cockpit';
-import { brief } from '../desk/inputs';
 import { rupees } from '../money';
 import { termWords } from '../term';
 import { ratioName, share } from './glance';
+import { andList } from './words';
+export { andList };
 
-/** The sliders moved, each with where it stands; none, the case as entered. */
+/** The levers moved, each with where it stands; none, the case as entered. A `loan` of 0 asks for the largest the case allows,
+ * so it follows every other lever until the arrangement is used. */
 export type EligMoved = Partial<EligSeat>;
 export const PLANNED: EligMoved = {};
-/** The order an officer weighs them in: what is borrowed, for what, over how long, then what lifts the limit. */
-export const IDS: EligSeatId[] = ['loan', 'price', 'months', 'close', 'partner', 'own'];
+/** The order an officer weighs them in: what is borrowed, for what, over how long, then what lifts the limit. `close` is every loan ticked, as one number (`engine/elig-seat.ts`). */
+export const IDS: EligSeatId[] = ['loan', 'price', 'months', 'rate', 'foir', 'close', 'partner', 'own'];
 export const sameSeat = (a: EligMoved, b: EligMoved) => IDS.every((k) => a[k] === b[k]);
 /** The arrangement less every slider left where the case already is. */
 export function trim(i: EligInput, e: Eligibility, seat: EligMoved): EligMoved {
@@ -33,29 +36,29 @@ export const SEAT_WORDS: Record<EligSeatId, { head: string; short: string }> = {
   loan: { head: 'Loan amount', short: 'Loan' },
   price: { head: 'Property price', short: 'Price' },
   months: { head: 'Tenure', short: 'Tenure' },
-  close: { head: 'Existing loans closed', short: 'Loans closed' },
+  rate: { head: 'Interest rate', short: 'Rate' },
+  foir: { head: 'FOIR limit', short: 'FOIR limit' },
+  close: { head: 'Running loans closed', short: 'Close' },
   partner: { head: 'Co-applicant’s monthly income', short: 'Co-applicant' },
-  own: { head: 'Own money', short: 'Own money' },
+  own: { head: 'Your savings', short: 'Savings' },
 };
 /** A lever's name on this loan: a vehicle's price is not a property's. */
 export const headOf = (id: EligSeatId, i: EligInput) => (id !== 'price' ? SEAT_WORDS[id].head : i.loan === 'vehicle' ? 'Vehicle price' : i.loan === 'consumer' ? 'Price' : SEAT_WORDS.price.head);
-const loans = (n: number) => (n ? `${n} loan${n === 1 ? '' : 's'}` : 'None');
+/** Points on the lender's own FOIR: "5 percentage points lower". */
+export const points = (n: number) => (n ? `${+Math.abs(n).toFixed(1)} percentage point${Math.abs(n) === 1 ? '' : 's'} ${n < 0 ? 'lower' : 'higher'}` : 'Bank’s limit');
+const names = (i: EligInput, mask: number) => (mask ? andList(closedOf(mask).map((k) => loanName(i.loans, k))) : 'None');
 /** One lever's figure in words. */
-export const said = (id: EligSeatId, v: number | undefined): string =>
-  v === undefined ? '—' : id === 'months' ? termWords(v) : id === 'close' ? loans(v) : id === 'partner' && !v ? 'None' : rupees(v);
-/** "60 → 84m", "₹40 L → ₹60 L": a move as the trial line writes it. */
-const briefly = (id: EligSeatId, was: number | undefined, now: number) =>
-  id === 'months' ? `${was} → ${now}m` : id === 'close' ? `${was ?? 0} → ${now}` : id === 'partner' && !was ? `+${brief(now)}/mo` : was === undefined ? brief(now) : `${brief(was)} → ${brief(now)}`;
-
+export const said = (id: EligSeatId, v: number | undefined, i: EligInput): string =>
+  v === undefined ? '—' : id === 'loan' && !v ? 'The maximum' : id === 'months' ? termWords(v) : id === 'rate' ? `${v}% p.a.` : id === 'foir' ? points(v) : id === 'close' ? names(i, v) : id === 'partner' && !v ? 'None' : rupees(v);
 /** What the reader set, a row a slider. */
 export function movesOf(i: EligInput, e: Eligibility, a: EligMoved): Moved[] {
   const at = eligSeatRead(i, e);
-  return IDS.filter((k) => a[k] !== undefined).map((k) => ({ key: k, label: headOf(k, i), was: said(k, at?.[k]), now: said(k, a[k]), brief: `${SEAT_WORDS[k].short} ${briefly(k, at?.[k], a[k]!)}` }));
+  return IDS.filter((k) => a[k] !== undefined).map((k) => ({ key: k, label: headOf(k, i), was: said(k, at?.[k], i), now: said(k, a[k], i) }));
 }
 
-/** The balances of the loans it closes, when each is given: the largest EMI first, as the slider counts them. */
-export function closing(i: EligInput, e: Eligibility, n: number): number | undefined {
-  const b = openLoans(e).slice(0, n).map((l) => i.loans?.[l.k]?.balance);
+/** The balances of the loans ticked, when each is given: the cash it takes to close them. */
+export function closing(i: EligInput, mask: number): number | undefined {
+  const b = closedOf(mask).map((k) => i.loans?.[k]?.balance);
   return b.length && b.every((x) => x !== undefined && Number.isFinite(x)) ? (b as number[]).reduce((s, x) => s + x, 0) : undefined;
 }
 

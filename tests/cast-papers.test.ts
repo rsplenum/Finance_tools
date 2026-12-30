@@ -61,7 +61,7 @@ const dscrPaper = (e: (typeof DSCR_EXAMPLES)[number], v: Variant) => {
 
 describe('the DSCR papers add up as printed', () => {
   for (const e of DSCR_EXAMPLES) for (const [name, v] of Object.entries(VARIANTS)) {
-    it(`${e.case.id}, ${name}: a lender casting every table finds no miss`, () => {
+    it(`${e.case.id}, ${name}: a bank casting every table finds no miss`, () => {
       const t = dscrPaper(e, v);
       if (t === undefined) return;
       expect(t).toMatch(/Debt service \(B\)/);

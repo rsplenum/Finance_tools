@@ -11,21 +11,21 @@ import { LAST, askOf, boxOf, stopOf, type Stop } from './steps';
 
 export type EligAsked = OfficerAsked<string, EligQueryId>;
 
-/** The question's few words, before its equation: what is short, high or missing. */
+/** The question's few words: what is short, high or missing. */
 function briefOf(q: EligQuery): string {
   const by = short(Math.ceil(Math.abs(q.by ?? 0)));
   switch (q.id) {
-    case 'foirCap': return `Income allows ${by} less than needed`;
-    case 'ltvCap': return `Property allows ${by} less than needed`;
-    case 'ageCap': return `Age reduces the loan by ${by}`;
-    case 'gap': return `${by} of the purchase is unfunded`;
-    case 'ownCap': return 'Own money is below the margin';
+    case 'foirCap': return `The loan your income allows is ${by} less than you need`;
+    case 'ltvCap': return `The loan the property allows is ${by} less than you need`;
+    case 'ageCap': return `Retirement age reduces the loan by ${by}`;
+    case 'gap': return 'The price is not fully covered yet'; // The amount is said once on the answer (UX-115), and in the note itself.
+    case 'ownCap': return 'Your savings are less than the margin';
     case 'emis': return `Existing EMIs reduce the loan by ${by}`;
-    case 'rateRise': return q.norm !== undefined && q.is > q.norm ? 'A 1% rate rise takes the FOIR past the norm' : 'A 1% rate rise puts the EMI above what the income supports';
+    case 'rateRise': return q.norm !== undefined && q.is > q.norm ? 'If the rate rises by 1%, the FOIR goes above the limit' : 'If the rate rises by 1%, the EMI is more than your income allows';
     case 'variable': return 'Variable pay is a large part of the income';
     case 'rent': return 'Rent needs written proof';
     case 'selfIncome': return 'ITRs must support the income';
-    case 'selfAge': return `The loan runs past the age of ${q.norm}`;
+    case 'selfAge': return `The loan continues after age ${q.norm}`;
     case 'retire': return 'Retirement age not entered';
   }
 }
@@ -44,11 +44,11 @@ export function placeOf(stops: Stop[], field: string, who?: number): { step: str
 const byWeight = (a: EligQuery, b: EligQuery) => (a.tone !== b.tone ? (a.tone === 'stop' ? -1 : 1) : a.tone === 'ask' ? 0 : (b.by ?? 0) - (a.by ?? 0) || Number(b.id === 'gap') - Number(a.id === 'gap'));
 /** Every question the figures raise, those that stop the case by their size, then the rest in the engine's order; none until an answer is worked. */
 export const eligAsks = (stops: Stop[], i: EligInput, e: Eligibility): EligAsked[] =>
-  [...eligOfficerQueries(i, e)].sort(byWeight).map((q) => ({ id: q.id, ...placeOf(stops, q.field, q.who), tone: q.tone, brief: briefOf(q), eq: q.eq, says: q.says, question: q.question }));
+  [...eligOfficerQueries(i, e)].sort(byWeight).map((q) => ({ id: q.id, ...placeOf(stops, q.field, q.who), tone: q.tone, brief: briefOf(q), says: q.says, question: q.question }));
 
 /** The same questions at the foot of the step each is answered on. */
 export function eligNotes(asks: EligAsked[]): Partial<Record<string, OfficerNote[]>> {
   const out: Partial<Record<string, OfficerNote[]>> = {};
-  for (const q of asks) (out[q.step] ??= []).push({ id: q.id, box: q.box, tone: q.tone, question: q.question, says: `${q.eq}. ${q.says}` });
+  for (const q of asks) (out[q.step] ??= []).push({ id: q.id, box: q.box, tone: q.tone, question: q.question, says: q.says });
   return out;
 }

@@ -71,7 +71,7 @@ function prepayGuide(): Guide {
     blocks: [],
     calc: { kind: 'prepay', amount: c.amount, ratePct: c.ratePct, years: c.years, start: c.start, at: c.at, lump: c.lump },
     source: `The home loan is disbursed in ${monthName(c.start)}. ${WORKED_EMI}`,
-    own: { text: 'Several prepayments, a rate change or a step-up, with the schedule for the lender.', href: '/repayment-schedule/', cta: 'Open the repayment schedule' },
+    own: { text: 'Several prepayments, a rate change or a step-up, with the schedule for the bank.', href: '/repayment-schedule/', cta: 'Open the repayment schedule' },
   };
 }
 
@@ -84,7 +84,7 @@ function waysGuide(): Guide {
     question: 'EMI, equal principal or a flat rate: one loan, three methods',
     title: 'Flat rate EMI calculator: one ₹12 lakh loan by EMI, equal principal and flat rate',
     description: 'A ₹12 lakh loan at 10% over 5 years, three repayment methods: one EMI, equal principal with falling instalments, and a 5.5% flat rate, which costs about the same as 10% on the reducing balance.',
-    lead: 'At the same interest rate, equal principal repayment costs less interest than an EMI or a flat rate. You repay the same principal every month, so the balance falls faster and less interest is charged. The first instalment is the largest, and each one after it is smaller.\n\nA fixed EMI costs more interest but is easier to plan for, because the instalment never changes. A flat rate costs far more than it looks: interest is charged on the original amount until the last month, even after you have repaid most of the loan. To compare offers, ask each lender for its rate on the reducing balance.',
+    lead: 'At the same interest rate, equal principal repayment costs less interest than an EMI or a flat rate. You repay the same principal every month, so the balance falls faster and less interest is charged. The first instalment is the largest, and each one after it is smaller.\n\nA fixed EMI costs more interest but is easier to plan for, because the instalment never changes. A flat rate costs far more than it looks: interest is charged on the original amount until the last month, even after you have repaid most of the loan. To compare offers, ask each bank for its rate on the reducing balance.',
     notes: [],
     who: { name: 'a pathology lab', line: 'It is buying an analyser on a five-year loan, and comparing a bank’s offer with a dealer’s flat-rate scheme.' },
     facts: [
@@ -176,7 +176,7 @@ function sqftGuide(): Guide {
     ],
     calc: { kind: 'sqft', city: c.city, area: c.area, floors: c.floors, level: c.level },
     source: `The house’s cost is calculated by the construction estimate from its rates library, where each figure is calculated twice. The city bands and the finish bands are prevailing market prices in 2026.`,
-    own: { text: 'Your own house: its plot, floors, rooms and finish, every part priced line by line, with the estimate in PDF for the lender.', href: '/estimate/', cta: 'Open the construction estimate' },
+    own: { text: 'Your own house: its plot, floors, rooms and finish, every part priced line by line, with the estimate in PDF for the bank.', href: '/estimate/', cta: 'Open the construction estimate' },
   };
 }
 
@@ -192,7 +192,7 @@ function propertyGuide(): Guide {
     question: 'Loan against property EMI, interest rate and eligibility calculator',
     title: 'Loan Against Property EMI, Interest Rate & Eligibility Calculator',
     description: 'Loan against property calculator: the EMI, total interest and maximum loan at your interest rate and tenure, with the property limit and the income limit.',
-    lead: `A shop owner with a profit of ${rs(c.profit)} per year could repay a loan of ${rs(f.carries)} over ${c.years} years at ${c.ratePct}%. The lender finances only ${100 - c.marginPct}% of the property’s value, so a property worth ${rs(c.value)} limits the loan to ${rs(f.largest)}, at an EMI of ${rs(f.emi)}.`,
+    lead: `A shop owner with a profit of ${rs(c.profit)} per year could repay a loan of ${rs(f.carries)} over ${c.years} years at ${c.ratePct}%. The bank finances only ${100 - c.marginPct}% of the property’s value, so a property worth ${rs(c.value)} limits the loan to ${rs(f.largest)}, at an EMI of ${rs(f.emi)}.`,
     notes: [],
     who: { name: 'a hardware shop', line: `Its proprietor, aged ${c.age}, is borrowing against the fully owned shop for the family’s needs, assessed on last year’s income tax return.` },
     facts: [
@@ -201,7 +201,7 @@ function propertyGuide(): Guide {
       { label: 'Income tax', value: rs(c.tax) },
       { label: 'Existing EMIs', value: `${rs(c.running)} per month` },
       { label: 'Property value', value: rs(c.value) },
-      { label: 'Lender’s margin', value: pct(c.marginPct) },
+      { label: 'Bank’s margin', value: pct(c.marginPct) },
       { label: 'Rate and tenure', value: `${c.ratePct}%, ${c.years} years` },
     ],
     answer: [
@@ -219,11 +219,11 @@ function propertyGuide(): Guide {
       ], text: [`Depreciation is a book expense with no cash outflow, so it is added back to the profit. The tax on the return is cash paid out, so it is deducted.`] },
       { head: 'Income limit after household expenses', equations: [
         { name: 'Surplus for the new EMI', op: '−', terms: [`income ${rs(f.counted)}`, `kept for the household ${rs(f.keep)}`, `existing EMIs ${rs(f.running)}`], result: rs(f.room) },
-      ], text: [`Some lenders set aside a sum for the household in place of a share of income, and the eligibility calculator works this way. On income above ${lakh(TAKE_HOME.upToYear)} per year, the owner keeps ${rs(TAKE_HOME.aboveMonth)} per month for household expenses, and the rest is available for EMIs. ${rs(f.room)} per month for ${f.months} months at ${c.ratePct}% repays ${rs(f.carries)}, rounded down to the nearest ₹${inr(ROUND_TO)}.`] },
+      ], text: [`Some banks set aside a sum for the household in place of a share of income, and the eligibility calculator works this way. On income above ${lakh(TAKE_HOME.upToYear)} per year, the owner keeps ${rs(TAKE_HOME.aboveMonth)} per month for household expenses, and the rest is available for EMIs. ${rs(f.room)} per month for ${f.months} months at ${c.ratePct}% repays ${rs(f.carries)}, rounded down to the nearest ₹${inr(ROUND_TO)}.`] },
       { head: 'Property limit', equations: [
         { name: 'Limit', op: '×', terms: [`value ${rs(c.value)}`, `${100 - c.marginPct}%`], result: rs(f.cap) },
         { name: 'Share of income on EMIs', op: '÷', terms: [`EMIs ${rs(f.emi + f.running)}`, `income ${rs(f.counted)}`], result: pct(f.foirPct) },
-      ], text: [`The lender keeps a ${c.marginPct}% margin on the property, so the loan is the lower of ${rs(f.carries)} and ${rs(f.cap)}. With the property setting the limit, the EMI on ${rs(f.largest)} is ${rs(f.emi)}, which is ${rs(f.room - f.emi)} below the surplus.`] },
+      ], text: [`The bank keeps a ${c.marginPct}% margin on the property, so the loan is the lower of ${rs(f.carries)} and ${rs(f.cap)}. With the property setting the limit, the EMI on ${rs(f.largest)} is ${rs(f.emi)}, which is ${rs(f.room - f.emi)} below the surplus.`] },
       { head: 'Loan amount over 5, 10 and 15 years', table: { caption: `The loan by tenure; the property limit is ${rs(f.cap)} at each`, head: ['Tenure (years)', 'Loan', 'EMI'], rows: tenures.map(({ y, f: t }): Row => ({
         cells: [String(y), rs(t.largest), rs(t.emi)], ...(y === c.years ? { kind: 'mark' as const } : {}),
       })) }, text: [`Over ${tenures[0].y} years the income sets the loan; from ${tenures[1].y} years the property does, and a longer tenure only lowers the EMI.`] },

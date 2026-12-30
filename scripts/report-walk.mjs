@@ -79,7 +79,7 @@ async function walk([w, h, dark]) {
     ok(g.right >= 560 && g.right > g.middle, 'the right pane is not the wider', g); ok(g.rail >= 140 && g.rail <= 156, 'the bookmarks are not 145 to 155 px', g); ok(g.out >= 12 && g.out <= 32, 'the outer margin is not 16 to 24 px', g); console.log(`panes at ${at}: ${JSON.stringify(g)}`); }
   await shot(q, '4-tune'); await tidy(q, 'Your report');
   await id(q, 'rep-sub-write').click(); await q.waitForTimeout(400); const cover = await q.locator('#fld-rep-lender').evaluate((el) => { const a = el.getBoundingClientRect(), w = document.querySelector('[data-testid="rep-write"]').getBoundingClientRect(); return { box: Math.round(a.top), write: Math.round(w.top) }; });
-  ok(cover.box < h, 'Lender is below the first screen', cover); ok(await shown(q, '[data-testid="rep-whatif"], [data-testid="rep-repayment"]') === 0, 'the two parts show together'); await shot(q, '5-write'); await tidy(q, 'Write-up & Cover');
+  ok(cover.box < h, 'Bank is below the first screen', cover); ok(await shown(q, '[data-testid="rep-whatif"], [data-testid="rep-repayment"]') === 0, 'the two parts show together'); await shot(q, '5-write'); await tidy(q, 'Write-up & Cover');
   await id(q, 'rep-sub-tune').click();
 
   // 4. The report's own pages.
@@ -138,7 +138,7 @@ const t0 = Date.now(); await Promise.all(WAYS.map((x) => walk(x).catch((e) => fa
 await browser.close(); server.close();
 // 6. The old words are nowhere, in the built site or in any file the repo keeps.
 const files = (d) => readdirSync(d, { withFileTypes: true }).flatMap((f) => (f.isDirectory() ? files(join(d, f.name)) : [join(d, f.name)])).filter((f) => /\.(html|js|json|css)$/.test(f));
-const OLD = new RegExp(['if the lender', 'agrees'].join(' '), 'i'); count++; const kept = files(DIST).filter((f) => OLD.test(readFileSync(f, 'utf8'))).concat(execFileSync('git', ['ls-files'], { encoding: 'utf8' }).split('\n').filter((f) => /\.(ts|tsx|mjs|md|json|css|astro)$/.test(f) && (() => { try { return OLD.test(readFileSync(f, 'utf8')); } catch { return false; } })()));
+const OLD = new RegExp(['if the bank', 'agrees'].join(' '), 'i'); count++; const kept = files(DIST).filter((f) => OLD.test(readFileSync(f, 'utf8'))).concat(execFileSync('git', ['ls-files'], { encoding: 'utf8' }).split('\n').filter((f) => /\.(ts|tsx|mjs|md|json|css|astro)$/.test(f) && (() => { try { return OLD.test(readFileSync(f, 'utf8')); } catch { return false; } })()));
 if (kept.length) failed.push(`the old words stay in ${kept.slice(0, 5).join(', ')}`);
 console.log(failed.length ? `report walk: ${failed.length} of ${count} fail in ${Math.round((Date.now() - t0) / 1000)} s\n- ${failed.join('\n- ')}` : `report walk: ${count} checks pass in ${Math.round((Date.now() - t0) / 1000)} s`);
 process.exit(failed.length ? 1 : 0);

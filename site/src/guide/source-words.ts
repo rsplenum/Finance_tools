@@ -10,4 +10,4 @@ export const WORKED_EMI = 'Every figure is worked by Arthaganit’s calculation 
 /** Under a borrower's eligibility, one month's income against its limits. */
 export const WORKED_ONCE = 'Every figure is worked by Arthaganit’s calculation engine and checked by a second calculation.';
 /** Under a ratio or a limit each lender sets. */
-export const NORMS_VARY = 'Lender norms for ISCR, DSCR, LTV, and tenure vary by bank, borrower profile, and sector; no single RBI rule fixes them.';
+export const NORMS_VARY = 'ISCR, DSCR, LTV and tenure norms vary by bank, borrower and sector; no single RBI rule fixes them.';

@@ -16,7 +16,7 @@
 import { borrowerOf, taxSteps, STANDARD_DEDUCTION, type Borrower } from './tax';
 import RATES_DATA from './data/eligibility.json';
 import { REPO } from './repo-rate';
-import { ROUND_TO, TAKE_HOME, TIERS, EXIT, FUTURE_RENT, COUNTED, SALARY, PROFIT, RBI_LTV, LRD_SHARE, NO_COST, OLD_PENSION, RETIRE_SHARE, COMMUTATION, PENSION_TAX, RENT_TAX, ITR, STREAMS, SIMPLE, BULLET_WAYS as BULLET_WAYS_AGAIN, incomeRule, loanRule, purposeRule, type EligInput, type Eligibility, type Way, type WayId, type AtRate, type Grows, eligibility } from './eligibility';
+import { ROUND_TO, TAKE_HOME, TIERS, EXIT, FUTURE_RENT, COUNTED, SALARY, RUNNING, PROFIT, RBI_LTV, LRD_SHARE, NO_COST, OLD_PENSION, RETIRE_SHARE, COMMUTATION, PENSION_TAX, RENT_TAX, ITR, STREAMS, SIMPLE, BULLET_WAYS as BULLET_WAYS_AGAIN, incomeRule, loanRule, purposeRule, type EligInput, type Eligibility, type Way, type WayId, type AtRate, type Grows, eligibility } from './eligibility';
 
 export interface EligCheck { ok: boolean; notes: string[] }
 
@@ -112,7 +112,7 @@ const netAgain = (l: EligInput['applicants'][number]['incomes'][number]) => (ok(
 function salaryGrossAgain(l: EligInput['applicants'][number]['incomes'][number]): number {
   let year = (l.amount as number) * 12;
   if (l.hasVariable && ok(l.variable) && l.variable >= 0) year += ((l.variable * SALARY.variablePct) / 100) * 12;
-  if (l.hasBonus && l.bonus?.all3 && ok(l.bonus.amount) && l.bonus.amount >= 0) year += l.bonus.amount;
+  if (l.hasBonus && l.bonus?.all3 && ok(l.bonus.amount) && l.bonus.amount >= 0) year += (l.bonus.amount * SALARY.bonusPct) / 100;
   return year;
 }
 /** ELIG23 point 6, again: the applicant's other deductions from salary in the latest year typed (blank: undefined). A
@@ -208,9 +208,11 @@ function simpleAgain(a: EligInput['applicants'][number], l: EligInput['applicant
   const years: (0 | 1 | 2)[] = SIMPLE.latestOnly.includes(l.kind) || figureAgain(l, 1) === undefined ? [0] : figureAgain(l, 2) === undefined ? [0, 1] : [0, 1, 2];
   let sum = 0;
   for (const y of years) {
-    const f = figureAgain(l, y) as number, part = free || f <= 0 ? 0 : f, tax = [a.itr, a.itrPrior, a.itrPrior2][y]?.tax;
+    // ELIG-BOOST: a bonus's earlier year with its tax blank at the latest year's rate.
+    const taxOf = [a.itr, a.itrPrior, a.itrPrior2][y]?.tax, late = !(ok(taxOf) && taxOf >= 0) && SIMPLE.taxLatest.includes(l.kind);
+    const f = figureAgain(l, y) as number, part = free || f <= 0 ? 0 : f, tax = late ? a.itr?.tax : taxOf;
     if (part > 0 && !(ok(tax) && tax >= 0)) return undefined;
-    const T = taxed(y);
+    const T = taxed(late ? 0 : y);
     sum += f - (part > 0 && T > 0 ? (tax as number) * (part / T) : 0);
   }
   const dep = (q?: number) => (ok(q) && q >= 0 ? q : undefined);
@@ -219,7 +221,7 @@ function simpleAgain(a: EligInput['applicants'][number], l: EligInput['applicant
   let d = ds[0] ?? 0;
   if (ds.slice(1).some((x) => x !== undefined)) d = ds.reduce((s: number, x) => s + (x ?? 0), 0) / ds.length;
   const other = l.kind === 'salary' ? salaryOtherAgain(a, l, otherAgain(a) ?? 0) : 0;
-  return sum / years.length + d - other;
+  return (sum / years.length + d - other) * (l.kind === 'bonus' ? SALARY.bonusPct / 100 : l.kind === 'variable' ? SALARY.variablePct / 100 : 1);
 }
 
 /** The inputs read again, once per case: each income a year with the months it counts, the running EMIs with their last
@@ -240,6 +242,9 @@ function again(input: EligInput): Again {
     if (a.dob) { const b = ym(a.dob); return b && t ? Math.max(0, (b[0] + exitAge - t[0]) * 12 + (b[1] - t[1])) : Infinity; }
     return ok(a.age) ? (exitAge - a.age) * 12 : Infinity;
   };
+  // ELIG-BOOST: the last month any profit struck after interest runs, so its interest added back stops there too.
+  const profitEnds = (a: EligInput['applicants'][number]) => a.incomes.reduce((m, x) => (PROFIT.kinds.includes(x.kind) && x.kind !== 'presumptive' && ok(x.amount) && x.amount > 0
+    ? Math.max(m, lastOf(a, ok(x.exitAge) && x.exitAge > 0 && x.exitAge < EXIT.self.age ? x.exitAge : EXIT.self.age)) : m), 0);
   const ages = i.applicants.map((a) => {
     const b = ym(a.dob);
     if (!a.dob) return ok(a.age) ? a.age : undefined;
@@ -274,7 +279,7 @@ function again(input: EligInput): Again {
         const ded = old ? (l.deductions as number) * 12 : other !== undefined ? salaryOtherAgain(a, l, other) : undefined;
         if (ded !== undefined) {
           const v = l.hasVariable && ok(l.variable) && l.variable >= 0 ? (l.variable * SALARY.variablePct) / 100 : 0;
-          const b = l.hasBonus && l.bonus?.all3 && ok(l.bonus.amount) && l.bonus.amount >= 0 ? l.bonus.amount : 0;
+          const b = l.hasBonus && l.bonus?.all3 && ok(l.bonus.amount) && l.bonus.amount >= 0 ? (l.bonus.amount / 100) * SALARY.bonusPct : 0;
           const taxS = old && l.taxIn !== false ? 0 : itrTaxAgain(a, salaryGrossAgain(l));
           if (taxS !== undefined) year = Math.max(0, (l.amount + v) * 12 + b - ded - taxS) * pct;
         }
@@ -311,7 +316,7 @@ function again(input: EligInput): Again {
         else if (r.counts === 'full' && ITR.kinds.includes(l.kind)) {
           const tax = ITR.untaxed.includes(l.kind) ? 0 : itrTaxAgain(a, a12);
           if (tax !== undefined) year = Math.max(0, a12 - tax) * pct;
-        } else if (r.counts === 'full') year = a12 * pct;
+        } else if (r.counts === 'full') year = l.kind === 'bonus' ? (a12 * SALARY.bonusPct * pct) / 100 : a12 * pct;
         // EL-21: less the maintenance a year too, asked like the municipal taxes.
         // EL-28 point 4: a blank tax or maintenance is nil.
         else if (r.counts === 'rent') year = Math.max(0, a12 - (ok(l.taxes) && l.taxes >= 0 ? l.taxes : 0) - (ok(l.upkeep) && l.upkeep >= 0 ? l.upkeep : 0) - rentTaxAgain(a.incomes, l));
@@ -357,21 +362,32 @@ function again(input: EligInput): Again {
   if (!typedLoans && (allNone || i.anyRunning === false)) running = [];
   else if (typedLoans || i.anyRunning) {
     const now = t ? (t[1] >= 4 ? t[0] : t[0] - 1) : undefined, fyEnd = ok(i.profitYear) ? i.profitYear : now;
+    // ELIG-BOOST: the interest typed from the profit and loss, once, up to a year of the payer's EMIs.
+    const emiYear: number[] = [];
+    const typedInterest = (a: EligInput['applicants'][number]) => (ok(a.plInterest) && a.plInterest > 0 && a.incomes.some((x) => PROFIT.kinds.includes(x.kind) && x.kind !== 'presumptive') ? a.plInterest : 0);
     (i.loans ?? []).forEach((l, k) => {
       if (!ok(l.emi) || l.emi <= 0) return;
       // ELIG23 point 7: a share typed as a percent comes first; blank, all of it.
       const part = ok(l.sharePct) ? (l.sharePct > 0 && l.sharePct <= 100 ? l.sharePct / 100 : 1)
         : l.pays === 'part' && ok(l.part) && l.part > 0 && l.part <= l.emi ? l.part / l.emi : 1;
-      const left = l.ends ? apart(i.today, l.ends) : undefined;
-      if (left === undefined || left > 0) running.push({ emi: l.emi * part, until: left });
+      const left = l.ends ? apart(i.today, l.ends) : ok(l.left) && l.left >= 0 ? Math.floor(l.left) : undefined;
+      // ELIG-BOOST: an EMI with a year or less left is out, its interest too; one closed is out, its interest still back.
+      const near = !l.closed && left !== undefined && left > 0 && left <= RUNNING.soonMonths, on = left === undefined || left > RUNNING.soonMonths;
+      if (on && !l.closed) running.push({ emi: l.emi * part, until: left });
       const who = ok(l.who) && l.who >= 1 ? l.who : 1, a = i.applicants[who - 1];
+      if (a && (on || (l.closed && (left as number) > 0))) emiYear[who - 1] = (emiYear[who - 1] ?? 0) + l.emi * part * 12;
       const books = a && (a.profile === 'business' || a.profile === 'professional' || a.incomes.some((x) => PROFIT.kinds.includes(x.kind) && x.kind !== 'presumptive'));
       // ELIG22: the Simple way adds no interest back.
-      if (!a || !books || i.simple || !l.inBooks || fyEnd === undefined) return;
+      if (!a || !books || near || i.simple || !l.inBooks || fyEnd === undefined || typedInterest(a) > 0) return;
       const x = interestAgain(l, i.today, fyEnd);
       interest[k] = x;
       // Added back, at the applicants' part, only beside a profit that counts.
-      if (x !== undefined && x > 0 && profitYear[(who as number) - 1] > 0) incomes.push({ from: 1, to: lastOf(a, EXIT.self.age), year: x * part * pct });
+      if (x !== undefined && x > 0 && profitYear[(who as number) - 1] > 0) incomes.push({ from: 1, to: profitEnds(a), year: x * part * pct });
+    });
+    i.applicants.forEach((a, w) => {
+      const back = Math.min(typedInterest(a), emiYear[w] ?? 0);
+      const profits = i.simple ? a.incomes.some((x) => PROFIT.kinds.includes(x.kind) && x.kind !== 'presumptive' && ok(x.amount) && x.amount > 0 && (simpleAgain(a, x) ?? 0) > 0) : profitYear[w] > 0;
+      if (back > 0 && profits) incomes.push({ from: 1, to: profitEnds(a), year: back * pct });
     });
   } else {
     const ends = (i.ends ?? []).filter((e) => ok(e.emi));
@@ -421,9 +437,15 @@ function keepOnGrossAgain(i: EligInput, g: number): number {
 }
 
 export function roomByYear(input: EligInput, t: number, grown = 1): { income: number; keep: number; running: number; room: number } {
-  const grow = ok(input.incomePct) ? (grown * input.incomePct) / 100 : grown, r = roomFree(periodsAgain(input), t, grow);
+  const grow = ok(input.incomePct) ? (grown * input.incomePct) / 100 : grown, r = shifted(input, roomFree(periodsAgain(input), t, grow));
   // ELIG22: never above the EMI the applicants can afford.
   return ok(input.afford) && input.afford > 0 && r.room > input.afford ? { ...r, room: input.afford } : r;
+}
+/** The FOIR moved by points (`foirShift`), again: the room before it as a share of income, plus the points, held to 0 to 100. */
+function shifted(i: EligInput, r: { income: number; keep: number; running: number; room: number }) {
+  if (!ok(i.foirShift) || !(r.income > 0)) return r;
+  const share = Math.min(100, Math.max(0, ((r.income - r.keep) / r.income) * 100 + i.foirShift)), keep = r.income * (1 - share / 100);
+  return { ...r, keep, room: r.income - keep - r.running };
 }
 function roomFree(i: EligInput, t: number, grow: number): { income: number; keep: number; running: number; room: number } {
   // Lease rental discounting: the rent a year less the taxes, to the lease's end; the EMI takes its share, nothing else.
@@ -491,7 +513,7 @@ export function checkEligibility(input: EligInput, e: Eligibility = eligibility(
       const endLump = inWay.filter((b) => b.m === w.months).reduce((x, b) => x + b.B, 0);
       if (e.cap && w.largest > e.cap.amount) notes.push(`${id}: ${w.largest} over the asset's limit ${e.cap.amount}`);
       if (!asked) {
-        if (w.capped && !(w.carries !== undefined && w.carries > w.largest)) notes.push(`${id}: held to the limit, yet the income carries no more`);
+        if (w.capped && !(w.carries !== undefined && w.carries > w.largest)) notes.push(`${id}: held to the limit, yet the income supports no more`);
         if (w.capped && (!e.cap || w.worth !== e.cap.amount)) notes.push(`${id}: held to a limit not the asset's`);
         if (!w.capped && w.worth !== w.roomWorth) notes.push(`${id}: worth and the room's worth differ though not held`);
       }
@@ -562,7 +584,7 @@ export function checkEligibility(input: EligInput, e: Eligibility = eligibility(
       near(w.interest, interestAll, `${id}: the interest over the loan`, 1);
       near(w.interest, paidAll - w.largest, `${id}: the interest, all paid less the loan`, 2);
       near(pv, w.largest, `${id}: the payments' value today`, w.months);
-      if (!asked && w.lowered !== w.largest < Math.floor(w.worth / ROUND_TO) * ROUND_TO) notes.push(`${id}: lowered or not`);
+      if (!asked && w.lowered !== w.largest < Math.floor(w.worth / ROUND_TO + 1e-9) * ROUND_TO) notes.push(`${id}: lowered or not`);
       if (asked) shapeAgain(i, id, w, M, notes);
       // Not short: what the room carries over the same months, at the way's own instalments' rooms.
       else if (id === 'emi' || id === 'tiered' || id === 'ends') {
@@ -640,7 +662,7 @@ export function checkEligibility(input: EligInput, e: Eligibility = eligibility(
   }
   const en = e.ways.ends, weigh = t ?? one;
   if (en) {
-    if (!weigh || en.largest <= weigh.largest || !e.ends) notes.push('ends: shown, yet adds nothing');
+    if (!weigh || en.largest <= weigh.largest || !e.ends) notes.push('ends: shown, yet adds no loan');
     else {
       near(e.ends.more, en.largest - weigh.largest, 'ends: what they add', 0);
       near(e.ends.moreInterest, en.interest - weigh.interest, 'ends: the interest they add', 0.01);
@@ -648,7 +670,7 @@ export function checkEligibility(input: EligInput, e: Eligibility = eligibility(
     }
   }
   // Part repaid at retirement leads whenever it is shown: it is shown only when it carries more than the way that would lead.
-  if (rw && ((e.main !== 'retire' && !e.chosen) || rw.largest <= Math.max(t?.largest ?? 0, one?.largest ?? 0))) notes.push('retire: shown, yet it does not lead or adds nothing');
+  if (rw && ((e.main !== 'retire' && !e.chosen) || rw.largest <= Math.max(t?.largest ?? 0, one?.largest ?? 0))) notes.push('retire: shown, yet it does not lead or adds no loan');
   if (t && one) {
     near(e.more ?? 0, t.largest - one.largest, 'what the tiers add', 0);
     if (t.largest > one.largest) near(e.moreInterest ?? NaN, t.interest - one.interest, 'what the tiers add to the interest', 0.01);
@@ -693,7 +715,7 @@ export function checkEligibility(input: EligInput, e: Eligibility = eligibility(
       const keep = i.loan === 'lrd' ? (mid * (100 - (share as number))) / 100 : keepOnGrossAgain(i, mid);
       // A pension loan's gross pension needed: after its tax too (D-POL-55).
       const net = i.loan === 'pension' ? mid - pensionTaxYearAgain(i, mid * 12) / 12 : mid;
-      if (net - keep >= need) hi = mid; else lo = mid;
+      if (net - (ok(i.foirShift) && net > 0 ? net * (1 - Math.min(100, Math.max(0, ((net - keep) / net) * 100 + i.foirShift)) / 100) : keep) >= need) hi = mid; else lo = mid;
     }
     // Both round up past a hair (1e-6): the closed form and the halving may fall either side of a whole rupee by less.
     near(w.incomeNeeded, Math.ceil(hi - 1e-6), 'income needed', 0);
@@ -925,7 +947,7 @@ function checkNoCost(i: EligInput, c: NonNullable<Eligibility['noCost']>, notes:
   near(c.cost, c.gst + fee, 'the cost', 0.005);
   const x = (c.ratePct as number) / 1200;
   const pv = rows.reduce((s, row) => s + (row.paid + row.gst) / Math.pow(1 + x, row.k), 0);
-  near(pv, c.price - fee, 'what is paid, at its rate a year, today', 1);
+  near(pv, c.price - fee, 'what is paid, at its rate per year, today', 1);
 }
 
 /** The rate dragged, again (EL-1, EL-7 point 1): the case at the moved rate worked again by the second route, the loan

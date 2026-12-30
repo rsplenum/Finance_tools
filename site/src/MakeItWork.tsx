@@ -10,6 +10,7 @@ import type { ComponentChildren } from 'preact';
 import { RATIO_SHORT, type BoardMove, type CheckRow } from './board-model';
 import { useRef, useState } from 'preact/hooks';
 import { bound } from './doc/doc';
+import { RailHint, useRailDrag } from './rail-drag';
 import { BUTTON, LINK_BUTTON } from './fields';
 
 /** A line of a way: what moves, from what it was to what it becomes; `was` left out, a fact that stays. */
@@ -88,10 +89,7 @@ function Fader({ x, pre }: { x: DeskLever; pre: string }) {
   // Where the knob stands, 0 at the foot of the track and 1 at its top; and back, to a whole step.
   const t = room ? (down ? (hi - value) / (hi - lo) : (value - lo) / (hi - lo)) : 1;
   const of = (k: number) => { const r = Math.min(1, Math.max(0, k)), raw = down ? hi - r * (hi - lo) : lo + r * (hi - lo); return clamp(lo + Math.round((raw - lo) / step) * step); };
-  const at = (e: PointerEvent) => {
-    const el = rail.current!, r = el.getBoundingClientRect(), pad = parseFloat(getComputedStyle(el).getPropertyValue('--pad')) || 0;
-    set(of((r.bottom - pad - e.clientY) / (r.height - 2 * pad)));
-  };
+  useRailDrag(rail, { at: t, pad: 13.5, set: (k) => set(of(k)), grab: () => rail.current?.focus({ preventScroll: true }), off: !live });
   const by = (k: number) => set(clamp(value + (down ? -k : k)));
   const page = Math.max(step, Math.round((hi - lo) / 10 / step) * step);
   const keys: Record<string, () => void> = { ArrowUp: () => by(step), ArrowRight: () => by(step), ArrowDown: () => by(-step), ArrowLeft: () => by(-step),
@@ -101,8 +99,6 @@ function Fader({ x, pre }: { x: DeskLever; pre: string }) {
     <div ref={rail} id={`${pre}-slider-${id}`} class="fader-rail" role="slider" aria-orientation="vertical" aria-label={head}
       aria-valuemin={lo} aria-valuemax={hi} aria-valuenow={down ? hi + lo - value : value} aria-valuetext={`${held ? 'Kept as entered' : m.move}: ${m.to}`}
       {...(live ? { tabIndex: 0 } : { 'aria-disabled': 'true' })}
-      onPointerDown={live ? (e) => { rail.current!.setPointerCapture(e.pointerId); at(e); } : undefined}
-      onPointerMove={live ? (e) => { if (rail.current!.hasPointerCapture(e.pointerId)) at(e); } : undefined}
       onKeyDown={live ? (e) => { const k = keys[e.key]; if (k) { e.preventDefault(); k(); } } : undefined}>
       <span class="fader-knob" style={{ bottom: `calc(var(--pad) + ${t} * (100% - 2 * var(--pad)))` }} />
     </div>
@@ -119,13 +115,13 @@ export function Desk({ groups, pre = 'rep', testid, head }: {
   groups: { id: string; name: string; levers: DeskLever[] }[]; pre?: string; testid?: string; head?: string;
 }) {
   const live = groups.filter((g) => g.levers.length > 0), n = live.reduce((k, g) => k + g.levers.length, 0);
-  return <div data-testid={testid} class="fader-desk" data-n={n} style={{ '--n': n, '--cols': live.flatMap((g) => g.levers).map((x) => { const w = Math.max(...x.short.split(' ').map((k) => k.length)); return `minmax(0, ${w > 8 ? 'var(--long, 1.75fr)' : w > 7 ? 'var(--mid, 1.25fr)' : '1fr'})`; }).join(' ') }}>
+  return <><RailHint /><div data-testid={testid} class="fader-desk" data-n={n} style={{ '--n': n, '--cols': live.flatMap((g) => g.levers).map((x) => { const w = Math.max(...x.short.split(' ').map((k) => k.length)); return `minmax(0, ${w > 8 ? 'var(--long, 1.75fr)' : w > 7 ? 'var(--mid, 1.25fr)' : '1fr'})`; }).join(' ') }}>
     {head && <p class="fader-head">{head}</p>}
     {live.map((g) => <div key={g.id} role="list" aria-labelledby={`${pre}-desk-${g.id}`} data-testid={`${testid}-${g.id}`} class="fader-group">
       <p id={`${pre}-desk-${g.id}`} class="fader-group-name" style={{ gridRow: head ? 2 : 1, gridColumn: `span ${g.levers.length}` }}>{g.name}</p>
       {g.levers.map((x) => <Fader key={x.id} x={x} pre={pre} />)}
     </div>)}
-  </div>;
+  </div></>;
 }
 
 /** The score under a desk (REV43e, Rahul's UX-43d.2: "the sliders and ratios" on every tool, one part): pinned above the

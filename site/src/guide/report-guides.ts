@@ -292,7 +292,7 @@ function mudraGuide(): Guide {
     question: 'Mudra loan project report: levels, EMI and guarantee fee',
     title: 'Pradhan Mantri Mudra Yojana: loan limits, EMI and fee',
     description: 'Shishu, Kishor, Tarun and Tarun Plus limits, with a calculator for the EMI, the 0.75% guarantee fee and the cash cover left after household drawings.',
-    scheme: `Pradhan Mantri Mudra Yojana is a loan, not a subsidy: up to ${rs(MUDRA.mostInAll)} to a micro business, its term loan and limit together, with no collateral, at the lender’s own rate. Its levels go up to ${MUDRA.levels.map((v) => `${rs(v.upTo)} (${v.label})`).join(', ')}.`,
+    scheme: `Pradhan Mantri Mudra Yojana is a loan, not a subsidy: up to ${rs(MUDRA.mostInAll)} to a micro business, its term loan and limit together, with no collateral, at the bank’s own rate. Its levels go up to ${MUDRA.levels.map((v) => `${rs(v.upTo)} (${v.label})`).join(', ')}.`,
     lead: `A tailoring shop applies for a term loan of ${rs(term)} and a working-capital limit of ${rs(limit)}. Together they come to ${rs(m.total)}, which falls in Mudra’s ${m.level.label} level.`,
     notes: [],
     who: { name: 'a tailoring shop', line: 'A new proprietorship for stitching and alterations, with machines and fittings.' },
@@ -318,7 +318,7 @@ function mudraGuide(): Guide {
       ], text: [`Tarun Plus is open only to a borrower who has repaid a Tarun loan. A Mudra loan needs no collateral up to ${rs(m.collateralFreeUpTo)}: a government guarantee covers it, and its fee is a cost in the report.`] },
       { head: 'Cost and finance', table: { caption: 'The shop’s cost and means of finance', head: ['', 'Amount'], rows: [...costTable(printed, '').rows, ...financeRows(printed, '')] } },
       { head: 'Sales, profit and DSCR by year', table: yearsTable(exact, printed, 'Sales, profit and the DSCR each year') },
-      { head: 'Applying', text: [`Banks, small finance banks, NBFCs and microfinance lenders give Mudra loans; the application can start on ${m.apply.label}. The lender checks the same report: the project cost, the means of finance, and whether the shop’s cash covers its instalments.`] },
+      { head: 'Applying', text: [`Banks, small finance banks, NBFCs and microfinance companies give Mudra loans; the application can start on ${m.apply.label}. Each of them checks the same report: the project cost, the means of finance, and whether the shop’s cash covers its instalments.`] },
     ],
     calc: { kind: 'mudra', termLoan: term, limit },
     carry: 'mudra',
@@ -364,7 +364,7 @@ function msmeGuide(): Guide {
       { head: 'Cost and finance', table: { caption: 'The plant’s cost and means of finance', head: ['', 'Amount'], rows: [...costTable(printed, '').rows, ...financeRows(printed, '')] }, equations: [
         { name: 'Margin money', op: '÷', terms: [rs(f.promoter), rs(f.total)], result: pct(f.promoterPct) },
       ], text: ['Cost of project includes interest until sales start and the margin for stock and debtors.'] },
-      { head: 'Sales, profit and DSCR by year', table: yearsTable(exact, printed, 'Sales, profit and the DSCR each year'), text: ['A lender looks first at the year with the lowest DSCR, because an average can hide it.'] },
+      { head: 'Sales, profit and DSCR by year', table: yearsTable(exact, printed, 'Sales, profit and the DSCR each year'), text: ['A bank looks first at the year with the lowest DSCR, because an average can hide it.'] },
       { head: 'The sections a bank expects', list: [
         'The promoters and the business, in a few lines.',
         'The cost of the project by head, and the means of finance.',
@@ -490,7 +490,7 @@ function odopGuide(): Guide {
     calc: { kind: 'pmfme', machinery: civil.machinery, building: civil.building },
     carry: 'odop',
     bench: schemeBench('odop', { head: 'A bigger building', on: '2,00,000', caption: 'A raisin unit with each size of building',
-      text: `The same ${rs(civil.machinery)} of machinery and loan with a smaller or larger drying shed. PMFME allows the building only up to ${PMFME.civilMaxPct}% of the eligible project cost; beyond that, a costlier building adds nothing to the grant. Tap a row to try it above.`,
+      text: `The same ${rs(civil.machinery)} of machinery and loan with a smaller or larger drying shed. PMFME allows the building only up to ${PMFME.civilMaxPct}% of the eligible project cost; beyond that, a costlier building does not increase the grant. Tap a row to try it above.`,
       cols: ['Building', 'Eligible building cost', 'Eligible project cost', 'Grant', 'Lowest DSCR'],
       rows: ['1,00,000', '2,00,000', '4,00,000', '6,00,000', '8,00,000'].map((building) => ({
         key: building, set: { building },
@@ -615,7 +615,7 @@ function bizEmiGuide(): Guide {
       ], text: [`Interest is charged each month on the outstanding balance, so ${c.ratePct}% over ${c.years} years adds ${pct(share)}, not ${c.ratePct * c.years}%. The EMI here is rounded up to the next rupee, and the last instalment takes only what is left.`] },
       { head: 'The EMI at other rates and tenures', table: { caption: `EMI on ${rs(c.amount)} by rate and tenure`, head: ['Tenure (years)', ...c.rates.map((r) => `${r}%`)], rows: grid.map(({ t, row }) => ({
         cells: [String(t), ...row.map((x) => rs(x.emi))], ...(t === c.years ? { kind: 'mark' as const } : {}),
-      })) }, text: [`Read a lender’s quote against the row of its tenure. A rate 2 percentage points lower saves ${rs(e.emi - lower.emi)} per month here; a longer tenure lowers the EMI further but adds interest, as the comparison above shows.`] },
+      })) }, text: [`Read a bank’s quote against the row of its tenure. A rate 2 percentage points lower saves ${rs(e.emi - lower.emi)} per month here; a longer tenure lowers the EMI further but adds interest, as the comparison above shows.`] },
       { head: 'Interest over the loan', table: { caption: `Interest paid on ${rs(c.amount)} by rate and tenure`, head: ['Tenure (years)', ...c.rates.map((r) => `${r}%`)], rows: grid.map(({ t, row }) => ({
         cells: [String(t), ...row.map((x) => rs(x.interest))], ...(t === c.years ? { kind: 'mark' as const } : {}),
       })) } },
@@ -624,8 +624,8 @@ function bizEmiGuide(): Guide {
       })) }, see: { text: 'A term loan’s EMI and interest with a moratorium', href: '/repayment-schedule/term-loan-emi/' } },
     ],
     calc: { kind: 'emi', amount: c.amount, ratePct: c.ratePct, years: c.years, start: c.start },
-    source: `The cloth shop’s loan is disbursed in ${monthName(c.start)}; the rates are a range to compare quotes against, not any lender’s. ${WORKED_EMI}`,
-    own: { text: 'Replace the example with your own loan: a moratorium, a step-up, a rate change or a part payment, month by month, with a schedule for the lender.', href: '/repayment-schedule/', cta: 'Open the repayment schedule' },
+    source: `The cloth shop’s loan is disbursed in ${monthName(c.start)}; the rates are a range to compare quotes against, not any bank’s. ${WORKED_EMI}`,
+    own: { text: 'Replace the example with your own loan: a moratorium, a step-up, a rate change or a part payment, month by month, with a schedule for the bank.', href: '/repayment-schedule/', cta: 'Open the repayment schedule' },
   };
 }
 

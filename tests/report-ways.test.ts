@@ -62,7 +62,7 @@ describe('the report: one form, two ways (MODE3)', () => {
     expect(fixedMonthText(odd)).toBe('83,333.33');
     expect(inputOf({ ...odd, fixedMonth: '90,000', fixed: '' }).fixedCosts).toBe(1080000);
   });
-  it('A: a quarterly loan\'s years are four instalments a year', () => {
+  it('A: a quarterly loan\'s years are four instalments per year', () => {
     // 5 years × 4 = 20 instalments, never 60 (5 × 12); both run 60 months after the moratorium.
     const q: ReportState = { ...S, years: '5', loan: { ...S.loan, repayment: 'quarterly' } };
     expect(emisOf(inputOf(q).loan)).toBe(20);

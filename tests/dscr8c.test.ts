@@ -61,7 +61,7 @@ describe('a loan drawn in stages', () => {
   });
   it('asks again for terms past what the schedule works (SIM0\'s walk), never passes them to it', () => {
     expect(loanNeeds({ ...base, instalments: 36000 })).toEqual(['Number of instalments, 50 years at most with the moratorium']);
-    expect(loanNeeds({ ...base, ratePct: 100 })).toEqual(['Interest rate (% a year), 60% a year at most']);
+    expect(loanNeeds({ ...base, ratePct: 100 })).toEqual(['Interest rate (% per year), 60% per year at most']);
   });
   it('asks again for a draw outside the moratorium or shares of 100% or more', () => {
     expect(loanNeeds({ ...base, draws: [{ month: '2026-07', pct: 40 }] }).length).toBe(1);

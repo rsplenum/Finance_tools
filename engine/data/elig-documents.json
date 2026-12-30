@@ -3,7 +3,7 @@
   "date": "2026-12-27",
   "sure": "review",
   "reviewBy": "2027-12-27",
-  "source": "Rahul's brief of 27-12-2026 (row DESK-ELIG) and the published sources the DSCR's list already reads (engine/data/dscr-documents.json). Each row names its source in `sources`; a lender may ask for more or for less.",
+  "source": "Rahul's brief of 27-12-2026 (row DESK-ELIG) and the published sources the DSCR's list already reads (engine/data/dscr-documents.json). Each row names its source in `sources`; a bank may ask for more or for less.",
   "status": "Written 27-12-2026. The years and months are each row's own `n`.",
   "sources": {
     "brief": {
@@ -181,7 +181,7 @@
             "months": 12
           },
           "what": "Sanction letter and statement of account of each existing loan for the last {months} months",
-          "why": "Existing EMIs of {emis} a month, and the balance outstanding"
+          "why": "Existing EMIs of {emis} per month, and the balance outstanding"
         }
       ]
     },
@@ -222,7 +222,7 @@
           "when": [
             "property"
           ],
-          "what": "Encumbrance certificate for the period required by the lender",
+          "what": "Encumbrance certificate for the period required by the bank",
           "why": "No prior charge on the property"
         },
         {

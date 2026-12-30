@@ -1,7 +1,7 @@
 /** Base arithmetic, checked against textbook figures (not figures this code produced). */
 import { describe, it, expect } from 'vitest';
 import { between, emi, inr, leastWhole, words } from '../engine/util';
-import { parseAmount, parseDate, parseMonth } from '../engine/parse';
+import { parseAmount, parseDate, parseMonth, parseSum } from '../engine/parse';
 
 describe('loan maths', () => {
   it('EMI of Rs.10,00,000 at 12% for 12 months is Rs.88,848.79, rounded up to Rs.88,849', () => {
@@ -40,4 +40,14 @@ describe('the least whole step', () => {
     expect(got).toBe(2e17);
     expect(tried).toBeLessThan(60);
   });
+});
+
+/** Several EMIs or salaries typed in one box (HLE1). 12,000 + 8,500 + 10,196: 20,500, then 30,696, added by hand. */
+describe('a sum typed with plus signs', () => {
+  it.each([
+    ['12000+8500+10196', 30696], ['130000+75000', 205000], ['12,000 + 8,500 + ₹10,196', 30696], ['₹1,30,000 + ₹75,000', 205000],
+    ['12000+8500+', 20500], ['+12000', 12000], ['12000++8500', 20500], ['12000', 12000], ['0+0', 0], ['1.3 L + 75000', 205000], ['0.1+0.2', 0.3],
+  ])('%s is %d', (typed, sum) => expect(parseSum(typed)).toBe(sum));
+  it.each(['', '   ', '+', '+ +', 'abc', '12000+abc', '12000+-500', '-12000', '12000-500', '12000*2', '1e9999', `12000+${'9'.repeat(400)}`, 'alert(1)+1', 'Infinity+1', 'NaN'])(
+    'takes no figure from "%s"', (typed) => expect(parseSum(typed)).toBeUndefined());
 });

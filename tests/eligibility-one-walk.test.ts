@@ -78,7 +78,7 @@ describe('ELIG20: Simple and Expert are one walk', () => {
     for (const I of [R1, SALARIED, four()]) for (const s of ways(I).simple) if (s.kind === 'boxes') expect(s.qs.length, s.id).toBeGreaterThan(0);
   });
 
-  it('salaried: Professional asks the lender\'s take-home; Simple does not, until it is typed or opened', () => {
+  it('salaried: Professional asks the bank\'s take-home; Simple does not, until it is typed or opened', () => {
     const has = (stops: ReturnType<typeof ways>['simple']) => stops.some((s) => s.qs.some((q) => q.id === 'takeHome'));
     expect(has(ways(SALARIED).pro)).toBe(true);
     expect(has(ways(SALARIED).simple)).toBe(false);

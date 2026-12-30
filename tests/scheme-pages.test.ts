@@ -56,7 +56,7 @@ describe('/project-report/cgtmse/', () => {
 
 describe('who gets ₹10 crore under CGTMSE (UX-105)', () => {
   const P = '/project-report/cgtmse/';
-  it('names each lender’s cap in the first table, and the enterprise it is for', () => {
+  it('names each bank’s cap in the first table, and the enterprise it is for', () => {
     expect(at(P).tables[0].id).toBe('lenders');
     expect(tab(P, 'lenders').map((r) => n(r[1]))).toEqual([10, 5, 2, 0.5].map((cr) => cr * 1e7));
     expect(at(P).tables[0].text).toMatch(/micro or small enterprise registered on Udyam.*medium enterprise is not eligible/);
@@ -67,7 +67,7 @@ describe('who gets ₹10 crore under CGTMSE (UX-105)', () => {
     for (const x of ['90% at every loan size up to ₹10 crore', 'at least 51%', 'investment grade', '10% less', 'share covered']) expect(w).toContain(x);
     expect(at(P).tables.find((t) => t.id === 'cover')!.note).toContain('gets 85% cover up to ₹5 lakh, the rate for any micro enterprise. It gets 80% above ₹5 lakh up to ₹50 lakh, and 75% above ₹50 lakh.');
   });
-  it('never gives ₹10 crore without its lender, in either page’s answer', () => {
+  it('never gives ₹10 crore without its bank, in either page’s answer', () => {
     for (const p of [P, '/project-report/msme-loan/']) expect(at(p).answer).toMatch(/₹10 crore (at|from) a commercial bank/);
   });
 });
@@ -129,7 +129,7 @@ describe('/repayment-schedule/term-loan-emi/', () => {
     rows(P).forEach(([, e, all, extra], i) => { const w = walk(...cases[i]); near(n(e), w.e); near(n(all), w.interest, 3); near(n(extra), w.interest - plain, 4); });
     expect(termProps().start).toMatchObject({ amount: L, rate: 10.5, years: 7, holiday: 6 });
   });
-  it('shows the first two years’ debt service and DSCR on ₹6,90,000 a year, each at two decimals (UX-105)', () => {
+  it('shows the first two years’ debt service and DSCR on ₹6,90,000 per year, each at two decimals (UX-105)', () => {
     // By a separate month-by-month walk: EMIs of ₹42,151.68, 44,358.10, 46,738.44, 46,947.42 and 52,121.19.
     expect(tab(P, 'first-year').map((r) => [r[2], r[4]])).toEqual([['1.36', '1.36'], ['1.74', '1.30'], ['2.46', '1.23'], ['2.63', '1.22'], ['None due', '1.10']]);
     expect(JSON.stringify(at(P))).not.toMatch(/\b\d\.\d{3,}\b/);

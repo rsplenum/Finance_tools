@@ -29,7 +29,7 @@ function termsOf(plan: Answer['plan']): [string, string][] {
   if (plan.kind === 'tiered') out.push(['Tiers', `EMI set for ${TIER_SET_WORDS[plan.tierSet ?? 'every'].toLowerCase()}: ${(plan.tiers ?? []).map((t) => `${t.count} ${t.instalment === undefined ? 'worked out' : `at ${rupee(t.instalment)}`}${t.surplus === undefined ? '' : `, surplus ${rupee(t.surplus)}`}`).join('; then ')}`]);
   if (plan.kind === 'negotiated') out.push(['Agreed principal', (plan.runs ?? []).map((t) => (t.principal === undefined ? `${t.count} repaying the rest` : `${t.count} of ${rupee(t.principal)}`)).join(', then ')]);
   for (const x of plan.prepay ?? []) out.push(['Lump sum', `${rupee(x.amount)} with instalment ${x.at}, then ${x.then === 'sooner' ? 'the instalment kept, finishing sooner' : 'the end kept, a smaller instalment'}`]);
-  for (const x of plan.rates ?? []) out.push(['Rate change', `${x.ratePct}% a year from instalment ${x.at}`]);
+  for (const x of plan.rates ?? []) out.push(['Rate change', `${x.ratePct}% per year from instalment ${x.at}`]);
   return out;
 }
 
@@ -41,7 +41,7 @@ function scheduleDocWhole(a: Answer | undefined, today: string): Doc | undefined
   if (!a || a.blocked.length) return undefined;
   const { s, plan } = a, exact = Boolean(plan.exact), every = EVERY_WORD[plan.every as 1];
   const facts: [string, string][] = [
-    ['Loan amount', `₹${inr(plan.amount as number)}${a.largest !== undefined ? ', the maximum repayable in tiers' : ''}`], ['Rate of interest', `${plan.ratePct}% a year`],
+    ['Loan amount', `₹${inr(plan.amount as number)}${a.largest !== undefined ? ', the maximum repayable in tiers' : ''}`], ['Rate of interest', `${plan.ratePct}% per year`],
     ['Total tenure', `${plan.tenureMonths} months, including any moratorium`],
     ['Moratorium', plan.holidayMonths ? `${plan.holidayMonths} months, interest ${plan.holidayInterest === 'added' ? 'capitalised' : 'serviced monthly'}` : 'None'],
     ['Mode of repayment', `${KIND_WORDS[a.kind].label}, one instalment every ${every}${plan.interestMonthly && every !== 'month' && !isLevel(a.kind) ? ', interest serviced monthly' : ''}`],
@@ -87,7 +87,7 @@ function scheduleDocWhole(a: Answer | undefined, today: string): Doc | undefined
     ? [{ kind: 'heading', text: 'Instalments' }, { kind: 'table', table: { unit: 'Rupees', columns: [{ label: 'Instalment no.', wrap: 1 }, { label: 'Number' }, { label: 'Amount' }], rows: runs } }]
     : [{ kind: 'text', text: `Instalments: ${a.instalments}.` }];
   const blocks: Block[] = [
-    { kind: 'title', text: 'Repayment schedule', sub: `${rupee(plan.amount)} at ${plan.ratePct}% a year, ${a.kind === 'emi' ? 'by EMI' : KIND_WORDS[a.kind].label.toLowerCase()}, over ${plan.tenureMonths} months` },
+    { kind: 'title', text: 'Repayment schedule', sub: `${rupee(plan.amount)} at ${plan.ratePct}% per year, ${a.kind === 'emi' ? 'by EMI' : KIND_WORDS[a.kind].label.toLowerCase()}, over ${plan.tenureMonths} months` },
     { kind: 'figures', items: [
       { label: a.hero.label, value: a.hero.figure, note: a.hero.per },
       { label: 'Total interest', value: money(s.interest) },

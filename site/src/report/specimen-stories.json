@@ -48,7 +48,7 @@
         {
           "who": "A wholesaler in Nashik city",
           "firm": "order",
-          "said": "Trial order of 300 kg a month for three months from the first sale",
+          "said": "Trial order of 300 kg per month for three months from the first sale",
           "date": "02-11-2026"
         },
         {
@@ -95,7 +95,7 @@
       "ops": [
         [
           "Working",
-          "One shift of eight hours, 300 days a year"
+          "One shift of eight hours, 300 days per year"
         ],
         [
           "The line",
@@ -280,12 +280,12 @@
           "risk": "Buyers pay later than planned",
           "hits": "Stock, debtors and creditors days",
           "sign": "The wholesaler paying after the agreed days",
-          "does": "Cash on delivery for small shops; the limit sized on the stated days"
+          "does": "Cash on delivery for small shops; the limit worked out from the stated days"
         }
       ],
       "respond": {
         "down": "Hold fixed costs; delay the second helper; the partners take no drawings in the first year",
-        "severe": "The partners bring in additional funds; the lender is informed before any instalment falls overdue"
+        "severe": "The partners bring in additional funds; the bank is informed before any instalment falls overdue"
       },
       "open": [
         [
@@ -367,13 +367,13 @@
         {
           "who": "An auto-parts maker in the MIDC industrial area",
           "firm": "order",
-          "said": "Purchase order for 8,000 kg of five-layer boxes a month for a year, from the first sale",
+          "said": "Purchase order for 8,000 kg of five-layer boxes per month for a year, from the first sale",
           "date": "04-11-2026"
         },
         {
           "who": "A spice maker in the same area",
           "firm": "order",
-          "said": "Purchase order for 5,000 kg of printed three-layer boxes a month",
+          "said": "Purchase order for 5,000 kg of printed three-layer boxes per month",
           "date": "09-11-2026"
         },
         {
@@ -414,7 +414,7 @@
       "ops": [
         [
           "Working",
-          "One shift of eight hours, 300 days a year; a second shift when orders allow"
+          "One shift of eight hours, 300 days per year; a second shift when orders allow"
         ],
         [
           "The line",
@@ -594,12 +594,12 @@
           "risk": "Buyers pay later than agreed",
           "hits": "Stock, debtors and creditors days",
           "sign": "A buyer paying after the agreed days",
-          "does": "Bills each week; the limit sized on the stated days"
+          "does": "Bills each week; the limit worked out from the stated days"
         }
       ],
       "respond": {
         "down": "Hold fixed costs; run one shift only; the partners take no drawings in the first year",
-        "severe": "The partners bring in additional funds; the lender is informed before any instalment falls overdue"
+        "severe": "The partners bring in additional funds; the bank is informed before any instalment falls overdue"
       },
       "open": [
         [
@@ -711,7 +711,7 @@
       "ops": [
         [
           "Working",
-          "Two shifts of eight hours, 310 days a year"
+          "Two shifts of eight hours, 310 days per year"
         ],
         [
           "The line",

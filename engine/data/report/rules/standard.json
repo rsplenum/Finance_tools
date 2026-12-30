@@ -39,7 +39,7 @@
     { "id": "ch.cost", "says": "Every report." },
     { "id": "ch.sales", "says": "Every report; products when sales are by product." },
     { "id": "ch.repay", "says": "A term loan: the cover by year against the usual levels, and the reading (comfortable, tight or short)." },
-    { "id": "ch.repay.ratios", "says": "A term loan: every ratio a lender checks, year by year, each with a line on what it means, against the usual level where lenders set one (RATIOS)." },
+    { "id": "ch.repay.ratios", "says": "A term loan: every ratio a bank checks, year by year, each with a line on what it means, against the usual level where banks set one (RATIOS)." },
     { "id": "ch.monthly", "says": "The Professional report (levels.json): the first year from the first sale, month by month, each month's cash against what falls due, worked twice (engine/report-month.ts) and withheld with its reason when the two ways differ." },
     { "id": "ch.timeline.milestones", "when": ["level.professional"], "says": "The Professional report: the dates that matter, from the loan's first draw to its last instalment, each from the engine's schedule." },
     { "id": "ch.cost.facilities", "when": ["level.professional"], "says": "The Professional report: each loan and limit, with its amount, rate and how it is repaid." },

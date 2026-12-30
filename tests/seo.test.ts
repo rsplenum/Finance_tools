@@ -63,7 +63,7 @@ describe('/llms.txt', () => {
   const free = llmsTxt({ site: SITE, guides, samples, live: false, papers });
   const live = llmsTxt({ site: SITE, guides, samples, live: true, papers });
   it('starts as llmstxt.org asks: the name, then a one-line summary', () => {
-    expect(free.split('\n').slice(0, 3)).toEqual(['# Arthaganit', '', expect.stringMatching(/^> Arthaganit makes the documents a lender/)]);
+    expect(free.split('\n').slice(0, 3)).toEqual(['# Arthaganit', '', expect.stringMatching(/^> Arthaganit makes the documents a bank/)]);
   });
   it('links every tool, every guide given and each sample, on the site’s address', () => {
     for (const t of READY) expect(free).toContain(`[${t.name}](https://arthaganit.com${t.href}): ${t.what}`);

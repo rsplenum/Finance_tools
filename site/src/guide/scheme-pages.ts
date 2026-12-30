@@ -56,7 +56,7 @@ function mudra(): RulePage {
     live: 'Change any figure. The level, the EMI and the cash cover update as you type.',
     bench: {
       head: 'Mudra EMI and cash cover at each level', on: 'tarun',
-      text: `Cash cover is the month’s surplus divided by the EMI and the guarantee fee. A lender commonly looks for ${two(LEVEL)} or more after household drawings. Tap a row to load it above.`,
+      text: `Cash cover is the month’s surplus divided by the EMI and the guarantee fee. A bank commonly looks for ${two(LEVEL)} or more after household drawings. Tap a row to load it above.`,
       table: { caption: 'EMI and cash cover on a loan at each Mudra level, before and after household drawings', head: ['Level and loan (₹)', 'EMI (₹)', 'Cash cover before drawings (times)', 'Cash cover after drawings (times)'], rows: cases.map(({ level, set }) => {
         const m = mudraOf(set);
         return { cells: [`${level.label}: ${fig(set.loan)}`, fig(m.emi), two(m.coverBefore), two(m.coverAfter)], snap: { key: level.id, set } };
@@ -64,7 +64,7 @@ function mudra(): RulePage {
     },
     tables: [
       { id: 'levels', head: 'Shishu, Kishor, Tarun and Tarun Plus limits', caption: 'The four Mudra levels compared', words: true,
-        text: 'The term loan and the working-capital limit count together. The lender sets the rate for each level.',
+        text: 'The term loan and the working-capital limit count together. The bank or NBFC sets the interest rate for each level.',
         cols: ['Level', 'Loan size', 'Open to', 'Common use'], rows: [
           { cells: [SHISHU.label, `Up to ${rs(SHISHU.upTo)}`, 'A new or running micro business', 'Tools, a cart, first stock'] },
           { cells: [KISHOR.label, `Above ${rs(SHISHU.upTo)}, up to ${rs(KISHOR.upTo)}`, 'A new or running micro business', 'Machines, shop fittings, stock'] },
@@ -82,7 +82,7 @@ function mudra(): RulePage {
           { cells: ['Surplus after EMI and fee', fig(tight.leftMonth)], kind: 'total' }] },
       { id: 'rules', head: 'Collateral, guarantee fee and subsidy under Mudra', caption: 'Mudra’s rules on collateral, the guarantee fee and subsidy', words: true, cols: ['Item', 'Rule', 'Effect on the borrower'], rows: [
         { cells: ['Collateral', `From 01-04-2026 a bank may not take collateral on a loan of up to ${lakh(R.collateralFree.ceiling)} to a micro or small enterprise.`, 'Machines and stock bought with the loan are still charged to the bank.'] },
-        { cells: ['Guarantee', `The Credit Guarantee Fund for Micro Units (CGFMU) covers Mudra loans, and the Cabinet has extended it to 31-03-2031 with a corpus of ₹5,000 crore.`, 'It pays the lender if the loan fails. The borrower still owes the money.'] },
+        { cells: ['Guarantee', `The Credit Guarantee Fund for Micro Units (CGFMU) covers Mudra loans, and the Cabinet has extended it to 31-03-2031 with a corpus of ₹5,000 crore.`, 'It pays the bank if the loan fails. The borrower still owes the money.'] },
         { cells: ['Guarantee fee', `The Cabinet cut it from ${fee.earlierPct}% to ${fee.ratePct}% p.a. on 11-11-2026. The release gives no start date.`, 'A bank may recover it from the borrower, so ask before budgeting the EMI alone.'] },
         { cells: ['Subsidy', 'None. PMEGP is the scheme that pays part of a project’s cost.', 'Repay the loan with interest.'] }],
         see: { text: 'PMEGP subsidy for one unit', href: '/project-report/pmegp/' } },
@@ -92,7 +92,7 @@ function mudra(): RulePage {
       { q: 'Can a first-time borrower get a ₹20 lakh Mudra loan?', a: `No. A loan above ${rs(TARUN.upTo)} (Tarun Plus) is only for a borrower who has repaid a Tarun loan.` },
       { q: 'What does the Mudra guarantee fee cost?', a: `At ${fee.ratePct}% per year, a loan of ${rs(550000)} costs ${rs(own.feeYear)} in its first year, or about ${rs(own.feeMonth)} per month beside the EMI. The fee falls as the loan is repaid.` },
       { q: 'Which documents does a bank ask for with a Mudra application?', a: 'Identity and address proof, Udyam registration, quotations for the machines, bank statements for a running business, and, for a larger loan, a project report. It shows the cost, the EMI and the cash left after household drawings.' },
-      { q: 'Where is a Mudra application made?', a: 'At a bank, small finance bank, NBFC or microfinance lender, or online through the JanSamarth portal. MUDRA itself refinances these lenders and does not lend to a business directly.' },
+      { q: 'Where is a Mudra application made?', a: 'At a bank, small finance bank, NBFC or microfinance company, or online through the JanSamarth portal. MUDRA itself refinances these institutions and does not lend to a business directly.' },
     ],
     next: { head: 'A Mudra project report for your own business', text: 'Enter the machine costs, sales and loan amount. The report finds the Mudra level and works out each year’s DSCR.', cta: 'Prepare the Mudra project report', href: reportHref('mudra', '') },
     proof: ['Cost and finance', 'Sales, profit and DSCR by year'],
@@ -105,7 +105,7 @@ function mudra(): RulePage {
 const CG_START = { loan: 4000000, group: 'women', rate: 10.25, years: 7 };
 export const cgtmseProps = () => ({ start: CG_START, base: baseOf('cgtmse', ['machinery', 'building', 'loan', 'rate', 'tenure']), holiday: holidayOf('cgtmse') });
 const TOP = G.slabs[G.slabs.length - 1];
-const L = R.cgtmseLenders, capOf = (id: string) => must(L.rows.find((x) => x.id === id), 'a lender').cap;
+const L = R.cgtmseLenders, capOf = (id: string) => must(L.rows.find((x) => x.id === id), 'a bank').cap;
 const slabKey = (loan: number) => String(must(G.slabs.find((s) => loan <= s.upTo), 'the slab').upTo);
 
 function cgtmse(): RulePage {
@@ -113,7 +113,7 @@ function cgtmse(): RulePage {
   const pct = (g: CoverGroup, n: number) => String(must(coverPct(n, g), 'a cover').pct), [a, b, c] = R.cgtmseCover.upTo;
   return {
     path: '/project-report/cgtmse/',
-    answer: `CGTMSE is a government-backed trust whose guarantee lets a micro or small enterprise borrow without collateral, up to ${lakh(TOP.upTo)} from a commercial bank and less from other lenders. If the loan is not repaid, the trust pays the bank ${pct('general', b)}% to ${pct('women', b)}% of the amount in default, with the highest share for women-owned businesses. The bank can lend without property because it stands to lose only the rest.\n\nThe guarantee protects the lender, not you: after the trust pays, you still owe the full amount. The trust also charges an annual fee, ${G.slabs[0].ratePct}% on the smallest loans and rising with the loan to ${TOP.ratePct.toFixed(2)}% on the largest. Some banks pay it themselves and others add it to your cost, so ask before you sign.`,
+    answer: `CGTMSE is a government-backed trust whose guarantee lets a micro or small enterprise borrow without collateral, up to ${lakh(TOP.upTo)} from a commercial bank and less from other institutions. If the loan is not repaid, the trust pays the bank ${pct('general', b)}% to ${pct('women', b)}% of the amount in default, with the highest share for women-owned businesses. The bank can lend without property because it stands to lose only the rest.\n\nThe guarantee protects the bank, not you: after the trust pays, you still owe the full amount. The trust also charges an annual fee, ${G.slabs[0].ratePct}% on the smallest loans and rising with the loan to ${TOP.ratePct.toFixed(2)}% on the largest. Some banks pay it themselves and others add it to your cost, so ask before you sign.`,
     calc: 'CGTMSE calculator: guarantee cover, annual fee and the loan’s real cost',
     live: 'Change any figure. The guarantee, the fee and the EMI update as you type.',
     bench: {
@@ -123,9 +123,9 @@ function cgtmse(): RulePage {
         cells: [fig(s.upTo), s.ratePct.toFixed(2), fig(must(cgtmseCover(s.upTo, 'general', CG_START.rate, CG_START.years), 'a slab').fee.fee)], snap: { key: String(s.upTo), set: { loan: s.upTo } } })) },
     },
     tables: [
-      { id: 'lenders', head: `Who gets ${lakh(TOP.upTo)}: lender and enterprise caps`, caption: 'The largest loan CGTMSE guarantees, by kind of lender',
-        text: 'The business must be a micro or small enterprise registered on Udyam. Shops, wholesalers and training institutes are included. A medium enterprise is not eligible. The largest loan CGTMSE guarantees then depends on the kind of lender.',
-        cols: ['Lender', 'Cap for one borrower (₹)'], rows: L.rows.map((x) => ({ cells: [x.label, fig(x.cap)] })),
+      { id: 'lenders', head: `Who gets ${lakh(TOP.upTo)}: caps by institution and enterprise size`, caption: 'The largest loan CGTMSE guarantees, by kind of lending institution',
+        text: 'The business must be a micro or small enterprise registered on Udyam. Shops, wholesalers and training institutes are included. A medium enterprise is not eligible. The largest loan CGTMSE guarantees then depends on the kind of lending institution.',
+        cols: ['Lending institution', 'Cap for one borrower (₹)'], rows: L.rows.map((x) => ({ cells: [x.label, fig(x.cap)] })),
         note: `A small enterprise has up to ${lakh(R.smallEnterprise.investment)} in plant, machinery or equipment and a turnover of up to ${lakh(R.smallEnterprise.turnover)}. NBFCs lend under a separate CGTMSE scheme, CGS-II.` },
       { id: 'cover', head: 'Guarantee cover by borrower', caption: 'The share of a loan CGTMSE covers, by borrower and loan size',
         text: `If the loan fails, CGTMSE first pays the bank ${R.cgtmseCover.firstClaimPct}% of the guaranteed amount. It pays the balance after recovery ends. On a loan of ${rs(CG_START.loan)} to a woman owner, ${rs(own.covered)} is covered and the bank carries ${rs(own.uncovered)}.`,
@@ -138,7 +138,7 @@ function cgtmse(): RulePage {
         { cells: ['Annual fee', `${G.concessionPct}% less than the standard rate for the loan’s size.`] },
         { cells: ['Sanction letter', 'It should state the share covered and the fee. Check both before signing.'] }] },
       { id: 'mudra-or-cgtmse', head: 'CGTMSE and Mudra compared', caption: 'CGTMSE and Mudra loans compared', words: true, cols: ['Item', 'CGTMSE', 'Mudra'], rows: [
-        { cells: ['Largest loan', `${rs(TOP.upTo)} at a commercial bank, less at other lenders`, `${rs(PLUS.upTo)}, and ${rs(TARUN.upTo)} for a first loan`] },
+        { cells: ['Largest loan', `${rs(TOP.upTo)} at a commercial bank, less at other institutions`, `${rs(PLUS.upTo)}, and ${rs(TARUN.upTo)} for a first loan`] },
         { cells: ['Borrower', 'Micro and small enterprises, traders included', 'Micro businesses outside farming, and allied activities such as dairy'] },
         { cells: ['What it is', 'A guarantee behind an ordinary bank loan', 'A loan scheme with its own guarantee, CGFMU'] },
         { cells: ['Annual fee', `${G.slabs[0].ratePct}% to ${TOP.ratePct.toFixed(2)}% by loan size`, `${R.cgfmu.ratePct}%, cut from ${R.cgfmu.earlierPct}% in November 2026`] },
@@ -159,7 +159,7 @@ function cgtmse(): RulePage {
     ],
     next: { head: 'A project report with the guarantee fee counted', text: 'The project report adds the fee to each year’s costs and shows the DSCR after it.', cta: 'Prepare the project report', href: reportHref('cgtmse', '') },
     proof: ['The fee each year', 'Fee concessions'],
-    source: 'Ceiling and slabs: CGTMSE Circular 251/2024-25 of 18-03-2025, in force from 01-04-2025. Lender caps, cover, claims and GST: the Credit Guarantee Scheme for banks (CGS-I) as updated on 01-04-2026, paras 4, 8 and 9. NBFC cap: CGTMSE’s scheme for NBFCs (CGS-II). Small enterprise: Ministry of MSME notification S.O. 1364(E) of 21-03-2025. Read on 29-12-2026. The bank decides on each loan.',
+    source: 'Ceiling and slabs: CGTMSE Circular 251/2024-25 of 18-03-2025, in force from 01-04-2025. Bank caps, cover, claims and GST: the Credit Guarantee Scheme for banks (CGS-I) as updated on 01-04-2026, paras 4, 8 and 9. NBFC cap: CGTMSE’s scheme for NBFCs (CGS-II). Small enterprise: Ministry of MSME notification S.O. 1364(E) of 21-03-2025. Read on 29-12-2026. The bank decides on each loan.',
     cites: [{ text: 'CGTMSE: schemes, circulars and fee structure', href: 'https://www.cgtmse.in/' }],
   };
 }
@@ -258,7 +258,7 @@ function msme(): RulePage {
       { id: 'routes', head: 'Loan limit, security and cost by route', caption: 'Five ways an MSME borrows for a project', words: true, cols: ['Route', 'Largest loan', 'Security', 'Cost beyond interest'], rows: [
         { cells: [ROUTES.mudra.name, `${rs(PLUS.upTo)}; a first loan ${rs(TARUN.upTo)}`, 'Assets bought with the loan', `CGFMU’s fee, ${R.cgfmu.ratePct}% p.a.`] },
         { cells: [ROUTES.bankfree.name, `${rs(R.collateralFree.ceiling)}; a bank may go to ${rs(R.collateralFree.raisedTo)} on a good record`, 'Assets bought with the loan', 'The bank’s processing charge'] },
-        { cells: [ROUTES.cgtmse.name, `${rs(TOP.upTo)} at a commercial bank, less at other lenders`, 'Assets bought with the loan, and the guarantee', `${G.slabs[0].ratePct}% to ${TOP.ratePct.toFixed(2)}% p.a.`] },
+        { cells: [ROUTES.cgtmse.name, `${rs(TOP.upTo)} at a commercial bank, less at other institutions`, 'Assets bought with the loan, and the guarantee', `${G.slabs[0].ratePct}% to ${TOP.ratePct.toFixed(2)}% p.a.`] },
         { cells: [ROUTES.secured.name, 'Set by the property’s value and the cash flow', 'A mortgage on a house, land or a factory', 'Valuation, legal and stamp charges'] },
         { cells: [ROUTES.pmegp.name, `Project cost of ${rs(PMEGP.ceiling.manufacturing)}, or ${rs(PMEGP.ceiling.service)} in service`, 'Assets bought with the loan', 'None; 15% to 35% of the cost is subsidy'] }],
         note: `RBI bars banks from taking collateral on loans of up to ${lakh(R.collateralFree.ceiling)} to micro and small enterprises, sanctioned or renewed from 01-04-2026.`,
@@ -308,7 +308,7 @@ function termLoan(): RulePage {
   const none = at(0, 'paid'), six = at(6, 'paid'), added = at(6, 'added'), year = at(12, 'added'), dscr = (due: number) => (due ? two(TL_CASH / due) : 'None due');
   return {
     path: '/repayment-schedule/term-loan-emi/',
-    answer: 'The EMI on a term loan depends on the amount, the interest rate and the number of months left to repay. A larger loan or a higher rate raises it. More months lower it, because the principal is spread over more instalments, but you pay interest for longer.\n\nA moratorium is a period when you repay no principal. Interest still runs: you either pay it every month or it is added to the loan. If the final due date does not move, fewer months are left to repay the loan and each EMI is higher. Lenders therefore look closely at the first full year after the moratorium, when the full EMIs begin and the business may still be building its sales.',
+    answer: 'The EMI on a term loan depends on the amount, the interest rate and the number of months left to repay. A larger loan or a higher rate raises it. More months lower it, because the principal is spread over more instalments, but you pay interest for longer.\n\nA moratorium is a period when you repay no principal. Interest still runs: you either pay it every month or it is added to the loan. If the final due date does not move, fewer months are left to repay the loan and each EMI is higher. Banks therefore look closely at the first full year after the moratorium, when the full EMIs begin and the business may still be building its sales.',
     calc: 'Term loan calculator: EMI, moratorium and yearly schedule',
     live: 'Change any figure, or move the moratorium. The EMI, the extra interest and the yearly split update as you type.',
     bench: {
@@ -320,7 +320,7 @@ function termLoan(): RulePage {
       { id: 'first-year', head: 'DSCR in the moratorium year and the year after', caption: 'Debt service and DSCR in the first two years, by moratorium',
         text: `A moratorium makes repayment look easier in the first year than in later years. The business has ${rs(TL_CASH)} per year available for repayment. DSCR is that cash divided by the year’s payments. With 6 months’ interest added to the loan, the DSCR is ${dscr(added.firstYear)} in the first year and ${dscr(added.secondYear)} in the second, when all twelve EMIs fall due. So a bank checks the second year too.`,
         cols: ['Moratorium (months)', 'Due in year 1 (₹)', 'DSCR, year 1', 'Due in year 2 (₹)', 'DSCR, year 2'], rows: cases.map(([, name, holiday, treat]) => { const m = at(holiday, treat); return { cells: [name, fig(m.firstYear), dscr(m.firstYear), fig(m.secondYear), dscr(m.secondYear)] }; }),
-        note: `Lenders commonly ask for at least ${two(LEVEL)} in the weakest year.` },
+        note: `Banks commonly ask for at least ${two(LEVEL)} in the weakest year.` },
       { id: 'treatment', head: 'Interest paid monthly or added to the loan', caption: 'Two ways a bank treats interest in the moratorium', words: true, cols: ['Item', 'Paid monthly', 'Added to the loan'], rows: [
         { cells: ['Cash paid during the moratorium', 'The interest leaves the bank account each month, before sales begin.', 'Nothing is paid.'] },
         { cells: ['Loan balance at the first EMI', `Still ${rs(TL_START.amount)}`, `${rs(added.base)} after 6 months, with interest charged on interest`] },
@@ -360,7 +360,7 @@ function bizEmi(): RulePage {
   return {
     path: '/repayment-schedule/business-loan-emi/',
     h1: 'Business loan EMI calculator',
-    answer: 'A business loan EMI depends on the loan amount, the interest rate and the tenure. A larger loan or a higher rate raises the EMI. A longer tenure lowers it, but you pay interest for more months, so the loan costs more in total.\n\nThe processing fee is usually deducted before the loan reaches your account, so you receive less cash. You still repay the full sanctioned amount, with interest on all of it. Paying the same EMIs for less cash makes the true yearly cost, the annual percentage rate (APR), higher than the stated interest rate. Compare lenders by the APR in each lender’s Key Facts Statement.',
+    answer: 'A business loan EMI depends on the loan amount, the interest rate and the tenure. A larger loan or a higher rate raises the EMI. A longer tenure lowers it, but you pay interest for more months, so the loan costs more in total.\n\nThe processing fee is usually deducted before the loan reaches your account, so you receive less cash. You still repay the full sanctioned amount, with interest on all of it. Paying the same EMIs for less cash makes the true yearly cost, the annual percentage rate (APR), higher than the stated interest rate. Compare banks by the APR in each bank’s Key Facts Statement.',
     calc: 'Business loan calculator: EMI, APR and total interest',
     live: 'Change any figure. The EMI, the APR and the yearly split update as you type.',
     bench: {
@@ -370,29 +370,29 @@ function bizEmi(): RulePage {
     },
     tables: [
       { id: 'apr', head: 'APR with the processing fee', caption: `APR on a ${c.rate}% loan by processing fee and tenure`,
-        text: `Example: a ${c.fee}% processing fee. Of every ${lakh(100000)} sanctioned, the lender keeps ${rs((100000 * c.fee) / 100)} and ${rs(100000 - (100000 * c.fee) / 100)} reaches you, but the EMI is worked out on the full ${lakh(100000)}. So on a loan of ${rs(c.amount)} you receive ${rs(own.received)} and repay ${rs(c.amount)} with interest. A short loan spreads the fee over fewer months, so the fee adds more to its yearly cost.`,
+        text: `Example: a ${c.fee}% processing fee. Of every ${lakh(100000)} sanctioned, the bank keeps ${rs((100000 * c.fee) / 100)} and ${rs(100000 - (100000 * c.fee) / 100)} reaches you, but the EMI is worked out on the full ${lakh(100000)}. So on a loan of ${rs(c.amount)} you receive ${rs(own.received)} and repay ${rs(c.amount)} with interest. A short loan spreads the fee over fewer months, so the fee adds more to its yearly cost.`,
         cols: ['Fee (% of loan)', 'Fee (₹)', 'APR over 1 year (%)', 'APR over 3 years (%)', 'APR over 5 years (%)'], rows: [0, 1, 2, 3].map((f): Row => ({ cells: [String(f), fig(blOf(c.rate, 3, f).fee), ...[1, 3, 5].map((y) => pc(blOf(c.rate, y, f).aprPct))], ...(f === c.fee ? { kind: 'mark' as const } : {}) })),
         note: `Checked against RBI’s own illustration: ${rs(ex.loan)} at ${ex.ratePct}% over ${ex.months} months with ${rs(ex.fees)} of charges has an EMI of ${rs(ex.emi)} and an APR of ${pc(ex.aprPct)}%.` },
-      { id: 'kfs', head: 'Key Facts Statement', caption: 'What a lender’s Key Facts Statement must give before a business loan is signed', words: true,
+      { id: 'kfs', head: 'Key Facts Statement', caption: 'What a bank’s Key Facts Statement must give before a business loan is signed', words: true,
         text: 'Since 01-10-2024 a bank or NBFC must give this statement with every new term loan to a micro, small or medium enterprise. Ask for it before you compare two offers.',
         cols: ['Part', 'Contents'], rows: [
-          { cells: ['APR', 'The yearly cost with every charge the lender collects, including insurance and legal charges it passes on.'] },
+          { cells: ['APR', 'The yearly cost with every charge the bank collects, including insurance and legal charges it passes on.'] },
           { cells: ['Schedule of charges', 'Each fee by name. A charge that is not listed cannot be collected later without your consent.'] },
           { cells: ['Repayment schedule', 'Every instalment, split into interest and principal. It should match the yearly table above.'] },
-          { cells: ['Validity', `At least ${KFS.validDays} working days for a loan of 7 days or longer. The lender must honour the terms if you accept in that time.`] }] },
+          { cells: ['Validity', `At least ${KFS.validDays} working days for a loan of 7 days or longer. The bank must honour the terms if you accept in that time.`] }] },
       { id: 'prepay', head: 'Cost of closing the loan early', caption: `Closing the ${rs(c.amount)} loan after one year or two`,
         text: `After a year, ${rs(after.balance)} of the ${rs(c.amount)} is still owed. Repaying it then saves ${rs(left)} of interest. If the agreement allows a prepayment charge, each 1% costs ${rs(after.onePct)}.`,
         cols: ['Closed after (years)', 'Balance to repay (₹)', 'Interest saved (₹)', 'Cost of a 1% charge (₹)'], rows: [1, 2].map((k): Row => ({ cells: [String(k), fig(own.years[k - 1].closing), fig(own.years.slice(k).reduce((t, y) => t + y.interest, 0)), fig(own.years[k - 1].closing / 100)] })) },
-      { id: 'charge', head: 'Prepayment charges by type of lender', caption: 'Who may charge a micro or small enterprise for early repayment', words: true,
+      { id: 'charge', head: 'Prepayment charges by type of bank or NBFC', caption: 'Who may charge a micro or small enterprise for early repayment', words: true,
         text: 'RBI’s rule covers floating-rate loans to individuals and to micro and small enterprises for business, sanctioned or renewed from 01-01-2026. It applies whatever money you repay from, and there is no lock-in period.',
-        cols: ['Lender or loan', 'Prepayment charge'], rows: [
+        cols: ['Bank, NBFC or loan', 'Prepayment charge'], rows: [
           { cells: ['Commercial banks and the largest NBFCs (Upper Layer)', 'None, whatever the loan amount.'] },
           { cells: ['Small finance banks, regional rural banks, larger co-operative banks and Middle Layer NBFCs', `None on a sanctioned loan of up to ${lakh(cap)}.`] },
           { cells: ['Fixed-rate loans', 'As set out in your loan agreement. The charge must appear in the sanction letter and the Key Facts Statement, or it cannot be collected.'] }],
         links: [{ text: 'Term loan EMI with a moratorium', href: '/repayment-schedule/term-loan-emi/' }, { text: 'MSME loan routes', href: '/project-report/msme-loan/' }] },
     ],
     faqs: [
-      { q: 'What is the EMI on a ₹10 lakh business loan for 3 years?', a: `At ${c.rate}% it is ${rs(own.emi)}. At 12% it is ${rs(blOf(12, 3).emi)}, and at 20% it is ${rs(blOf(20, 3).emi)}. The rate depends on the lender, your credit record and the security offered.` },
+      { q: 'What is the EMI on a ₹10 lakh business loan for 3 years?', a: `At ${c.rate}% it is ${rs(own.emi)}. At 12% it is ${rs(blOf(12, 3).emi)}, and at 20% it is ${rs(blOf(20, 3).emi)}. The rate depends on the bank, your credit record and the security offered.` },
       { q: 'Is a longer tenure cheaper for a business loan?', a: `The EMI is lower but the loan costs more. Over 5 years the EMI falls from ${rs(own.emi)} to ${rs(five.emi)}, while total interest rises from ${rs(own.interest)} to ${rs(five.interest)}.` },
       { q: 'What is the difference between the interest rate and the APR?', a: `The interest rate sets the EMI. The APR adds the charges and shows them as a yearly rate. With no fee the two are equal, at ${pc(bare.aprPct)}% here; a ${c.fee}% fee makes the APR ${pc(own.aprPct)}% over 3 years and ${pc(one.aprPct)}% over 1 year.` },
       { q: 'What is a flat interest rate on a business loan?', a: `Interest charged on the full loan for the whole tenure, even as you repay it. ${lakh(c.amount)} at a 10% flat rate over 3 years has an EMI of ${rs(flat.emi)}, the same as a loan at ${pc(flat.ratePct)}% on the reducing balance.` },

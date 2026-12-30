@@ -93,10 +93,10 @@ function formula(): Made {
         'Cash available (A) = profit after tax + depreciation + interest on term loans',
         'Debt service (B) = interest on term loans + principal repaid on term loans',
         'DSCR = A ÷ B',
-        'Depreciation is added back because no cash leaves for it. Term-loan interest is added back because it is paid from the same cash the lender looks at, and then counted again in what is repaid.',
+        'Depreciation is added back because no cash leaves for it. Term-loan interest is added back because it is paid from the same cash the bank looks at, and it is also included in the repayments due.',
       ] },
       { head: 'Every term loan counts', text: [
-        `The machine loan of 2024 is still being repaid, so its interest sits in A and its interest and principal sit in B until it closes${last ? ` in ${last}` : ''}. ${last === p.lowestYear ? `That is why ${p.lowestYear} is the lowest year: the new loan’s first full year of instalments meets the old loan’s last.` : `The years both loans repay carry the most debt service.`}`,
+        `The machine loan of 2024 is still being repaid, so its interest sits in A and its interest and principal sit in B until it closes${last ? ` in ${last}` : ''}. ${last === p.lowestYear ? `That is why ${p.lowestYear} is the lowest year: the new loan’s first full year of instalments meets the old loan’s last.` : `Debt service is highest in the years when both loans are being repaid.`}`,
         'The cash credit’s interest is a cost of running the business. It lowers the profit and is never added back.',
       ] },
       ...(ic ? [{ head: 'Interest cover beside it', text: [`The same case’s interest service cover (ISCR) is ${ic.average} on average and ${ic.lowest} in ${ic.lowestYear}: cash before interest over interest alone, so it ignores the principal and reads higher.`] }] : []),
@@ -112,14 +112,14 @@ function benchmark(): Made {
   const missed = p.verdict?.missed ?? 0;
   return {
     slug: 'benchmark', question: 'DSCR benchmarks banks use',
-    title: 'Ideal DSCR for a bank loan, with an example', description: `Lenders commonly look for an average DSCR of ${BENCH.average.value.toFixed(2)} and ${BENCH.minimum.value.toFixed(2)} in the lowest year. An example bakery at ${p.average} and ${p.lowest}, and the loan that would meet both.`,
+    title: 'Ideal DSCR for a bank loan, with an example', description: `Banks commonly look for an average DSCR of ${BENCH.average.value.toFixed(2)} and ${BENCH.minimum.value.toFixed(2)} in the lowest year. An example bakery at ${p.average} and ${p.lowest}, and the loan that would meet both.`,
     who: { name: 'a bakery', line: 'A partnership firm with a cash credit, asking for an oven line' },
     facts: factsOf(POOJA),
     statement: tableOf(v, `A bakery, the years of the new loan.${notCounted(p)}`), equation: equationOf(p, p.lowestYear),
     blocks: [
       { head: 'Two tests, not one', text: [
         `The average is total cash available over total debt service across the years counted. The lowest year is the single year with the least cover; here ${p.lowestYear}, the first full year of instalments, when the profit has grown least.`,
-        'A first or last year with only a few instalments shows a high DSCR and lifts the average, which is why lenders look at the lowest year beside it.',
+        'A first or last year with only a few instalments shows a high DSCR and lifts the average, which is why banks look at the lowest year beside it.',
       ] },
       ...(most && asked && fewYears ? [{ head: 'What would meet both', text: [
         `On the same profit, rate and term, the largest loan that meets both benchmarks is ₹${inr(most)}, against ₹${inr(asked)} asked.`,
@@ -165,11 +165,11 @@ function grossAndNet(): Made {
     statement: tableOf(v, `A clinic, the gross DSCR.${notCounted(p)}`), equation: equationOf(p, p.lowestYear),
     blocks: [
       { head: 'Net DSCR on principal only', text: [
-        'Some lenders use the name net DSCR for a second measure. It leaves interest out of the cash and out of the instalment, and shows only whether the principal is covered.',
+        'Some banks use the name net DSCR for a second measure. It leaves interest out of the cash and out of the instalment, and shows only whether the principal is covered.',
         `In the early years most of an EMI is interest, so the net DSCR runs far above the gross one. As the loan ages the principal grows, and the net DSCR’s lowest year moves to ${net.lowestYear}, near the end of the loan.`,
       ], table: { caption: 'Each year’s DSCR both ways', head: ['Year', 'Gross', 'Net', 'Principal (₹)'], rows: v.years.map((fy, i) => ({ cells: [fy, g.values[i] || '—', n.values[i] || '—', at(line(nv, 'service'), nv.years.indexOf(fy))] })) } },
       { head: 'Interest left out of the ratio', text: [
-        'Interest is paid before principal, so leaving interest out makes the loan look safer than it is. When a lender asks for this measure, show it beside the DSCR that counts interest, and name both.',
+        'Interest is paid before principal, so leaving interest out makes the loan look safer than it is. When a bank asks for this measure, show it beside the DSCR that counts interest, and name both.',
       ] },
     ],
     calc: calcOf(p, p.lowestYear, ['dscr', 'net']),
@@ -212,7 +212,7 @@ function iscr(): Made {
         'All interest means the term loans’ and the cash credit’s. Principal is not counted, so the ISCR is usually above the DSCR when a loan is being repaid.',
       ], table: { caption: 'A cold storage unit, the ISCR year by year', head: ['Year', 'Cash (₹)', 'Interest (₹)', 'ISCR'], rows: ic.years.map((y) => ({ cells: [y.fy, y.cash.replace('₹', ''), y.interest.replace('₹', ''), y.iscr] })) } },
       ...(extra.length ? [{ head: 'The interest-only year', text: [`${extra.map((y) => y.fy).join(' and ')} repays no principal, so the DSCR does not count ${extra.length > 1 ? 'them' : 'it'}. The ISCR does: interest is due from the first month, ${extra.map((y) => `${y.iscr} in ${y.fy}`).join(', ')}.`] }] : []),
-      { head: 'The level a lender sets', text: ['No rule fixes an ISCR level. Before you apply, ask the lender what ISCR it needs and which profit it uses.'] },
+      { head: 'The level a bank sets', text: ['No rule fixes an ISCR level. Before you apply, ask the bank what ISCR it needs and which profit it uses.'] },
     ],
     calc: calcOf(p, ic.lowestYear, ['dscr', 'iscr']),
   };
@@ -243,13 +243,13 @@ function projectReport(): Made {
 
 /** Each page's opening answer: how the money works, in plain words, before a formula or a case. */
 const CAPSULE: Record<string, string> = {
-  formula: 'Before a term loan, a lender asks one thing: will the cash the business makes each year cover what it owes the lender that year? DSCR sets the two side by side. The cash left after tax, with depreciation and loan interest added back, is divided by the year’s interest and principal. Above 1, the instalments are covered.',
-  benchmark: `At a DSCR of 1, every rupee earned goes to the lender and nothing is left for a bad month. So lenders ask for room, commonly an average of ${AVERAGE_TEXT} over the loan and no single year below ${LEVEL_TEXT}. Each lender sets its own figures. Miss them, and the usual fixes are a smaller loan or more years to repay.`,
+  formula: 'Before a term loan, a bank asks one thing: will the cash the business makes each year cover what it owes the bank that year? DSCR compares the two. The cash left after tax, with depreciation and loan interest added back, is divided by the year’s interest and principal. Above 1, the instalments are covered.',
+  benchmark: `At a DSCR of 1, every rupee earned goes to the bank and nothing is left for a bad month. So banks ask for room, commonly an average of ${AVERAGE_TEXT} over the loan and no single year below ${LEVEL_TEXT}. Each bank sets its own figures. Miss them, and the usual fixes are a smaller loan or more years to repay.`,
   'average-or-lowest': rulePage('/dscr/average-or-lowest/')!.answer,
   'gross-and-net': rulePage('/dscr/gross-and-net/')!.answer,
   'term-loan': 'A business may pay interest on a term loan and on a cash credit. Cash credit interest is a running cost, like rent, so the common term-loan DSCR leaves it in the profit and counts only the term loans’ interest and principal. The RBI’s 2020 reading counts the interest on every borrowing, on both sides, which pulls the ratio towards 1.',
   iscr: rulePage('/dscr/iscr/')!.answer,
-  'project-report': 'A new business has no audited years, so a lender works out its repayment from the plan: the first year’s profit before interest, depreciation and tax, and how fast it should grow. Tax follows the kind of borrower. The statement goes into the project report, where the lowest full year counts for more than any part year.',
+  'project-report': 'A new business has no audited years, so a bank works out its repayment from the plan: the first year’s profit before interest, depreciation and tax, and how fast it should grow. Tax follows the kind of borrower. The statement goes into the project report, where the lowest full year counts for more than any part year.',
 };
 const CTA = 'Open in the DSCR statement';
 /** The closing card's line: what each page's reader does next in the statement. The rule pages have their own. */

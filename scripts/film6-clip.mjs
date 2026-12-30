@@ -78,7 +78,7 @@ await hold(400);
 await readOut();
 
 // The answer as an EMI.
-await must([F.added, `${F.emi} a month for 11 months, then ${F.emiLast}`, F.interest], 'The EMI');
+await must([F.added, `${F.emi} per month for 11 months, then ${F.emiLast}`, F.interest], 'The EMI');
 await fly(ans, 1, 1400, { fy: 0, dy: 150, dip: 0.15 });
 await say(`The holiday adds <b>${F.added}</b> to the loan.`);
 await hold(400);
@@ -132,7 +132,7 @@ await readOut();
 // The paper: the page's own PDF, held on film, a close-up on its schedule.
 const pdf = p.getByTestId('schedule-download-pdf');
 await fly(pdf, 1, 1200, { dy: -40 });
-await say('And the paper for the lender, in one press.');
+await say('And the paper for the bank, in one press.');
 await hold(500);
 await readOut();
 await f.paper(pdf, {
@@ -142,7 +142,7 @@ await f.paper(pdf, {
     const row = (word) => w.find((x) => x.w === word), from = row('Instalments'), to = row('Against');
     return from && to && { y0: from.y0 - 4, y1: to.y1 + 14 };
   },
-  lines: ['The schedule as a PDF, ready for the lender.', 'Each instalment, and the interest against an EMI.'],
+  lines: ['The schedule as a PDF, ready for the bank.', 'Each instalment, and the interest against an EMI.'],
 });
 
 await f.close();

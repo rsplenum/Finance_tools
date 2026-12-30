@@ -32,7 +32,7 @@ function byHand(amount: number) {
 }
 const TAX = 0.312, profitIn = (y: number) => 600000 * 1.05 ** y;
 
-describe('the example (a firm: ₹6 lakh a year, growing 5%; ₹12 lakh at 12% over 5 years)', () => {
+describe('the example (a firm: ₹6 lakh per year, growing 5%; ₹12 lakh at 12% over 5 years)', () => {
   const h = byHand(1200000);
   it('the EMI and each year, worked twice', () => {
     expect(h.emi).toBeCloseTo(26693.34, 2);
@@ -68,7 +68,7 @@ describe('the example (a firm: ₹6 lakh a year, growing 5%; ₹12 lakh at 12% o
     expect(r.hero).toMatchObject({ figure: '₹13.69 lakh' });
     expect({ ...r, hero: undefined }).toEqual({
       hero: undefined, state: 'carries', text: 'Your business can support up to about ₹13.69 lakh > ₹12 lakh applied for.',
-      banker: 'Banks call this the DSCR: 1.83 on average, 1.47 in the lowest year. Lenders often ask for 1.50 and 1.25.',
+      banker: 'Banks call this the DSCR: 1.83 on average, 1.47 in the lowest year. Banks often ask for 1.50 and 1.25.',
     });
   });
   it('the picture: cash against repayments, the tightest year marked', () => {
@@ -111,7 +111,7 @@ describe('a figure from the first fact (rule 14, D-UX-358)', () => {
   });
 });
 
-describe('when it falls short: the home page’s case S (₹4,50,000 a year, no growth; ₹12 lakh at 12% over 5 years)', () => {
+describe('when it falls short: the home page’s case S (₹4,50,000 per year, no growth; ₹12 lakh at 12% over 5 years)', () => {
   const s: Case = { s: door('60'), mine: [] }, ps = previewOf(s.s);
   it('the reading gives the loan it carries beside the one asked', () => {
     const r = readingOf(s, ps);

@@ -92,7 +92,7 @@ export function bsProjectedGuide(): Guide {
     ],
     blocks: [
       { head: `From ${o.fy} to ${y.fy}, line by line`, steps: [
-        { say: `A projected balance sheet starts from the one before it. ${o.fy}, the year now running, closes with ${rs(o.owes.total)} in liabilities and ${rs(o.owns.total)} in assets. Liabilities are what the business owes its owner, its lenders and its suppliers. Assets are what it holds.`,
+        { say: `A projected balance sheet starts from the one before it. ${o.fy}, the year now running, closes with ${rs(o.owes.total)} in liabilities and ${rs(o.owns.total)} in assets. Liabilities are what the business owes its owner, its banks and its suppliers. Assets are what it holds.`,
           eq: { name: `Liabilities at the end of ${o.fy}`, op: '+', terms: [{ label: 'Owner’s capital and reserves', value: rs(owner(o.owes)) }, { label: 'Term loan', value: rs(o.owes.termLoans) },
             { label: 'Bank borrowing', value: rs(o.owes.bankWc) }, { label: 'Creditors and other liabilities', value: rs(o.owes.creditors + o.owes.otherCl) }], result: rs(o.owes.total) } },
         { say: `In ${y.fy} the business makes ${rs(br.profit)} after tax, and the owner takes ${rs(br.drawings)} out. What stays adds to the owner’s capital in the business. In the books this line is reserves and surplus.`,

@@ -3,7 +3,7 @@
 .ans-sl { --s1: #1f6fd1; --s2: #b44a17; --s3: #137a54; --s4: #94600a; --s5: #a8326e; --s6: #5b2a86; --on-s: #fff; }
 .dark .ans-sl { --s1: #6ea8ff; --s2: #ff8f5c; --s3: #45d19a; --s4: #f0b429; --s5: #f07ab4; --s6: #b48cf0; --on-s: #0b1020; }
 .ans-badge { display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--c); color: var(--on-s); font-size: 12px; font-weight: 700; line-height: 1; }
-.ans-col { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 4px 0; touch-action: none; cursor: grab; outline: none; -webkit-tap-highlight-color: transparent; }
+.ans-col { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 4px 0; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: grab; outline: none; -webkit-tap-highlight-color: transparent; }
 .ans-col:active { cursor: grabbing; }
 .ans-track { position: relative; display: block; width: 6px; height: 176px; border-radius: 9px; background: color-mix(in oklab, var(--c) 22%, transparent); }
 @media (min-width: 640px) { .ans-track { height: 208px; } }
@@ -54,9 +54,10 @@
 .hs .ans-track { height: 140px; }
 @media (min-width: 900px) { .hs .ans-track { height: 300px; } .hs-sliders { padding-top: 8px; } }
 .hs-thumb { display: grid; place-items: center; width: 30px; height: 30px; margin: 0 0 -15px -15px; color: var(--on-s); font-size: 13px; font-weight: 700; line-height: 1; }
-/* A finger takes a slider only on its rail and thumb (a 34 px wide strip); the rest of the deck scrolls the page (HLP1). */
-.hs .ans-col { position: relative; gap: 0; padding-bottom: 0; touch-action: pan-y; }
-.hs .ans-track { touch-action: none; }
+/* A finger that moves at once scrolls the page; one that rests, or taps, moves the slider (`rail-drag.tsx`). */
+.hs .ans-col { position: relative; gap: 0; padding-bottom: 0; }
+.ans-thumb i { width: 10px; height: 6px; border-block: 2px solid currentColor; }
+.ans-col.is-held .ans-thumb { box-shadow: 0 0 0 3px var(--color-field), 0 0 0 7px color-mix(in oklab, var(--c) 35%, transparent); }
 .hs .ans-track::before { content: ''; position: absolute; inset: -15px -14px; }
 /* Each rail's word under it, one line at every width; a hairline parts the salary's five from the home's two. */
 .hs-cap { display: block; margin-top: 20px; font-size: 12px; font-weight: 500; line-height: 1.3; letter-spacing: -0.01em; white-space: nowrap; color: var(--color-ink-muted); }
@@ -93,14 +94,27 @@
 .hs-wall.is-bind .hs-bar i { background: var(--color-ink); }
 @media (prefers-reduced-motion: reduce) { .hs-hd, .hs-say, .hs .ans-col, .hs-bar i { transition: none; } }
 /* A row's figure is a box to type in, looking like the figure until tapped. 16 px on a phone, so the page does not zoom.
- * Its height and line set here at every width, no native look, so focus moves no row (HLP2 4c). */
-.hs-in { box-sizing: border-box; height: 1.5em; line-height: 1.5em; -webkit-appearance: none; appearance: none; width: 6.25rem; min-width: 0; margin: 0; padding: 0 2px; border: 0; border-radius: 3px; background: transparent; color: inherit; font: inherit; font-weight: inherit; text-align: right; font-variant-numeric: tabular-nums; }
+ * Its height and line set here at every width, no native look, so focus moves no row (HLP2 4c). Wide enough for nine digits
+ * and for ₹10,00,00,000 with 6 px clear at each end, the figures' right edge still on the date box's. `--more` is how far
+ * an open sum reaches left over the row's own empty space (`widen`), taken back by the margin so no column moves. */
+.hs-in { --more: 0px; box-sizing: border-box; height: 1.5em; line-height: 1.5em; -webkit-appearance: none; appearance: none; width: calc(8rem + var(--more)); min-width: 0; margin: 0 -4px 0 calc(var(--more) * -1); padding: 0 6px; border: 0; border-radius: 3px; background: transparent; color: inherit; font: inherit; font-weight: inherit; text-align: right; font-variant-numeric: tabular-nums; }
 @media (max-width: 639px) {
   /* Set at 16 px so a tap does not zoom the page, drawn at 14 px; 27.43 px tall draws a 24 px target (WCAG 2.5.8) in a 24 px row. */
-  .hs-in { height: 27.43px; margin-block: -1.715px; line-height: 27.43px; font-size: 16px; width: 7.143rem; margin-left: -0.893rem; transform: scale(0.875); transform-origin: right center; }
-  .hs-table td:has(.hs-in) { padding-top: 0; padding-bottom: 0; }
+  .hs-in { height: 27.43px; margin-block: -1.715px; line-height: 27.43px; font-size: 16px; width: calc(7.429rem + var(--more)); margin-left: calc(-0.929rem - var(--more)); transform: scale(0.875); transform-origin: right center; }
+  .hs-table th:has(.hs-dot) { padding-right: 4px; }
+  .hs-table td:has(.hs-in) { padding-top: 0; padding-bottom: 0; padding-left: 4px; }
   .hs-table tr:last-child > td:has(.hs-in) { padding-bottom: 6px; }
 }
+.hs-in.is-sum { --more: var(--reach, 0px); }
+/* A row that never adds (crores in F and G) has a short label: its box reaches 1 rem further left, so ₹5,00,00,000 at rest
+ * keeps clear room in any browser's type; the columns stay put. */
+.hs-in.is-roomy { --more: 1rem; }
+@media (max-width: 639px) { .hs-table tr:has(.is-sum) .hs-unit { opacity: 0; } }
+/* What a sum's row takes, then its total: one line hung under the open box, over the next row, so no row moves; a tap goes
+ * through it. */
+.hs-table td:has(.hs-tip) { position: relative; }
+.hs-tip { position: absolute; right: 6px; top: calc(100% + 3px); z-index: 4; padding: 3px 8px; border-radius: 6px; background: var(--color-ink); color: var(--color-canvas); font-size: 12px; font-weight: 500; line-height: 18px; white-space: nowrap; pointer-events: none; }
+@media (max-width: 389px) { .hs-table th, .hs-table td { padding-inline: 8px; } .hs-dot { margin-right: 6px; } }
 .hs-in:hover { box-shadow: inset 0 -1px 0 var(--color-line); }
 .hs-in:focus { outline: 2px solid var(--color-focus); outline-offset: 1px; background: var(--color-field); }
 /* The date of birth's hint inside its row's own height. */
@@ -121,3 +135,4 @@
 @media (prefers-reduced-motion: reduce) { .hs.is-live .hs-flash { animation: none; } .hs-table tr { transition: none; } }
 .hs-next { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 16px; border: 1px solid color-mix(in oklab, var(--color-line) 70%, transparent); }
 .hs-next p { flex: 1 1 18rem; max-width: 40rem; }
+.hs-next .hs-more { flex: 1 1 100%; max-width: none; }

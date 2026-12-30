@@ -20,6 +20,8 @@ if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 const failed = []; let count = 0;
 const WAYS = [[390, 844, false], [390, 844, true], [1440, 900, false], [1440, 900, true]];
 const TOOLS = { rep: '/project-report/?example=cafe', cma: '/cma/?example=k', dscr: '/dscr/?example=press', elig: '/eligibility/?example=gap' };
+/** `TOOL=elig` walks one tool alone. */
+if (process.env.TOOL) for (const k of Object.keys(TOOLS)) if (k !== process.env.TOOL) delete TOOLS[k];
 const KEPT = 'Your answers stay on this device';
 
 async function walk([w, h, dark], pre) {
@@ -29,7 +31,7 @@ async function walk([w, h, dark], pre) {
   await ctx.route('**/api/**', (r) => r.fulfill({ status: 204, body: '' }));
   const p = await ctx.newPage(); p.setDefaultTimeout(8000); p.on('pageerror', (e) => failed.push(`${at}: the page threw ${e.message.slice(0, 160)}`));
   const id = (x) => p.locator(`[data-testid="${pre}-${x}"]:visible`).first(), rest = (ms = 300) => p.waitForTimeout(ms);
-  const settle = async () => { await rest(250); await p.waitForFunction(() => ![...document.querySelectorAll('.cock-stances')].some((e) => /Working it out/.test(e.innerText)), null, { timeout: 45000 }).catch(() => {}); await rest(200); };
+  const settle = async () => { await rest(250); await p.waitForFunction(() => ![...document.querySelectorAll('.cock-stances, .ed-postures')].some((e) => /Working it out/.test(e.innerText) || e.getAttribute('aria-busy')), null, { timeout: 45000 }).catch(() => {}); await rest(200); };
   const box = (l) => l.evaluate((e) => { const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right }; });
   const shot = async (name, sel, tall = h, off = 70) => { if (!SHOTS) return; await p.setViewportSize({ width: w, height: tall }); if (sel) await p.locator(`${sel}:visible`).first().evaluate((e, o) => scrollTo(0, e.getBoundingClientRect().top + scrollY - o), off); await rest(250); await p.screenshot({ path: join(SHOTS, `${pre}-${name}-${w}-${theme}.png`) }); await p.setViewportSize({ width: w, height: h }); };
   const pad = async (tab) => { if (phone && !(await p.locator('#pad-tab-notes').isVisible())) await p.getByTestId('officer-bar').first().click(); await p.locator(`#pad-tab-${tab}`).click(); await rest(350); };
@@ -44,14 +46,23 @@ async function walk([w, h, dark], pre) {
   ok(!(await p.locator('body').innerText()).includes(KEPT), 'the privacy line stands on the last step');
   await shot('entered', '.cock-desk', phone ? 2600 : 1900);
   const cards = await p.locator(`[data-testid^="${pre}-stance-"]:visible button, button[data-testid^="${pre}-stance-"]:visible`).evaluateAll((l) => l.map((b) => b.innerText.replace(/\s+/g, ' ').trim()));
-  ok(cards.length === 3 && cards.every((c) => /\d|Same as|As entered|as entered/.test(c)), 'a plan card carries no figure', cards);
+  // The eligibility shows a card only where its loan differs, and a line says why one is left out (UX-113).
+  ok((cards.length === 3 || (pre === 'elig' && cards.length > 0 && await id('stances-note').isVisible())) && cards.every((c) => /\d|Same as|As entered|as entered/.test(c)), 'a plan card carries no figure', cards);
   if (SHOTS && w === 390 && !dark) console.log(`${pre} cards: ${cards.join(' | ')}`);
 
   // A plan tapped: its line and its buttons where the eye already is.
-  for (const s of ['balanced', 'aggressive']) {
+  for (const s of pre === 'elig' ? ['conservative', 'aggressive'] : ['balanced', 'aggressive']) {
     await id('stances').evaluate((e) => scrollTo(0, e.getBoundingClientRect().top + scrollY - 130)); await rest(100);
     await id(`stance-${s}`).click(); await settle();
     // A plan that is the figures as entered has nothing to preview: a line says so.
+    // The eligibility's board (UX-113): the strip with the new loan, the sliders, the checklist, then the change with its two buttons.
+    if (pre === 'elig') {
+      const strip = await box(id('deck-result')), say = (await id('trial').innerText()).replace(/\s+/g, ' '), rows = await p.evaluate(() => ['stances', 'deck-result', 'closures', 'checks'].map((q) => { const e = [...document.querySelectorAll(`[data-testid="elig-${q}"]`)].find((y) => y.getClientRects().length); return e ? Math.round(e.getBoundingClientRect().top + scrollY) : undefined; }));
+      ok(/New eligible loan ₹[\d.]+ (L|Cr) [+−]₹/.test(say), `${s}: the change is not said beside its buttons`, say); ok(strip.top >= 0, `${s}: the strip is above the screen`, strip);
+      const use = await box(id('plan-use')), back = await box(id('plan-back')); ok(use.bottom <= h && back.bottom <= h, `${s}: Reset and Use are off the screen`, { use, back });
+      const seen = rows.filter((x) => x !== undefined); ok(!phone || seen.every((x, k) => !k || x > seen[k - 1]), `${s}: the order is not cards, strip, loans, buttons, checks`, rows);
+      ok((await p.locator(`[data-testid="${pre}-plan-use"]:visible`).count()) === 1, `${s}: more than one way to use the changes`); if (SHOTS && w === 390 && !dark) console.log(`${pre} ${s}: ${say}`); continue;
+    }
     if (!(await id('trial-says').isVisible())) { ok(await id('stance-says').isVisible(), `${s}: no line under the cards after a tap`, cards); continue; }
     const t = await box(id('trial')), use = await box(id('plan-use')), back = await box(id('plan-back')), says = await id('trial-says').innerText();
     ok(/Previewing/.test(says) && /→/.test(says), `${s}: the trial line does not say what moved`, says);
@@ -67,8 +78,11 @@ async function walk([w, h, dark], pre) {
   }
   await shot('trial', `[data-testid="${pre}-stances"]`, phone ? 3000 : 1900, 90); ok((await wide()) <= 0, 'the page runs past the screen');
 
+  // The eligibility's maximum closes loans; the own money the purchase still needs is the reader's to add (UX-113).
+  if (pre === 'elig') { await id('slider-own').focus(); await p.keyboard.press('End'); await rest(300); }
+
   // One tap takes the plan.
-  if (await id('plan-use').count()) { await id('plan-use').click(); await settle(); ok(!(await p.locator(`[data-testid="${pre}-plan-use"], [data-testid="${pre}-plan-back"]`).count()) && !(await p.locator('.cock-desk').first().innerText()).match(/Keep these/), 'using the changes asks a second time'); }
+  if (await id('plan-use').count()) { await id('plan-use').click(); await settle(); ok(!(await p.locator(`[data-testid="${pre}-plan-use"], [data-testid="${pre}-plan-back"]`).count()) && !(await p.locator('.cock-desk, .ed').first().innerText()).match(/Keep these/), 'using the changes asks a second time'); }
 
   // Pinned, then removed: nothing is left behind (eligibility keeps no versions).
   if (pre !== 'elig') {

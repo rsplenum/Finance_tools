@@ -115,7 +115,7 @@
       { "id": "small", "label": "Small finance banks, regional rural banks, State financial institutions and co-operative banks", "cap": 20000000 },
       { "id": "mfi", "label": "Microfinance institutions", "cap": 5000000 }
     ],
-    "what": "The most CGTMSE guarantees for one borrower, by the kind of lender",
+    "what": "The most CGTMSE guarantees for one borrower, by the kind of lending institution",
     "source": "CGTMSE, Credit Guarantee Scheme (CGS-I) as updated on 01-04-2026, para 4 (docs/inbox/cgtmse-scheme-cgs1-2026-04-01.pdf); NBFCs, which lend under CGS-II: CGTMSE, the CGS-II scheme document for NBFCs (https://www.cgtmse.in/), whose site did not answer on 29-12-2026: open it to confirm the ₹5 crore"
   },
   "smallEnterprise": {
@@ -238,7 +238,7 @@
     "sure": "verified", "read": "2026-12-29", "date": "2026-03-13", "from": "2026-04-01",
     "registration": { "upTo": 15000000, "fee": 100 }, "state": { "upTo": 500000000, "fee": 2000, "starHotelFee": 5000 }, "central": { "fee": 7500 },
     "perpetualFrom": "2026-04-01",
-    "what": "Which FSSAI approval a food business needs by its yearly turnover, and the fee a year; from 01-04-2026, in place of ₹12 lakh and ₹20 crore; one issued from that date is valid in perpetuity, with the fee payable for any number of years at once",
+    "what": "Which FSSAI approval a food business needs by its yearly turnover, and the fee per year; from 01-04-2026, in place of ₹12 lakh and ₹20 crore; one issued from that date is valid in perpetuity, with the fee payable for any number of years at once",
     "source": "FSSAI order F. No. RCD-01002/1/2021-Regulatory-FSSAI-Part(1) of 13-03-2026, https://fssai.gov.in/docs/food-law/advisory/69b4054bb6cd6Order%20dated%2013thMarch2026_Revised%20Turnover%20threshold.pdf; validity: FSSAI's FAQ of 27-03-2026, questions 4, 5 and 12, https://www.fssai.gov.in/upload/advisories/2026/03/69c6a23234827order_27032026.pdf; fees: Food Safety and Standards (Licensing and Registration of Food Businesses) Regulations, compendium of 04-12-2026, Schedule 3, https://www.fssai.gov.in/docs/food-law/regulations/Comp_Licensing_Registration_Version_III_04_12_2026.pdf"
   },
   "starClass": {

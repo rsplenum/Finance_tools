@@ -131,8 +131,8 @@ describe('a missing fact is never assumed', () => {
       'Type of borrower: sets the tax rate', 'Cost of the project: at least one fixed asset other than land', 'The term loan: its amount',
       'The term loan: its interest rate', 'The term loan: the month it is first drawn', 'The term loan: the moratorium in months (0 if none)',
       'The term loan: its total tenure in months, the moratorium included', 'The term loan: how it is repaid', 'Capacity: the units the business can make or serve in a year',
-      'Price a unit', 'Capacity utilisation by year (%), each 0 to 100', 'The price: growth a year (%)', 'Months from first disbursement to the start of sales (0 if sales start at once)',
-      'Materials and other variable costs, as a share of sales (%), 0 or more', 'Fixed costs in a full first year', 'Fixed costs growth a year (%)',
+      'Price a unit', 'Capacity utilisation by year (%), each 0 to 100', 'The price: growth per year (%)', 'Months from first disbursement to the start of sales (0 if sales start at once)',
+      'Materials and other variable costs, as a share of sales (%), 0 or more', 'Fixed costs in a full first year', 'Fixed costs growth per year (%)',
       'Days of stock, 0 to 365', 'Days of debtors, 0 to 365', 'Days of creditors, 0 to 365', 'Working-capital limit applied for (0 if none)',
     ]);
   });
@@ -144,7 +144,7 @@ describe('a missing fact is never assumed', () => {
   it('asks again for terms past what the schedule works, never throws', () => {
     const ask = (loan: Partial<ReportInput['loan']>) => (projectReport({ ...CASE_R, loan: { ...CASE_R.loan, ...loan } }) as Needs).needs;
     expect(ask({ tenureMonths: 36000 })).toEqual(['The term loan: its total tenure, 50 years at most, the moratorium included']);
-    expect(ask({ ratePct: 100 })).toEqual(['The term loan: its interest rate, 60% a year at most']);
+    expect(ask({ ratePct: 100 })).toEqual(['The term loan: its interest rate, 60% per year at most']);
     // The edge: 600 months in all, the holiday inside, is worked; one more month is asked again.
     expect('years' in projectReport({ ...CASE_R, loan: { ...CASE_R.loan, moratoriumMonths: 12, tenureMonths: 600 } })).toBe(true);
     expect(ask({ moratoriumMonths: 13, tenureMonths: 601 })).toEqual(['The term loan: its total tenure, 50 years at most, the moratorium included']);

@@ -75,16 +75,16 @@ function runEligibility(x: EligInput): Run {
   const main = e.main ? e.ways[e.main] : undefined;
   rd(out, 'way', 'The way the answer leads with', e.main);
   rd(out, 'loan', 'The largest loan, the way it leads with (₹)', main?.largest);
-  rd(out, 'firstEmi', 'Its first instalment a month (₹)', main?.first);
-  rd(out, 'lastEmi', 'Its last instalment a month (₹)', main?.last);
+  rd(out, 'firstEmi', 'Its first instalment per month (₹)', main?.first);
+  rd(out, 'lastEmi', 'Its last instalment per month (₹)', main?.last);
   rd(out, 'instalments', 'Its instalments', main?.instalments);
   rd(out, 'interest', 'All interest over the loan (₹)', main?.interest);
   rd(out, 'emiLoan', 'The largest loan on one EMI (₹)', e.ways.emi?.largest);
-  rd(out, 'emi', 'That one EMI a month (₹)', e.ways.emi?.first);
-  rd(out, 'counted', 'Income counted a month, first month (₹)', e.counted);
-  rd(out, 'keep', 'What the applicants keep a month (₹)', e.keep);
-  rd(out, 'running', 'Running EMIs a month (₹)', e.running);
-  rd(out, 'room', 'Surplus for the new EMI a month (₹)', e.room);
+  rd(out, 'emi', 'That one EMI per month (₹)', e.ways.emi?.first);
+  rd(out, 'counted', 'Income counted per month, first month (₹)', e.counted);
+  rd(out, 'keep', 'What the applicants keep per month (₹)', e.keep);
+  rd(out, 'running', 'Running EMIs per month (₹)', e.running);
+  rd(out, 'room', 'Surplus for the new EMI per month (₹)', e.room);
   rd(out, 'longest', 'The longest tenure possible (months)', e.longest);
   // ELIG21 (ChatGPT's batches 1 and 2): every assumption behind the answer on the sheet, so a reviewer can trace it: the
   // tenure asked, the one used and what set it; a pension loan's gross pension, its tax and the take-home; each income line
@@ -92,12 +92,12 @@ function runEligibility(x: EligInput): Run {
   rd(out, 'tenureAsked', 'The tenure asked (months; none: the longest is taken)', e.horizon?.asked);
   rd(out, 'tenure', 'The tenure the loan may run (months)', e.horizon?.months);
   rd(out, 'tenureSetBy', 'What sets it (asked, loan, exit, lease)', e.horizon?.sets);
-  rd(out, 'pensionGross', 'Pension loan: the gross pension a month (₹)', e.pension?.gross);
-  rd(out, 'pensionTax', 'Pension loan: its tax a month (₹)', e.pension?.tax);
+  rd(out, 'pensionGross', 'Pension loan: the gross pension per month (₹)', e.pension?.gross);
+  rd(out, 'pensionTax', 'Pension loan: its tax per month (₹)', e.pension?.tax);
   rd(out, 'pensionTaxPct', 'Pension loan: its tax, % of the pension', e.pension?.ratePct);
   rd(out, 'pensionTaxBy', 'Pension loan: the tax by (typed, slabs)', e.pension ? (e.pension.taxPct !== undefined ? 'typed' : 'slabs') : undefined);
-  rd(out, 'pensionKeep', 'Pension loan: the take-home kept a month (₹)', e.pension?.keep);
-  e.lines.forEach((l, k) => { rd(out, `line${k + 1}`, `Line ${k + 1}, ${l.label}: counted a month (₹)`, l.counted); rd(out, `line${k + 1}.out`, `Line ${k + 1}: why it counts nothing`, l.out); });
+  rd(out, 'pensionKeep', 'Pension loan: minimum monthly take-home (₹)', e.pension?.keep);
+  e.lines.forEach((l, k) => { rd(out, `line${k + 1}`, `Line ${k + 1}, ${l.label}: counted per month (₹)`, l.counted); rd(out, `line${k + 1}.out`, `Line ${k + 1}: why it counts nothing`, l.out); });
   rd(out, 'assumed', 'Stated assumptions used', e.assumed.join(', '));
   rd(out, 'cap', 'The asset\'s limit on the loan (₹)', e.cap?.amount);
   rd(out, 'wantedEmi', 'The EMI of the loan wanted (₹)', e.wanted?.emi);
@@ -105,7 +105,7 @@ function runEligibility(x: EligInput): Run {
   const missing = e.missing.map(String);
   const nothing = e.noIncome || e.nothingCounts || e.noRoom || e.noTenure;
   const outcome: Outcome = missing.length ? 'needs' : !main || nothing ? 'refused' : 'answer';
-  const said = [...missing.map((m) => `needs: ${m}`), ...(e.noIncome ? ['no income to count'] : []), ...(e.nothingCounts ? ['no income a lender counts'] : []), ...(e.noRoom ? ['no surplus for an EMI'] : []), ...(e.noTenure ? ['no tenure left'] : []), ...e.assumed.map((a) => `assumed: ${a}`)];
+  const said = [...missing.map((m) => `needs: ${m}`), ...(e.noIncome ? ['no income to count'] : []), ...(e.nothingCounts ? ['no income a bank counts'] : []), ...(e.noRoom ? ['no surplus for an EMI'] : []), ...(e.noTenure ? ['no tenure left'] : []), ...e.assumed.map((a) => `assumed: ${a}`)];
   return { outcome, said, problems: c.ok ? [] : c.notes.map((n) => `the second computation: ${n}`), readings: out, full: { ...e, ways: Object.fromEntries(Object.entries(e.ways).map(([k, w]) => [k, w && { ...w, schedule: undefined }])), byCount: undefined } };
 }
 
@@ -230,7 +230,7 @@ function runProjections(x: ProjInput): Run {
   const q = p as Projection, out: Reading[] = [];
   rd(out, 'limit', 'The working-capital limit (₹)', q.limit);
   rd(out, 'limitFy', 'The year the limit is for', q.limitFy);
-  rd(out, 'growthPct', 'Sales growth a year (%)', q.growthPct);
+  rd(out, 'growthPct', 'Sales growth per year (%)', q.growthPct);
   for (const y of q.years) {
     rd(out, `sales.${y.id}`, `Sales, ${y.fy} (₹)`, (y.f as Figures).sales);
     rd(out, `netProfit.${y.id}`, `Net profit, ${y.fy} (₹)`, y.netProfit);

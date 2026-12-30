@@ -117,14 +117,14 @@ describe('what is still needed', () => {
   it('lists the loan terms first, and no years until the loan says which', () => {
     const p = preview({ ...START, source: 'plan', method: 'common' });
     expect(p.needs).toEqual([
-      'Loan amount', 'Interest rate (% a year)', 'Month of first disbursement (like 2026-04)', 'Moratorium before the first instalment, in months (0 if none)',
+      'Loan amount', 'Interest rate (% per year)', 'Month of first disbursement (like 2026-04)', 'Moratorium before the first instalment, in months (0 if none)',
       'Total tenure in months, including the moratorium', 'How the loan is repaid (EMI, equal principal every month or quarter, or stepped)',
       'A benchmark DSCR for the average, the lowest year, or both',
     ]);
   });
   it('on the front door, lists every missing fact at once by the label it shows, in its order (design review 5, UX4)', () => {
     const s = frontDoor('2026-10'), p = withFrontNeeds(s, preview(s), yearsOf(s).years[0]);
-    expect(p.needs.slice(0, 4)).toEqual(['This year’s profit before interest, depreciation and tax', 'Annual sales growth (%)', 'Loan amount', 'Interest rate (% a year)']);
+    expect(p.needs.slice(0, 4)).toEqual(['This year’s profit before interest, depreciation and tax', 'Annual sales growth (%)', 'Loan amount', 'Interest rate (% per year)']);
     expect(p.needs).toContain('Total tenure in months, including the moratorium');
   });
   it('groups a figure missing in several years into one line', () => {
@@ -175,7 +175,7 @@ describe('own yearly figures', () => {
 describe('the repayment schedule (fictional case A)', () => {
   it('reads the instalment back, and shows every month by year', () => {
     const sch = preview(CASE_A).schedule!;
-    expect(sch.level).toBe('Principal ₹1,00,000 a quarter, and interest on the balance every month.');
+    expect(sch.level).toBe('Principal ₹1,00,000 per quarter, and interest on the balance every month.');
     expect(sch.years.map((y) => [y.fy, y.interest, y.principal, y.closing])).toEqual([
       ['2026-27', '1,41,000', '2,00,000', '10,00,000'], ['2027-28', '1,02,000', '4,00,000', '6,00,000'],
       ['2028-29', '54,000', '4,00,000', '2,00,000'], ['2029-30', '9,000', '2,00,000', '0'],
@@ -277,7 +277,7 @@ describe('a few answers instead of every year (the owner: "that is the job it is
   it('names each missing answer once, never a line per year', () => {
     const p = preview({ ...SHORT, rates: {}, modes: { otherLoans: 'none', interestOther: 'same' } });
     expect(p.needs).toEqual([
-      'Profit before interest, depreciation and tax: growth a year (%)',
+      'Profit before interest, depreciation and tax: growth per year (%)',
       'Other non-cash charges: none, or the amount',
       'Type of borrower: sets the tax rate',
       'A benchmark DSCR for the average, the lowest year, or both',
@@ -442,7 +442,7 @@ describe('who the borrower is, loans already running and the new asset (P1e)', (
     // 20,000 a month running on and 15,000 a month to June 2027: 4,20,000, then 2,40,000 + 45,000 = 2,85,000, then 2,40,000.
     // 2026-27: cash 4,00,392 (the 31.2% assumed) against 3,41,000 + 4,20,000 = 7,61,000: 0.53.
     const s: State = { ...A2, modes: { ...A2.modes, otherLoans: 'emi' }, running: [{ emi: '20,000', last: '' }, { emi: 'about 15', last: '2027-06' }] };
-    expect(preview(s).needs).toEqual(['Existing loans: the EMI a month of loan 2']);
+    expect(preview(s).needs).toEqual(['Existing loans: the EMI per month of loan 2']);
     const p = preview({ ...s, running: [{ emi: '20,000', last: '' }, { emi: '15,000', last: 'Jun 2027' }] });
     expect(line(p, 'emis')).toEqual(['4,20,000', '2,85,000', '2,40,000', '2,40,000']);
     expect(line(p, 'service')).toEqual(['7,61,000', '7,87,000', '6,94,000', '4,49,000']);

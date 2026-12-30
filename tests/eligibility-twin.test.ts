@@ -258,8 +258,8 @@ describe('ELIG2 twin: the engine against the twin, on the named cases and the ha
 
   it('a salary with variable pay and a bonus; profit over two years, risen (averaged) and fallen (latest)', () => {
     const sal = figures({ loan: 'home', ...READY, applicants: [{ profile: 'salaried', age: 40, retireAge: 60, incomes: [{ kind: 'salary', verifiable: true, continuous: true, amount: 100000, deductions: 10000, hasVariable: true, variable: 5000, hasBonus: true, bonus: { all3: true, amount: 120000 } }] }], running: 0, ratePct: 8.5 });
-    expect([qToNumber(sal.t.rooms[0].income), sal.room(0), sal.t.rooms[0].to]).toEqual([105000, 63000, 240]);
-    expect([sal.way('emi')?.worth, sal.way('principal')?.worth]).toEqual([7259542.91, 5600000]);
+    expect([qToNumber(sal.t.rooms[0].income), sal.room(0), sal.t.rooms[0].to]).toEqual([97500, 58500, 240]);
+    expect([sal.way('emi')?.worth, sal.way('principal')?.worth]).toEqual([6741004.13, 5200000]);
     // ELIG11: the borrower's pick, made as the earlier rule would (rose: the average; fell: the latest).
     const biz = (latest: [number, number, number], prior: [number, number, number], basis: 'latest' | 'avg2' | 'avg3', prior2?: [number, number, number]) => figures({ loan: 'home', ...READY, applicants: [{ profile: 'business', age: 40, incomes: [{ kind: 'business', verifiable: true, continuous: true, amount: latest[0], depreciation: latest[1], all3: true,
       prior: { profit: prior[0], depreciation: prior[1] }, basis,
@@ -329,7 +329,7 @@ describe('ELIG2 twin: the engine against the twin, on the named cases and the ha
 });
 
 describe('ELIG6c twin: incomes from the last ITR, after their share of its tax (D-POL-40)', () => {
-  it('Rahul’s scenario: ₹1,34,375 a month counted, as worked by hand in tests/eligibility.test.ts (ELIG23 point 4)', () => {
+  it('Rahul’s scenario: ₹1,34,375 per month counted, as worked by hand in tests/eligibility.test.ts (ELIG23 point 4)', () => {
     const { t } = figures({ loan: 'home', ...READY, applicants: [{ profile: 'business', age: 45, incomes: [
       { kind: 'business', verifiable: true, continuous: true, amount: 1200000, depreciation: 0, all3: true }, { kind: 'commission', verifiable: true, continuous: false, amount: 200000, all3: false },
       { kind: 'interest', verifiable: true, continuous: true, amount: 100000, paid: 0, all3: true }, { kind: 'exempt', verifiable: true, continuous: true, amount: 300000, all3: true }], itr: { tax: 250000, total: 2000000 } }], running: 0, ratePct: 8.5 });

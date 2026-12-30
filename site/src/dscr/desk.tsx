@@ -90,7 +90,7 @@ export function usePadDoc(s: State, p: Preview, view: CaseView, o: { today: stri
   return o.on ? made : undefined;
 }
 
-const NEED = docLink([['The borrower', 'fld-borrower'], ['The lender', 'fld-lender'], ['Prepared by', 'fld-preparedBy'], ["The business's work", 'fld-activity'], ['The address', 'fld-address'], ['The loan', 'fld-purpose']]);
+const NEED = docLink([['The borrower', 'fld-borrower'], ['The bank', 'fld-lender'], ['Prepared by', 'fld-preparedBy'], ["The business's work", 'fld-activity'], ['The address', 'fld-address'], ['The loan', 'fld-purpose']]);
 type Format = FileKind | 'print';
 const FORMATS: { id: Format; label: string }[] = [{ id: 'pdf', label: 'PDF' }, { id: 'xlsx', label: 'Excel' }, { id: 'docx', label: 'Word' }, { id: 'print', label: 'Print' }];
 /** The files, one row under the notepad's pages: the format, the pages, one button. `asked`: questions not yet answered, so every file says Provisional (rule 14). */

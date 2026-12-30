@@ -119,7 +119,7 @@ describe('the DSCR scene', () => {
   it('five beats, each caption\'s figures the scene\'s own', () => {
     // Every count a line claims is the page's own (F-1 point 4): a new business answers eleven questions (D-UX-384).
     expect(PLAN_WALK).toHaveLength(11);
-    expect(s.beats.map((b) => b.name)).toEqual(['The bank\'s question', 'Eleven answers', 'Every year worked out', 'The change that passes', 'The statement for the lender']);
+    expect(s.beats.map((b) => b.name)).toEqual(['The bank\'s question', 'Eleven answers', 'Every year worked out', 'The change that passes', 'The statement for the bank']);
     expect(s.inputsLabel).toBe('A few of the eleven answers');
     expect(s.beats[2].caption).toContain('2030-31, is 1.00 against the benchmark 1.25');
     expect(s.beats[3].caption).toContain('the weakest, 2033-34, is 1.34');
@@ -163,7 +163,7 @@ describe('the project report scene', () => {
     expect((year1(9121000)[0] / year1(9121000)[1]).toFixed(6)).toBe('1.551716');
   });
   it('the report beat: every test met, read off the report built for the case', () => {
-    expect(p.statement.verdict).toMatch(/^Meets all eight tests a lender checks: the lowest DSCR 1\.55 ≥ 1\.25; the project costs about ₹35\.5 lakh\.$/);
+    expect(p.statement.verdict).toMatch(/^Meets all eight tests a bank checks: the lowest DSCR 1\.55 ≥ 1\.25; the project costs about ₹35\.5 lakh\.$/);
     expect(reportPreview(REPORT_FIXED).checks?.map((c) => c.verdict)).toEqual(Array(8).fill('meets'));
     expect(p.statement.files).toEqual(['PDF', 'Excel', 'Word']);
   });

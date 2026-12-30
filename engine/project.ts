@@ -26,8 +26,8 @@ export function series(rule: Rule, count: number, label: string, firstYear: stri
   if (!isNum(rule.first)) needs.push(rule.kind === 'same' ? `${label}, one figure for every year` : `${label} in ${firstYear}`);
   if (rule.kind !== 'same') {
     const what = rule.kind === 'grow' ? 'growth' : 'fall';
-    if (!isNum(rule.pct)) needs.push(`${label}: ${what} a year (%)`);
-    else if (rule.kind === 'fall' && (rule.pct < 0 || rule.pct > 100)) needs.push(`${label}: ${what} a year, 0 to 100%`);
+    if (!isNum(rule.pct)) needs.push(`${label}: ${what} per year (%)`);
+    else if (rule.kind === 'fall' && (rule.pct < 0 || rule.pct > 100)) needs.push(`${label}: ${what} per year, 0 to 100%`);
   }
   if (needs.length) return { needs };
   const first = rule.first as number, pct = rule.kind === 'same' ? 0 : (rule.pct as number);
@@ -46,7 +46,7 @@ export function series(rule: Rule, count: number, label: string, firstYear: stri
 export function impliedGrowth(base: number | undefined, estimate: number | undefined, label: string): { pct: number } | Needs | Blocked {
   const needs: string[] = [];
   if (!isNum(base)) needs.push(`${label} in the latest audited year`);
-  else if (base <= 0) needs.push(`${label}: growth a year (%), as the audited year made no profit to grow from`);
+  else if (base <= 0) needs.push(`${label}: growth per year (%), as the audited year made no profit to grow from`);
   if (!isNum(estimate)) needs.push(`${label}: this year's estimate`);
   if (needs.length) return { needs };
   const b = base as number, e = estimate as number, pct = (e / b - 1) * 100, again = ((e - b) / b) * 100;
@@ -71,10 +71,10 @@ export function monthsOf(fy: string): readonly string[] {
  */
 export function emisByYear(loans: RunningLoan[], years: string[], label: string): number[] | Needs | Blocked {
   const needs: string[] = [], of = (i: number) => (loans.length > 1 ? ` of loan ${i + 1}` : '');
-  if (!loans.length) needs.push(`${label}: the EMI a month`);
+  if (!loans.length) needs.push(`${label}: the EMI per month`);
   loans.forEach((l, i) => {
-    if (!isNum(l.emi)) needs.push(`${label}: the EMI a month${of(i)}`);
-    else if (l.emi < 0) needs.push(`${label}: the EMI a month${of(i)}, as zero or more`);
+    if (!isNum(l.emi)) needs.push(`${label}: the EMI per month${of(i)}`);
+    else if (l.emi < 0) needs.push(`${label}: the EMI per month${of(i)}, as zero or more`);
     if (l.last !== undefined && !isMonth(l.last)) needs.push(`${label}: the month of the last EMI${of(i)}, like 2028-03`);
   });
   if (needs.length) return { needs };
@@ -86,7 +86,7 @@ export function emisByYear(loans: RunningLoan[], years: string[], label: string)
 /** A yearly figure from the month it starts running ('YYYY-MM'): a twelfth of it for each month of the year from then on. */
 export function fromMonth(yearly: number | undefined, start: string | undefined, years: string[], label: string): number[] | Needs | Blocked {
   const needs: string[] = [];
-  if (!isNum(yearly)) needs.push(`${label}, a year`);
+  if (!isNum(yearly)) needs.push(`${label}, per year`);
   else if (yearly < 0) needs.push(`${label}, a year, as zero or more`);
   if (!isMonth(start)) needs.push(`${label}: the month it starts running, like 2026-10`);
   if (needs.length) return { needs };

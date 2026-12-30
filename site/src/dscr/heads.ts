@@ -16,7 +16,7 @@ export const HEADS: [HeadId, string, string][] = [
   ['business', 'The business', 'Business'],
   ['running', 'Existing loans', 'Loans'],
   ['loan', 'The new loan', 'New loan'],
-  ['lender', 'The benchmark', 'Lender'], // "Benchmark" overruns a seventh of a 320 px phone; the rail says whose it is
+  ['lender', 'The benchmark', 'Bank'], // "Benchmark" overruns a seventh of a 320 px phone; the rail says whose it is
 ];
 
 /** The head each question of the walk sits under. */

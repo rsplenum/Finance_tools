@@ -60,7 +60,7 @@ describe('the specimens compose, the same every time', () => {
     expect(src).not.toMatch(/\bfetch\(|anthropic|openai|\bdraft\b/i);
   });
 
-  it('reads the cover as lenders would: snacks with room, the laundry thin, a case that falls short as short', () => {
+  it('reads the cover as banks would: snacks with room, the laundry thin, a case that falls short as short', () => {
     expect(specimen('snacks').reading).toBe('comfortable');
     expect(specimen('laundry').reading).toBe('tight');
     expect(specimen('boxes').reading).toBe('comfortable');
@@ -109,7 +109,7 @@ describe('the words', () => {
     }
   });
 
-  it('answer each of the nine questions a lender asks, in the chapters that answer it', () => {
+  it('answer each of the nine questions a bank asks, in the chapters that answer it', () => {
     expect(STANDARD.accept).toHaveLength(9);
     for (const id of ['snacks', 'boxes', 'laundry'] as const) {
       const c = specimen(id);
@@ -269,7 +269,7 @@ describe('the figures, as printed: worked a second way by hand', () => {
     expect(Math.round(emi)).toBe(48825);
     const first = months(termsOf(L.input.loan) as LoanTerms).find((m) => m.principal > 0)!;
     expect(first.month).toBe('2027-04');
-    expect(plainText(c)).toContain(`carries interest at 10.5% a year. It is repayable in 72 monthly instalments from April 2027, the first being ₹48,825`);
+    expect(plainText(c)).toContain(`carries interest at 10.5% per year. It is repayable in 72 monthly instalments from April 2027, the first being ₹48,825`);
   });
 
   it('the cash for the loan: what is added back leaves nothing over, and what is owed is interest and instalments', () => {
@@ -524,7 +524,7 @@ describe('the levels of report (TIERS): one engine, each level choosing its chap
     expect(text((b.cover.find((x) => x.kind === 'facts') as Extract<Block, { kind: 'facts' }>)?.rows.flat().flat())).toBe(text((p.cover.find((x) => x.kind === 'facts') as Extract<Block, { kind: 'facts' }>)?.rows.flat().flat()));
   });
 
-  it.each(specimens)('%s: each of the nine questions a lender asks is still answered at every level', (_, c) => {
+  it.each(specimens)('%s: each of the nine questions a bank asks is still answered at every level', (_, c) => {
     for (const level of ['basic', 'advanced', 'professional'] as const) {
       const k = at(c, level);
       for (const q of STANDARD.accept) {

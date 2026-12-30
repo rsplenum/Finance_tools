@@ -37,8 +37,8 @@ describe('a box of words refuses one, and a paper never prints one', () => {
     expect(onPaper(' Asha Traders ')).toBe('Asha Traders');
     expect(onPaper('Asha Traders, GSTIN 27ABCDE1234F1Z5')).toBe('');
     expect(textNeed('Asha Traders, GSTIN 27ABCDE1234F1Z5', 'The borrower')).toBe('The borrower, without the ID number');
-    expect(textNeed('', 'The lender', false)).toBeUndefined();
-    expect(textNeed('', 'The lender')).toBe('The lender');
+    expect(textNeed('', 'The bank', false)).toBeUndefined();
+    expect(textNeed('', 'The bank')).toBe('The bank');
   });
 });
 

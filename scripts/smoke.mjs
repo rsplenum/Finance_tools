@@ -16,6 +16,7 @@ import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { checkBuiltAds } from './ads-check.mjs';
 import { launch } from './browser.mjs';
+import { homeEntryFaults } from './home-entry.mjs';
 import { readReport } from './overlap.mjs';
 import { DIST, serveDist } from './serve-dist.mjs';
 import { LEAKS } from './seo-guard.mjs';
@@ -143,7 +144,10 @@ async function openPad(page, where) {
   // A case that misses a benchmark holds its report back (UX-104.4): a plan is used first, as its owner would, and the report must then open.
   const shut = page.locator('[data-testid="pad-tab-report"][aria-disabled="true"]');
   if (await shut.count()) {
-    await page.locator('[data-testid*="-stance-"]:visible:not([disabled])').first().click(); await page.waitForTimeout(500);
+    // The eligibility's maximum closes loans; the own money the purchase still needs is added on its own rail (UX-113).
+    const own = page.locator('[data-testid="elig-slider-own"]:visible'), cards = page.locator('[data-testid*="-stance-"]:visible:not([disabled])');
+    await (await own.count() ? cards.last() : cards.first()).click(); await page.waitForTimeout(500);
+    if (await own.count()) { await own.focus(); await page.keyboard.press('End'); await page.waitForTimeout(400); }
     await page.locator('[data-testid$="-plan-use"]:visible').first().click(); await page.waitForTimeout(900);
     if (await shut.count()) { out.push(`${where}: the report stays shut once a plan is used`); return out; }
   }
@@ -236,6 +240,7 @@ for (const path of pages) {
   }
   await desk.close();
 }
+found.push(...await homeEntryFaults(browser, BASE).catch((e) => [`/home-loan/ typing stopped: ${String(e.message).split('\n')[0]}`]));
 await browser.close();
 server.close();
 console.log(`smoke: ${pages.length} pages opened, a worked example loaded on ${examples.join(' ') || 'none'}, ${files.length} files taken, ${tablesRead.join('; ') || 'no'} report tables read: ${found.length} faults (${Math.round((Date.now() - T0) / 1000)} s)`);

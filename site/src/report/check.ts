@@ -99,7 +99,7 @@ export function summaryOf(s: ReportState, p: ReportPreview): SumSection[] {
         return base;
       case 'document': {
         const f = l.label === 'Business name' ? 'name' : l.label === 'Business activity' ? 'activity' : l.label === 'Business address' ? 'address'
-          : l.label === 'Lender' ? 'lender' : l.label === 'Prepared by' ? 'preparedBy' : undefined;
+          : l.label === 'Bank' ? 'lender' : l.label === 'Prepared by' ? 'preparedBy' : undefined;
         return f ? { ...base, id: `doc-${f}`, edit: { boxes: [box(`doc-${f}`, l.label, 'text', s.doc[f], (x, t) => ({ ...x, doc: { ...x.doc, [f]: t } }))] } } : base;
       }
     }

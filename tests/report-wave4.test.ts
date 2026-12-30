@@ -301,7 +301,7 @@ describe('Rahul’s review of 26-12-2026 (UX-96)', () => {
     expect(Object.keys(EMPTY)).not.toContain('wcBy');
     expect(preview({ ...LOSS, wcBy: undefined, wcLimit: '' }).needs.filter((n) => /limit/i.test(n))).toEqual([]);
   });
-  it('11: no page, tool or paper says the lender must agree any more', () => {
+  it('11: no page, tool or paper says the bank must agree any more', () => {
     const old = ['if the', 'lender', 'agrees'].join(' '), dirs = ['site/src', 'engine', 'worker/src'];
     const read = (d: string): string[] => readdirSync(d).flatMap((e) => (!e.includes('.') ? read(`${d}/${e}`) : /\.(tsx?|astro|json|md|css)$/.test(e) ? [`${d}/${e}`] : []));
     expect(dirs.flatMap(read).filter((f) => readFileSync(f, 'utf8').toLowerCase().includes(old))).toEqual([]);

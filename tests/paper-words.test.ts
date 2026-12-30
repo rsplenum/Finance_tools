@@ -15,7 +15,7 @@ const BANNED: [string, RegExp][] = [
   ['a file name', /\b[\w-]+\.(?:json|ts|tsx|md|mjs)\b|docs\//],
   ['unverified or unchecked', /unverified|not (?:yet )?(?:checked|confirmed)|needs review/i],
   ['our own choice', /our own (?:choice|reading)|illustrative/i],
-  ['the lender decides', /lender['’]s norm|each lender sets its own|lenders set their own|sanction letter decides|the lender decides/i],
+  ['the bank decides', /lender['’]s norm|each bank sets its own|banks set their own|sanction letter decides|the bank decides/i],
   ['a dated source to come', /to be set from a dated source/i],
   ['not a norm', /not a norm|does not audit/i],
   ['a screen direction', /More options|\bin Expert\b|first screen|on (?:this|the) page/i],

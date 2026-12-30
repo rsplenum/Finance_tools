@@ -47,7 +47,7 @@
     }
   ],
   "standardDeduction": {
-    "what": "The standard deduction from a salary or a pension under the new tax regime, a year",
+    "what": "The standard deduction from a salary or a pension under the new tax regime, per year",
     "amount": 75000,
     "law": "Section 19 of the Income-tax Act, 2025 (section 16(ia) of the 1961 Act), for an individual taxed under section 202 (the new regime; section 115BAC of the 1961 Act)",
     "source": "Confirmed by Rahul on 01-12-2026 (D-POL-38): ₹75,000 under section 19 of the Income-tax Act, 2025, the figure the Finance Act, 2024 set in section 16(ia) of the 1961 Act",
@@ -105,7 +105,7 @@
     "sure": "review"
   },
   "acts": {
-    "what": "Which Income-tax Act taxes a year: the Income-tax Act, 1961 for every tax year (previous year) that began before 1 April 2026, to 2025-26; the Income-tax Act, 2025 from the tax year 2026-27, the first under it. The 1961 Act is repealed from 1 April 2026 but still governs the assessments and proceedings of the years before",
+    "what": "Which Income-tax Act applies to which year: the Income-tax Act, 1961 for every tax year (previous year) that began before 1 April 2026, to 2025-26; the Income-tax Act, 2025 from the tax year 2026-27, the first under it. The 1961 Act is repealed from 1 April 2026 but still governs the assessments and proceedings of the years before",
     "list": [
       {
         "to": "2025-26",
@@ -124,7 +124,7 @@
     "sure": "review"
   },
   "partners": {
-    "what": "A firm's or LLP's payments to its partners that the tax allows (T13, LAW1): interest on a partner's capital at most 12% simple a year, and a working partner's pay at most, all partners together, the higher of ₹3,00,000 and 90% on the first ₹6,00,000 of book profit (₹3,00,000 on a loss), with 60% of the rest. Anything paid above is not deducted: it is added back to the profit taxed. The limits are by the year's Act: the 1961 Act's section 40(b) as it stands from the tax year 2024-25 (assessment year 2025-26), and the 2025 Act's section 35(e) from 2026-27; a year before 2024-25 is not covered. Book profit is the profit as booked with the partners' pay added back and any interest above the limit disallowed",
+    "what": "A firm's or LLP's payments to its partners that the tax allows (T13, LAW1): interest on a partner's capital at most 12% simple per year, and a working partner's pay at most, all partners together, the higher of ₹3,00,000 and 90% on the first ₹6,00,000 of book profit (₹3,00,000 on a loss), with 60% of the rest. Anything paid above is not deducted: it is added back to the profit taxed. The limits are by the year's Act: the 1961 Act's section 40(b) as it stands from the tax year 2024-25 (assessment year 2025-26), and the 2025 Act's section 35(e) from 2026-27; a year before 2024-25 is not covered. Book profit is the profit as booked with the partners' pay added back and any interest above the limit disallowed",
     "acts": [
       {
         "from": "2024-25",

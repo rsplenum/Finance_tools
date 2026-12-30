@@ -1239,7 +1239,7 @@ In the library:
 
 Dated 03-10-2026; an item read on another day says so.
 
-Movable items, in sections of their own: Furniture and Soft furnishings, on for Interiors and off for Repair and for a new house, as Appliances and Smart home are (the owner, D-UX-19). Lenders treat them apart from fixed works. Where the library has nothing above a level yet, its highest item stands for the levels above, and its note says so.
+Movable items, in sections of their own: Furniture and Soft furnishings, on for Interiors and off for Repair and for a new house, as Appliances and Smart home are (the owner, D-UX-19). Banks treat them apart from fixed works. Where the library has nothing above a level yet, its highest item stands for the levels above, and its note says so.
 
 ### Sofa (each, movable)
 

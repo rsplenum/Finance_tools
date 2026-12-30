@@ -5,7 +5,7 @@ import type { EligInput } from '../engine/eligibility';
 import { capOf, eligibility, wayRows } from '../engine/eligibility';
 import { carriesAt, runElig } from '../engine/elig-seat';
 import { eligDocuments } from '../engine/elig-documents';
-import { eligDiagnosisOf, eligFragilityOf, eligMakeItWork, eligOfficerQueries, eligRead, ownCeiling, tenure } from '../engine/elig-officer';
+import { eligDiagnosisOf, eligFragilityOf, eligMakeItWork, eligOfficerQueries, eligRead, ownCeiling, sameSays, tenure } from '../engine/elig-officer';
 import { rs } from '../engine/util';
 import { rateLine } from '../site/src/eligibility/glance';
 
@@ -39,7 +39,7 @@ describe('the competing ceilings', () => {
       expect(r.binds).toBe(r.eligible === ltv ? 'property' : 'age');
     }
   });
-  it('a loan against property: the lender’s margin alone, and its 15 years', () => {
+  it('a loan against property: the bank’s margin alone, and its 15 years', () => {
     const i = home(90000, { loan: 'mortgage', purpose: undefined, forWhom: 'own', asset: { value: 100 * L, marginPct: 35 } }), r = read(i);
     expect(r.property).toBe(65 * L);
     near(r.eligible, down(worth(54000, 8.5, 180))); expect(r.binds).toBe('income');
@@ -76,7 +76,7 @@ describe('the purchase and its shortfall', () => {
   it('is not worked while the money in hand is not given, and leaves out blank charges in words', () => {
     expect(read({ ...i, own: undefined }).funding).toBeUndefined();
     expect(ask({ ...i, own: undefined }).some((q) => q.id === 'gap')).toBe(false);
-    expect(ask({ ...i, charges: undefined }).find((q) => q.id === 'gap')!.says).toContain('before stamp duty and registration');
+    expect(ask({ ...i, charges: undefined }).find((q) => q.id === 'gap')!.says).toContain('plus stamp duty and registration');
   });
 });
 
@@ -88,7 +88,7 @@ describe('existing EMIs', () => {
     expect(r.closeAll).toMatchObject({ emi: 18000, balance: 6 * L, property: false });
     const tight = read(withLoan(home(90000), 18000));
     expect(tight.closeAll).toMatchObject({ eligible: 48 * L, unlocks: 48 * L - tight.eligible, property: true });
-    expect(ask(withLoan(home(90000), 18000)).find((q) => q.id === 'emis')!.says).toContain('Enter the loan balances to see what closing them needs');
+    expect(ask(withLoan(home(90000), 18000)).find((q) => q.id === 'emis')!.says).toContain('Enter the balance of car loan 1 to see what you gain');
   });
   it('are never named where none is given', () => {
     const q = ask(home(60000, { own: 12 * L }));
@@ -125,7 +125,7 @@ describe('the floating rate', () => {
     expect(r.stress[1].emi).toBe(49395);
     expect([r.foir.toFixed(1), r.stress[1].foir.toFixed(1), r.stress[1].pastAge, r.stress[1].breaks]).toEqual(['51.7', '54.9', true, false]);
     expect(rise(i)).toBeUndefined();
-    expect(JSON.stringify(rateLine(i, r))).toContain('At 9.5% (+1%), the tenure cannot extend past retirement: the EMI rises by ₹2,880 to ₹49,395 (FOIR 54.9%, within 60%).');
+    expect(JSON.stringify(rateLine(i, r))).toContain('Loan sought: at 9.5% (+1%), the tenure cannot extend past retirement: the EMI rises by ₹2,880 to ₹49,395 (FOIR 54.9%, within 60%).');
   });
   it('54.3 lakh at 58.5%: +1% breaches 60%, so the query fires and says both ways out', () => {
     const i = home(90000, { ...wide, wanted: 54.3 * L }), r = read(i), now = pays(54.3 * L, 8.5, 186), up = pays(54.3 * L, 9.5, 186);
@@ -133,7 +133,9 @@ describe('the floating rate', () => {
     expect(r.stress[1].breaks).toBe(true);
     let b = 54.3 * L, n = 0; while (b > 0) { b = b * (1 + 9.5 / 1200) - r.emi; n++; }
     expect([n, tenure(n)]).toEqual([216, '18 yrs']);
-    expect(rise(i)!.says).toContain(`At 9.5% (+1%), keeping today’s ${rs(r.emi)} EMI would stretch the tenure to 18 yrs (past retirement), while keeping 15y 6m raises the EMI to ${rs(r.stress[1].emi)} (FOIR 62.1% > 60%).`);
+    expect(rise(i)!.says).toContain(`At 9.5% p.a. the EMI goes from ${rs(r.emi)} to ${rs(r.stress[1].emi)} and the FOIR becomes 62.1%, above the 60% limit.`);
+    // The other way out, worked by the closed form: the largest loan ₹54,000 repays at 9.5% over the 186 months.
+    expect(rise(i)!.says).toContain(`supports up to ₹${(down(worth(54000, 9.5, 186)) / L).toFixed(2)} lakh`);
     expect(rateLine(i, r)).toEqual([]);
   });
   it('a rise only +2 points breaches is no query, nor one a longer tenure still inside retirement can take', () => {
@@ -165,7 +167,7 @@ describe('why it falls short', () => {
     near(r.income, worth(54000, 8.5, 360)); near(r.eligible, worth(54000, 8.5, 186));
     expect(d.short).toBe(90 * L - r.eligible);
     expect(d.drivers).toEqual(['income', 'age']);
-    expect(d.says).toContain(`supports ₹${r.income.toLocaleString('en-IN')} at most, and the age`);
+    expect(d.says).toContain('your income supports at most ₹70.22 lakh, and the age');
   });
   it('the age alone where it explains the whole of it', () => {
     const i = home(90000, { wanted: 60 * L, asset: { value: 200 * L, marginPct: 20 } });
@@ -173,40 +175,49 @@ describe('why it falls short', () => {
   });
 });
 
-describe('three arrangements', () => {
-  const cases: EligInput[] = [
-    withLoan(home(90000, { own: 12 * L, charges: 420000 }), 18000, 6 * L), home(60000, { own: 12 * L, charges: 420000 }), home(60000, { wanted: 45 * L }),
-    home(150000, { own: 8 * L, charges: 420000 }), home(60000, { loan: 'personal', purpose: undefined, asset: undefined, wanted: 20 * L }), home(90000, { years: 8, wanted: 40 * L }),
-  ];
-  it.each(cases.map((c, k) => [k, c] as const))('case %i: each clears every ceiling and the gap, and Conservative holds +1 point', (_, i) => {
-    const e = runElig(i), all = eligMakeItWork(i, e), r = eligRead(i, e)!;
-    expect(all.map((s) => s.id)).toEqual(['conservative', 'balanced', 'aggressive']);
-    for (const s of all) {
-      expect(s.works).toBe(true); expect(s.run.e.check.ok).toBe(true);
-      expect(s.seat.loan).toBeLessThanOrEqual(capOf(s.run.input)?.amount ?? Infinity);
-      expect(s.seat.months).toBeLessThanOrEqual(e.longest!);
-      const p = s.seat.price;
-      if (p !== undefined && s.seat.own !== undefined) expect(p + (s.run.input.charges ?? 0) - s.seat.loan - s.seat.own).toBeLessThanOrEqual(0);
-      expect(s.held).toBe(true);
+describe('three postures', () => {
+  const wide = { asset: { value: 200 * L, marginPct: 25 } };
+  it('a cushion, the standard sanction and the most: each worked by hand', () => {
+    // ₹90,000 a month, an EMI of ₹18,000 with ₹6 lakh left, 186 months at 8.5%. The limit is 60%: 54,000 less 18,000 leaves
+    // 36,000. Ten points lower, 50%: 45,000 less 18,000 leaves 27,000. The loan closed: the whole 54,000.
+    const i = withLoan(home(90000, wide), 18000, 6 * L), [c, b, a] = eligMakeItWork(i);
+    near(c.loan, down(worth(27000, 8.5, 186))); near(b.loan, down(worth(36000, 8.5, 186))); near(a.loan, down(worth(54000, 8.5, 186)));
+    expect([c.same, b.same, a.same]).toEqual([undefined, undefined, undefined]);
+    expect([c.clears, b.clears, a.clears, a.clear]).toEqual([0, 0, 1, 6 * L]);
+    expect(b.loan).toBe(read(i).eligible); expect(b.moves).toEqual([]); expect(c.moves).toEqual([{ id: 'foir', from: 0, to: -10 }]);
+    expect(a.actions).toHaveLength(1); expect(a.actions[0]).toMatchObject({ id: 'close', k: 0, balance: 6 * L, extra: a.loan - b.loan, net: a.loan - b.loan - 6 * L });
+    expect(sameSays(i, runElig(i), {})).toBeUndefined();
+  });
+  it('running EMIs that fill the lower FOIR leave no card at nil: the reason is said instead', () => {
+    // 60% of 90,000 is 54,000 and 50% is 45,000: EMIs of 46,000 leave 8,000 under the first and nothing under the second.
+    const i = withLoan(home(90000, wide), 46000, 6 * L), [c, b] = eligMakeItWork(i);
+    expect(c.same).toBe('emis'); expect(c.loan).toBe(0); near(b.loan, down(worth(8000, 8.5, 186)));
+    expect(sameSays(i, runElig(i), { conservative: 'emis' })).toBe('There is no conservative figure, because at a FOIR 10 percentage points below the bank’s limit your running EMIs leave nothing for a new EMI.');
+  });
+  it('the steps of the most add to the whole of what it adds, and the engine’s own run reaches the same loan', () => {
+    const i = { ...withLoan(home(90000, wide), 18000, 6 * L), years: 10 }; i.loans = [...i.loans!, { type: 'Vehicle', emi: 5000, balance: 1 * L }];
+    const [, b, a] = eligMakeItWork(i);
+    expect(a.actions.map((x) => x.id)).toEqual(['months', 'close', 'close']);
+    expect(a.actions.reduce((n, x) => n + x.extra, 0)).toBe(a.loan - b.loan);
+    expect(a.run.read!.eligible).toBe(a.loan); expect(a.run.e.check.ok).toBe(true); expect(a.clear).toBe(7 * L);
+  });
+  it('the property the limit: one figure, no second card, and the line says why', () => {
+    // ₹60 lakh at RBI's 80% is ₹48 lakh; ₹1,50,000 a month carries far more even ten points lower.
+    const i = home(150000), all = eligMakeItWork(i);
+    expect(all.map((s) => s.loan)).toEqual([48 * L, 48 * L, 48 * L]); expect(all.map((s) => s.same)).toEqual(['property', undefined, 'property']);
+    expect(sameSays(i, runElig(i), { conservative: 'property', aggressive: 'property' })).toMatch(/^The bank’s limit of 80% of the property’s price limits the loan to ₹48 lakh\. Your income supports more than that/);
+  });
+  it('a loan that takes more cash than it adds is not closed', () => {
+    const i = withLoan(home(90000, wide), 2000, 5 * L), a = eligMakeItWork(i)[2];
+    expect([a.same, a.actions.length, a.clears]).toEqual(['cost', 0, 0]);
+    expect(sameSays(i, runElig(i), { aggressive: 'cost' })).toContain('is more than the increase in your eligible loan');
+  });
+  it('no two cards shown are the same loan, over the whole spread of cases', () => {
+    for (const net of [40000, 65000, 90000, 150000]) for (const emi of [0, 4000, 18000]) for (const years of [undefined, 8]) for (const value of [30 * L, 60 * L, 200 * L]) {
+      const base = home(net, { asset: { value, marginPct: 20 }, years }), i = emi ? withLoan(base, emi, emi * 20) : base, shown = eligMakeItWork(i).filter((s) => !s.same);
+      expect(new Set(shown.map((s) => s.loan)).size).toBe(shown.length);
+      for (const s of shown) expect(s.loan).toBeLessThanOrEqual(capOf(i)!.amount);
     }
-    const [c, b, a] = all;
-    expect(c.seat).toMatchObject({ close: 0, partner: 0 }); if (i.own !== undefined) expect(c.seat.own).toBe(i.own);
-    expect(c.seat.loan).toBeLessThanOrEqual(carriesAt({ ...c.run.input, wanted: undefined }, 1));
-    if (i.own !== undefined) expect(b.seat.own!).toBeLessThanOrEqual(i.own + r.funding!.price * 0.05);
-    expect(b.seat.partner).toBeLessThanOrEqual(e.counted! * 0.4);
-    expect(a.seat.loan).toBeGreaterThanOrEqual(b.seat.loan); expect(a.seat.partner).toBeLessThanOrEqual(e.counted! * 0.5);
-  });
-  it('a price is lowered no further than it must be: ₹1,000 more falls short', () => {
-    const i = cases[1], c = eligMakeItWork(i, undefined, {}, ['conservative'])[0], v = c.seat.price! + 1000;
-    expect(v).toBeLessThan(60 * L);
-    expect(v + Math.round((420000 * v) / (60 * L)) - 12 * L).toBeGreaterThan(Math.min(carriesAt(i, 1), capOf({ ...i, asset: { value: v, marginPct: 20 } })!.amount));
-  });
-  it('keeps a locked lever as entered', () => {
-    for (const s of eligMakeItWork(cases[0], undefined, { locked: ['close', 'price', 'own'] })) expect(s.seat).toMatchObject({ close: 0, price: 60 * L, own: 12 * L });
-  });
-  it('leaves a case that already works as it stands', () => {
-    const i = home(150000, { own: 25 * L, charges: 420000, wanted: 40 * L }), [c, b] = eligMakeItWork(i);
-    expect(c.moves).toEqual([]); expect(b.moves).toEqual([]); expect(eligDiagnosisOf(i, runElig(i))).toBeUndefined();
   });
 });
 
@@ -325,7 +336,7 @@ describe('age is asked about only for what it takes off the loan itself', () => 
   });
   it('the property stands between the two: only the part under it counts', () => {
     const at = down(worth(54000, 8.5, 186)), q = says(80)!;
-    near(q.by, 64 * L - at); expect(q.eq).toContain('₹64,00,000 −');
+    near(q.by, 64 * L - at); expect(q.says).toContain('(from ₹64 lakh to ');
   });
   it('the property is above both: the whole difference counts', () => { near(says(100)!.by, down(worth(54000, 8.5, 360)) - down(worth(54000, 8.5, 186))); });
 });

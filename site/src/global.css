@@ -797,7 +797,10 @@ html:has([data-pinned-score]) { scroll-padding-bottom: calc(var(--builder-bar-h,
   color: var(--ink, var(--color-ink)); }
 .fader-val i { font-style: normal; }
 .fader-val small { display: block; font-size: 12px; font-weight: 400; letter-spacing: 0; line-height: 1.3; color: var(--ink-muted, var(--color-ink-muted)); }
-.fader-rail { --pad: 13.5px; position: relative; width: 100%; max-width: 44px; height: 139px; margin: 2px 0 4px; touch-action: none; cursor: grab; }
+.fader-rail { --pad: 13.5px; position: relative; width: 100%; max-width: 44px; height: 139px; margin: 2px 0 4px; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: grab; }
+/* How a slider is moved by a finger (`rail-drag.tsx`): said on a touch screen only. */
+.rail-hint { display: none; margin: 0 0 0.5rem; font-size: 0.8125rem; line-height: 1.4; color: var(--ink-muted, var(--color-ink-muted)); }
+@media (hover: none) and (pointer: coarse) { .rail-hint { display: block; } }
 .fader-rail:active { cursor: grabbing; }
 /* The track: 2 px, 112 px of travel, the knob's centre on it from end to end. */
 .fader-rail::before { content: ''; position: absolute; left: 50%; top: var(--pad); bottom: var(--pad); width: 2px; transform: translateX(-50%); border-radius: 2px;

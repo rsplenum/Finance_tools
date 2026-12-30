@@ -289,14 +289,14 @@ export const DSCR_SCENE: ToolScene = (() => {
         { head: 'Every instalment', text: `Annex 2: the repayment schedule, all ${months} months.` },
         { head: 'Ready to sign', text: 'Signatory, date and place lines, in each copy.' },
       ],
-      files: ['PDF', 'Excel', 'Word'], ready: 'Ready to take to your lender',
+      files: ['PDF', 'Excel', 'Word'], ready: 'Ready to take to your bank',
     },
     beats: [
       { name: 'The bank\'s question', caption: `The bank asks that the cash cover the instalments ${level.text} times in every year, and ${STORY_TARGET.average} on average.` },
       { name: `${said(PLAN_WALK.length, true)} answers`, caption: `You answer ${said(PLAN_WALK.length)} plain questions. Nothing more is asked.` },
       { name: 'Every year worked out', caption: `The weakest year, ${T.lowestYear}, is ${T.lowest} against the benchmark ${level.text}.` },
       { name: 'The change that passes', caption: `Over ${f.instalments} instalments, every year clears ${level.text}; the weakest, ${L.lowestYear}, is ${L.lowest}.` },
-      { name: 'The statement for the lender', caption: 'The statement, ready to take to your lender: PDF, Excel and Word.' },
+      { name: 'The statement for the bank', caption: 'The statement, ready to take to your bank: PDF, Excel and Word.' },
     ],
   };
 })();
@@ -330,7 +330,7 @@ export const CMA_SCENE: ToolScene = (() => {
       lines: [
         { head: 'Worked out twice', text: 'A second way agrees.' },
         { head: 'Forms I to VI', text: `The limit, the operating statement, the balance sheet, working capital and the funds flow, ${first} to ${last}.` },
-        { head: 'Its basis', text: 'The ratios a lender checks, each with how it is worked out.' },
+        { head: 'Its basis', text: 'The ratios a bank checks, each with how it is worked out.' },
       ],
       files: ['PDF', 'Excel'], ready: 'Ready to take to your bank',
     },
@@ -372,20 +372,20 @@ export const REPORT_SCENE: ToolScene = (() => {
     chip: { typed: `Below benchmark ${level.text}`, fixed: `Meets ${level.text}` },
     statement: {
       title: 'Project report', sub: `${cover.sub}, ${period.replace(/^Projections for /, '')}`,
-      verdict: `Meets all ${said(tests.length)} tests a lender checks: the lowest DSCR ${fixed.dscr} ≥ ${level.text}; the project costs ${lc(fixed.cost)}.`,
+      verdict: `Meets all ${said(tests.length)} tests a bank checks: the lowest DSCR ${fixed.dscr} ≥ ${level.text}; the project costs ${lc(fixed.cost)}.`,
       lines: [
         { head: 'Worked out twice', text: 'Shown only when two workings agree.' },
         { head: `${said(rows.length, true)} years ahead`, text: 'Profit and loss, balance sheet and cash flow, with break-even and the key ratios.' },
         { head: 'Its basis', text: 'The figures entered, the repayment, and an annex of the method.' },
       ],
-      files: ['PDF', 'Excel', 'Word'], ready: 'Ready to take to your lender',
+      files: ['PDF', 'Excel', 'Word'], ready: 'Ready to take to your bank',
     },
     beats: [
-      { name: 'The lender\'s question', caption: `For a term loan, the lender asks that the project’s cash cover the instalments ${level.text} times in every year, and ${average} on average.` },
+      { name: 'The bank\'s question', caption: `For a term loan, the bank asks that the project’s cash cover the instalments ${level.text} times in every year, and ${average} on average.` },
       { name: 'What you type', caption: 'You type what the project costs, the loan, and a year’s sales and costs.' },
       { name: `${said(rows.length, true)} years projected`, caption: `The first year, ${weak.years[weakestOf(rows, 'typed', 'least')].label}, ${weak.dscr} < ${level.text}.` },
       { name: 'The change that passes', caption: `With sales of ${lc(REPORT_FIX.sales)}, ${REPORT_FIX.move.replace(/^\+/, '')} more, it is ${fixed.dscr}, and all ${said(tests.length)} tests pass.` },
-      { name: 'The report for the lender', caption: 'The project report, ready to take to your lender: PDF, Excel and Word.' },
+      { name: 'The report for the bank', caption: 'The project report, ready to take to your bank: PDF, Excel and Word.' },
     ],
   };
 })();
@@ -428,14 +428,14 @@ export const ESTIMATE_SCENE: ToolScene = (() => {
         { head: 'Worked out twice', text: `A second way agrees: difference ₹${Math.round(diff)}.` },
         { head: 'Every item', text: `Annex 1: the detailed estimate, each of the ${items} items with its quantity and rate.` },
       ],
-      files: ['PDF', 'Excel', 'Word'], ready: 'Ready for quotes and your lender',
+      files: ['PDF', 'Excel', 'Word'], ready: 'Ready for quotes and your bank',
     },
     beats: [
       { name: 'The family\'s question', caption: `A family has ${level.text} to do up a ${s.bhk} BHK flat in Pune and wants the cost of the work.` },
       { name: 'Six answers', caption: 'You answer six questions. Nothing more is asked.' },
       { name: 'Every trade priced', caption: `${items} items priced, trade by trade: at ${a.level} the total is ${lakhCrore(a.n.total)}, over the budget.` },
       { name: 'The change that fits', caption: `Basic in the two bedrooms: ${lakhCrore(b.n.total)}, within the budget.` },
-      { name: 'The estimate to take along', caption: 'The estimate, ready for quotes and your lender: PDF, Excel and Word.' },
+      { name: 'The estimate to take along', caption: 'The estimate, ready for quotes and your bank: PDF, Excel and Word.' },
     ],
   };
 })();

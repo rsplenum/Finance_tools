@@ -19,14 +19,14 @@ function gap(c: Case, fy: string): number {
   return Math.round(n('available') - Number(c.s.target.minimum) * n('service'));
 }
 
-describe('the example carries: ₹12 lakh at 12% over 5 years on ₹6 lakh a year', () => {
+describe('the example carries: ₹12 lakh at 12% over 5 years on ₹6 lakh per year', () => {
   const { p, s } = tell(example);
   it('says yes, the most it carries beside what was asked', () => {
     expect(s.can).toEqual({ q: 'Repayment capacity', word: 'Yes.', a: 'Your business can support up to about ₹13.69 lakh > ₹12 lakh you applied for.' });
   });
   it('why: the lowest year’s cash above the benchmark, the engine’s figure and this file’s the same', () => {
     expect(gap(example, '2027-28')).toBe(71873); // 4,72,273 − 1.25 × 3,20,320
-    expect(s.why!.a).toBe(`Even in the lowest year, 2027-28, the cash is about ₹71,873 above the lender’s benchmark.`);
+    expect(s.why!.a).toBe(`Even in the lowest year, 2027-28, the cash is about ₹71,873 above the bank’s benchmark.`);
     expect(s.why!.q).toBe('Reasons');
     expect(s.why!.key).toEqual({ fy: '2027-28', cash: '4,72,273', due: '3,20,320', gap: { text: '₹71,873', short: false } });
   });
@@ -87,13 +87,13 @@ describe('the example carries: ₹12 lakh at 12% over 5 years on ₹6 lakh a yea
   });
 });
 
-describe('it falls short: ₹4,50,000 a year, no growth; ₹12 lakh at 12% over 5 years', () => {
+describe('it falls short: ₹4,50,000 per year, no growth; ₹12 lakh at 12% over 5 years', () => {
   const short: Case = { s: door('60'), mine: [] }, { p, s } = tell(short);
   it('says not as asked, why not in rupees, and the plans by their count', () => {
     expect(s.can.word).toBe('Not the full amount.');
     expect(s.can.a).toBe('Your business can support about ₹9.11 lakh < ₹12 lakh you applied for.');
     expect(gap(short, '2030-31')).toBe(-79164); // 3,21,236 − 1.25 × 3,20,320
-    expect(s.why!.a).toBe('In the lowest year, 2030-31, the cash is about ₹79,164 short of the lender’s benchmark.');
+    expect(s.why!.a).toBe('In the lowest year, 2030-31, the cash is about ₹79,164 short of the bank’s benchmark.');
     expect(s.why!.q).toBe('Where it falls short');
     expect(s.fix).toMatchObject({ kind: 'plans', q: 'Ways to meet the benchmark', a: 'Any of these three.' });
     // Each plan is a row of the plan's own lines (the engine's texts), never a figure worked here (POL3).
@@ -125,7 +125,7 @@ describe('the edges', () => {
     // Why says the shortfall, never the first sentence again: the cash less 1.25 times the dues, worked here from the statement's lines.
     const loss: Case = { s: writeFact(example.s, 'profit', '-1 L'), mine: ['profit'] };
     expect(gap(loss, '2026-27')).toBe(-266833);
-    expect(s.why!.a).toBe('In the lowest year, 2026-27, the cash is about ₹2.67 lakh short of the lender’s benchmark.');
+    expect(s.why!.a).toBe('In the lowest year, 2026-27, the cash is about ₹2.67 lakh short of the bank’s benchmark.');
     if (s.fix?.kind === 'profit') expect(s.fix.a).toContain(`${p.reach!.breaks!.pbdit!.by} more`);
     else expect(s.fix?.kind === 'plans' || s.fix?.kind === 'none').toBe(true);
   });

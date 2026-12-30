@@ -85,10 +85,10 @@ describe('the paper opens with the case in the same tables', () => {
     const tables = doc.parts[2].blocks.filter((b) => b.kind === 'table' && b.table.key === 0.28); // a head's table; a grid under a row has none
     expect(tables.length).toBe(v.sections.filter((x) => x.rows.some((r) => r.whose !== 'assumed')).length);
     // A loan not sized on the audited years says nothing of them on the paper (UX-77.4b): that row is the page's alone.
-    const unsized = v.sections.flatMap((x) => x.rows).filter((r) => r.key === 'sizing' && r.whose !== 'assumed' && r.value === 'Not sized on the audited years').length;
+    const unsized = v.sections.flatMap((x) => x.rows).filter((r) => r.key === 'sizing' && r.whose !== 'assumed' && r.value === 'Not tested on the audited years').length;
     expect(unsized).toBe(1);
     expect(tables.reduce((n, b) => n + (b.kind === 'table' ? b.table.rows.length : 0), 0)).toBe(v.count.yours + v.count.needed - unsized);
-    expect(docText(doc)).not.toMatch(/Sized on the last three audited years|Not sized on the audited years/);
+    expect(docText(doc)).not.toMatch(/Tested on the last three audited years|Not tested on the audited years/);
     expect(v.count.assumed).toBeGreaterThan(0);
     for (const r of v.sections.flatMap((x) => x.rows).filter((r) => r.whose === 'assumed' && r.reason)) expect(docText(doc)).not.toContain(r.reason!);
     // Without the page's case (the old calculator), the paper is as before.

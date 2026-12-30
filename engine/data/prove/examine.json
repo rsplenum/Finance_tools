@@ -29,7 +29,7 @@
   },
   "growth": {
     "apartPts": 2,
-    "why": "Fixed costs growing more than two points a year faster than the price: 0% against 5% raises it, 3% against 5% does not. Rahul's choice to make (CONVENTIONS Q6); until then it is asked."
+    "why": "Fixed costs growing more than two points per year faster than the price: 0% against 5% raises it, 3% against 5% does not. Rahul's choice to make (CONVENTIONS Q6); until then it is asked."
   },
   "bridge": {
     "nearRupees": 1,

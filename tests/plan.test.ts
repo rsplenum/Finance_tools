@@ -68,7 +68,7 @@ describe('case R at 70 lakh, no figure for the promoters', () => {
   });
 });
 
-describe('the lender\'s steps never trade a level met', () => {
+describe('the bank\'s steps never trade a level met', () => {
   // Sales and the moratorium held as typed. Year 1's cash with n instalments, below nil profit so no tax:
   // 3,45,000 − 2,86,25,000/n; the current ratio (12,94,315.07 − 2,86,25,000/n) ÷ (8,73,972.60 + the next year's principal
   // 3,00,00,000/n, CONV2) reaches 1.10 only at n ≥ 6,16,25,000 ÷ 3,32,945.21 = 185.09, past the 180 months. The average

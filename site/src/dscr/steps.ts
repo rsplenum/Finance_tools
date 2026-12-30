@@ -32,7 +32,7 @@ const BUSINESS = ['margin', 'depreciation', 'interest', 'asset', 'nonCash', 'los
 const ALL: Step[] = [
   { id: 'who', name: 'Borrower', short: 'Who', q: 'Type of borrower', why: 'Sets the tax rate.', facts: ['borrower'], slots: ['tax', 'partners', 'drawings'] },
   { id: 'fy', name: 'Audited year', short: 'Year', q: 'Latest audited year', why: 'The year ahead and the years before count from it.', facts: ['fy'], slots: ['start'] },
-  { id: 'sizing', name: 'Years that size it', short: 'Sizing', q: 'Years used to size the loan', why: 'Some lenders test the last three audited years too, often for a home loan to a company.', facts: ['sizing'], slots: [] },
+  { id: 'sizing', name: 'Years tested', short: 'Years tested', q: 'Audited years to be tested', why: 'Some banks test the last three audited years too, often for a home loan to a company.', facts: ['sizing'], slots: [] },
   { id: 'pl', name: 'Profit and tax', short: 'Profit', q: 'Audited profit and loss', why: 'From the profit and loss account. 0 if none.', facts: [], slots: [], keys: PL_KEYS },
   { id: 'lb', name: 'Loans in the accounts', short: 'Loans then', q: 'Loans in the audited accounts', why: 'From the loan statements. 0 if none.', facts: ['books'], slots: [], keys: LB_KEYS },
   { id: 'ahead', name: 'The year ahead', short: 'Ahead', q: 'Year-ahead estimate', why: 'The years after grow from here.', facts: ['ahead'], slots: BUSINESS },

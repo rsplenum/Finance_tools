@@ -13,7 +13,7 @@ export const W = {
   assumes: 'What the estimate assumes',
   owner: 'Owner’s name',
   property: 'Address of the property',
-  lender: 'Lender',
+  lender: 'Bank',
   preparedBy: 'Prepared by',
   // A law line (D-UX-18, the Architects Act 1972): who may put a name to it stays said.
   preparedByHint: 'The engineer or other qualified professional who adopts it, with registration number, if any. Leave empty for a planning estimate.',

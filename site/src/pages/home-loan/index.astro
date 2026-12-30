@@ -34,7 +34,7 @@ const presets: Preset[] = facts.map(({ id, label, heading, fact }) => {
 });
 
 // The values people search for (docs/seo, the 16-12-2026 keyword export; Rahul's PDF): loans of ₹10 lakh to ₹1 crore,
-// salaries of ₹25,000 to ₹3 lakh a month.
+// salaries of ₹25,000 to ₹3 lakh per month.
 const LOANS = [10, 15, 20, 25, 30, 40, 50, 60, 70, 75, 100].map((l) => l * 100000);
 const SALARIES = [25000, 30000, 40000, 50000, 60000, 75000, 100000, 150000, 200000, 300000];
 const rows = (list: Fact[]) => list.map((fact) => {
@@ -118,7 +118,7 @@ const link = 'text-link underline underline-offset-4';
       <div data-whole-cols class={scroller}>
         <table class="w-full whitespace-nowrap text-left num" data-testid="quick-salary">
           <thead class="text-sm text-ink-muted">
-            <tr class="border-b border-line"><th scope="col" class:list={[head, pin, 'pr-3']}>Monthly in-hand salary</th><th scope="col" class={head}>Home loan</th><th scope="col" class={head}>Monthly EMI</th><th scope="col" class={head}>Home's value</th><th scope="col" class={head}>Down payment</th></tr>
+            <tr class="border-b border-line"><th scope="col" class:list={[head, pin, 'pr-3']}>In-hand salary per month</th><th scope="col" class={head}>Home loan</th><th scope="col" class={head}>Monthly EMI</th><th scope="col" class={head}>Home's value</th><th scope="col" class={head}>Down payment</th></tr>
           </thead>
           <tbody>
             {bySalary.map((r) => (
@@ -150,14 +150,14 @@ const link = 'text-link underline underline-offset-4';
 
     <section aria-labelledby="foir-and-emis" class="mt-12 max-w-[40rem]">
       <h2 id="foir-and-emis" class="text-title font-semibold text-ink scroll-mt-24">FOIR and the EMIs you already pay</h2>
-      <p class={prose}>FOIR is the share of your in-hand salary that all your EMIs together may take. Each lender sets its own; the tables use {b.foirPct}%, and many lenders allow less on a smaller salary. A car loan or personal loan EMI comes out of that share first, which is why each ₹1,000 of other EMIs lowers the home loan by much more than ₹1,000. To see how a bank would assess your whole income, with bonus, rent or a second earner, run the <a href="/eligibility/" class={link}>home loan eligibility check</a>.</p>
+      <p class={prose}>FOIR is the share of your in-hand salary that all your EMIs together may take. Each bank sets its own; the tables use {b.foirPct}%, and many banks allow less on a smaller salary. A car loan or personal loan EMI is deducted from that share first, which is why each ₹1,000 of other EMIs lowers the home loan by much more than ₹1,000. To see how a bank would assess your whole income, with bonus, rent or a second earner, run the <a href="/eligibility/" class={link}>home loan eligibility check</a>.</p>
     </section>
 
     <section aria-labelledby="age-60-tenure" class="mt-12 max-w-[40rem]">
       <h2 id="age-60-tenure" class="text-title font-semibold text-ink scroll-mt-24">Age {EXIT_AGE} and the tenure</h2>
-      <p class={prose}>For salaried borrowers, {EXIT_AGE} is the usual retirement age, and many banks want the last EMI paid by then. Lenders differ, so the calculator never cuts the tenure: add your date of birth and it says your age at the last EMI. A shorter tenure raises the EMI and lowers the total interest; the <a href="/repayment-schedule/" class={link}>repayment schedule</a> shows each month’s interest and principal. Building a house rather than buying one? The <a href="/estimate/" class={link}>construction cost estimate</a> prices the work for a construction loan.</p>
+      <p class={prose}>For salaried borrowers, {EXIT_AGE} is the usual retirement age, and many banks want the last EMI paid by then. Banks differ, so the calculator never cuts the tenure: add your date of birth and it says your age at the last EMI. A shorter tenure raises the EMI and lowers the total interest; the <a href="/repayment-schedule/" class={link}>repayment schedule</a> shows each month’s interest and principal. Building a house rather than buying one? The <a href="/estimate/" class={link}>construction cost estimate</a> prices the work for a construction loan.</p>
     </section>
 
-    <div class="max-w-3xl"><OwnCard head="Your own eligibility report" text="A few answers, one step at a time: the loan your salary supports, the EMI and what a lender may question, in a PDF to take to the branch." href="/eligibility/" cta="Open the eligibility calculator" /></div>
+    <div class="max-w-3xl"><OwnCard head="Your own eligibility report" text="A few answers, one step at a time: the loan your salary supports, the EMI and what a bank may question, in a PDF to take to the branch." href="/eligibility/" cta="Open the eligibility calculator" /></div>
   </div>
 </Base>

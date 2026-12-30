@@ -109,6 +109,8 @@ export interface CockpitAdapter {
   notes?: ComponentChildren; reading?: ComponentChildren;
   /** The cushion: how far each figure can slip; left out by a tool that has none. */
   cushion?: { room?: Fragility; waiting: boolean; cells?: CushionCell[]; /** The benchmark that fails first, when the engine names it. */ floor?: string };
+  /** The tool's own controls in place of the stances, the trial line, the locks and the sliders (the eligibility's deck, ELIG-BOOST). */
+  board?: ComponentChildren;
   /** The ways to repay side by side (`RepayWays`), under the verdict and the cushion. */
   ways?: ComponentChildren;
   /** More of the tool's own once the case stands. */
@@ -186,9 +188,9 @@ export function CockpitDesk(c: CockpitAdapter) {
     {c.versions && (!gated || c.versions.list.length > 0) && <Versions pre={pre} {...c.versions} />}
     {c.callout}
     {stances && <Stances pre={pre} {...stances} tap={moved ? undefined : tap} onPick={(id) => { setTap(id); stances.onPick(id); }} />}
-    <Trial c={c} stance={moved && stances?.now ? labelOf(stances.now) : undefined} held={held} used={used} />
+    {c.board ?? <><Trial c={c} stance={moved && stances?.now ? labelOf(stances.now) : undefined} held={held} used={used} />
     {(stances || c.most) && <Locks pre={pre} keeps={stances ? keepsOn(stances.keeps, c.levers) : []} most={c.most} />}
-    {c.levers.some((g) => g.levers.length > 0) && <div class="cock-desk"><Desk testid={`${pre}-dock`} pre={pre} head="Slide up for more, down for less." groups={c.levers.map((g) => ({ ...g, levers: g.levers.map((x) => ({ ...x, moved: x.m.move !== 'As entered' })) }))} /></div>}
+    {c.levers.some((g) => g.levers.length > 0) && <div class="cock-desk"><Desk testid={`${pre}-dock`} pre={pre} head="Slide up for more, down for less." groups={c.levers.map((g) => ({ ...g, levers: g.levers.map((x) => ({ ...x, moved: x.m.move !== 'As entered' })) }))} /></div>}</>}
     <div class="cock-act" data-testid={`${pre}-act`} aria-live="polite">
       <p data-testid={`${pre}-plan-count`} class={`cock-count ${ok ? 'text-good' : 'text-bad'}`}><span aria-hidden="true">{ok ? '✓' : '✗'}</span> {c.count}</p>
       {ok && c.asks && c.asks.n > 0 && met > 0 && <p data-testid={`${pre}-plan-asks`} class="cock-quiet">{openSaid(met, c.asks.n)}<span class="cock-above"> above</span><button type="button" data-testid={`${pre}-plan-review`} class="cock-review" onClick={c.asks.onReview}>Review</button></p>}

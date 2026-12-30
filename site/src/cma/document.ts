@@ -32,7 +32,7 @@ const FRAMEWORK = `${F.what}: ${F.text}.`;
 export function docNeeds(f: CmaFacts): string[] {
   const needs: string[] = [];
   // In letters the PDF prints, with no PAN, GSTIN, Udyam or Aadhaar number in it (ids.ts, D-BIZ-39 point 7).
-  for (const [t, what, wanted] of [[f.name, 'The business’s name', true], [f.lender ?? '', 'The lender', false], [f.preparedBy, 'Prepared by', false]] as const) {
+  for (const [t, what, wanted] of [[f.name, 'The business’s name', true], [f.lender ?? '', 'The bank', false], [f.preparedBy, 'Prepared by', false]] as const) {
     const n = textNeed(t, what, wanted); if (n) needs.push(n);
   }
   return needs;

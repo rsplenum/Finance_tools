@@ -8,6 +8,7 @@ import { useState } from 'preact/hooks';
 import { castWithTotal } from '../../../engine/cast';
 import { PENSION_KEEP, TAKE_HOME, askedPlans, atRate, fyLabel, waysFor, wayRows, type EligInput, type Eligibility, type Question, type WayFact, type WayId } from '../../../engine/eligibility';
 import { checkAtRate, type checkedEligibility } from '../../../engine/eligibility-check';
+import { loanName as nameOf } from '../../../engine/loan-name';
 import { rs } from '../../../engine/util';
 import { BUTTON, LINK, LINK_BUTTON } from '../fields';
 import { IN_RUPEES, inScale, scaleOf, whole as inWhole } from '../money';
@@ -17,13 +18,13 @@ import { Outline } from '../worked/Outline';
 import { Stop, TellUs } from '../worked/Stop';
 import { Headline, chars } from '../worked/answer/Headline';
 import { STOP } from '../worked/stop-words';
+import { StepEmi } from './StepEmi';
 import { AskedPlansTable, WayList, WayPicture } from './Ways';
 import { ELIG_DIFFER, ELIG_LOOK, ELIG_STUCK, WAY_NAME, bulletNotes, loanName, missingShown, rowName, whyNone, pct, emiWords, repayPlan, span, tierTurn } from './words';
 
 const NEED: Record<WayFact, string> = { stepPct: 'Annual step-up', downPct: 'Annual step-down', balloonPct: 'Balloon, % of the loan', lump: 'Sum repaid at the end' };
 /** The line the ways still to be given their figure sit behind. */
-const customWords = (ids: WayId[]) => { const step = ids.includes('step'), down = ids.includes('down'), rest = ids.filter((id) => id !== 'step' && id !== 'down').map((id) => WAY_NAME[id].toLowerCase());
-  const own = step && down ? 'annual step-up or step-down EMI' : step ? 'annual step-up EMI' : down ? 'annual step-down EMI' : ''; return `Custom ${[own, ...rest].filter(Boolean).join(', ')}`; };
+const customWords = (ids: WayId[]) => `Custom ${ids.map((id) => WAY_NAME[id].toLowerCase()).join(', ')}`;
 // EL-29 (Rahul, 08-12-2026: proportions, spacing and panels from one system, Vercel's, in our own fonts and colours): a block
 // of the answer is titled at 20/28 px and set off by one hairline and 32 px above and below, never a box in a box.
 const H3 = 'font-display text-xl leading-7 font-semibold text-ink text-balance';
@@ -109,7 +110,7 @@ export function Answer({ input, e, many, all, whole, open, first: firstOpen, ope
     <p class="mt-2 max-w-prose text-pretty text-ink-muted">So no loan figure is shown rather than a wrong one. Your answers are all kept. {ELIG_LOOK}</p>
     <button type="button" class={`mt-4 ${BUTTON}`} onClick={goTerms}>Go to the new loan</button></div>;
   if (e.dscr) return <div data-testid="elig-dscr"><p class="text-sm text-ink-muted">A business’s loan</p>
-    <p class="mt-2 font-display text-xl text-ink text-balance">A loan for a business is sized by what the business earns against what it repays: its DSCR.</p>
+    <p class="mt-2 font-display text-xl text-ink text-balance">For a business loan, banks compare the cash the business earns with the instalments it must pay. This ratio is the DSCR.</p>
     <a href="/dscr/" class={`mt-3 ${LINK}`}>Calculate the DSCR</a></div>;
   if (input.loan === 'nce') return <NoCost e={e} chips={chips} />;
   if (!main && !chips && !e.noRoom && !e.noTenure && !e.nothingCounts && !e.noIncome) return stuck();
@@ -130,7 +131,8 @@ export function Answer({ input, e, many, all, whole, open, first: firstOpen, ope
   const ways = waysFor(input.loan).filter((id) => e.ways[id] || e.needs[id]);
   const asks = (id: string) => all.some((q) => q.id === id);
   const other = e.wanted && !e.wanted.fits ? rows.find((x) => !x.main && x.way.largest >= e.wanted!.amount) : undefined;
-  const needs = ways.filter((id) => !e.ways[id] && e.needs[id]);
+  const byYear = (id: WayId): id is 'step' | 'down' => id === 'step' || id === 'down', stepsOf = waysFor(input.loan).filter(byYear);
+  const needs = ways.filter((id) => !byYear(id) && !e.ways[id] && e.needs[id]);
   const gap = whole || !e.wanted || e.wanted.fits ? [] : [
     ...(other ? [{ id: 'way', label: `${rowName(other)}: ${rs(other.way.largest)}`, go: () => pickWay(other) }] : []),
     ...(e.horizon?.sets === 'asked' && asks('years') ? [{ id: 'years', label: 'A longer tenure', go: () => openQ('years') }] : []),
@@ -185,7 +187,9 @@ export function Answer({ input, e, many, all, whole, open, first: firstOpen, ope
     {/* Every way to repay in one block (UX-104.2): two lines a way, the phases inside the one in use, the rest behind one line. */}
     <section class="cock-repay" aria-labelledby="elig-ways-h">
       <h3 id="elig-ways-h" tabIndex={-1} class={H3}>{pick ? 'Repayment options for the maximum loan' : 'Repayment options'}</h3>
-      <WayList rows={rows} onPick={pickWay} plan={repayPlan(main, e, many, 'page')} />
+      <WayList rows={rows.filter((x) => !byYear(x.id))} onPick={pickWay} plan={repayPlan(main, e, many, 'page')} hold={e.hold} />
+      {stepsOf.length > 0 && <StepEmi rows={rows} allowed={stepsOf} pct={{ step: input.stepPct, down: input.downPct }} plan={repayPlan(main, e, many, 'page')} onUse={pickWay}
+        onPct={(d, p) => edit((I) => { if (d === 'step') I.stepPct = p; else I.downPct = p; })} />}
       {main.retire && <p data-testid="elig-retire-line" class="mt-1 text-sm text-ink text-pretty">At retirement, month {main.retire.month}, {rs(main.retire.balance)} is left. Repaid then: {rs(main.retire.prepaid)}{main.retire.lump > 0 ? ` = ${rs(main.retire.fromBenefits)} from the retirement benefits + ${rs(main.retire.lump)}, the commuted pension’s lump sum` : ' from the retirement benefits'}{input.benefits ? (main.retire.byBenefits ? ', all they allow' : '') : ', so check they cover it'}; then {rs(main.tiers[1].first)} per month from the pension.</p>}
       {bulletNotes(main, e).map((t) => <p key={t} data-testid="elig-bullets-note" class="mt-1 text-sm text-bad text-pretty">{t}.</p>)}
       <details class="cock-fold" data-testid="elig-ways-more"><summary><span>{needs.length ? `+ ${customWords(needs)}` : 'EMI over the years'}</span></summary>
@@ -226,7 +230,7 @@ export function Answer({ input, e, many, all, whole, open, first: firstOpen, ope
     </section>}
 
       {e.loans?.some((l) => l.interest) && <p data-testid="elig-loans-note" class="mt-8 max-w-prose text-sm text-ink-muted text-pretty">
-        {e.loans.filter((l) => l.interest).map((l) => `Running loan ${l.k + 1}: ${rs(Math.round(l.interest!.added))} of interest in ${fyLabel(l.interest!.fyEnd)} added back to the profit; its EMI of ${rs(l.counted)} comes off the room for ${l.monthsLeft} more months.`).join(' ')}</p>}
+        {e.loans.filter((l) => l.interest).map((l) => `${nameOf(input.loans, l.k)}: ${rs(Math.round(l.interest!.added))} of interest in ${fyLabel(l.interest!.fyEnd)} added back to the profit; its EMI of ${rs(l.counted)} is deducted from the income available for the new EMI for ${l.monthsLeft} more months.`).join(' ')}</p>}
 
   </>;
 }
@@ -243,7 +247,7 @@ function NoCost({ e, chips }: { e: Eligibility; chips?: ComponentChildren }) {
       <span>Price {rs(n.price)}</span>
       {n.card && <span>GST on the interest {rs(n.gst)}</span>}
       <span>Fee {rs(n.fee)}</span></p>
-    <p class="mt-4 text-ink text-pretty">Loan = price {rs(n.price)} − {rs(n.discount)} the seller takes off to pay the lender’s interest = {rs(n.loan)}. {n.card ? `On a credit card, GST of ${n.gstPct}% falls on each month’s interest.` : 'Not on a card: no GST on the interest.'} With the fee, it costs {pct(n.ratePct!, 2)} per year.</p>
+    <p class="mt-4 text-ink text-pretty">Loan = price {rs(n.price)} − {rs(n.discount)} discount from the seller to cover the bank’s interest = {rs(n.loan)}. {n.card ? `On a credit card, GST of ${n.gstPct}% falls on each month’s interest.` : 'Not on a card: no GST on the interest.'} With the fee, it costs {pct(n.ratePct!, 2)} per year.</p>
     {n.rows && <><h3 class={`mt-8 ${H3}`}>Each month</h3>
       {(() => {
         // Whole rupees, the unit once in the head, and a ruled total (POL3): each column cast (engine/cast.ts), so the months add to it.

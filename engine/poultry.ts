@@ -162,7 +162,7 @@ export function poultryCase(c: Partial<PoultryInputs> = {}): BusinessModel {
   // a day over her eggs a day.
   const b = broilerBatch(v), share = broiler ? (b.cost / b.sales) * 100 : ((v.feedGrams / 1000) * v.feedPrice * 100) / ((L.layRatePct / 100) * v.eggPrice);
   const total = sum(lines.map((x) => x.amount));
-  const unit = broiler ? `${n.toLocaleString('en-IN')} broilers a batch, six batches a year` : `${n.toLocaleString('en-IN')} layers in cages, the next flock raised in its own shed`;
+  const unit = broiler ? `${n.toLocaleString('en-IN')} broilers a batch, six batches per year` : `${n.toLocaleString('en-IN')} layers in cages, the next flock raised in its own shed`;
   return {
     id: P.id, business: P.business, unit, source: P.source, capital: { page: '', lines, total }, years, slips: [],
     leftOut: [{ line: 'Manure and litter sold', amounts: [], why: S.why.leftOut }], quoted: { page: '', irrPct: 0, bcr: 0, npw: 0, discountPct: 0 }, cover: { page: '', years: [] },

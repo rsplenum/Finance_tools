@@ -50,7 +50,7 @@
     "why": {
       "space": "About 25 sq ft for each seat: the dining room, the kitchen, the store and the washrooms together.",
       "guests": "Guests a day for each seat counts every meal served, lunch and dinner together: 1.5 means a 60-seat place serves 90 guests a day.",
-      "openDays": "Open 360 days a year, closed about five for festivals and repairs.",
+      "openDays": "Open 360 days per year, closed about five for festivals and repairs.",
       "firstYear": "The first year serves 85% of the guests it serves from the second year, while it finds its regulars; from the second year it serves them all.",
       "foodPct": "The food cost is what the kitchen buys, vegetables, grain, dairy, meat, oil and spices, as a share of the bills.",
       "variable": "Cooking gas takes 3% of sales; packing, cleaning, card and app charges and small repairs another 4%.",
@@ -62,7 +62,7 @@
       "fitout": "Interiors at ₹1,500 a sq ft: flooring, false ceiling, lights, wiring, plumbing, the kitchen's exhaust and the washrooms, in a rented place.",
       "kit": "Kitchen equipment at ₹3,00,000 for the basic line, ranges, fridges and exhaust hood, plus ₹10,000 for each seat; cooling at ₹250 a sq ft; tables and chairs at ₹8,000 a seat; one billing system and one generator whatever the size.",
       "years": "5 years, so the loan is repaid before the interiors wear out and within a usual lease of nine years with three years locked in. The lease should run at least as long as the loan.",
-      "margin": "The owner puts in 25% of the items the loan funds. At 25%, the 60-seat restaurant on these figures meets all eight lender checks.",
+      "margin": "The owner puts in 25% of the items the loan funds. At 25%, the 60-seat restaurant on these figures meets all eight bank checks.",
       "leftOut": "Sales on delivery apps are left out: their commission and packing change the food cost, so count them only from the place's own figures."
     }
   },

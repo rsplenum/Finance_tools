@@ -4,19 +4,19 @@
   "sure": "illustrative",
   "reviewBy": "2027-06-26",
   "source": "Rahul's brief for the CMA's credit officer (row DESK-CMA, 26-12-2026)",
-  "status": "Our own tests, not a lender's norm: each lender sets its own, and every benchmark can be changed on the page. The two assessment methods, the ₹5 crore line and the 25% and 5% margins stay in cma.json; TOL/TNW, the DSCR and the other covers stay in ratios.json",
+  "status": "Our own tests, not a bank's norm: each bank sets its own, and every benchmark can be changed on the page. The two assessment methods, the ₹5 crore line and the 25% and 5% margins stay in cma.json; TOL/TNW, the DSCR and the other covers stay in ratios.json",
   "levels": {
     "currentRatio": { "label": "Current ratio", "at": "least", "level": 1.33, "date": "2004-08-04", "sure": "verified", "read": "2026-12-20", "source": "RBI Master Circular on Management of Advances, UBD.BPD (PCB). MC. No.5/13.05.00/2003-04 of 4 August 2004, para 3.1.2: a minimum current ratio of 1.33:1, the borrower funding 25% of the current assets from long-term funds (1 ÷ 0.75)" },
     "iscr": { "label": "ISCR", "at": "least", "level": 1.5, "date": "2026-12-26", "sure": "illustrative", "source": "Rahul's level for the CMA (DESK-CMA brief, 26-12-2026)" }
   },
   "history": {
     "growthTimes": 2, "growthPoints": 10, "capexTimes": 3, "marginPoints": 3, "daysPct": 25, "daysLeast": 7,
-    "date": "2026-12-26", "sure": "illustrative", "source": "`growthTimes`: Rahul's brief (sales growing more than twice as fast as in the audited years, with nothing added to the fixed assets). The rest are placeholders until read in a lender's published policy",
+    "date": "2026-12-26", "sure": "illustrative", "source": "`growthTimes`: Rahul's brief (sales growing more than twice as fast as in the audited years, with nothing added to the fixed assets). The rest are placeholders until read in a bank's published policy",
     "why": "A year ahead is asked about when its sales growth passes `growthTimes` the audited years' and is at least `growthPoints` points above it, with no addition to the fixed assets (or past `capexTimes` with one); when its gross or operating margin is `marginPoints` points above the best audited year's; and when stock, debtor or creditor days move by more than `daysPct`% and `daysLeast` days from the last audited year's."
   },
   "caps": {
     "debtorLeast": 15, "stockLeast": 7, "creditorMost": 120, "ownPctWorth": 100, "stepOfSales": 1000, "stepLeast": 1000,
-    "date": "2026-12-26", "sure": "illustrative", "source": "Rahul's brief: an arrangement never rests on fast sales growth or a five-day debtor cycle. The figures are placeholders until read in a lender's published policy",
+    "date": "2026-12-26", "sure": "illustrative", "source": "Rahul's brief: an arrangement never rests on fast sales growth or a five-day debtor cycle. The figures are placeholders until read in a bank's published policy",
     "why": "The most an arrangement may move: debtors never under `debtorLeast` days, stock never under `stockLeast`, creditors never over `creditorMost`, the money brought in never more than `ownPctWorth`% of the net worth in the last audited year. The limit and the money brought in move in round steps: the power of ten under the sales divided by `stepOfSales`, never under ₹`stepLeast`."
   },
   "stances": [

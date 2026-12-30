@@ -395,8 +395,8 @@ export function limitAboveGap(r: Report, x: ReportInput): AboveGap | undefined {
   const times = held > 0.005 ? limit / held : undefined, dp = times !== undefined && times.toFixed(2) === level.toFixed(2) ? 4 : 2;
   const rate = `${+ratePct.toFixed(2)}%`;
   const text = times !== undefined
-    ? `Limit asked ₹${inr(limit)} ÷ ₹${inr(top.gap)}, the gap it funds in a full year at ${top.fy}'s rate (stock and debtors less creditors) = ${times.toFixed(dp)} times. The limit moves with that gap each year, so drawn in full, as this report takes it, the part beyond what the business holds is at least ₹${inr(limit)} − ₹${inr(top.gap)} = ₹${inr(unused)} in every year; it sits as cash and costs at least ₹${inr(unused)} × ${rate} = ₹${inr(interest)} a year in interest. The limit asked stands, and no figure here changes.`
-    : `No year holds a gap to fund (stock and debtors no more than creditors), yet the limit asked is ${lakhCrore(limit)}. Drawn in full, as this report takes it, all of it sits as cash and costs ${lakhCrore(interest)} a year in interest at ${rate}. The limit asked stands, and no figure here changes.`;
+    ? `Limit asked ₹${inr(limit)} ÷ ₹${inr(top.gap)}, the gap it funds in a full year at ${top.fy}'s rate (stock and debtors less creditors) = ${times.toFixed(dp)} times. The limit moves with that gap each year, so drawn in full, as this report takes it, the part beyond what the business holds is at least ₹${inr(limit)} − ₹${inr(top.gap)} = ₹${inr(unused)} in every year; it sits as cash and costs at least ₹${inr(unused)} × ${rate} = ₹${inr(interest)} per year in interest. The limit asked stands, and no figure here changes.`
+    : `No year holds a gap to fund (stock and debtors no more than creditors), yet the limit asked is ${lakhCrore(limit)}. Drawn in full, as this report takes it, all of it sits as cash and costs ${lakhCrore(interest)} per year in interest at ${rate}. The limit asked stands, and no figure here changes.`;
   return { limit, gap: top.gap, fy: top.fy, ...(times !== undefined ? { times } : {}), unused, interest, ratePct, level, text };
 }
 
@@ -422,17 +422,17 @@ export function reportNeeds(x: ReportInput): string[] {
   // DSCR8f: draws in stages under Expert, as the DSCR takes them (each inside the holiday, the shares under 100%).
   if (l.draws?.length) needs.push(...drawNeeds(termsOf(l)).map((n) => `The term loan: ${n.charAt(0).toLowerCase()}${n.slice(1)}`));
   if (l.holidayInterest !== undefined && !['paid', 'added', 'lump'].includes(l.holidayInterest)) needs.push('The term loan: the interest during the moratorium, paid, added to the loan or paid in one sum at its end');
-  needs.push(...beyondSchedule(termsOf(l)).map((b) => b === 'rate' ? `The term loan: its interest rate, ${MOST.ratePct}% a year at most` : `The term loan: its total tenure, ${MOST.tenureMonths / 12} years at most, the moratorium included`));
+  needs.push(...beyondSchedule(termsOf(l)).map((b) => b === 'rate' ? `The term loan: its interest rate, ${MOST.ratePct}% per year at most` : `The term loan: its total tenure, ${MOST.tenureMonths / 12} years at most, the moratorium included`));
   for (const [v, what] of [[x.subsidy, 'Capital subsidy'], [x.unsecured, 'Unsecured loans']] as const) if (v !== undefined && !(isNum(v) && v >= 0)) needs.push(`${what}: a figure of 0 or more`);
   const expansion = x.salesBy === 'expansion';
   if (x.salesBy === 'typed') {
     if (!isNum(x.sales)) needs.push('Sales in a full first year');
     else if (!(x.sales > 0)) needs.push('Sales in a full first year, above 0');
-    if (!isNum(x.salesGrowthPct)) needs.push('Sales growth a year (%)');
+    if (!isNum(x.salesGrowthPct)) needs.push('Sales growth per year (%)');
   }
   if (expansion) {
     if (!(isNum(x.sales) && x.sales >= 0)) needs.push('Today\'s sales in a full first year, 0 or more');
-    if (!isNum(x.salesGrowthPct)) needs.push('Today\'s sales: growth a year (%)');
+    if (!isNum(x.salesGrowthPct)) needs.push('Today\'s sales: growth per year (%)');
   }
   if (x.salesBy !== 'typed') {
     // An expansion asks the same of its new line, in the line's words.
@@ -452,7 +452,7 @@ export function reportNeeds(x: ReportInput): string[] {
     }
     const u = x.utilisationPct ?? [];
     if (!u.length || !u.every((p) => isNum(p) && p >= 0 && p <= 100)) needs.push(expansion ? 'The new line: capacity utilisation by year (%), each 0 to 100' : 'Capacity utilisation by year (%), each 0 to 100');
-    if (!isNum(x.priceGrowthPct)) needs.push(expansion ? 'The new line: price growth a year once at full capacity (%)' : 'The price: growth a year (%)');
+    if (!isNum(x.priceGrowthPct)) needs.push(expansion ? 'The new line: price growth per year once at full capacity (%)' : 'The price: growth per year (%)');
   }
   if (!(isNum(x.monthsToStart) && Number.isInteger(x.monthsToStart) && x.monthsToStart >= 0)) needs.push('Months from first disbursement to the start of sales (0 if sales start at once)');
   if (x.scheme?.id === 'mudra' && isNum(l.amount) && isNum(x.wcLimit)) {
@@ -464,7 +464,7 @@ export function reportNeeds(x: ReportInput): string[] {
   for (const k of PAPER_KINDS) { const v = x.securities?.[k]; if (v !== undefined && !(isNum(v) && v >= 0)) needs.push(`${paperRule(k).label}: its value, a figure of 0 or more`); }
   const g = x.guarantee;
   if (g?.concessions !== undefined && !(Number.isInteger(g.concessions) && g.concessions >= 0 && g.concessions <= GUARANTEES.cgtmse.groups.length)) needs.push(`CGTMSE: the concessions that apply, 0 to ${GUARANTEES.cgtmse.groups.length}`);
-  if (g?.ratePct !== undefined && !(isNum(g.ratePct) && g.ratePct >= 0)) needs.push('The guarantee fee: a rate of 0 or more (% a year)');
+  if (g?.ratePct !== undefined && !(isNum(g.ratePct) && g.ratePct >= 0)) needs.push('The guarantee fee: a rate of 0 or more (% per year)');
   if (g?.cgtmse && x.scheme?.id !== 'mudra' && g.ratePct === undefined && isNum(l.amount) && isNum(x.wcLimit) && cgtmseRate(l.amount + x.wcLimit, 0) === undefined) {
     const most = GUARANTEES.cgtmse.slabs[GUARANTEES.cgtmse.slabs.length - 1].upTo;
     { const [loans, cap] = saidApart(l.amount + x.wcLimit, most); needs.push(`CGTMSE: the loans come to ${loans}, more than ${cap}, the maximum it guarantees in total; untick it`); }
@@ -488,10 +488,10 @@ export function reportNeeds(x: ReportInput): string[] {
   if (!(isNum(c.variablePct) && c.variablePct >= 0)) needs.push('Materials and other variable costs, as a share of sales (%), 0 or more');
   if (!isNum(c.fixedCosts)) needs.push('Fixed costs in a full first year');
   if (x.fixedShape) { if (!x.fixedShape.length || x.fixedShape.some((f) => !(isNum(f) && f >= 0))) needs.push('Fixed costs by year, each a figure of 0 or more'); }
-  else if (!isNum(x.fixedGrowthPct)) needs.push('Fixed costs growth a year (%)');
+  else if (!isNum(x.fixedGrowthPct)) needs.push('Fixed costs growth per year (%)');
   // REVIEW1 (D-UX-438): a fall of all of it or more leaves nothing, and from there the sums turn over.
   for (const [v, what] of [[x.salesGrowthPct, x.salesBy === 'expansion' ? 'Today\'s sales: growth' : 'Sales growth'], [x.priceGrowthPct, x.salesBy === 'expansion' ? 'The new line: price growth' : 'The price: growth'], [x.fixedGrowthPct, 'Fixed costs growth']] as const)
-    if (isNum(v) && v <= -100) needs.push(`${what} a year (%), above −100`);
+    if (isNum(v) && v <= -100) needs.push(`${what} per year (%), above −100`);
   const d = x.days ?? {};
   for (const k of ['stock', 'debtors', 'creditors'] as const) if (!(isNum(d[k]) && (d[k] as number) >= 0 && (d[k] as number) <= 365)) needs.push(`Days of ${k}, 0 to 365`);
   if (!(isNum(x.wcLimit) && x.wcLimit >= 0)) needs.push('Working-capital limit applied for (0 if none)');
@@ -519,7 +519,7 @@ export const TENURE_NEED = 'The term loan: its total tenure in months, the morat
 export const TENURE_SHORT = `The term loan: a total tenure at least ${SHORTEST_EMIS} months longer than the moratorium`;
 export const RUNNING_NEED = 'Existing loans: none, or the terms of each';
 /** DRAW (D-POL-52): a proprietor's drawings, unanswered. */
-export const DRAWINGS_NEED = 'Drawings: what you withdraw from the business a month (0 if none)';
+export const DRAWINGS_NEED = 'Drawings: what you withdraw from the business per month (0 if none)';
 
 /** The financial year of the first sales, the report's first year (TAX1: a loss carried in arose before it), once the month
  * the loan is first drawn and the months to the first sales are typed; undefined before. */

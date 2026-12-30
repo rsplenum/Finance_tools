@@ -110,7 +110,7 @@ export function usePadDoc(s: CmaState, p: CmaPreview, o: { today: string; on: bo
   return o.on ? made : undefined;
 }
 
-const DOC_BOXES: [string, string][] = [['The business’s name', 'name'], ['The lender', 'lender'], ['Prepared by', 'preparedBy']];
+const DOC_BOXES: [string, string][] = [['The business’s name', 'name'], ['The bank', 'lender'], ['Prepared by', 'preparedBy']];
 /** A fact the document still needs, a link to its box. */
 const docItem = (n: string) => { const to = `fld-cma-${DOC_BOXES.find(([w]) => n.startsWith(w))?.[1] ?? 'name'}`;
   return <li key={n}><a href={`#${to}`} onClick={goTo(to)} class="inline-flex min-h-6 items-center text-link">{n}</a></li>; };

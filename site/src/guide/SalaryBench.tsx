@@ -31,7 +31,7 @@ export default function SalaryBench({ start, who, rows, keepRule, cta }: { start
         <Slider id="sa-years" label="Tenure" shown={`${years} years`} spoken={`${years} years`} value={years} min={KINDS.years.min} max={KINDS.years.max} set={(n) => put('years')(Math.round(n))} />
         <Typed id="sa-co" label="Co-applicant’s net monthly salary" value={s.co} set={put('co')} bad={co === undefined} hint="0 if you apply alone." />
         <MoreOptions what="the share of income for EMIs" class="-mt-px">
-          <Choice id="sa-foir" label="FOIR the lender allows" value={s.foir as (typeof FOIRS)[number]} items={FOIRS.map((f) => [f, f === 'rule' ? 'Living costs rule' : `${f}%`])} set={put('foir')} hint={keepRule} />
+          <Choice id="sa-foir" label="FOIR the bank allows" value={s.foir as (typeof FOIRS)[number]} items={FOIRS.map((f) => [f, f === 'rule' ? 'Living costs rule' : `${f}%`])} set={put('foir')} hint={keepRule} />
         </MoreOptions>
       </Controls>
       <div aria-live="polite" class="min-w-0">

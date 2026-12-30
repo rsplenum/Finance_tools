@@ -86,7 +86,7 @@ describe('CMA document, case K at five times: the ₹5 crore ceiling on every co
     return { ...o, existingLimit: up(o.existingLimit), figures: Object.fromEntries(Object.entries(o.figures).map(([y, f]) => [y, Object.fromEntries(Object.entries(f as Record<string, string>).map(([h, v]) => [h, up(v)]))])) } as typeof o;
   };
   const s = at(5), p = preview(s), d = cmaDoc(s, p, '2026-11-27') as Doc;
-  const flag = 'The turnover method gives a working-capital limit of ₹5,20,00,000, above its ₹5 crore ceiling, so lenders work the limit out by the working-capital gap (the second method)';
+  const flag = 'The turnover method gives a working-capital limit of ₹5,20,00,000, above its ₹5 crore ceiling, so banks work the limit out by the working-capital gap (the second method)';
   const squash = (t: string) => t.replace(/\s+/g, ' ');
   it('the page and the document carry the flag and the limit it is on', () => {
     expect(p.view?.limits[0].n).toBe(52000000);

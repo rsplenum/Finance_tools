@@ -33,6 +33,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from '@babel/parser';
+import { plainHits } from './plain-words.mjs';
 
 /** The legal pages: the only ones that carry "Last changed" and "· Policies" (UX-50.1). */
 export const LEGAL = ['/privacy/', '/terms/', '/not-advice/', '/refunds/', '/delivery/'];
@@ -97,6 +98,13 @@ export const IDIOM = [
   // (variable cost, fixed cost, principal, existing EMI, loan-to-value, contribution margin) always pass.
   [/\b(?:costs?|expenses?) that (?:rises?|goes? up|moves?|grows?) (?:with|as) (?:the )?(?:sales|output|them|it)\b/i, 'say variable costs'],
   [/\bEMIs? already running\b/i, 'say existing EMI'],
+  // ELIG-BOOST (UX-113): the loan eligibility's ways to raise a loan. Rahul's own corrections are in scripts/plain-words.mjs.
+  [/\bfunds the purchase\b/i, 'say cover the shortfall'],
+  [/\bper month in hand raises\b/i, 'say monthly take-home pay'],
+  [/\bto close it leaves\b/i, 'say closing it takes ₹X and leaves ₹Y'],
+  [/\bruns through the new loan\b/i, 'say counted for the whole term of the new loan'],
+  [/\b(?:comes|come) off the room\b/i, 'say deducted from the income available for the EMI'],
+  [/\bno loan works on\b/i, 'say no loan amount fits'],
   [/\btyped, stands instead\b/i, 'say a figure you enter replaces it'],
   [/\b(?:lakh|crore) per year of it\b/i, 'name the income band: when the income is up to …'],
   [/\bjudges? the business[’']s cash\b/i, 'say assess repayment capacity'],
@@ -117,7 +125,7 @@ export const IDIOM = [
   [/\bweighs a year\b/i, 'say gives a year the same weight'],
   [/\bYear \S+ is the tightest\b/i, 'say has the lowest DSCR'],
   [/\bneed room (each|every) month\b/i, 'say need a lower payment each month'],
-  [/\bAs the (lender|bank)[’']s policy says\b/i, 'say as per the lender’s policy'],
+  [/\bAs the (lender|bank)[’']s policy says\b/i, 'say as per the bank’s policy'],
   [/\bbank want the\b/i, 'say gives the bank a reason to lend'],
   [/\bcomes straight out of the cash\b/i, 'say reduces the cash left for the EMI'],
   // AIO2's reader (29-12-2026): house shorthand for a grant, a limit and a way through a page.
@@ -147,7 +155,7 @@ export const IDIOM = [
   [/\bhousehold sum\b/i, 'say household expenses'],
   [/\b(?:trade|business) (?:itself )?locks? up\b/i, 'say the working capital gap'],
   [/\bsuppliers carry\b/i, 'say suppliers’ credit pays for'],
-  [/\bbooks are read\b/i, 'say the lender examines the balance sheet'],
+  [/\bbooks are read\b/i, 'say the bank examines the balance sheet'],
   [/\blooks comfortable\b/i, 'give the ratio and the level'],
   [/\bstop the calculator\b/i, 'say load that step'],
   [/\btap an item off\b/i, 'say switch off a deduction'],
@@ -932,6 +940,14 @@ export function addedStrings(base, head) {
 }
 const tidy = (s) => s.replace(/\s+/g, ' ').trim();
 /**
+ * Rahul's corrected phrases (`PLAIN` in scripts/plain-words.mjs, UX-114) in every string of the source, whatever case
+ * brings it on screen: a built page shows only the words of its first case.
+ * @param {{file: string, text: string}[]} files @returns {string[]}
+ */
+/** A film's lines record what its picture already shows, and no page prints them: they change when the film is made again. */
+const FILMED = /^site\/src\/(?:films\/|home\/film\.json)/;
+export const plainViolations = (files) => files.filter(({ file }) => !FILMED.test(file)).flatMap(({ file, text }) => [...new Set(sourceStrings(file, text).map(tidy).filter(isWords).flatMap((s) => plainHits(s).map((h) => `${file}: ${h}, in "${cut(s)}" (UX-114)`)))]);
+/**
  * The strings a branch adds against main: for each source file changed since the merge base (the working tree included,
  * so it runs before the commit), the words in the file now that it did not hold at the base.
  * @returns {{ base: string, items: { file: string, s: string }[] }}
@@ -968,7 +984,7 @@ export function newWords(cwd, { mark = false } = {}) {
     writeFileSync(readPath(cwd), JSON.stringify([...seen]));
     return { code: 0, out: `slop --new: ${items.length} new string${items.length === 1 ? '' : 's'} marked as read by the slop-reader` };
   }
-  const hits = items.flatMap(({ file, s }) => [...wordHits(s, `"${cut(s)}"`, RS_SCRIPT)].map((h) => `${file}: ${h}`));
+  const hits = items.flatMap(({ file, s }) => [...wordHits(s, `"${cut(s)}"`, RS_SCRIPT), ...plainHits(s)].map((h) => `${file}: ${h}`));
   const unread = items.filter(({ s }) => !seen.has(digest(s)));
   const lines = [];
   if (hits.length) lines.push(`marks the rules find in the new strings (rewrite each):`, ...hits.map((h) => `- ${h}`));
@@ -1012,7 +1028,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   for (const c of chunks) { try { strings += scriptStrings(c.js).filter((x) => x.trim().split(/\s+/).length > 1).length; } catch { /* reported below */ } }
   const own = spawnSync('git', ['ls-files'], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 }).stdout.split('\n').filter((f) => SOURCE.test(f));
   const written = await Promise.all(own.map(async (file) => ({ file, text: await readFile(join(root, file), 'utf8') })));
-  const asked = [...sourceQuestions(written), ...sourceLabels(written)];
+  const asked = [...sourceQuestions(written), ...sourceLabels(written), ...plainViolations(written)];
   // Each built sample's pages, measured from its file by pdf.js, against every count the site states for it.
   const samples = join(dist, 'samples'), built = {};
   const { pdfPages } = await import('./read-doc.mjs');

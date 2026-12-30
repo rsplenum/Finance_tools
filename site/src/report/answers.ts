@@ -77,7 +77,7 @@ function rowsOf(s: ReportState): Record<string, Row[]> {
     ]),
     // The cover, asked with the write-up (POL7).
     words: kept([
-      row('Lender', plain(f.lender), 'fld-rep-lender'), row('Prepared by', plain(f.preparedBy), 'fld-rep-preparedBy'),
+      row('Bank', plain(f.lender), 'fld-rep-lender'), row('Prepared by', plain(f.preparedBy), 'fld-rep-preparedBy'),
     ]),
   };
 }

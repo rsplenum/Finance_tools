@@ -32,3 +32,10 @@ Read this when writing or changing what a page or a paper says.
 - **A check may read a phrase as a mark.** `scripts/thin.mjs` knows a guide’s calculator by "Change any figure"; rewording it to "Change any of them" failed the hotel and restaurant pages. Grep `scripts/` for a phrase before rewording it.
 - **Whole rupees can break a working.** A line such as `35% × ₹13,42,027.40 = ₹4,69,709.59` cannot simply lose its paise: the rounded factors no longer give the rounded product. Cast the parts (`castWithTotal` in `engine/cast.ts`) or leave the paise and ask Rahul.
 - **A new ban pattern is tried on the whole built site first.** "interest on one EMI" also matched a row of the cases page; the pattern became "in interest on one EMI".
+
+## Why the slop came back after each ban (UX-114, 30-12-2026)
+
+- **A ban list teaches a writer to swap, not to explain.** "Lenders size the EMI" and "carry the EMI" passed every check: each was a fresh invention in place of a banned phrase. What helped was Rahul's own sentences as the pattern: who does what, why, what you can do.
+- **Read the finished sentence, never the template.** A note is built from pieces with figures in them; each piece read well and the whole did not. `npm run -s notes` prints them finished. Read those as the borrower, and say each back in your own words.
+- **A confusing sentence can be a wrong one.** "One of the incomes stops before the loan ends" was vague because the code was reading the wrong plan. Ask first whether it is true, then how to say it.
+- **Changing a word everywhere by machine writes new faults.** "Lender" became "bank" on every page, so a promoter's friend became "each bank of these loans", and a list that holds NBFCs became "by kind of bank". "A year" became "per year", and a row kept for one year became "kept per year". After any change across the site, read each sentence it touched; the readers found about 30 in 860.

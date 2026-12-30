@@ -36,11 +36,11 @@ export const SPECS: Record<ToolId, { name: string; page: string; root: string; f
     notes: [
       'Give `today` as "YYYY-MM-DD" in every case: ages, retirement and running loans count from it.',
       'An income stream counts only when it is ticked both `verifiable: true` and `continuous: true`.',
-      'Amounts are rupees: a salary a month, a business\'s or profession\'s profit a year (the `period` of each kind is in the IncomeLine comments).',
+      'Amounts are rupees: a salary per month, a business\'s or profession\'s profit per year (the `period` of each kind is in the IncomeLine comments).',
       // ELIG21: the rules ChatGPT's first two batches expected otherwise, said up front.
       'The tenure: `years` left blank takes the longest the loan may run (its own longest, bounded by the exit age), never asked; `years` above that is cut to it and said; `years` of 0 or less is asked again (needs "years").',
-      `A pension loan (\`loan: "pension"\`) counts only the first applicant's guaranteed pensions, summed; their ticks are not asked, but one ticked \`false\` counts nothing. The tax: at \`pensionTaxPct\` when typed, else an individual's slabs (new regime, the standard deduction off). The take-home kept: ${KEEP.pct}% of the gross pension while it is ₹${KEEP.upToYear.toLocaleString('en-IN')} a year or less, ₹${KEEP.aboveMonth.toLocaleString('en-IN')} a month above, unless \`takeHome\` is typed. The EMI's room is the pension less its tax, the take-home and the running EMIs.`,
-      'The largest loan is rounded down to the ₹1,000. At 0% the loan is the room × the instalments. Income that counts nothing (cash, unticked, ticked false) is said as "no income a lender counts"; no income at all needs "income".',
+      `A pension loan (\`loan: "pension"\`) counts only the first applicant's guaranteed pensions, summed; their ticks are not asked, but one ticked \`false\` counts nothing. The tax: at \`pensionTaxPct\` when typed, else an individual's slabs (new regime, the standard deduction off). The take-home kept: ${KEEP.pct}% of the gross pension while it is ₹${KEEP.upToYear.toLocaleString('en-IN')} per year or less, ₹${KEEP.aboveMonth.toLocaleString('en-IN')} per month above, unless \`takeHome\` is typed. The EMI's room is the pension less its tax, the take-home and the running EMIs.`,
+      'The largest loan is rounded down to the ₹1,000. At 0% the loan is the room × the instalments. Income that counts nothing (cash, unticked, ticked false) is said as "no income a bank counts"; no income at all needs "income".',
     ],
   },
   schedule: {
@@ -48,7 +48,7 @@ export const SPECS: Record<ToolId, { name: string; page: string; root: string; f
     notes: [
       'A tiered plan with no `amount` asks the engine for the largest loan the tiers\' surpluses repay (reading `largest`).',
       'Lump sums along the way (bullet payments) are `prepay` entries, for every kind of repaying.',
-      'Without `exact: true`, instalments are rounded up to the rupee as a lender does.',
+      'Without `exact: true`, instalments are rounded up to the rupee as a bank does.',
     ],
   },
   dscr: {
@@ -137,7 +137,7 @@ export function promptOf(sources: Record<string, string>, samples: Record<ToolId
     '',
     'Vary the cases: ordinary ones first (they show whether the basics hold), then edge cases (zero, nil income, a loss, a very long tenure, a very high rate, a moratorium longer than the loan, retirement before the loan ends, a balloon larger than the loan, rounding at the thousand, a year with no debt service), then inconsistent inputs (the engine should ask or refuse, not answer). A case expecting the tool to ask for more uses `"outcome": "needs"` and lists words of what it should ask in `expect.needs`: each entry one or two words that its request will hold, matched as written (any case), such as "amount", "instalments" or "2029-30", never a sentence.',
     '',
-    'Rules: every person and business is fictional; no real name, PAN, GSTIN, bank or lender name. Amounts are in rupees as plain numbers (12 lakh is 1200000). Months are "YYYY-MM", financial years "2027-28". A figure left out is never taken as 0: the engine asks for it, so a case meant to be answered writes 0 where there is none.',
+    'Rules: every person and business is made up; no real name, PAN, GSTIN or bank name. Amounts are in rupees as plain numbers (12 lakh is 1200000). Months are "YYYY-MM", financial years "2027-28". A figure left out is never taken as 0: the engine asks for it, so a case meant to be answered writes 0 where there is none.',
     '',
     '## The file you return',
     '',

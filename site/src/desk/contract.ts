@@ -31,9 +31,10 @@ export interface DeskConfig<Id extends string = string> {
 /** A figure's own editor, drawn where the figure stands; `done` closes it. */
 export type Edit = (done: () => void) => ComponentChildren;
 
-/** A question the officer would ask, tied to the box whose answer raised it. `brief` is the same in a phone's one line. */
+/** A question the officer would ask, tied to the box whose answer raised it. `brief` is the same in a phone's one line; `eq`, where the tool
+ * gives one, the figures as an equation above it. */
 export interface OfficerAsked<Id extends string = string, Q extends string = string> {
-  id: Q; step: Id; box: string; tone: 'stop' | 'ask'; brief: string; eq: string; says: string; question: string;
+  id: Q; step: Id; box: string; tone: 'stop' | 'ask'; brief: string; eq?: string; says: string; question: string;
   /** Said again under the means of finance on At a glance: a limit on the loan's share that the case passes. */
   glance?: string;
 }

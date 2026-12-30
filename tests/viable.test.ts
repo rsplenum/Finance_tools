@@ -104,7 +104,7 @@ describe('case R at 70 lakh: each change alone, against every ratio', () => {
     expect([v.wc, v.wcNone]).toEqual([undefined, 'A smaller working-capital limit alone does not meet any missed benchmark.']);
     expect(misses({ ...weak, wcLimit: 0 })).toContain('currentRatio');
   });
-  it('the lender\'s: the fewest months of moratorium or instalments, within 180 months; what they break is named', () => {
+  it('the bank\'s: the fewest months of moratorium or instalments, within 180 months; what they break is named', () => {
     const m = v.moratorium as NonNullable<Viability['moratorium']>, n = v.instalments as NonNullable<Viability['instalments']>;
     const at = (mo: number, ins: number) => misses({ ...weak, loan: { ...weak.loan, moratoriumMonths: mo, tenureMonths: mo + ins } });
     expect([m.fixes, m.still]).toEqual([['currentRatio', 'dscrAverage', 'dscrLowest'], ['interestCover', 'facr']]);

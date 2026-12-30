@@ -1879,7 +1879,7 @@ export function dscrMarks(s: State): { what: string; mark: Marked; check: string
   // The method is not among them: the owner confirmed the three methods' formulas (D-DATA-32), so the page states them plainly.
   const t = targetOf(s), a = EXAMPLE_TARGETS.average, n = EXAMPLE_TARGETS.minimum;
   const ex = [t.average !== undefined && a && t.average === a.value && a, t.minimum !== undefined && n && t.minimum === n.value && n].filter(Boolean) as Marked[];
-  if (ex.length) out.push({ what: 'the benchmark', mark: leastSure(ex), check: 'ask your lender for its own benchmark' });
+  if (ex.length) out.push({ what: 'the benchmark', mark: leastSure(ex), check: 'ask your bank for its own benchmark' });
   const b = s.source === 'plan' && s.modes.taxPct === 'borrower' ? borrowerOf(taxByOf(s)) : undefined;
   if (b) out.push({ what: 'the tax', mark: b, check: 'ask your CA to confirm the tax' });
   return out;
@@ -1887,7 +1887,7 @@ export function dscrMarks(s: State): { what: string; mark: Marked; check: string
 
 /** How sure, in plain words (UXR3, UXR1's P4; the marks of D-DATA-26): "The method: two or more sources agree. The benchmark:
  * an example, not your lender's rule." */
-const PLAIN_SURE = { verified: 'checked at its source', 'cross-checked': 'two or more sources agree', illustrative: 'an example, not your lender’s rule', review: 'not yet confirmed at its source' } as const;
+const PLAIN_SURE = { verified: 'checked at its source', 'cross-checked': 'two or more sources agree', illustrative: 'an example, not your bank’s rule', review: 'not yet confirmed at its source' } as const;
 export const sureLine = (ms: { what: string; mark: Marked }[]) =>
   ms.map((x) => `${x.what.charAt(0).toUpperCase()}${x.what.slice(1)}: ${PLAIN_SURE[x.mark.sure]}${x.mark.sure === 'verified' && x.mark.read ? ` on ${x.mark.read.split('-').reverse().join('-')}` : ''}.`).join(' ');
 

@@ -287,7 +287,7 @@ function flowOf(y: CmaYear<string, string>, b: CmaYear<string, string>): FlowYea
  *  (D-POL-95; engine/data/cma.json, turnover.source). One test for every tool. */
 export const aboveCeiling = (limit: number) => limit > TURNOVER.maxLimit;
 /** One text for the CMA's flag, the projections' and the first figure; `limit` the turnover method's own. */
-export const aboveLineText = (limit: string) => `The turnover method gives a working-capital limit of ${limit}, above its ₹5 crore ceiling, so lenders work the limit out by the working-capital gap (the second method)`;
+export const aboveLineText = (limit: string) => `The turnover method gives a working-capital limit of ${limit}, above its ₹5 crore ceiling, so banks work the limit out by the working-capital gap (the second method)`;
 
 /** A rupee figure in a flag: whole rupees, as the limits beside it (Orchestrator 24: "₹45,76,304.75 more than the limit"); paise only under a rupee, so none reads ₹0. */
 /** A rupee figure in a flag: whole rupees, paise only under a rupee; below nil a true minus before the sign, never "₹-"

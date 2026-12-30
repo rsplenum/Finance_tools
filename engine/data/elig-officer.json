@@ -4,30 +4,31 @@
   "sure": "illustrative",
   "reviewBy": "2027-06-27",
   "source": "Rahul's brief for the eligibility's credit officer (row DESK-ELIG, 27-12-2026)",
-  "status": "Our own tests, not a lender's norm: each lender sets its own. The share of income kept for living, the ages an income counts to, the margin and RBI's LTV bands stay in eligibility.json",
+  "status": "Our own tests, not a bank's norm: each bank sets its own. The share of income kept for living, the ages an income counts to, the margin and RBI's LTV bands stay in eligibility.json",
   "queries": {
     "agePct": 5, "emiPct": 5, "ratePoints": [1, 2], "variablePct": 20, "variableYears": 2, "selfAge": 70,
-    "date": "2026-12-27", "sure": "illustrative", "source": "`ratePoints`, `variableYears` and `selfAge`: Rahul's brief (+100 and +200 bps; variable pay averaged over 2 years; self-employed income to 65 to 70). `agePct`, `emiPct` and `variablePct` are placeholders until read in a lender's published policy",
-    "why": "The age, and the existing EMIs, are asked about when they take `agePct`% or `emiPct`% off the loan the income would carry. Variable pay and bonus are asked about from `variablePct`% of the income counted. An income from business, profession or rent counted past the age of `selfAge` is asked about, as many lenders stop sooner than the 75 the page counts to"
+    "date": "2026-12-27", "sure": "illustrative", "source": "`ratePoints`, `variableYears` and `selfAge`: Rahul's brief (+100 and +200 bps; variable pay averaged over 2 years; self-employed income to 65 to 70). `agePct`, `emiPct` and `variablePct` are placeholders until read in a bank's published policy",
+    "why": "The age, and the existing EMIs, are asked about when they cut the loan by `agePct`% or `emiPct`% of what the income alone would support. Variable pay and bonus are asked about from `variablePct`% of the income counted. An income from business, profession or rent counted past the age of `selfAge` is asked about, as many banks stop sooner than the 75 the page counts to"
   },
   "caps": {
     "stepOfLoan": 1000, "stepLeast": 1000, "partnerStep": 1000, "partnerMost": 4,
-    "date": "2026-12-27", "sure": "illustrative", "source": "Rahul's brief: hard-capped realism",
-    "why": "The loan and the price move in round steps: the power of ten under them divided by `stepOfLoan`, never under ₹`stepLeast`. A co-applicant's income moves in ₹`partnerStep`; no arrangement goes past `partnerMost` applicants."
+    "foirDown": 20, "foirUp": 10, "foirStep": 1, "rateDown": 2, "rateUp": 3, "rateStep": 0.05, "rateLeast": 1,
+    "date": "2026-12-30", "sure": "illustrative", "source": "Rahul's brief: hard-capped realism",
+    "why": "The loan and the price move in round steps: the power of ten under them divided by `stepOfLoan`, never under ₹`stepLeast`. A co-applicant's income moves in ₹`partnerStep`; no arrangement goes past `partnerMost` applicants. The FOIR moves `foirDown` points under the bank's limit to `foirUp` over it, and the rate `rateDown` under to `rateUp` over the one entered: the range to try, not a rule."
   },
   "stances": [
-    { "id": "conservative", "label": "Conservative", "says": "Uses only the income, the money and the loans as they stand, and lowers the loan or the property budget until the EMI fits even with the interest rate 1 point higher.",
-      "closeMost": 0, "ownPct": 0, "partnerPct": 0, "ratePoints": 1, "loan": "keep",
-      "sure": "illustrative", "date": "2026-12-27", "source": "The hold is Rahul's brief (+100 bps); no new earner, no new money and no loan closed, so that safety rests on nothing still to be arranged" },
-    { "id": "balanced", "label": "Balanced", "says": "Takes the longest tenure the age allows, then closes up to two existing loans, then adds some own money or a co-applicant's income, and lowers the budget last. The EMI still fits with the rate half a point higher.",
-      "closeMost": 2, "ownPct": 5, "partnerPct": 40, "ratePoints": 0.5, "loan": "keep",
-      "sure": "illustrative", "date": "2026-12-27", "source": "The levers and their order are Rahul's brief; own money up to 5% of the price and a co-applicant's income up to 40% of the income counted are stretch placeholders Rahul approved on 28-12-2026, until read in a lender's published policy" },
-    { "id": "aggressive", "label": "Aggressive", "says": "The largest loan the income and the property allow, over the longest tenure, with nothing kept back for a rise in the interest rate.",
-      "closeMost": 9, "ownPct": 10, "partnerPct": 50, "ratePoints": 0, "loan": "most",
-      "sure": "illustrative", "date": "2026-12-27", "source": "Rahul's brief: the bank's upper FOIR and tenure norm, tagged with its rate-hike fragility. Own money up to 10% of the price and a co-applicant's income up to 50% of the income counted are stretch placeholders Rahul approved on 28-12-2026, until read in a lender's published policy" }
+    { "id": "conservative", "label": "Conservative", "says": "Your EMIs stay 10 percentage points below the bank’s FOIR limit, so you can still pay if the rate rises. No running loan is closed.",
+      "foirPoints": -10, "actions": false,
+      "sure": "illustrative", "date": "2026-12-30", "source": "Rahul's brief, 30-12-2026: \"FOIR capped 10 percentage points below max\", zero loans closed", "why": "A cushion the borrower chooses; no bank is known to require it" },
+    { "id": "balanced", "label": "Balanced", "says": "The most a bank would normally sanction on the income you entered. No running loan is closed.",
+      "foirPoints": 0, "actions": false,
+      "sure": "illustrative", "date": "2026-12-30", "source": "Rahul's brief, 30-12-2026: \"Maximum standard sanction on current verified income (standard FOIR & RBI LTV), zero loans closed\"", "why": "The same figure as the page’s headline" },
+    { "id": "aggressive", "label": "Maximum", "says": "The most a bank could sanction after these steps. A running loan is closed only if it increases your eligible loan by more than its balance.",
+      "foirPoints": 0, "actions": true,
+      "sure": "illustrative", "date": "2026-12-30", "source": "Rahul's brief, 30-12-2026: \"Maximum sanction achieved by closing cost-effective running loans\", naming the exact steps; a loan is cost-effective when it adds more loan than its balance takes", "why": "The bonus, rent and co-applicant entered are already in the income counted, so only the steps still to be taken are listed" }
   ],
   "diagnosis": { "sharePct": 25, "sure": "illustrative", "date": "2026-12-27", "source": "The share the DSCR's diagnosis uses (dscr-officer.json)", "why": "Decides which second cause is named beside the main one; it decides no verdict" },
   "breaks": { "rateUpTo": 10, "date": "2026-12-27", "sure": "illustrative", "source": "A search's end: a rise of 10 points or more is said as such", "why": "Bounds the search for the rate at which the EMI stops fitting" },
   "rooms": { "rate": { "thin": 0.25, "low": 1 }, "income": { "thin": 2, "low": 10 }, "value": { "thin": 2, "low": 10 },
-    "sure": "illustrative", "date": "2026-12-27", "source": "`rate`: the DSCR's levels. `income` and `value`: placeholders until read in a lender's published policy", "why": "Sets the colour of each fall allowed; it decides no verdict" }
+    "sure": "illustrative", "date": "2026-12-27", "source": "`rate`: the DSCR's levels. `income` and `value`: placeholders until read in a bank's published policy", "why": "Sets the colour of each fall allowed; it decides no verdict" }
 }

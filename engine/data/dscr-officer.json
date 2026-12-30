@@ -4,15 +4,15 @@
   "sure": "illustrative",
   "reviewBy": "2027-06-27",
   "source": "Rahul's brief for the DSCR's credit officer (row DESK-DSCR, 27-12-2026)",
-  "status": "Our own tests, not a lender's norm: each lender sets its own, and both benchmarks can be changed on the page. The benchmarks' starting values stay in defaults.json, the longest term in ratios.json and the rate steps in dscr.json",
+  "status": "Our own tests, not a bank's norm: each bank sets its own, and both benchmarks can be changed on the page. The benchmarks' starting values stay in defaults.json, the longest term in ratios.json and the rate steps in dscr.json",
   "queries": {
     "nearNilPct": 2, "holidayMonths": 6, "addedPct": 5, "ratePoints": 1, "profitPct": 5,
-    "date": "2026-12-27", "sure": "illustrative", "source": "`holidayMonths`, `ratePoints` and `profitPct`: Rahul's brief (a moratorium over 6 months; +100 bps; a 5% fall in EBITDA). `nearNilPct` and `addedPct` are placeholders until read in a lender's published policy",
+    "date": "2026-12-27", "sure": "illustrative", "source": "`holidayMonths`, `ratePoints` and `profitPct`: Rahul's brief (a moratorium over 6 months; +100 bps; a 5% fall in EBITDA). `nearNilPct` and `addedPct` are placeholders until read in a bank's published policy",
     "why": "A year is asked about as living on depreciation when its profit after tax is nil, negative or within `nearNilPct`% of its profit before interest, depreciation and tax, and the DSCR meets the benchmark only with the depreciation added back. A moratorium is asked about past `holidayMonths` months, or when the interest it adds is `addedPct`% of the loan or more. A passing case is asked about when the rate `ratePoints` higher, or the profit `profitPct`% lower, takes a year below the benchmark."
   },
   "caps": {
     "loanLeastPct": 40, "loanMostPct": 150, "stepOfLoan": 1000, "stepLeast": 1000,
-    "date": "2026-12-27", "sure": "illustrative", "source": "Rahul's brief: an arrangement never rests on an unrealistic profit or a tenure beyond bank norms. The figures are placeholders until read in a lender's published policy",
+    "date": "2026-12-27", "sure": "illustrative", "source": "Rahul's brief: an arrangement never rests on an unrealistic profit or a tenure beyond bank norms. The figures are placeholders until read in a bank's published policy",
     "why": "An arrangement never cuts the loan below `loanLeastPct`% of what is asked (the project would then be another one), nor raises it above `loanMostPct`%. The loan moves in round steps: the power of ten under it divided by `stepOfLoan`, never under ₹`stepLeast`."
   },
   "stances": [

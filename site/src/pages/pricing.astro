@@ -101,7 +101,7 @@ const W = 480;
             <h3 class="text-title font-semibold text-ink">{p.what}</h3>
             <p class="mt-1 text-sm text-ink-muted">{p.for}</p>
             <p class="mt-5 flex flex-wrap items-baseline gap-x-2"><span class="text-3xl font-semibold tabular-nums text-ink">{rupees(p.total)}</span><span class="text-sm text-ink-muted">{periodOf(p)}{GST_ON && `, ${rupees(p.price)} + GST ${GST_PCT}%`}</span></p>
-            <p class="mt-2 text-sm text-ink">{p.monthReads} AI reads {p.readsBy === 'pass' ? `in its ${p.days} days` : 'a month'}{p.people > 1 && ', shared'}</p>
+            <p class="mt-2 text-sm text-ink">{p.monthReads} AI reads {p.readsBy === 'pass' ? `in its ${p.days} days` : 'per month'}{p.people > 1 && ', shared'}</p>
             <div class="mt-auto pt-6"><PlanBuy client:idle plan={p.plan} /></div>
           </article>
         ))}

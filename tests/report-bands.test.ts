@@ -47,8 +47,8 @@ describe('what asks, and what never does', () => {
     expect(ids({ ...CASE_R, utilisationPct: [90] }, 'service')).toEqual([]); // the survey is of factories only
   });
   it('the price growing above the inflation band asks; fixed costs growing below it ask; the careful side never', () => {
-    expect(reportBands({ ...CASE_R, priceGrowthPct: 7 }, 'trading').map((b) => b.eq)).toEqual(['The price: growth a year 7% > usual 2 to 6%']);
-    expect(reportBands({ ...CASE_R, fixedGrowthPct: 1 }, 'profession').map((b) => b.eq)).toEqual(['Fixed costs: growth a year 1% < usual 2 to 6%']);
+    expect(reportBands({ ...CASE_R, priceGrowthPct: 7 }, 'trading').map((b) => b.eq)).toEqual(['The price: growth per year 7% > usual 2 to 6%']);
+    expect(reportBands({ ...CASE_R, fixedGrowthPct: 1 }, 'profession').map((b) => b.eq)).toEqual(['Fixed costs: growth per year 1% < usual 2 to 6%']);
     expect(ids({ ...CASE_R, priceGrowthPct: 6, fixedGrowthPct: 2 }, 'trading')).toEqual([]);
     expect(ids({ ...CASE_R, priceGrowthPct: 0, fixedGrowthPct: 9 }, 'trading')).toEqual([]); // flat price, fast costs: careful
   });

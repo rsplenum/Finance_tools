@@ -24,23 +24,18 @@ const SIGNS: [RegExp, string][] = [
 ];
 
 /**
- * The screens write a rate as "% p.a." and an amount as "per month" or "per year" (skill plain-finance-copy, Rule C);
- * the issued papers keep the words they were approved with, so none of the 71 moves.
+ * The screens and the papers both write an amount as "per month" or "per year" (Rahul, 30-12-2026, UX-114); the papers keep
+ * their own order of words in these labels.
  */
 const RATES: [RegExp, string][] = [
-  [/(₹[\d,.]+(?: (?:lakh|crore))?) per (month|year)\b/g, '$1 a $2'],
-  [/ per month(?= at ₹|; \d)/g, ' a month'],
-  [/\b([Gg]rowing [\d.]+%) per year\b/g, '$1 a year'],
-  [/^(Net present value at [\d.]+%) p\.a\./, '$1 a year'],
-  [/^per year(?=, on (?:project cost|margin money|their own money)|; worth )/, 'a year'],
-  [/^Internal rate of return, per year$/, 'Internal rate of return, a year'],
-  [/^Monthly drawings$/, 'Drawings a month'],
-  [/^Monthly fixed costs$/, 'Fixed costs a month'],
-  [/^Annual sales growth$/, 'Sales growth a year'],
-  [/^Today(['’])s annual sales growth$/, 'Today$1s sales growth a year'],
-  [/^Annual price growth$/, 'Price growth a year'],
-  [/^Annual fixed-cost growth$/, 'Fixed costs growth a year'],
-  [/^Interest rate \(% p\.a\.\)$/, 'Interest rate (% a year)'],
+  [/^(Net present value at [\d.]+%) p\.a\./, '$1 per year'],
+  [/^Monthly drawings$/, 'Drawings per month'],
+  [/^Monthly fixed costs$/, 'Fixed costs per month'],
+  [/^Annual sales growth$/, 'Sales growth per year'],
+  [/^Today(['’])s annual sales growth$/, 'Today$1s sales growth per year'],
+  [/^Annual price growth$/, 'Price growth per year'],
+  [/^Annual fixed-cost growth$/, 'Fixed costs growth per year'],
+  [/^Interest rate \(% p\.a\.\)$/, 'Interest rate (% per year)'],
 ];
 
 /**
@@ -93,7 +88,7 @@ export const VOICE: [RegExp, string][] = [
   [/ = (₹[\d,]+) short; the limit is worked on the /, ' = shortfall of $1; the limit is assessed on the '],
   [/^The projected balance sheet borrows (₹[\d,]+) from banks for working capital, (₹[\d,]+) more than the limit by the turnover method/, 'Projected bank borrowings for working capital, $1, exceed the limit by the turnover method by $2'],
   [/, as the books show due$/, ', as due per the books'],
-  [/: sales grow ([\d.]+%) a year, more than ([\d.]+%), last year’s$/, ': sales are projected to grow $1 a year, against $2 in the last year'],
+  [/: sales grow ([\d.]+%) per year, more than ([\d.]+%), last year’s$/, ': sales are projected to grow $1 per year, against $2 in the last year'],
   [/, so the limit is worked on the /, ', so the limit is assessed on the '],
   [/; short by (₹)/, '; shortfall of $1'],
   [/: the business needs (₹[\d,]+) more than the bank lends: a funding gap, shown as cash below nil/, ': the requirement exceeds the bank finance by $1: a funding gap, shown as a negative cash balance'],
@@ -103,9 +98,9 @@ export const VOICE: [RegExp, string][] = [
   [/^Interest cover$/, 'Interest coverage'],
   [/^Capital brought in this year: /, 'Capital introduced in the current year: '],
   [/^Bank borrowing used: /, 'Bank borrowings availed: '],
-  [/\bWith the owners' loans paid back as given, counted with the instalments as a lender would/g, 'With promoters’ loans repaid as stated, counted with the instalments'],
+  [/\bWith the owners' loans paid back as given, counted with the instalments as a bank would/g, 'With promoters’ loans repaid as stated, counted with the instalments'],
   [/\bthe DSCR worked again\. Loans already running keep their rate/, 'the DSCR recomputed. Existing loans retain their rate'],
-  [/\bcounted in the debt service, as a lender reading the cover of every borrowing does; the DSCR in chapter 1 counts the term loans alone/, 'included in the debt service, to read the cover on all borrowings; the DSCR in chapter 1 counts the term loans alone'],
+  [/\bcounted in the debt service, as a bank reading the cover of every borrowing does; the DSCR in chapter 1 counts the term loans alone/, 'included in the debt service, to read the cover on all borrowings; the DSCR in chapter 1 counts the term loans alone'],
   [/\bmoratorium interest owed, paid in one sum at its end, not yet deducted for tax\b/, 'moratorium interest accrued, paid in a lump sum at its end, not yet allowed as a deduction'],
   [/\bmoratorium interest owed, not yet paid\b/, 'moratorium interest accrued, not yet paid'],
   [/\bmoratorium interest paid in the year, deducted then\b/, 'moratorium interest paid in the year, allowed as a deduction then'],
@@ -170,7 +165,7 @@ export const VOICE: [RegExp, string][] = [
   [/\bpast (years?) from the books$/, 'past $1 as per books'],
   [/^Cash available is counted before stock and debtors grow and machinery is replaced: no cash check is made of them\.?/, 'Cash available is stated before the increase in working capital and replacement capital expenditure.'],
   [/\s*It is shown as a figure, with no pass or fail\.?/, ''],
-  [/\bNone entered: every year is projected, so a lender will ask for the books behind this year’s figures\.?/, 'None furnished; every year is projected'],
+  [/\bNone entered: every year is projected, so a bank will ask for the books behind this year’s figures\.?/, 'None furnished; every year is projected'],
   [/^The five schedules of a full appraisal, and where each is$/, 'Schedules of a full appraisal'],
   [/^Where it is$/, 'Reference'],
   [/\bcash for the loan\b/g, 'cash available for debt service'],
@@ -190,9 +185,9 @@ export const VOICE: [RegExp, string][] = [
   [/^A year’s sales$/, 'Annual sales'],
   [/\bProject return \(IRR\)/g, 'Project IRR'],
   [/\bPromoters’ return \(IRR\)/g, 'Promoters’ IRR'],
-  [/\ba year, on own money\b/g, 'a year, on margin money'],
+  [/\bper year, on own money\b/g, 'p.a., on margin money'],
   [/\bat ([\d.]+)%, term loan rate\b/g, 'discounted at $1%'],
-  [/\ba year, on project cost\b/g, 'a year, on cost of project'],
+  [/\bper year, on project cost\b/g, 'p.a., on cost of project'],
   [/^(?:The report is to|Purpose of the report)$/, 'Purpose of report'],
   [/^Start a new business$/, 'New enterprise'],
   [/^(?:Grow a business I already run|Expand an existing business)$/, 'Expansion of an existing enterprise'],
@@ -209,7 +204,7 @@ export const VOICE: [RegExp, string][] = [
   [/^Sales in a full first year$/, 'Annual sales at commencement'],
   [/^Fixed costs in a full first year$/, 'Annual fixed costs at commencement'],
   [/^Existing sales in a full first year$/, 'Existing annual sales at commencement'],
-  [/^Sales:? growth a year$/, 'Growth in sales, a year'],
+  [/^Sales:? growth per year$/, 'Annual sales growth'],
   [/^Its ODOP product$/, 'ODOP product'],
   [/^Where$/, 'Location'],
   // The report's net present value and returns, the table the page calls the project's worth.
@@ -268,10 +263,10 @@ export const VOICE: [RegExp, string][] = [
   [/^From your stock, debtor and creditor days, the limit works out to (₹[\d,]+), the lower of ([\d.]+)% of the working-capital requirement, (₹[\d,]+), and ([\d.]+)% of a full first year['’]s sales, (₹[\d,]+)\./,
     'Computed from the holding periods, the limit works out to $1, the lower of $2% of the working-capital requirement, $3, and $4% of the sales of the first full year, $5.'],
   // D-POL-50: a limit far above the gap it funds, as the paper states it (the page's sentence is the engine's).
-  [/^Limit asked (₹[\d,]+) ÷ (₹[\d,]+), the gap it funds in a full year at (\d{4}-\d\d)['’]s rate \(stock and debtors less creditors\) = ([\d.]+) times\. The limit moves with that gap each year, so drawn in full, as this report takes it, the part beyond what the business holds is at least (₹[\d,]+) − (₹[\d,]+) = (₹[\d,]+) in every year; it sits as cash and costs at least (₹[\d,]+) × ([\d.]+%) = (₹[\d,]+) a year in interest\. The limit asked stands, and no figure here changes\.$/,
-    'Limit sought $1 ÷ working-capital gap $2 (stock and debtors less creditors, annualised at the $3 level) = $4 times. The limit is taken to move with the gap each year and to be drawn in full: the excess over the gap is at least $5 − $6 = $7 in every year, is held as cash and bears interest of at least $8 × $9 = $10 a year. The projections take the limit as sought.'],
-  [/^No year holds a gap to fund \(stock and debtors no more than creditors\), yet the limit asked is (.+?)\. Drawn in full, as this report takes it, all of it sits as cash and costs (.+?) a year in interest at ([\d.]+%)\. The limit asked stands, and no figure here changes\.$/,
-    'No year shows a working-capital gap (stock and debtors do not exceed creditors); the limit sought is $1. The limit is taken to be drawn in full: the whole of it is held as cash and bears interest of $2 a year at $3. The projections take the limit as sought.'],
+  [/^Limit asked (₹[\d,]+) ÷ (₹[\d,]+), the gap it funds in a full year at (\d{4}-\d\d)['’]s rate \(stock and debtors less creditors\) = ([\d.]+) times\. The limit moves with that gap each year, so drawn in full, as this report takes it, the part beyond what the business holds is at least (₹[\d,]+) − (₹[\d,]+) = (₹[\d,]+) in every year; it sits as cash and costs at least (₹[\d,]+) × ([\d.]+%) = (₹[\d,]+) per year in interest\. The limit asked stands, and no figure here changes\.$/,
+    'Limit sought $1 ÷ working-capital gap $2 (stock and debtors less creditors, annualised at the $3 level) = $4 times. The limit is taken to move with the gap each year and to be drawn in full: the excess over the gap is at least $5 − $6 = $7 in every year, is held as cash and bears interest of at least $8 × $9 = $10 per year. The projections take the limit as sought.'],
+  [/^No year holds a gap to fund \(stock and debtors no more than creditors\), yet the limit asked is (.+?)\. Drawn in full, as this report takes it, all of it sits as cash and costs (.+?) per year in interest at ([\d.]+%)\. The limit asked stands, and no figure here changes\.$/,
+    'No year shows a working-capital gap (stock and debtors do not exceed creditors); the limit sought is $1. The limit is taken to be drawn in full: the whole of it is held as cash and bears interest of $2 per year at $3. The projections take the limit as sought.'],
   [/ The limit typed is the same\.$/, ' The limit sought is the same.'],
   [/ The limit applied for is the one typed, (₹[\d,]+)\.$/, ' The limit sought is as stated, $1.'],
   [/^From your stock, debtor and creditor days, the limit is the lower of the two\.$/, 'Computed from the holding periods, the limit is the lower of the two.'],

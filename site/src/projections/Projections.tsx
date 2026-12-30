@@ -618,7 +618,7 @@ function Result({ s, p, update, mark, first, inSheet = false }: { s: ProjState; 
   </section></div>;
 }
 
-const DOC_BOXES: [string, keyof ProjFacts][] = [['The business’s name', 'name'], ['The lender', 'lender'], ['Prepared by', 'preparedBy']];
+const DOC_BOXES: [string, keyof ProjFacts][] = [['The business’s name', 'name'], ['The bank', 'lender'], ['Prepared by', 'preparedBy']];
 function Download({ s, p, update }: { s: ProjState; p: ProjPreview; update: Update }) {
   const f = s.doc, set = (patch: Partial<ProjFacts>) => update((x) => ({ ...x, doc: { ...x.doc, ...patch } }));
   const own = docNeeds(f), ready = !!p.view && !p.blocked;

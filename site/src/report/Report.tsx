@@ -147,7 +147,7 @@ export const boxOf = (need: string): [string, string] | undefined => {
 };
 /** The document's own facts and their boxes, among the questions (D-UX-216); the report's words land on the download. */
 const DOC_BOXES: [string, string][] = [['The business’s name', 'fld-rep-name'], ['What the business does', 'fld-rep-activity'],
-  ['The business’s address', 'fld-rep-address'], ['The lender', 'fld-rep-lender'], ['Prepared by', 'fld-rep-preparedBy']];
+  ['The business’s address', 'fld-rep-address'], ['The bank', 'fld-rep-lender'], ['Prepared by', 'fld-rep-preparedBy']];
 const docBox = (need: string) => DOC_BOXES.find(([w]) => need.startsWith(w))?.[1];
 /** A fact the document still needs, a link to its box when it has one. */
 const docItem = (n: string) => {
@@ -403,7 +403,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   const hybridBack = p.hybrid && <p data-testid="rep-hybrid" aria-live="polite" class="mt-2 text-sm text-ink">{p.hybrid}</p>;
   // The guarantee fee Professional may type: with security, or with the loan under Mudra (no security step there).
   const feeBox = <div class="mt-4 grid gap-4 @md:grid-cols-2">
-    {percent('fld-feeRate', 'The guarantee fee, if the lender quotes another rate (% p.a.)', s.feeRate, (x, feeRate) => ({ ...x, feeRate }), '%', undefined,
+    {percent('fld-feeRate', 'The guarantee fee, if the bank quotes another rate (% p.a.)', s.feeRate, (x, feeRate) => ({ ...x, feeRate }), '%', undefined,
       g === 'cgfmu' ? `Left empty, CGFMU's ${CGFMU.ratePct}% p.a.` : 'Left empty, CGTMSE’s rate for the loans in all, less the concessions ticked.', PRO)}
   </div>;
   const collateralBox = () => amount('fld-collateral', 'Property: its market value', s.collateral, (x, collateral) => ({ ...x, collateral }), `Property offered beside the project’s assets. ${COLLATERAL_HINT}`);
@@ -555,7 +555,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
     const repDocMatch = /^fld-rep-(name|activity|address|lender|preparedBy)$/.exec(box);
     if (repDocMatch) {
       const k = repDocMatch[1] as keyof ReportFacts;
-      const labels: Record<keyof ReportFacts, string> = { name: 'Business name', activity: 'Business activity', address: 'Address', lender: 'Lender', preparedBy: 'Prepared by' };
+      const labels: Record<keyof ReportFacts, string> = { name: 'Business name', activity: 'Business activity', address: 'Address', lender: 'Bank', preparedBy: 'Prepared by' };
       return (done) => <InlineText label={labels[k]} value={s.doc[k]} onCommit={(t) => update((x) => ({ ...x, doc: { ...x.doc, [k]: t } }))} done={done} />;
     }
     return undefined;
@@ -1075,7 +1075,7 @@ function Facts({ s, update }: { s: ReportState; update: Update }) {
   return <section id="facts" aria-labelledby="facts-h" class="check-cover">
     <h3 id="facts-h" class="text-sub font-medium text-ink">Cover page</h3>
     <div class="mt-2 grid gap-x-4 gap-y-3 @md:grid-cols-2">
-      {field('lender', 'Lender', SHARED.lender)}
+      {field('lender', 'Bank', SHARED.lender)}
       {field('preparedBy', 'Prepared by', SHARED.preparedBy)}
     </div>
   </section>;
@@ -1101,7 +1101,7 @@ function PeriodStrip({ parts: q, checks }: { parts: NonNullable<ReturnType<typeo
     <p class="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-muted">
       {q.holiday > 0 && <span class="inline-flex items-center gap-1.5"><span class="inline-block size-2.5 rounded-[2px] bg-ink/25" />Moratorium {q.holidayText}</span>}
       <span class="inline-flex items-center gap-1.5"><span class="inline-block size-2.5 rounded-[2px] bg-ink" />{q.repaid} of instalments</span>
-      <span class="inline-flex items-center gap-1.5"><span class="inline-block h-3 w-0.5 bg-marigold" />The longest lenders commonly allow</span>
+      <span class="inline-flex items-center gap-1.5"><span class="inline-block h-3 w-0.5 bg-marigold" />The longest banks commonly allow</span>
     </p>
     {checks.map((c) => <p key={c.text} class={`mt-1 ${c.within ? 'text-ink-muted' : 'text-bad'}`}>{c.within ? '' : '✗ '}{c.text}</p>)}
   </figure>;

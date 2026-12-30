@@ -124,7 +124,7 @@ describe('Make it work on case R at ₹70,00,000 (D-UX-249, D-UX-250)', () => {
     expect([w.cash?.fy, Math.round(w.cash?.need as number)]).toEqual(['2026-27', 63590]);
   });
 
-  it('needs 30.3% more sales, ₹91,21,000, to keep the loan by sales alone: past the 25% a lender believes, so set aside', () => {
+  it('needs 30.3% more sales, ₹91,21,000, to keep the loan by sales alone: past the 25% a bank believes, so set aside', () => {
     // PR-22 (D-POL-88): the most tried is +25%, 87,50,000, and it still misses the current ratio, 1.02111 by hand.
     const s = way(w.not, 'sales');
     expect([way(w.keep, 'sales'), s.change.sales, s.ask, s.still]).toEqual([undefined, 8750000, { id: 'plantSales', need: 15071618 }, ['currentRatio']]);
@@ -141,7 +141,7 @@ describe('Make it work on case R at ₹70,00,000 (D-UX-249, D-UX-250)', () => {
     expect(dscrR(9121000, 65)).toBeGreaterThan(1.25);
   });
 
-  it('puts first what the year can do together: ₹83,65,000 of sales with fixed costs of ₹1,20,700 a month', () => {
+  it('puts first what the year can do together: ₹83,65,000 of sales with fixed costs of ₹1,20,700 per month', () => {
     // PR-22: a share of each cap, the least on 1% steps: 78% of +25% is +19.5%, 83,65,000 on 1,000s; 78% of the 25%
     // off fixed costs is 14,48,400 a year on 100s a month. By hand the current ratio reads 1.10266; a step less,
     // 83,48,000 and 14,53,200, 1.09664.
@@ -170,7 +170,7 @@ describe('Make it work on case R at ₹70,00,000 (D-UX-249, D-UX-250)', () => {
     expect(Math.ceil((7658000 * 1.1 ** 8) / 0.85)).toBe(19312475); // nine years, the busiest 2034-35
   });
 
-  it('needs variable costs of 52.6%, 12.4 points lower: past the 5 points a lender believes, so not offered', () => {
+  it('needs variable costs of 52.6%, 12.4 points lower: past the 5 points a bank believes, so not offered', () => {
     expect(way(w.keep, 'variable')).toBeUndefined();
     expect(way(w.not, 'variable').still).toEqual(['currentRatio', 'dscrLowest']);
     expect(way(w.not, 'variable').change.variablePct).toBeGreaterThanOrEqual(60);
@@ -248,7 +248,7 @@ describe('Make it work on case P at ₹150 a unit (D-UX-249: the price and the p
     expect(misses(y)).toEqual([]);
   });
 
-  it('or a plant of 59,952 units a year at 85% use, its cost asked', () => {
+  it('or a plant of 59,952 units per year at 85% use, its cost asked', () => {
     // Held by the average DSCR too (59,565 units before D-POL-47, by the part year's interest cover; 59,185 before CONV1).
     const c = way(w.keep, 'capacity'), at = (units: number) => handP({ units, use: [85, 85, 85] }).average;
     expect([c.change, c.ask]).toEqual([{ utilisationPct: [85, 85, 85], capacity: 59952 }, { id: 'plantCost' }]);
@@ -364,7 +364,7 @@ describe('the promoters\' money kept in the business, and an expansion\'s loans 
     // Never for a new unit; and blank is never read as none in an expansion (CLAUDE.md 14).
     expect((projectReport({ ...R, running: [RUNNING] }) as Report).years[0].dscr).toBe((projectReport(R) as Report).years[0].dscr);
     expect((projectReport(line) as { needs: string[] }).needs).toEqual([RUNNING_NEED]);
-    expect((projectReport({ ...line, running: [{ ...RUNNING, ratePct: undefined }] }) as { needs: string[] }).needs).toEqual(['Existing loan 1: interest rate (% a year)']);
+    expect((projectReport({ ...line, running: [{ ...RUNNING, ratePct: undefined }] }) as { needs: string[] }).needs).toEqual(['Existing loan 1: interest rate (% per year)']);
   });
 });
 

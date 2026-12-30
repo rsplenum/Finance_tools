@@ -266,5 +266,7 @@ export function walkFrom(x: HomeSliderIn, dob: string | undefined, today: string
   if (rule) delete I.takeHome; else I.takeHome = Math.round((x.monthly * (100 - x.foirPct)) / 100);
   I.asset = { ...I.asset, value: x.value };
   if (a.loan > 0) I.wanted = a.loan; else delete I.wanted;
+  // The cash in hand (G) is the walk's own money for the purchase. None on the slider is left for the walk to ask.
+  if (x.down > 0) I.own = x.down; else delete I.own;
   return I;
 }
