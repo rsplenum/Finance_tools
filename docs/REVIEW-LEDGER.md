@@ -31,6 +31,17 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-113 (30-12-2026), ELIG-BOOST (same draft PR as HLE1): Rahul's brief for the eligibility, "Major UX, underwriting-engine, and copy-clarity upgrade".** Pictures in `docs/rows/elig-boost/`.
+
+| # | In Rahul's words | Seen before | Answer | Skill | State |
+|---|---|---|---|---|---|
+| 1 | "Root-cause fix for AI-slop copy & "a month" phrasing … Ban unlabeled naked-equation openers … **state the rule → apply it to the user's exact figures → state the actionable option**" | UX-112 point 3 ("a month") | Every note, hint and way is rewritten at its source: the rule, the reader’s figures, the step. "Per month" everywhere on the module, "/mo" in chips; no line opens with a sum | plain-finance-copy | done, waits for Rahul |
+| 2 | "Stop printing generic `Loan 1`, `Loan 2`, `Loan 3` in the right pane, callouts, and report … one clean line per loan" |  | Each loan is named by the reader’s own label or its type and number, on one line with its EMI, balance and end, on the page, the notes and the report | show-dont-tell | done, waits for Rahul |
+| 3 | "Full credit-booster underwriting logic using ALL applicant inputs: salaried bonus, business add-backs, the running-EMI foreclosure workbench" | ELIG10 (bonus as a stream) | Bonus of one to three years at half; depreciation, other income and interest already in the profit, asked only while the loan falls short; each loan shows the extra loan, the cash to close it and the net, held by the LTV limit; 12 EMIs or fewer left are out of the FOIR | loan-cash-model | done, waits for Rahul |
+| 4 | "Truly distinct Conservative / Balanced / Maximum scenario cards … do NOT render duplicate/identical cards" | EL-28 | Conservative 10 points under the FOIR limit, Balanced the headline, Maximum with its steps named; a card that would repeat another is left out with one line why | loan-cash-model | done, waits for Rahul |
+| 5 | "Replace the small blind black-dot sliders … with our proven `/home-loan/` vertical mixing-console slider deck … interactive Named-Loan Closure Checklist" | UX-112 (the deck) | The `/home-loan/` rails, shared by both pages, with the new loan, EMI and change above them; the loans as ticks beside them; Reset and Use stay in view | smooth-flow | done, waits for Rahul |
+| 6 | "On `Equal principal`, replace cryptic `₹39,101 → ₹13,808/mo` with plain finance copy … Redesign `Custom annual step-up or step-down EMI` into a clean visual selector" |  | The first and last payment, the interest and the loan it changes in one sentence; Step-up or Step-down, four percentages or your own, a bar a year | show-dont-tell | done, waits for Rahul |
+
 **UX-112 (29-12-2026), HLE1 (draft PR): Rahul's three points on typing at `/home-loan/`.** "Surgical UX & input-precision PR for `/home-loan/` … Preserve the exact 7-rail (A–G) cockpit geometry". Pictures in `docs/rows/hle1/`.
 
 | # | In Rahul's words | Seen before | Answer | Skill | State |

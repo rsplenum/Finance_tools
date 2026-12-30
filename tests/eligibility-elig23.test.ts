@@ -68,7 +68,7 @@ describe('ELIG23 point 7: each applicant’s EMIs, the share paid as a percent',
     expect([done.missing, done.counted, done.room]).toEqual([[], 190000, 140000 - 10000]);
     expect(two({ noLoans: true }, {}, [{ emi: 20000, who: 2 }]).room).toBe(140000 - 20000);
     const steps = questions({ ...B, joint: true, applicants: [sal(), sal({ noLoans: true })], loans: [{ emi: 20000, sharePct: 50 }] }).find((s) => s.id === 'running')!;
-    expect(steps.questions.map((q) => `${q.id}${q.who ?? ''}${q.answered ? '' : '?'}`)).toEqual(['emis1', 'loanType1?', 'loanEmi1', 'loanEnds1?', 'loanShare1', 'emis2']);
+    expect(steps.questions.map((q) => `${q.id}${q.who ?? ''}${q.answered ? '' : '?'}`)).toEqual(['emis1', 'loanType1?', 'loanName1?', 'loanEmi1', 'loanEnds1?', 'loanLeft1?', 'loanShare1', 'loanBalance1?', 'emis2']);
   });
 });
 

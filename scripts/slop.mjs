@@ -97,6 +97,14 @@ export const IDIOM = [
   // (variable cost, fixed cost, principal, existing EMI, loan-to-value, contribution margin) always pass.
   [/\b(?:costs?|expenses?) that (?:rises?|goes? up|moves?|grows?) (?:with|as) (?:the )?(?:sales|output|them|it)\b/i, 'say variable costs'],
   [/\bEMIs? already running\b/i, 'say existing EMI'],
+  // ELIG-BOOST (UX-113): the loan eligibility's ways to raise a loan.
+  [/\bfunds the purchase\b/i, 'say cover the shortfall'],
+  [/\bper month in hand raises\b/i, 'say monthly take-home pay'],
+  [/\bto close it leaves\b/i, 'say closing it takes ₹X and leaves ₹Y'],
+  [/\bruns through the new loan\b/i, 'say counted for the whole term of the new loan'],
+  [/\b(?:comes|come) off the room\b/i, 'say deducted from the income available for the EMI'],
+  [/\bno loan works on\b/i, 'say no loan amount fits'],
+  [/\bas the lender’s rule\b/i, 'say lender’s limit'],
   [/\btyped, stands instead\b/i, 'say a figure you enter replaces it'],
   [/\b(?:lakh|crore) per year of it\b/i, 'name the income band: when the income is up to …'],
   [/\bjudges? the business[’']s cash\b/i, 'say assess repayment capacity'],

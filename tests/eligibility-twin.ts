@@ -88,7 +88,8 @@ export const rupees = (p: bigint) => Number(p) / 100;
 interface Norms {
   counted: { verifiablePct: number; cashPct: number };
   futureRent: { yieldPct: number; countedPct: number };
-  salary: { variablePct: number; bonusYears: number };
+  salary: { variablePct: number; bonusPct: number; bonusYears: number };
+  runningLoans: { soonMonths: number };
   profit: { kinds: string[]; presumptive: { kinds: string[] } };
   streams: { tickless: string[] };
   itr: { kinds: string[]; untaxed: string[] };
@@ -144,15 +145,16 @@ export interface TwinIncome {
   /** EL-28 point 2: the home's future rent as typed a month, in place of the value's yield. */
   rentMonth?: number;
 }
-export interface TwinApplicant { profile?: string; dob?: string; age?: number; retireAge?: number; exitAge?: number; incomes: TwinIncome[]; itr?: TwinItr; itrPrior?: TwinItr; itrPrior2?: TwinItr }
+export interface TwinApplicant { profile?: string; dob?: string; age?: number; retireAge?: number; exitAge?: number; incomes: TwinIncome[]; itr?: TwinItr; itrPrior?: TwinItr; itrPrior2?: TwinItr; plInterest?: number }
 /** A year's ITR: its tax and gross total income (ELIG6c); D-POL-63: each year's is the applicant's, never an income's. */
 export interface TwinItr { tax?: number; total?: number }
 interface TwinItrs extends TwinItr { prior?: TwinItr; prior2?: TwinItr }
-export interface TwinRunning { emi?: number; ends?: string; pays?: 'all' | 'part'; part?: number; sharePct?: number; who?: number; inBooks?: boolean; amount?: number; balance?: number; opened?: string }
+export interface TwinRunning { emi?: number; ends?: string; pays?: 'all' | 'part'; part?: number; sharePct?: number; who?: number; inBooks?: boolean; amount?: number; balance?: number; opened?: string; left?: number; closed?: boolean }
 export interface TwinInput {
   loan: string; purpose?: string; forWhom?: string; today?: string; joint?: boolean; applicants: TwinApplicant[];
   /** The borrower's own take-home a month (D-POL-55; every loan but LRD since EL-28 point 3); blank, the rule's. */
   takeHome?: number;
+  foirShift?: number;
   asset?: { value?: number; plot?: number; marginPct?: number };
   lease?: { rent?: number; taxes?: number; monthsLeft?: number; sharePct?: number };
   noCost?: { price?: number; months?: number; card?: boolean; fee?: number };
@@ -300,7 +302,7 @@ const inItr = (kind: string) => N.itr.kinds.includes(kind);
 function salaryYearQ(l: TwinIncome): Q {
   let year = mul(num(l.amount as number), rat(12));
   if (l.hasVariable && ok(l.variable) && l.variable >= 0) year = add(year, mul(mul(num(l.variable), pct(N.salary.variablePct)), rat(12)));
-  if (l.hasBonus && l.bonus?.all3 && ok(l.bonus.amount) && l.bonus.amount >= 0) year = add(year, num(l.bonus.amount));
+  if (l.hasBonus && l.bonus?.all3 && ok(l.bonus.amount) && l.bonus.amount >= 0) year = add(year, mul(num(l.bonus.amount), pct(N.salary.bonusPct)));
   return year;
 }
 /** EL-21: an income's own tax a year, as typed. */
@@ -353,13 +355,13 @@ function counted(l0: TwinIncome, home: string | undefined, hold: number, retires
   const A = num(l.amount), full = pct(N.counted.verifiablePct);
   const m = ok(l.rentMonth) && l.rentMonth > 0 ? num(l.rentMonth) : rule.period === 'year' ? div(A, rat(12)) : rule.period === 'value' ? div(mul(A, pct(N.futureRent.yieldPct)), rat(12)) : A;
   if (l.kind === 'variable') return { month: mul(mul(m, pct(N.salary.variablePct)), full), from: 1 };
-  if (l.kind === 'bonus') return { month: mul(m, full), from: 1 };
+  if (l.kind === 'bonus') return { month: mul(mul(m, pct(N.salary.bonusPct)), full), from: 1 };
   if (l.kind === 'salary') {
     if (!ok(l.deductions) || l.deductions < 0) return undefined;
     let net = sub(A, num(l.deductions));
     if (l.hasVariable && ok(l.variable) && l.variable >= 0) net = add(net, mul(num(l.variable), pct(N.salary.variablePct)));
-    // The bonus counts as last year's ÷ 12 only when it came in each of the last salary.bonusYears years (all3).
-    if (l.hasBonus && l.bonus?.all3 && ok(l.bonus.amount) && l.bonus.amount >= 0) net = add(net, div(num(l.bonus.amount), rat(12)));
+    // The bonus counts at its share (salary.bonusPct) of last year's ÷ 12, once it came in each of the last salary.bonusYears years (all3).
+    if (l.hasBonus && l.bonus?.all3 && ok(l.bonus.amount) && l.bonus.amount >= 0) net = add(net, mul(div(num(l.bonus.amount), rat(12)), pct(N.salary.bonusPct)));
     // EL-21, D-POL-63: deductions that hold no income tax: less the salary's share of the year's ITR tax, a month.
     if (l.taxIn === false) {
       const tax = shareQ(itr.tax, itr.total, itrPartQ(l), counted3(all));
@@ -454,7 +456,7 @@ function factsOf(c: TwinInput): Facts {
   // The running EMIs: each loan's share the applicants pay; those whose last EMI is still to come come off the room.
   let run = ZERO;
   let ends: { emi: Q; left: number }[] = [];
-  const back = new Map<number, bigint>();
+  const back = new Map<number, bigint>(), dues = new Map<number, Q>();
   let loans: TwinLoan[] | undefined;
   if (c.anyRunning === undefined) {
     run = ok(c.running) ? num(c.running) : ZERO;
@@ -472,12 +474,19 @@ function factsOf(c: TwinInput): Facts {
       const share = ok(l.sharePct) ? (l.sharePct > 0 && l.sharePct <= 100 ? div(num(l.sharePct), num(100)) : undefined) : l.pays === 'part' ? (ok(l.part) && l.part > 0 && l.part <= l.emi ? div(num(l.part), num(l.emi)) : undefined) : ONE;
       v.counted = mul(num(l.emi), share ?? ONE);
       const t = monthOf(c.today), e = monthOf(l.ends);
-      v.left = t === undefined || e === undefined ? undefined : e - t;
+      v.left = t === undefined || e === undefined ? (ok(l.left) && l.left >= 0 ? Math.floor(l.left) : undefined) : e - t;
+      // ELIG-BOOST: an EMI with a year or less left is not counted.
+      if (v.left !== undefined && v.left > 0 && v.left <= N.runningLoans.soonMonths) return v;
       if (v.left === undefined || v.left > 0) {
-        run = add(run, v.counted);
-        if (v.left !== undefined) ends.push({ emi: v.counted, left: v.left });
+        // A loan closed before the new one: its EMI is gone, the interest its year already bore still comes back.
+        dues.set(who, add(dues.get(who) ?? ZERO, v.counted));
+        if (!l.closed) {
+          run = add(run, v.counted);
+          if (v.left !== undefined) ends.push({ emi: v.counted, left: v.left });
+        }
       }
       const payer = c.applicants[who - 1];
+      if (payer && ok(payer.plInterest) && payer.plInterest > 0 && payer.incomes.some((x) => isProfit(x.kind) && !isDeemed(x.kind))) return v;
       if (!payer || !booksOf(payer) || !l.inBooks || fyEnd === undefined || share === undefined) return v;
       const li = lastYearInterest(l, c.today, fyEnd);
       if (!li) return v;
@@ -506,12 +515,12 @@ function factsOf(c: TwinInput): Facts {
     return { lines, run, ends, hold, buildOk, interest, loans };
   }
   apps.forEach((a, w) => {
-    let profits = false;
+    let profits = false, profitAge = 0;
     for (const l of a.incomes) {
       if (!ok(l.amount) || l.amount <= 0 || l.kind === 'lease') continue;
       const x = counted(l, c.home, possession, exitMonths(a, a.retireAge, c.today), a.retireAge, a.incomes, { ...a.itr, prior: a.itrPrior, prior2: a.itrPrior2 }), rule = incomeOf(l.kind);
       if (!x || !rule || x.month.n <= 0n) continue;
-      if (isProfit(l.kind) && !isDeemed(l.kind)) profits = true;
+      if (isProfit(l.kind) && !isDeemed(l.kind)) { profits = true; profitAge = Math.max(profitAge, ok(l.exitAge) && l.exitAge > 0 && l.exitAge < N.exit.self.age ? l.exitAge : N.exit.self.age); }
       // ELIG10: a salary's kinds to the retirement age; any other stream to the age it lasts to, at most the exit age, else it.
       const lasts = ok(l.exitAge) && l.exitAge > 0 && l.exitAge < N.exit.self.age ? l.exitAge : N.exit.self.age;
       const to = exitMonths(a, rule.exit === 'retire' ? a.retireAge : lasts, c.today);
@@ -521,10 +530,12 @@ function factsOf(c: TwinInput): Facts {
       if (restored) lines.push({ who: w + 1, kind: 'restored', month: restored.month, from: restored.from, to });
     }
     // Last year's interest on the payer's running loans, added back to a profit that counts.
-    const b = back.get(w + 1);
-    if (b && profits) {
-      const year = rat(b, S), rule = incomeOf('addback');
-      lines.push({ who: w + 1, kind: 'addback', month: mul(rule?.period === 'year' ? div(year, rat(12)) : year, pct(N.counted.verifiablePct)), from: 1, to: exitMonths(a, N.exit.self.age, c.today) });
+    // ELIG-BOOST: the interest typed from the profit and loss stands for all of it, at most a year of the EMIs taken off.
+    const due = mul(rat(12), dues.get(w + 1) ?? ZERO), typed = ok(a.plInterest) && a.plInterest > 0 ? num(a.plInterest) : undefined;
+    const b = typed ? (cmp(typed, due) < 0 ? typed : due) : back.get(w + 1) ? rat(back.get(w + 1) as bigint, S) : ZERO;
+    if (b.n > 0n && profits) {
+      const year = b, rule = incomeOf('addback');
+      lines.push({ who: w + 1, kind: 'addback', month: mul(rule?.period === 'year' ? div(year, rat(12)) : year, pct(N.counted.verifiablePct)), from: 1, to: exitMonths(a, profitAge, c.today) });
     }
   });
   return { lines, run, ends, hold, buildOk, interest, loans };
@@ -532,6 +543,12 @@ function factsOf(c: TwinInput): Facts {
 
 /** What the applicants keep a month out of the income counted (lease rental discounting: the rent the EMI may not take). */
 function keepFor(c: TwinInput): (g: Q) => Q {
+  const f = keepUnmoved(c), s = c.foirShift;
+  if (!ok(s) || s === 0) return f;
+  // The FOIR moved by points: the income kept falls by that share of the income, never under nil nor over the income.
+  return (g) => { const k = sub(f(g), mul(g, s < 0 ? sub(ZERO, pct(-s)) : pct(s))); return k.n < 0n ? ZERO : cmp(k, g) > 0 ? g : k; };
+}
+function keepUnmoved(c: TwinInput): (g: Q) => Q {
   if (c.loan === 'lrd') {
     const s = c.lease?.sharePct, share = ok(s) && s > 0 && s <= 100 ? num(s) : num(LRD_SHARE);
     return (g) => mul(g, div(sub(rat(100), share), rat(100)));
@@ -1131,6 +1148,7 @@ export function sweepCases(count = 120, seed = 20261128): TwinInput[] {
       const c: TwinInput = { loan, today: TODAY, ratePct: rate, years: R.range(1, 21),
         applicants: [{ dob: `${y}-${two(R.range(1, 13))}-${two(R.range(1, 29))}`, exitAge: R.choice([70, 75, 75, 80]), incomes: [l] }] };
       if (k % 4 === 1) c.takeHome = R.range(10000, 120000);
+      if (k % 5 === 2) c.foirShift = R.range(-15, 10);
       if (k % 2) { c.anyRunning = true; c.loans = [{ emi: R.range(2000, 60000), ends: `${2027 + R.range(0, 6)}-${two(R.range(1, 13))}`, pays: 'all' }]; } else c.anyRunning = false;
       cases.push(c);
       continue;
@@ -1228,9 +1246,13 @@ export function sweepCases(count = 120, seed = 20261128): TwinInput[] {
           if (ln.pays === 'part') ln.part = Math.floor(emi / 2);
           // ELIG23 point 7: a share as a percent, read before pays and part.
           if ((k + q) % 4 === 1) ln.sharePct = [100, 50, 35, 72.5][(k + q) % 4 + q % 3];
+          // ELIG-BOOST: the EMIs left typed in place of the month; a loan closed before the new one.
+          if (k % 11 === 4) { ln.left = R.range(0, 40); delete ln.ends; }
+          if ((k + q) % 6 === 5) ln.closed = true;
           c.loans.push(ln);
         }
         if (k % 3 === 0) c.profitYear = 2026;
+        if (k % 5 === 1) c.applicants[0].plInterest = R.range(10000, 900000);
       }
     } else if (mode === 2) {
       c.running = R.range(0, 60000);
@@ -1244,6 +1266,7 @@ export function sweepCases(count = 120, seed = 20261128): TwinInput[] {
     if (k % 7 === 0) c.wanted = R.range(100000, 50000000);
     // EL-28 point 3: the lender's own take-home on a ninth of the cases.
     if (c.loan !== 'lrd' && k % 9 === 4) c.takeHome = R.range(15000, 150000);
+    if (k % 7 === 3) c.foirShift = R.range(-15, 10);
     cases.push(c);
   }
   return cases;

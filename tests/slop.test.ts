@@ -237,6 +237,10 @@ describe('house idioms (SLOP3, O20) and the Worker (O21)', () => {
       expect(run('/x/', `<p>${s}</p>`).join(), s).not.toMatch(/house idiom|stock phrase/);
     expect(run('/x/', '<p>A comprehensive way to foster growth.</p>')).not.toEqual([]);
   });
+  it('finds ELIG-BOOST’s house idioms, and passes the plain words in their place (UX-113)', () => {
+    for (const s of ['₹15 lakh more funds the purchase.', '₹30,000 per month in hand raises the loan to ₹50 lakh.', '₹6 lakh to close it leaves ₹4 lakh extra.', 'Not known: runs through the new loan', 'Its EMI comes off the room.', 'No loan works on this repayment.', 'As the lender’s rule']) expect(run('/x/', `<p>${s}</p>`).join(), s).toMatch(/house idiom/);
+    for (const s of ['Add ₹15 lakh from savings or family to cover the shortfall.', 'Closing it takes ₹6 lakh, which leaves ₹4 lakh of net extra cash.', 'Not known: counted for the whole term of the new loan', 'No loan amount fits this repayment plan.', 'Lender’s limit']) expect(run('/x/', `<p>${s}</p>`).join(), s).not.toMatch(/house idiom/);
+  });
   it('finds a rate or a label said "a year" or "a month", and passes the plain form, a verb’s own and an issued paper (D-UX-464)', () => {
     for (const s of ['Fee a year', 'Turnover a year', 'Rent per sq ft a month', 'Interest rate (% a year)', 'A loan at 10.25% a year costs more.', '₹12 lakh a year']) expect(run('/x/', `<p>${s}</p>`).join(), s).toMatch(/Rule C/);
     for (const s of ['Annual fee', 'Annual turnover', 'Monthly rent per sq ft', 'Interest rate (% p.a.)', 'A loan at 10.25% p.a. costs more.', 'The firm earns ₹6 lakh a year.', 'Sales grow 5% a year.', '₹12 lakh per year']) expect(run('/x/', `<p>${s}</p>`).join(), s).not.toMatch(/Rule C/);

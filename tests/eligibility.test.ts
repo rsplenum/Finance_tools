@@ -61,8 +61,8 @@
  * DOB: born 15-06-1966, a business of ₹12,00,000 a year: to 75, June 2041, 175 months from December 2026; room ₹60,000;
  *   60,000 × a(175) = 60,07,573.28 → ₹60,07,000; equal principal (the twin) 46,88,372.09.
  * Salary parts: ₹1,00,000 less deductions ₹10,000, variable pay ₹5,000, a bonus of ₹1,20,000 a year in each of three
- *   years (₹10,000 a month): ₹1,05,000; 40% kept, room ₹63,000 to 60 (240 months); 63,000 × a(240) = 72,59,542.91;
- *   equal principal 63,000 ÷ (1/240 + 8.5/1200) = ₹56,00,000.
+ *   years (₹10,000 a month), half of each counted (ELIG-BOOST): 90,000 + 2,500 + 5,000 = ₹97,500; 40% kept, room ₹58,500 to
+ *   60 (240 months); 58,500 × a(240) = 67,41,004.13; equal principal 58,500 ÷ (1/240 + 8.5/1200) = ₹52,00,000.
  * Two years of profit: ₹12 lakh, depreciation ₹1 lakh, tax ₹2 lakh (₹11 lakh) after ₹10 lakh, ₹1 lakh, ₹1.5 lakh (₹9.5
  *   lakh): it rose, so their mean, ₹10.25 lakh, ₹85,416.67 a month, room 51,250 × a(360) = 66,65,249.22; it fell (the years
  *   swapped): the latest, ₹9.5 lakh, room 47,500 × a(360) = 61,77,548.06. Equal principal (the twin) 51,97,183.10, 48,16,901.41.
@@ -454,9 +454,9 @@ describe('ELIG2: the facts by date and terms, the asset’s limit and every loan
 
   it('a salary’s parts and a profit’s two years', () => {
     const sal = checkedEligibility({ loan: 'home', ...READY, applicants: [{ age: 40, retireAge: 60, incomes: [{ kind: 'salary', verifiable: true, continuous: true, amount: 100000, deductions: 10000, hasVariable: true, variable: 5000, hasBonus: true, bonus: { all3: true, amount: 120000 } }] }], running: 0, ratePct: 8.5 });
-    expect([sal.check.notes, sal.counted, sal.keep, sal.room]).toEqual([[], 105000, 42000, 63000]);
-    expect(sal.ways.emi!.largest).toBe(7259000);
-    near(sal.ways.principal?.largest, 5600000);
+    expect([sal.check.notes, sal.counted, sal.keep, sal.room]).toEqual([[], 97500, 39000, 58500]);
+    expect(sal.ways.emi!.largest).toBe(6741000);
+    near(sal.ways.principal?.largest, 5200000);
     // ELIG11: the borrower's pick replaced Rahul's earlier rule; picked as that rule would (rose: the average; fell: the latest),
     // the figures stand.
     const biz = (latest: [number, number, number], prior: [number, number, number], basis: 'latest' | 'avg2') => checkedEligibility({ loan: 'home', ...READY, applicants: [{ age: 40, incomes: [{ kind: 'business', verifiable: true, continuous: true, amount: latest[0], depreciation: latest[1], all3: true,
@@ -608,10 +608,10 @@ describe('ELIG2: the facts by date and terms, the asset’s limit and every loan
     expect(running({ anyRunning: false })).toBe('emis');
     expect(running({}, { age: 40, profile: 'business', noLoans: true, incomes: [] })).toBe('emis');
     expect(running({})).toBe('emis?');
-    expect(running({ anyRunning: true })).toBe('emis loanType? loanEmi? loanEnds? loanShare? loanInBooks?');
-    expect(running({ anyRunning: true }, { age: 40, profile: 'salaried', incomes: [] })).toBe('emis loanType? loanEmi? loanEnds? loanShare?');
-    expect(running({ loans: [{ emi: 1, sharePct: 50 }] })).toBe('emis loanType? loanEmi loanEnds? loanShare loanInBooks?');
-    expect(running({ anyRunning: true, loans: [{ pays: 'part', inBooks: true }] })).toBe('emis loanType? loanEmi? loanEnds? loanPays loanPart? loanInBooks loanAmount? loanBalance? loanOpened? profitYear?');
+    expect(running({ anyRunning: true })).toBe('emis loanType? loanName? loanEmi? loanEnds? loanLeft? loanShare? loanBalance? loanInBooks?');
+    expect(running({ anyRunning: true }, { age: 40, profile: 'salaried', incomes: [] })).toBe('emis loanType? loanName? loanEmi? loanEnds? loanLeft? loanShare? loanBalance?');
+    expect(running({ loans: [{ emi: 1, sharePct: 50 }] })).toBe('emis loanType? loanName? loanEmi loanEnds? loanLeft? loanShare loanBalance? loanInBooks? plInterest?');
+    expect(running({ anyRunning: true, loans: [{ pays: 'part', inBooks: true }] })).toBe('emis loanType? loanName? loanEmi? loanEnds? loanLeft? loanPays loanPart? loanInBooks loanAmount? loanBalance? loanOpened? profitYear?');
     const home = (more: Partial<EligInput>) => questions({ loan: 'home', purpose: 'plot-build', joint: false, applicants: [{ incomes: [] }], ...more } as EligInput).filter((s) => ['letting', 'property'].includes(s.id))
       .map((s) => `${s.id}: ${s.questions.map((x) => x.id + (x.answered ? '' : '?')).join(' ')}`);
     expect(home({})).toEqual(['letting: letting?', 'property: value? plot? margin? charges? own?']);

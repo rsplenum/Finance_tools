@@ -150,6 +150,9 @@ interface EligInput {
    * counted (`incomePct`, a percent), so the credit officer can say what the age costs and how far the income may fall. */
   ageless?: true;
   incomePct?: number;
+  /** The answer page's FOIR lever and the Conservative card (ELIG-BOOST): the share of income EMIs may take, moved this many
+   * percentage points from the rule's in every month (−10: ten points lower), so a month under any rule keeps its own. */
+  foirShift?: number;
 }
 
 type LoanKind = 'home' | 'mortgage' | 'property' | 'lrd' | 'vehicle' | 'personal' | 'consumer' | 'pension' | 'nce';
@@ -187,6 +190,9 @@ interface Applicant {
    * once a year for an applicant, never on an income; so the two years before have their ITR here too, read once a
    * profit's figures for that year are given. */
   itr?: ItrYear; itrPrior?: ItrYear; itrPrior2?: ItrYear;
+  /** ELIG-BOOST: the interest on running loans the profit and loss was charged last year, one figure a year, as typed; it
+   * stands for the interest worked from each loan's terms (`plInterestOf`). */
+  plInterest?: number;
   /** ELIG23 point 2: the period the ITR rows were typed in (tax, other deductions, total); blank, a year. A month's figures
    * are read as twelve times a year (`typedPeriods`). */
   itrPer?: 'month' | 'year';
@@ -271,10 +277,17 @@ interface RunningLoan {
   who?: number;
   /** ELIG23 point 7: the loan's type as the applicant says it (home, vehicle, gold), for the paper; never read by the maths. */
   type?: string;
+  /** ELIG-BOOST: the borrower's own name for it ("car loan"), printed in place of its type and number. */
+  name?: string;
   /** The loan's whole EMI a month: the one fact a running loan needs (ELIG23 point 7). */
   emi?: number;
   /** The month of its last EMI, 'YYYY-MM'; blank, it runs through the whole new loan (`defaults.json` `runningEnd`). */
   ends?: string;
+  /** ELIG-BOOST: the months left from next month, typed in place of the last EMI's month (`ends` rules when both are). */
+  left?: number;
+  /** ELIG-BOOST: closed before the new loan starts (a plan's or a ticked loan's): its EMI is not counted, while the interest
+   * the profit bore for it still comes back, as it stops too. Set by the engine's plans, never asked. */
+  closed?: boolean;
   /** All of the EMI is paid by the applicants (alone, or with another applicant on this loan), or a part, shared with
    * someone who is not applying. Blank: all of it (ELIG23 point 7, `defaults.json` `runningShare`). */
   pays?: 'all' | 'part';

@@ -16,11 +16,12 @@ import { inShort } from '../doc/doc';
 import { SITE_NAME } from '../site';
 import { lakhCrore, rs } from '../../../engine/util';
 import { eligDocuments } from '../../../engine/elig-documents';
+import { loanName } from '../../../engine/loan-name';
 import { eligRead, type EligRead } from '../../../engine/elig-officer';
-import { ELIG_DATA, WAYS, WAY_RULES, askedPlans, loanRule, questions, wayRows, purposeRule, type EligInput, type Eligibility, type Way } from '../../../engine/eligibility';
+import { ELIG_DATA, WAYS, WAY_RULES, askedPlans, loanRule, questions, wayRows, purposeRule, type EligInput, type Eligibility, type Question, type Way } from '../../../engine/eligibility';
 import { D, applicantsOf, shown, stepName } from './ask';
 import { CHARGES, GAP, OWN, SPARE, amount, eligGlance, emiName, fundedBy, loanWord, priceName, rateOf, rateText, ratioName, share } from './glance';
-import { PLAN_NAME, planLine, growsShort, growsWords, vsEmiWords, bulletNotes, repayPlan, missingWord, NO_INCOME_LINE, nothingLine, PER, booksYear, interestWords, WAY_NAME, lineWhy, noRoomLine, noTenureLine, pct, span, whose, working, endsLine, tierWhere, costColumns, emiWords, mapLine, rowName } from './words';
+import { loanFacts, PLAN_NAME, planLine, growsShort, growsWords, vsEmiWords, bulletNotes, repayPlan, missingWord, NO_INCOME_LINE, nothingLine, PER, booksYear, interestWords, WAY_NAME, lineWhy, noRoomLine, noTenureLine, pct, span, whose, working, endsLine, tierWhere, costColumns, emiWords, mapLine, rowName } from './words';
 
 /** The fact each way asks, from the data. */
 const ASKS = Object.fromEntries(WAY_RULES.map((w) => [w.id, w.asks ?? undefined])) as Partial<Record<string, keyof EligInput>>;
@@ -85,14 +86,17 @@ function limits(i: EligInput, e: Eligibility, main: Way, r?: EligRead): Block[] 
 const STATED: [RegExp, string][] = [[/^Just me$/, 'The applicant alone'], [/^(Two|Three|Four) of us$/, '$1 applicants jointly'], [/^You$/, 'Applicant'], [/ · \d+ not counted$/, ''], [/^Loan in mind$/, 'Loan sought'], [/^Renting it out$/, 'Proposed letting'],
   [/^Down payment$/, 'Margin'], [/^My own needs$/, 'Personal needs of the applicant'], [/\ba plot you own$/, 'a plot owned'], [/\byour home$/, 'the home'], [/^Running loans$/, 'Existing loans'], [/^EMIs paid now$/, 'Existing EMIs (monthly)'], [/^All of it$/, 'In full']];
 const stated = (s: string) => STATED.reduce((t, [re, to]) => t.replace(re, to), s);
-function asked(i: EligInput, today: string): string[][] {
+function asked(i: EligInput, e: Eligibility, today: string): string[][] {
   const look = structuredClone(i), many = applicantsOf(i);
-  return questions(i).flatMap((st) => st.questions.filter((q) => q.answered).map((q, k) => {
+  return questions(i).flatMap((st) => { const qs = st.questions.filter((q) => q.answered), text = (q: Question) => { const d = D(q, look, today); return shown(d, d.get()); };
+    // An existing loan is one row under its own name (ELIG-BOOST): its EMI, its end and its balance read together.
+    return qs.filter((q, n) => (q.id === 'emis' && !!i.loans?.length ? false : q.loan === undefined || qs.findIndex((x) => x.loan === q.loan) === n)).map((q, k) => {
+    if (q.loan !== undefined) return [k ? '' : stated(stepName(st, many)), loanName(i.loans, q.loan), loanFacts(i, q.loan, (id) => { const x = qs.find((y) => y.loan === q.loan && y.id === id); return x && text(x); }, e.loans?.some((l) => l.k === q.loan && l.soon), true)];
     const d = D(q, look, today);
     // A figure for a named year ("…, FY 2025-26") is that year's: its "a year" said again on each would be noise (REP1).
     const said = shown(d, d.get());
-    return [k ? '' : stated(stepName(st, many)), q.id === 'own' ? OWN : stated(d.short), stated(/\bFY \d{4}-\d{2}$/.test(d.short) ? said.replace(/ (?:a|per) year$/, '') : said.replace(/% p\.a\.$/, '% a year'))];
-  })).filter((c) => c[2]);
+    return [k ? '' : stated(stepName(st, many)), q.id === 'own' ? OWN : stated(d.short), stated(/\bFY \d{4}-\d{2}$/.test(d.short) ? said.replace(/ (?:a|per) year$/, '') : said)];
+  }); }).filter((c) => c[2]);
 }
 
 /** The income of the first month to the surplus the EMI is worked on, a line a step (the FOIR's own working). */
@@ -123,11 +127,10 @@ function closureBlocks(i: EligInput, r: EligRead): Block[] {
   if (!r.closures.length) return [];
   const paid = r.closures.some((c) => c.balance !== undefined), all = r.closeAll;
   const cells = (name: string, c: { emi: number; balance?: number; eligible: number; unlocks: number }): Cell[] => [{ text: name }, amount(c.emi), ...(paid ? [c.balance === undefined ? { text: 'Not furnished' } : amount(c.balance)] : []), amount(c.eligible), amount(c.unlocks)];
-  const typed = r.closures.map((c) => i.loans?.[c.k]?.type), twice = (t?: string) => typed.filter((x) => x === t).length > 1;
   return [
     { kind: 'text', text: `The maximum eligible loan is ${rs(r.eligible)} with the existing EMIs running. Closure of an existing loan before sanction increases the surplus available for the EMI.` },
     { kind: 'table', table: { unit: 'Amount in rupees', columns: [{ label: 'Loan closed' }, { label: 'EMI (monthly)' }, ...(paid ? [{ label: 'Balance to be repaid' }] : []), { label: 'Eligible loan after closure' }, { label: 'Increase' }], rows: [
-      ...r.closures.map((c, k) => ({ cells: cells(`${typed[k] ? `${typed[k]} loan` : 'Existing loan'}${twice(typed[k]) ? ` ${k + 1}` : ''}`, c) })),
+      ...r.closures.map((c) => ({ cells: cells(loanName(i.loans, c.k), c) })),
       ...(all && r.closures.length > 1 ? [{ kind: 'total' as const, cells: cells('All existing loans', all) }] : []),
     ] } },
     ...(all?.property ? [{ kind: 'text' as const, small: true, text: 'After closure of every existing loan, the value of the property sets the limit.' }] : []),
@@ -186,7 +189,7 @@ function eligibilityDocWhole(i: EligInput, e: Eligibility, today: string, on: El
     { kind: 'title', text: `${loan}: eligibility on income`, sub: `Prepared on ${dmy(today)}${many > 1 ? ` for ${many} applicants` : ''}` },
     ...(e.missing.length ? [{ kind: 'box' as const, title: 'Provisional: particulars awaited', items: e.missing.map((m) => missingWord(m, i.loan)) }] : []),
     { kind: 'figures', items: [
-      ...(pk ? [{ label: 'Loan sought', value: rs(e.wanted!.amount), note: `${i.matters === 'interest' ? 'least total interest' : 'lowest first EMI'}: first EMI ${rs(pk.first)} a month, total interest ${rs(pk.interest)}` }] : []),
+      ...(pk ? [{ label: 'Loan sought', value: rs(e.wanted!.amount), note: `${i.matters === 'interest' ? 'least total interest' : 'lowest first EMI'}: first EMI ${rs(pk.first)} per month, total interest ${rs(pk.interest)}` }] : []),
       ...(main ? [{ label: 'Maximum eligible loan', value: rs(main.largest), note: `${lakhCrore(main.largest)}, ${main.id === 'tiered' || main.id === 'ends' ? `repayable in ${main.tiers.length} tiers` : main.retire ? 'part repayable at retirement' : 'single EMI'}` }] : []),
       ...(main && !pk ? [{ label: main.id === 'tiered' || main.id === 'ends' ? 'First EMI (monthly)' : main.retire ? 'EMI to retirement (monthly)' : 'EMI (monthly)', value: rs(main.first), note: `${span(main.instalments)} at ${i.ratePct}%` }] : []),
       ...(main?.retire ? [{ label: 'Repayable at retirement', value: rs(main.retire.prepaid), note: `${pct(main.retire.sharePct)} of the balance, from the retirement benefits` },
@@ -199,7 +202,7 @@ function eligibilityDocWhole(i: EligInput, e: Eligibility, today: string, on: El
     ...(main ? limits(i, e, main, r) : []),
     ...(main ? [{ kind: 'heading' as const, text: 'Repayment plan' }, tierTable(main, e, many)] : []),
     ...(main?.grows ? [{ kind: 'text' as const, text: `${growsWords(main.grows)}.` }] : []),
-    ...(main?.retire ? [{ kind: 'text' as const, text: `At retirement, month ${main.retire.month}, the balance is ${rs(main.retire.balance)}. Repayable then: ${rs(main.retire.prepaid)}${main.retire.lump > 0 ? ` = ${rs(main.retire.fromBenefits)} from the retirement benefits + ${rs(main.retire.lump)}, the lump sum of the pension commuted` : ' from the retirement benefits'}${i.benefits ? '' : ', provided the gratuity, provident fund and leave encashment expected are sufficient to cover it'}; the EMI is then reset on the balance, ${rs(main.tiers[1].first)} a month from the pension, to month ${main.tiers[1].to}.` }] : []),
+    ...(main?.retire ? [{ kind: 'text' as const, text: `At retirement, month ${main.retire.month}, the balance is ${rs(main.retire.balance)}. Repayable then: ${rs(main.retire.prepaid)}${main.retire.lump > 0 ? ` = ${rs(main.retire.fromBenefits)} from the retirement benefits + ${rs(main.retire.lump)}, the lump sum of the pension commuted` : ' from the retirement benefits'}${i.benefits ? '' : ', provided the gratuity, provident fund and leave encashment expected are sufficient to cover it'}; the EMI is then reset on the balance, ${rs(main.tiers[1].first)} per month from the pension, to month ${main.tiers[1].to}.` }] : []),
     // Lump sums (ELIG7) are rows of the table above; what they leave out is said, as on the page.
     ...bulletNotes(main, e).map((t) => ({ kind: 'text' as const, text: `${t}.` })),
     ...(main?.id === 'tiered' && one ? [{ kind: 'text' as const, text: `A single EMI over the whole tenure supports ${rs(one.largest)}. Tiered repayment supports ${rs(e.more!)} more, ${pct(e.morePct!)}, and carries ${interestWords(e.moreInterest!)} over the tenure. Total interest: ${rs(one.interest)} on a single EMI → ${rs(main.interest)} in tiers.` }] : []),
@@ -225,7 +228,7 @@ function eligibilityDocWhole(i: EligInput, e: Eligibility, today: string, on: El
       ...(rows.length > 2 ? [{ kind: 'text' as const, text: mapLine(rows) }] : [])] : []),
     ...(e.wanted ? [{ kind: 'text' as const, text: e.wanted.fits
       ? `The loan sought, ${rs(e.wanted.amount)}, is within the ${rs(main!.largest)} ${e.limit === 'property' ? 'permitted on the property' : 'supported by the income'}${main!.id === 'tiered' ? ', repayable in tiers' : ''}.`
-      : `The loan sought, ${rs(e.wanted.amount)}, requires an EMI of ${rs(e.wanted.emi)} over ${span(e.wanted.months - e.hold)}. Minimum income required: ${rs(e.wanted.incomeNeeded)} a month ${e.wanted.more > 0 ? `− ${rs(e.wanted.income)} counted in the month with the lowest surplus = ${rs(e.wanted.more)} more` : `≤ ${rs(e.wanted.income)} counted in the month with the lowest surplus`}.${e.wanted.overCap && e.cap ? ` It also exceeds the ${rs(e.cap.amount)} permitted on the property.` : ""}` }] : []),
+      : `The loan sought, ${rs(e.wanted.amount)}, requires an EMI of ${rs(e.wanted.emi)} over ${span(e.wanted.months - e.hold)}. Minimum monthly income required: ${rs(e.wanted.incomeNeeded)}. Income counted in the month with the lowest surplus: ${rs(e.wanted.income)}. ${e.wanted.more > 0 ? `Additional monthly income required: ${rs(e.wanted.more)}` : 'The requirement is met'}.${e.wanted.overCap && e.cap ? ` It also exceeds the ${rs(e.cap.amount)} permitted on the property.` : ""}` }] : []),
     ...askedPlansBlocks(i, e),
   ] };
   const owes = e.stretches.some((x) => x.running > 0);
@@ -244,10 +247,10 @@ function eligibilityDocWhole(i: EligInput, e: Eligibility, today: string, on: El
     } }] : []),
     { kind: 'heading', text: 'Basis of computation' },
     { kind: 'list', items: working(i, e, name).map((t) => t.replace(/ − ₹0 running EMIs/g, '')) },
-    ...(i.ratePct !== undefined ? [{ kind: 'text' as const, small: true, text: `Interest at ${i.ratePct}% a year on the reducing balance, computed monthly and rounded to the rupee; each EMI rounded up to the rupee, the last adjusted to close the loan.` }] : []),
+    ...(i.ratePct !== undefined ? [{ kind: 'text' as const, small: true, text: `Interest at ${i.ratePct}% p.a. on the reducing balance, computed monthly and rounded to the rupee; each EMI rounded up to the rupee, the last adjusted to close the loan.` }] : []),
     { kind: 'text', small: true, text: `Norms as on ${dmy(ELIG_DATA.date)}.` },
   ] };
-  const answered = asked(i, i.today ?? today);
+  const answered = asked(i, e, i.today ?? today);
   const answers: Part | undefined = answered.length ? { name: 'Asked', flow: true, blocks: [
     { kind: 'heading', text: 'Particulars stated by the applicant' },
     { kind: 'table', table: { columns: [{ label: 'Section', wrap: 20 }, { label: 'Particular', wrap: 34 }, { label: 'As stated', wrap: 34 }], rows: answered.map((c) => ({ cells: c.map((text) => ({ text })) })) } },
@@ -266,7 +269,7 @@ function officerDoc(i: EligInput, e: Eligibility, r: EligRead, glance: Part, own
   const cover: Block[] = [
     { kind: 'cover', kicker: 'Loan eligibility statement', title: name || title, sub: `${name ? `${loan}, assessed` : 'Assessed'} on ${i.loan === 'lrd' ? 'the net rent' : i.loan === 'pension' ? 'the pension' : 'income'}${e.cap ? ' and the value of the property' : ''}`, lines: on.bank && ok(on.bank) ? [`Lender: ${ok(on.bank)}`] : [], facts: [],
       figures: [...(r.loan !== r.eligible ? [{ label: loanWord(r), value: rs(r.loan) }] : []), { label: 'Maximum eligible loan', value: rs(r.eligible) }, own.emi ?? { label: r.loan !== r.eligible ? `EMI on ${loanWord(r).toLowerCase()}` : emiName(r), value: rs(r.emi) }],
-      meta: [['Terms', `${span(r.instalments)} at ${rateOf(r.ratePct)} a year`], ...(i.loan === 'home' && i.purpose ? [['Purpose', purposeRule(i.purpose).label] as [string, string]] : []),
+      meta: [['Terms', `${span(r.instalments)} at ${rateOf(r.ratePct)} p.a.`], ...(i.loan === 'home' && i.purpose ? [['Purpose', purposeRule(i.purpose).label] as [string, string]] : []),
         ...(ok(on.address) ? [['Address', ok(on.address)] as [string, string]] : []), ...(by ? [['Prepared by', by] as [string, string]] : []), ['Prepared on', dmy(today)]],
       contents: 'Contents', notes: [] },
     { kind: 'contents', title: 'Contents', again: true },

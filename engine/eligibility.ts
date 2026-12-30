@@ -37,6 +37,7 @@ import { isSchedule, repaymentSchedule, tierAim, type Plan, type Schedule, type 
 import { annuityFactor } from './loan';
 import { borrowerOf, taxOn, STANDARD_DEDUCTION, type Borrower } from './tax';
 import { least, round2 } from './util';
+import { loanNames } from './loan-name';
 import { REPO, overRepo } from './repo-rate';
 import { ageOn, lastFyEnd, lastYearInterest, monthOf, monthsTo, monthsToExit, shareOf, type LoanInterest, type RunningLoan, type TermsFault } from './eligibility-facts';
 export type { LoanInterest, RunningLoan, TermsFault } from './eligibility-facts';
@@ -117,6 +118,8 @@ export const fromItr = (k: IncomeKind) => ITR.kinds.includes(k);
 const INDIVIDUAL = borrowerOf(PENSION_TAX.borrower) as Borrower;
 export const TAKE_HOME = DATA.takeHome;
 export const SALARY = DATA.salary;
+/** ELIG-BOOST: the running loans' own rule: an EMI with this many months or fewer left is not counted. */
+export const RUNNING = DATA.runningLoans;
 export const PROFIT = DATA.profit as typeof DATA.profit & { kinds: IncomeKind[] };
 /** Income under section 44AD (ELIG10): a profit, its depreciation deemed allowed, never struck after a loan's interest. */
 export const PRESUMPTIVE = PROFIT.presumptive.kinds as IncomeKind[];
@@ -281,6 +284,9 @@ export interface Applicant {
    * once a year for an applicant, never on an income; so the two years before have their ITR here too, read once a
    * profit's figures for that year are given. */
   itr?: ItrYear; itrPrior?: ItrYear; itrPrior2?: ItrYear;
+  /** ELIG-BOOST: the interest on running loans the profit and loss was charged last year, one figure a year, as typed; it
+   * stands for the interest worked from each loan's terms (`plInterestOf`). */
+  plInterest?: number;
   /** ELIG23 point 2: the period the ITR rows were typed in (tax, other deductions, total); blank, a year. A month's figures
    * are read as twelve times a year (`typedPeriods`). */
   itrPer?: 'month' | 'year';
@@ -384,6 +390,9 @@ export interface EligInput {
    * counted (`incomePct`, a percent), so the credit officer can say what the age costs and how far the income may fall. */
   ageless?: true;
   incomePct?: number;
+  /** The answer page's FOIR lever and the Conservative card (ELIG-BOOST): the share of income EMIs may take, moved this many
+   * percentage points from the rule's in every month (−10: ten points lower), so a month under any rule keeps its own. */
+  foirShift?: number;
 }
 
 /** A bullet: its amount, and when: 'retire' (the month the salary stops: the earliest applicant's retirement), 'end' (with the
@@ -441,12 +450,16 @@ export interface ItrShare { part: number; tax: number; total: number; share: num
 export interface LoanView {
   /** Its place in `loans`, and the applicant who pays it (0 while not said). */
   k: number; who: number;
+  /** Its name on the page and the paper (`loan-name.ts`). */
+  name?: string;
   /** The whole EMI, the share of it the applicants pay (1 for all), and the EMI taken off a month. */
   emi?: number; share?: number; counted?: number;
   /** EMIs left from next month; undefined while no end is typed (it runs through the loan); 0 or less: ended. */
   monthsLeft?: number;
   /** Its interest is in the payer's profit and loss: last year's interest from its terms, or what is wrong with them. */
   inBooks?: boolean; interest?: LoanInterest; fault?: TermsFault;
+  /** ELIG-BOOST: a year or less left, so the EMI is not counted; or closed before the loan, by a plan or a tick. */
+  soon?: boolean; closed?: boolean;
 }
 
 /** One income as a lender counts it, a month, and the months it counts (from the loan's start, month 1). */
@@ -486,6 +499,8 @@ export interface CountedLine {
 export interface SimpleParts { basis: 'latest' | 'avg2' | 'avg3'; figures: number[]; depreciation?: number; shares: number[]; totals: number[];
   /** ELIG23 point 6: a salary's part of the applicant's other deductions that year (`ItrYear.other`, blank nil), a year. */
   deductions?: number;
+  /** ELIG-BOOST: an earlier year borne at the latest year's tax rate (its own not typed); the share of the year counted (%). */
+  heldTax?: boolean; pct?: number;
   /** The year counted before tax (the figure, or the two or three years' average, plus depreciation), its tax and after
    * tax (less a salary's other deductions). */
   gross: number; tax: number; year: number }
@@ -726,7 +741,7 @@ export function typedPeriods(i: EligInput): EligInput {
 }
 
 /** ELIG22 (Rahul, D-UX-449): the Simple way's rules (`eligibility.json` `simple`). */
-export const SIMPLE = DATA.simple as typeof DATA.simple & { latestOnly: IncomeKind[] };
+export const SIMPLE = DATA.simple as typeof DATA.simple & { latestOnly: IncomeKind[]; taxLatest: IncomeKind[] };
 /** The incomes the Simple way counts by its own rule: every income counted in full, and rent. */
 export const simpleCounts = (k: IncomeKind) => { const c = incomeRule(k).counts; return (c === 'full' || c === 'rent') && k !== 'addback'; };
 /** A line's figure a year as typed for year y (0 the latest, 1 and 2 the years before): a profit's profit, another's amount. */
@@ -754,10 +769,13 @@ export function simpleDepreciation(l: IncomeLine, y: 0 | 1 | 2): number | undefi
 export const simplePart = (l: IncomeLine, y: 0 | 1 | 2) =>
   ok(l.amount) && l.amount > 0 && simpleCounts(l.kind) && !ITR.untaxed.includes(l.kind) ? Math.max(0, simpleFigure(l, y) ?? 0) : 0;
 /** An applicant's taxed incomes, a year, the latest and the two years before: the tax of each year is spread over them.
- * ELIG23 point 5: a salary's, a bonus's and rent's earlier years count here too, though their latest year is what counts. */
+ * ELIG23 point 5: a salary's and rent's earlier years count here too, though their latest year is what counts. */
 export const simpleTotals = (a: Applicant): number[] => ([0, 1, 2] as const).map((y) => a.incomes.reduce((t, l) => t + simplePart(l, y), 0));
-/** The years the Simple way averages for a line (ELIG23 point 5): a salary, a bonus and rent the latest; any other income
- * each year typed of the three, the year before first (the third only with it). */
+/** The share of a salary's variable pay or annual bonus a lender counts (ELIG-BOOST, `salary.variablePct`, `bonusPct`); any
+ * other income's, all of it. */
+export const paidPct = (k: IncomeKind) => (k === 'variable' ? SALARY.variablePct : k === 'bonus' ? SALARY.bonusPct : 100);
+/** The years the Simple way averages for a line (ELIG23 point 5): a salary and rent the latest; any other income, a bonus
+ * among them (ELIG-BOOST), each year typed of the three, the year before first (the third only with it). */
 export function simpleYears(l: IncomeLine): (0 | 1 | 2)[] {
   if (SIMPLE.latestOnly.includes(l.kind) || simpleFigure(l, 1) === undefined) return [0];
   return simpleFigure(l, 2) === undefined ? [0, 1] : [0, 1, 2];
@@ -769,12 +787,17 @@ export function simpleYears(l: IncomeLine): (0 | 1 | 2)[] {
 export function simpleParts(a: Applicant, l: IncomeLine, totals = simpleTotals(a)): SimpleParts | undefined {
   const ys = simpleYears(l);
   const shares: number[] = [];
+  let heldTax = false;
   for (const y of ys) {
     const part = simplePart(l, y);
     if (part <= 0) { shares.push(0); continue; }
-    const t = (y === 0 ? a.itr : y === 1 ? a.itrPrior : a.itrPrior2)?.tax;
+    // ELIG-BOOST: an earlier year's tax left blank never blocks a bonus: that year bears the latest year's rate of tax
+    // (`defaults.json` `bonusTax`).
+    const own = (y === 0 ? a.itr : y === 1 ? a.itrPrior : a.itrPrior2)?.tax, held = !(ok(own) && own >= 0) && SIMPLE.taxLatest.includes(l.kind);
+    const t = held ? a.itr?.tax : own, whole = held ? totals[0] : totals[y];
     if (!(ok(t) && t >= 0)) return undefined;
-    shares.push(totals[y] > 0 ? (t * part) / totals[y] : 0);
+    if (held) heldTax = true;
+    shares.push(whole > 0 ? (t * part) / whole : 0);
   }
   const figures = ys.map((y) => simpleFigure(l, y) ?? 0);
   // Depreciation: the latest year's alone while no earlier year's is typed; else each year's averaged (a blank one nil).
@@ -784,6 +807,7 @@ export function simpleParts(a: Applicant, l: IncomeLine, totals = simpleTotals(a
   const gross = avg(figures) + (dep ?? 0), tax = avg(shares);
   const ded = l.kind === 'salary' ? salaryOtherYear(a, l, true) : undefined;
   return { basis: ys.length === 3 ? 'avg3' : ys.length === 2 ? 'avg2' : 'latest', figures, ...(dep !== undefined ? { depreciation: dep } : {}), shares, totals: ys.map((y) => totals[y]),
+    ...(heldTax ? { heldTax } : {}), ...(paidPct(l.kind) !== 100 ? { pct: paidPct(l.kind) } : {}),
     ...(ded !== undefined ? { deductions: ded } : {}), gross, tax, year: gross - tax - (ded ?? 0) };
 }
 
@@ -798,6 +822,21 @@ export function incomeFor(need: number, own?: number): number {
   if (own !== undefined) return need + own;
   const edge = TAKE_HOME.upToYear / 12, atEdge = edge - keepOf(edge);
   return need <= atEdge ? need / (1 - TAKE_HOME.pct / 100) : need + TAKE_HOME.aboveMonth;
+}
+
+/** The least income that leaves `need` with the FOIR moved (`foirShift`), found by halving on the room itself; a pension
+ * loan's is the gross pension, taxed first. */
+function incomeShifted(i: EligInput, need: number): number {
+  if (need <= 0) return 0;
+  const keep = keepFor(i), typed = pensionsOf(i).map(taxPctOf).find((x) => x !== undefined), s = i.foirShift as number;
+  const room = (g: number) => {
+    if (i.loan !== 'pension') return g - keep(g);
+    const net = g - pensionTaxAt(g, typed) / 12, k = ownKeep(i) ?? keepOf(g);
+    return net - Math.min(net, Math.max(0, k - (net * s) / 100));
+  };
+  let hi = Math.max(1, need) * 4;
+  while (room(hi) < need && hi < 1e15) hi *= 2;
+  return least(0, hi, (g) => room(g) >= need) ?? hi;
 }
 
 const ok = (n: number | undefined): n is number => typeof n === 'number' && Number.isFinite(n);
@@ -829,6 +868,10 @@ export function leaseShare(i: EligInput): { pct: number; assumed: boolean } {
 /** What the applicants keep out of the income counted a month: the take-home share, or for lease rental discounting the
  * rent the EMI may not take. */
 export function keepFor(i: EligInput): (income: number) => number {
+  const rule = keepRule(i), s = i.foirShift;
+  return ok(s) && s !== 0 ? (g: number) => Math.min(g, Math.max(0, rule(g) - (g * s) / 100)) : rule;
+}
+function keepRule(i: EligInput): (income: number) => number {
   if (i.loan === 'pension') {
     // D-POL-55: the take-home on the gross pension (or the borrower's own), whatever its tax; none once it stops counting.
     const k = pensionKeep(i).keep;
@@ -843,6 +886,7 @@ export function keepFor(i: EligInput): (income: number) => number {
  * most kept above it, the pension rule, or the lease's share of the rent. */
 export type KeepBy = 'own' | 'pct' | 'most' | 'pension' | 'lease';
 export function keepBy(i: EligInput, income: number): KeepBy {
+  if (ok(i.foirShift) && i.foirShift !== 0) return 'own';
   if (i.loan === 'lrd') return 'lease';
   if (ownKeep(i) !== undefined) return 'own';
   if (i.loan === 'pension') return 'pension';
@@ -909,7 +953,7 @@ export function salaryParts(l: IncomeLine, need: (m: Missing) => void = () => {}
   else if (l.hasVariable) s.variable = ((l.variable as number) * SALARY.variablePct) / 100;
   const b = l.bonus ?? {};
   if (l.hasBonus === undefined || (l.hasBonus && (b.all3 === undefined || (b.all3 && !(ok(b.amount) && b.amount >= 0))))) need('bonus');
-  else if (l.hasBonus && b.all3) s.bonus = (b.amount as number) / 12;
+  else if (l.hasBonus && b.all3) s.bonus = (((b.amount as number) / 12) * SALARY.bonusPct) / 100;
   if (s.deductions === undefined) return s;
   const before = s.gross - s.deductions + (s.variable ?? 0) + (s.bonus ?? 0);
   if (!salaryTaxed(l, a)) { s.net = before; return s; }
@@ -975,7 +1019,7 @@ export const priorCounted = (a: Applicant, n: 1 | 2) => a.incomes.reduce((s, l) 
 export const salaryTaxed = (l: IncomeLine, a?: Applicant) => l.kind === 'salary' && (!oldDeductions(a, l) || l.taxIn === false);
 /** Such a salary a year, before its deductions: the gross, the variable pay counted and the bonus counted. */
 const salaryYear = (l: IncomeLine) => ((l.amount ?? 0) + (l.hasVariable && ok(l.variable) && l.variable >= 0 ? (l.variable * SALARY.variablePct) / 100 : 0)) * 12
-  + (l.hasBonus && l.bonus?.all3 && ok(l.bonus.amount) && l.bonus.amount >= 0 ? l.bonus.amount : 0);
+  + (l.hasBonus && l.bonus?.all3 && ok(l.bonus.amount) && l.bonus.amount >= 0 ? (l.bonus.amount * SALARY.bonusPct) / 100 : 0);
 /** An income from the last ITR, its part of the gross total income a year (ELIG6c): a profit as typed, before tax; another
  * income a year; exempt and farm income none (no tax on them). */
 export function itrPart(l: IncomeLine, a?: Applicant): number {
@@ -1042,10 +1086,10 @@ export function prepare(i: EligInput, need: (m: Missing) => void = () => {}): { 
   if (!loans.length) need('loans');
   const fyEnd = ok(i.profitYear) ? i.profitYear : lastFyEnd(i.today);
   let assumedYear = false, booksBlank = false;
-  const views = loans.map((l, k): LoanView => {
+  const names = loanNames(loans), views = loans.map((l, k): LoanView => {
     // ELIG23 point 7: blank, the first applicant's; only its EMI is needed.
     const who: number | undefined = ok(l.who) && l.who >= 1 ? l.who : 1;
-    const v: LoanView = { k, who };
+    const v: LoanView = { k, who, name: names[k] };
     // Its last EMI's month may be skipped (Rahul, 03-12-2026): the EMI then runs through the loan, a stated assumption; who
     // pays it, blank, the applicant alone (`defaults.json` `runningShare`).
     if (!(ok(l.emi) && l.emi > 0)) need('loans');
@@ -1053,11 +1097,18 @@ export function prepare(i: EligInput, need: (m: Missing) => void = () => {}): { 
     const share = shareOf(l);
     if ((ok(l.sharePct) || l.pays === 'part') && share === undefined) need('part');
     v.emi = l.emi; v.share = share ?? 1; v.counted = l.emi * v.share;
+    // The months left typed (ELIG-BOOST) stand for the last EMI's month.
     if (l.ends) { v.monthsLeft = monthsTo(i.today, l.ends); if (v.monthsLeft === undefined) need('loans'); }
+    else if (ok(l.left) && l.left >= 0) v.monthsLeft = Math.floor(l.left);
+    // ELIG-BOOST: an EMI with a year or less left is not counted (`runningLoans.soonMonths`), nor its interest added back.
+    if (v.monthsLeft !== undefined && v.monthsLeft > 0 && v.monthsLeft <= RUNNING.soonMonths) v.soon = true;
+    else if (l.closed) v.closed = true;
     const payer = x.applicants[who - 1];
     // ELIG22: the Simple way adds no running loan's interest back to a profit (Professional asks it). ELIG23 point 7: left
     // blank, none is added back (less is counted).
-    if (!payer || i.simple || !booksOf(i.applicants[who - 1])) return v;
+    if (!payer || i.simple || v.soon || !booksOf(i.applicants[who - 1])) return v;
+    // ELIG-BOOST: the interest typed from the profit and loss stands for every loan's, so none is worked beside it.
+    if (plInterestOf(i.applicants[who - 1])) return v;
     v.inBooks = l.inBooks;
     // Blank: its interest is taken as not in the books, so none is added back (`defaults.json` `runningBooks`).
     if (l.inBooks === undefined && (v.monthsLeft === undefined || v.monthsLeft > 0)) booksBlank = true;
@@ -1070,7 +1121,16 @@ export function prepare(i: EligInput, need: (m: Missing) => void = () => {}): { 
     return v;
   });
   // An EMI whose end is today's month or before has ended; one with no end typed runs through the loan (errs low).
-  const live = views.filter((v) => ok(v.counted) && (v.monthsLeft === undefined || v.monthsLeft > 0));
+  const due = views.filter((v) => ok(v.counted) && !v.soon && (v.monthsLeft === undefined || v.monthsLeft > 0));
+  const live = due.filter((v) => !v.closed);
+  // ELIG-BOOST: the interest on running loans typed from the profit and loss: the EMIs come off in full, so the interest
+  // the profit already bore comes back, once, and never above a year of those EMIs (a cash credit's interest stays a cost).
+  x.applicants.forEach((p, w) => {
+    const typed = plInterestOf(i.applicants[w]);
+    if (!typed) return;
+    const year = 12 * due.filter((v) => v.who === w + 1).reduce((t, v) => t + (v.counted as number), 0);
+    if (Math.min(typed, year) > 0) p.incomes.push({ kind: 'addback', amount: Math.min(typed, year) });
+  });
   const allPaid = live.some((v) => !loans[v.k].pays && !ok(loans[v.k].sharePct));
   return {
     input: { ...x, running: live.reduce((s, v) => s + (v.counted as number), 0), ends: live.filter((v) => v.monthsLeft !== undefined).map((v) => ({ emi: v.counted, monthsLeft: v.monthsLeft })) },
@@ -1082,6 +1142,11 @@ export function prepare(i: EligInput, need: (m: Missing) => void = () => {}): { 
     booksBlank,
   };
 }
+
+/** The interest on running loans an applicant's profit and loss holds, a year, as typed: only a profit struck after it (never
+ * one under section 44AD) can hold any. Nil or blank: none. */
+export const plInterestOf = (a?: Applicant): number | undefined =>
+  (a && ok(a.plInterest) && a.plInterest > 0 && a.incomes.some((l) => PROFIT.kinds.includes(l.kind) && !PRESUMPTIVE.includes(l.kind)) ? a.plInterest : undefined);
 
 /** The applicants whose EMIs are asked (ELIG23 point 7): a pension loan's one; joint, two or more; one alone, one. */
 export const applicantCount = (i: EligInput) => (i.loan === 'pension' || i.joint === false ? 1 : i.joint ? Math.max(2, i.applicants.length) : Math.max(1, i.applicants.length));
@@ -1176,10 +1241,10 @@ function countAll(i: EligInput, missing: Missing[]): CountedLine[] {
       if (simple) {
         const p = simpleParts(a, l, totals);
         if (!p) { line.out = 'itr'; need('itr'); }
-        else { line.simple = p; line.counted = ((Math.max(0, p.year) / 12) * COUNTED.verifiablePct) / 100; }
+        else { line.simple = p; line.counted = ((((Math.max(0, p.year) / 12) * paidPct(l.kind)) / 100) * COUNTED.verifiablePct) / 100; }
       } else if (l.kind === 'interest' && netInterest(e) === undefined) { line.out = 'interestPaid'; need('interestPaid'); }
       else if (l.kind === 'variable') line.counted = (((m * SALARY.variablePct) / 100) * COUNTED.verifiablePct) / 100;
-      else if (l.kind === 'bonus') line.counted = (m * COUNTED.verifiablePct) / 100;
+      else if (l.kind === 'bonus') line.counted = (((m * SALARY.bonusPct) / 100) * COUNTED.verifiablePct) / 100;
       else if (l.kind === 'salary') {
         // A salary after tax: its deductions (the applicant's other deductions, ELIG23 point 6) asked, never taken as nil.
         const s = (line.salary = salaryParts(l, need, a));
@@ -1244,6 +1309,9 @@ function countAll(i: EligInput, missing: Missing[]): CountedLine[] {
 export function exitOf(a: Applicant, l: IncomeLine): number | undefined {
   // ELIG22 (D-UX-449 point 4): no retirement age, so a salary counts to the exit age as any other income.
   if (incomeRule(l.kind).exit === 'retire') return a.noRetire && !ok(a.retireAge) ? EXIT.self.age : a.retireAge;
+  // ELIG-BOOST: interest added back to a profit lasts only as long as the profit does.
+  const own = l.kind === 'addback' ? a.incomes.filter((x) => PROFIT.kinds.includes(x.kind) && !PRESUMPTIVE.includes(x.kind) && ok(x.amount) && x.amount > 0) : [];
+  if (own.length) return Math.max(...own.map((x) => exitOf(a, x)!));
   return ok(l.exitAge) && l.exitAge > 0 ? Math.min(l.exitAge, EXIT.self.age) : EXIT.self.age;
 }
 /** The month an applicant retires, from the loan's start: the last month the salary counts (through the month they turn
@@ -2136,7 +2204,7 @@ export function eligibility(input: EligInput): Eligibility {
       const need = emi + low.running;
       // A pension loan: the gross pension a month that would carry it, after its tax and the take-home (D-POL-55).
       const k = pensionLoan ? pensionKeep(i) : undefined;
-      const incomeNeeded = Math.ceil((lrd ? need / (leaseShare(i).pct / 100) : pl && k ? pensionFor(need, pl.taxPct ?? (pensionsTax(pensionsOf(i)).untyped ? undefined : pl.ratePct), k.own ? k.keep : undefined) : incomeFor(need, ownKeep(i))) - 1e-6);
+      const incomeNeeded = Math.ceil((ok(i.foirShift) && i.foirShift !== 0 ? incomeShifted(i, need) : lrd ? need / (leaseShare(i).pct / 100) : pl && k ? pensionFor(need, pl.taxPct ?? (pensionsTax(pensionsOf(i)).untyped ? undefined : pl.ratePct), k.own ? k.keep : undefined) : incomeFor(need, ownKeep(i))) - 1e-6);
       const against = pl ? pl.gross : low.income;
       out.wanted = { amount: i.wanted, fits: Boolean(main && i.wanted <= main.largest), emi, months: T, need, incomeNeeded, ...(bl ? { bullets: pvb * hol } : {}),
         more: Math.max(0, Math.ceil(incomeNeeded - against - 1e-9)), income: against, running: low.running, stretches,
@@ -2156,6 +2224,10 @@ export function eligibility(input: EligInput): Eligibility {
           const g = growsOf(x.grows, M);
           aims[aim] = { tiers: x.tiers.map((t, j) => ({ from: t.from + M, to: t.to + M, emi: t.instalment, room: Math.floor(tw.tiers[j].room) })), interest: x.interest, first: x.first, vsEmi: x.interest - s.interest, ...(g ? { grows: g } : {}) };
         }
+        // Near the largest loan the two aims meet, and the rupee each EMI is rounded by can leave the lowest first EMI costing
+        // less interest too: one plan best on both counts is both (₹54 on ₹1.41 crore withheld the whole answer).
+        const low1 = aims.firstLow, li = aims.leastInterest;
+        if (low1 && li && low1.interest < li.interest && low1.first <= li.first) aims.leastInterest = low1;
         if (aims.firstLow || aims.leastInterest) out.wanted.aims = aims;
       }
       // Every other way for the loan wanted (ELIG15b, EL-19 point 6: the ways judged on the interest in all and the first
@@ -2201,7 +2273,7 @@ export type QuestionId = 'loan' | 'forWhom' | 'purpose' | 'ready' | 'moratorium'
   | 'leaseRent' | 'leaseTaxes' | 'leaseLeft' | 'leaseShare' | 'price' | 'months' | 'card' | 'rate' | 'fee' | 'joint'
   | 'dob' | 'profile' | 'retireAge' | 'gross' | 'deductions' | 'hasVariable' | 'variable' | 'hasBonus' | 'bonusAll3' | 'bonus'
   | 'profit' | 'depreciation' | 'all3' | 'itrTax' | 'itrTotal' | 'itrTaxPrior' | 'itrTotalPrior' | 'itrTaxPrior2' | 'itrTotalPrior2' | 'priorProfit' | 'priorDepreciation' | 'prior2Profit' | 'prior2Depreciation' | 'priorAmount' | 'prior2Amount' | 'basis' | 'hasMore' | 'hasOther' | 'amount' | 'taxes'
-  | 'anyRunning' | 'emis' | 'loanType' | 'loanEmi' | 'loanEnds' | 'loanWho' | 'loanPays' | 'loanPart' | 'loanShare' | 'loanInBooks' | 'loanAmount' | 'loanBalance' | 'loanOpened' | 'profitYear'
+  | 'anyRunning' | 'emis' | 'loanType' | 'loanEmi' | 'loanEnds' | 'loanWho' | 'loanPays' | 'loanPart' | 'loanShare' | 'loanInBooks' | 'loanAmount' | 'loanBalance' | 'loanOpened' | 'loanName' | 'loanLeft' | 'plInterest' | 'profitYear'
   | 'letting' | 'home' | 'letValue' | 'value' | 'plot' | 'margin' | 'years' | 'wanted' | 'stepPct' | 'downPct' | 'balloonPct' | 'lump' | 'retirePct' | 'benefits' | 'commute' | 'commutePct' | 'repay'
   | 'pensionBy' | 'pensionTaxPct' | 'anyBullets' | 'bulletAmount' | 'bulletAt' | 'bulletMonth' | 'pension' | 'exitAge' | 'takeHome' | 'letRent'
   | 'name' | 'does' | 'streams' | 'interestPaid' | 'taxIn' | 'upkeep' | 'afford' | 'itrOther' | 'itrOtherPrior' | 'itrOtherPrior2' | 'own' | 'charges';
@@ -2293,22 +2365,32 @@ export function questions(i: EligInput): Step[] {
         if ((ok(l.who) && l.who >= 1 ? l.who : 1) !== w) return;
         const q = { loan: k, who: w };
         ask(sr, 'loanType', Boolean(l.type), { ...q, optional: true });
+        // ELIG-BOOST: the borrower's own name for it, optional; blank, its type and number.
+        ask(sr, 'loanName', Boolean(l.name?.trim()), { ...q, optional: true });
         // The last EMI's month may be skipped, save for a loan in the books, whose interest needs it (Rahul, 03-12-2026).
         ask(sr, 'loanEmi', pos(l.emi), q); ask(sr, 'loanEnds', monthOf(l.ends) !== undefined, { ...q, optional: l.inBooks !== true });
+        // ELIG-BOOST: the EMIs left, for a borrower who knows the count and not the month.
+        if (monthOf(l.ends) === undefined) ask(sr, 'loanLeft', amt(l.left), { ...q, optional: true });
         // Blank, the applicant pays all of it (`defaults.json` `runningShare`).
         // ELIG23 point 7: the share as a percent, blank 100; a saved case's pays and part are still asked back.
         if (l.pays && !ok(l.sharePct)) {
           ask(sr, 'loanPays', true, { ...q, optional: true });
           if (l.pays === 'part') ask(sr, 'loanPart', pos(l.part) && (!ok(l.emi) || (l.part as number) <= l.emi), q);
         } else ask(sr, 'loanShare', ok(l.sharePct) && l.sharePct > 0 && l.sharePct <= 100, { ...q, optional: true });
-        const payer = i.applicants[w - 1];
-        if (!payer || !booksOf(payer)) return;
+        // ELIG-BOOST: the balance today, for what closing it takes; a business's books ask it with the loan's terms.
+        const payer = i.applicants[w - 1], terms = Boolean(payer && booksOf(payer) && l.inBooks && !plInterestOf(payer));
+        if (!terms) ask(sr, 'loanBalance', amt(l.balance), { ...q, optional: true });
+        if (!payer || !booksOf(payer) || plInterestOf(payer)) return;
         // Blank, its interest is not added back to the profit (less is counted).
         ask(sr, 'loanInBooks', l.inBooks !== undefined, { ...q, optional: true });
         if (!l.inBooks) return;
         books = true;
         ask(sr, 'loanAmount', pos(l.amount), q); ask(sr, 'loanBalance', amt(l.balance), q); ask(sr, 'loanOpened', monthOf(l.opened) !== undefined, q);
       });
+      // ELIG-BOOST: the interest on running loans in the profit and loss, one figure a year, optional, once a loan and a
+      // profit from books stand together; blank, each loan's terms give it, or nothing is added back.
+      const a = i.applicants[w - 1];
+      if (a?.incomes.some((l) => PROFIT.kinds.includes(l.kind) && !PRESUMPTIVE.includes(l.kind)) && rows.some((l) => (ok(l.who) && l.who >= 1 ? l.who : 1) === w && pos(l.emi))) ask(sr, 'plInterest', amt(a.plInterest), { who: w, optional: true });
     }
     if (books) ask(sr, 'profitYear', ok(i.profitYear), { optional: true });
     if (letsOn(i)) {
@@ -2577,7 +2659,7 @@ function simpleAsks(a: Applicant, s: Step, ask: (s: Step, id: QuestionId, answer
       return;
     }
     if (!simpleCounts(l.kind)) { ask(s, 'amount', pos(l.amount), q); return; }
-    const profit = PROFIT.kinds.includes(l.kind), latest = SIMPLE.latestOnly.includes(l.kind);
+    const profit = PROFIT.kinds.includes(l.kind), latest = SIMPLE.latestOnly.includes(l.kind) || SIMPLE.taxLatest.includes(l.kind);
     if (profit) {
       if (ok(l.amount) && l.amount <= 0) { ask(s, 'profit', true, q); return; }
       ask(s, 'profit', pos(l.amount), q);
@@ -2591,8 +2673,8 @@ function simpleAsks(a: Applicant, s: Step, ask: (s: Step, id: QuestionId, answer
       return;
     }
     ask(s, l.kind === 'salary' ? 'gross' : 'amount', pos(l.amount), q);
-    // ELIG23 point 5: the two years before of every income, optional; a salary's, a bonus's and rent's only enter those
-    // years' income for the tax, any other's make the average.
+    // ELIG23 point 5: the two years before of every income, optional; a salary's and rent's only enter those
+    // years' income for the tax, any other's make the average; a bonus's, without that year's tax (ELIG-BOOST).
     if (pos(l.amount)) {
       ask(s, 'priorAmount', amt(l.prior?.amount), { ...q, optional: true });
       if (amt(l.prior?.amount)) {

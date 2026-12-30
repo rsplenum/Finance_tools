@@ -30,7 +30,7 @@ const LitId = createContext<string | undefined>(undefined), LIT_MS = 2400;
 function Asked({ q, onChange }: { q: OfficerAsked; onChange?: () => void }) {
   const lit = useContext(LitId) === q.id;
   return <div class="pad-ask" data-tone={q.tone} data-ask={q.id} data-lit={lit || undefined} tabIndex={-1} data-testid={`pad-ask-${q.id}`}>
-    <p class="pad-ask-eq">{q.eq}</p>
+    {q.eq && <p class="pad-ask-eq">{q.eq}</p>}
     <p>{q.says} {q.question}</p>
     {onChange && <button type="button" class="pad-ask-fix" onClick={onChange}>Change</button>}
   </div>;

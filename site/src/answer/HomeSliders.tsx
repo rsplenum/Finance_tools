@@ -15,6 +15,7 @@ import { parseAmount, parseDate, parseSum } from '../../../engine/parse';
 import { FOIR_SHOWN } from '../../../engine/answer-sliders';
 import { HOME_MAX_YEARS, EXIT_AGE, ageAtEnd, ageOn, bindingWall, downAfterValue, homeSliderAnswer, linkOf, maxYearsFor, moveEffect, startFrom, whyNoLoan, type Base, type Fact, type HomeSliderIn, type Wall } from '../../../engine/home-sliders';
 import { still } from '../still';
+import { Rail } from './Rail';
 import { compactRs, lakhCrore, rs } from '../../../engine/util';
 
 type Key = keyof HomeSliderIn;
@@ -48,40 +49,10 @@ function defs(presets: Preset[], maxYears: number, value: number): Def[] {
   ];
 }
 
-/** One vertical slider: a track the finger or mouse drags, and the arrow keys, Page Up and Down, Home and End. A finger
- * takes it only on the rail and its thumb, so the page still scrolls past the deck (HLP1); while it moves, a pill over the
- * thumb says its value (`on`), and its word sits under the rail. */
+/** One of the deck's sliders on the shared rail (`Rail.tsx`): its list of figures, and where on it the figure stands. */
 function Vertical({ d, v, set, n, moved, on, grab, drop, held }: { d: Def; v: number; set: (v: number) => void; n: number; moved: (k: Key) => void; on: boolean; grab: (k: Key) => void; drop: () => void; held: boolean }) {
-  const track = useRef<HTMLSpanElement>(null), max = d.list.length - 1, at = near(d.list, v), f = max ? at / max : 0;
-  const go = (i: number, buzz = false) => {
-    const to = Math.min(max, Math.max(0, i));
-    moved(d.k);
-    if (to === at) return;
-    if (buzz && typeof navigator !== 'undefined' && 'vibrate' in navigator) navigator.vibrate(4);
-    set(d.list[to]);
-  };
-  const fromY = (y: number) => { const r = track.current?.getBoundingClientRect(); if (r) go(Math.round(Math.min(1, Math.max(0, (r.bottom - y) / r.height)) * max), true); };
-  const key = (e: KeyboardEvent) => {
-    const big = Math.max(1, Math.round(max / 10));
-    const to = ({ ArrowUp: at + 1, ArrowRight: at + 1, ArrowDown: at - 1, ArrowLeft: at - 1, PageUp: at + big, PageDown: at - big, Home: 0, End: max } as Record<string, number>)[e.key];
-    if (to === undefined) return;
-    e.preventDefault(); go(to);
-  };
-  const end = n === 1 ? ' is-first' : n === 7 ? ' is-last' : '';
-  /** In the rail's top part the pill rides under the thumb, so it never covers the strip over the rails (HLP2). */
-  const low = f > 0.85;
-  return <div role="slider" tabIndex={0} aria-orientation="vertical" aria-label={`${d.letter}, ${d.name} (${d.short})`} aria-valuemin={0} aria-valuemax={max} aria-valuenow={at} aria-valuetext={d.say(v)}
-    data-testid={`home-slider-${d.k}`} class={`ans-col${held ? ' is-held' : ''}`} style={{ '--c': `var(--s${n})` }} onKeyDown={key}
-    onPointerDown={(e) => { const el = e.currentTarget as HTMLElement; if (e.pointerType !== 'mouse' && !(e.target as Element).closest('.ans-track')) return; e.preventDefault(); el.focus({ preventScroll: true }); el.setPointerCapture(e.pointerId); grab(d.k); fromY(e.clientY); }}
-    onPointerMove={(e) => { if ((e.currentTarget as HTMLElement).hasPointerCapture(e.pointerId)) fromY(e.clientY); }}
-    onPointerUp={drop} onPointerCancel={drop} onLostPointerCapture={drop}>
-    <span ref={track} class="ans-track" aria-hidden="true">
-      <span class="ans-fill" style={{ height: `${f * 100}%` }} />
-      <span class="ans-thumb hs-thumb" style={{ bottom: `${f * 100}%` }}>{d.letter}</span>
-      {on && <span class={`hs-pill${end}${low ? ' is-low' : ''}`} style={low ? { top: `${(1 - f) * 100}%` } : { bottom: `${f * 100}%` }}>{d.short} · {d.say(v)}</span>}
-    </span>
-    <span class="hs-cap" aria-hidden="true">{d.short}</span>
-  </div>;
+  return <Rail testid={`home-slider-${d.k}`} letter={d.letter} label={`${d.letter}, ${d.name} (${d.short})`} short={d.short} at={near(d.list, v)} max={d.list.length - 1} text={d.say(v)} n={n} of={7}
+    to={(i) => set(d.list[i])} touched={() => moved(d.k)} on={on} held={held} grab={() => grab(d.k)} drop={drop} />;
 }
 
 /** A row's figure, typed exactly (HLP1): the figure as the slider says it until tapped, then the plain number to change;

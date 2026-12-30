@@ -6,7 +6,7 @@
  * (`eligibility-check.ts`). It opens empty.
  */
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { eligRead, eligStands } from '../../../engine/elig-officer';
+import { eligRead, eligStands, type Bridge } from '../../../engine/elig-officer';
 import { viability } from '../desk/gate';
 import { questions, loanRule, type EligInput, type Question } from '../../../engine/eligibility';
 import { checkedEligibility } from '../../../engine/eligibility-check';
@@ -166,6 +166,16 @@ export function EligibilityTool({ given }: { given?: Given } = {}) {
     desk.go(to.id);
     afterDraw(() => { const el = document.getElementById(boxOf(q)), box = el?.matches('input, select, textarea, button') ? el : el?.querySelector<HTMLElement>('input, select, textarea, button'); (box ?? el)?.scrollIntoView({ block: 'center' }); box?.focus({ preventScroll: true }); });
   };
+  /** A way to cover the shortfall typed on its row: a bonus or another income is an income of its own, an add-back goes beside the profit it belongs to. */
+  const addBridge = (b: Bridge, amount: number) => edit((I) => {
+    const m = I.applicants[(b.who ?? 1) - 1]; if (!m) return;
+    if (b.id === 'depreciation') { const l = m.incomes.find((x) => x.kind === 'business'); if (l) l.depreciation = amount; }
+    else if (b.id === 'plInterest') m.plInterest = amount;
+    else m.incomes.push({ kind: b.id === 'bonus' ? 'bonus' : 'other', amount });
+  });
+  /** One that needs its own step: the question it stands for, else the applicant's incomes. */
+  const openBridge = (b: Bridge) => { const w = b.who ?? 1, of = (q: Question) => b.who === undefined || (q.who ?? 1) === w;
+    const q = all.find((z) => z.id === (b.id === 'bonus' ? 'hasBonus' : b.id === 'other' ? 'streams' : b.field) && of(z)) ?? all.find((z) => z.id === 'streams' && of(z)); if (q) openQ(q); };
   const openRow = (k: string) => { const q = all.find((z) => key(z) === k); if (q) openQ(q); };
   // SLIDE2 (Rahul, 18-12-2026: "the segue to loan eligibility should have the relevant data already filled in"): the
   // sliders on the same page hand their figures over as they send the reader here; laid over what the walk holds, so a
@@ -284,7 +294,8 @@ export function EligibilityTool({ given }: { given?: Given } = {}) {
               {/* RC-6: only the answer's one line is spoken as it changes, never the whole section on each keystroke. */}
               <p data-testid="elig-spoken" aria-live="polite" class="sr-only">{last ? figure : ''}</p>
               {last && <div id="elig-answer" data-testid="elig-answer" class="max-w-[52rem] scroll-mt-24">
-                {whole && e && read && <Cockpit own={s.I as EligInput} i={input} e={e} r={read} put={use} used={used} onTrial={setTrial} asks={{ n: live.length, onReview: () => desk.review() }} />}
+                {whole && e && read && <Cockpit own={s.I as EligInput} i={input} e={e} r={read} put={use} used={used} onTrial={setTrial} asks={{ n: live.length, onReview: () => desk.review() }} onBalance={(k) => { const q = all.find((z) => z.id === 'loanBalance' && z.loan === k); if (q) openQ(q); }}
+                  onAdd={input.simple ? addBridge : undefined} onOpen={openBridge} />}
                 {!gated && <Answer input={input} e={e} many={many} all={all} whole={whole} open={open} first={first} openQ={openQ} goTerms={() => desk.go(stops.some((z) => z.id === 'newLoan') ? 'newLoan' : stops[0].id)} edit={edit} />}
                 {ready && !bare && !gated && <div class="mt-8 border-t border-line pt-6"><CoverDetails c={cover} put={putCover} /></div>}
               </div>}

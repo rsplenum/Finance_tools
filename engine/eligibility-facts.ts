@@ -67,10 +67,17 @@ export interface RunningLoan {
   who?: number;
   /** ELIG23 point 7: the loan's type as the applicant says it (home, vehicle, gold), for the paper; never read by the maths. */
   type?: string;
+  /** ELIG-BOOST: the borrower's own name for it ("car loan"), printed in place of its type and number. */
+  name?: string;
   /** The loan's whole EMI a month: the one fact a running loan needs (ELIG23 point 7). */
   emi?: number;
   /** The month of its last EMI, 'YYYY-MM'; blank, it runs through the whole new loan (`defaults.json` `runningEnd`). */
   ends?: string;
+  /** ELIG-BOOST: the months left from next month, typed in place of the last EMI's month (`ends` rules when both are). */
+  left?: number;
+  /** ELIG-BOOST: closed before the new loan starts (a plan's or a ticked loan's): its EMI is not counted, while the interest
+   * the profit bore for it still comes back, as it stops too. Set by the engine's plans, never asked. */
+  closed?: boolean;
   /** All of the EMI is paid by the applicants (alone, or with another applicant on this loan), or a part, shared with
    * someone who is not applying. Blank: all of it (ELIG23 point 7, `defaults.json` `runningShare`). */
   pays?: 'all' | 'part';

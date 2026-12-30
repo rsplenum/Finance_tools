@@ -3,7 +3,8 @@
  * for the EMI, what it lends on the property, the rate, the tenure, what counts of each income), then each blank box taken
  * at a stated value. Every value is the engine's; `q`, the box that changes it, edited where it is read.
  */
-import { ELIG_DATA, LAST_PAY, LRD_SHARE, NO_RETIRE, OLD_PENSION, PENSION_KEEP, PENSION_LOAN, PENSION_TAX, RBI_LTV, RENT_NIL, RETIRE_SHARE, RUNNING_END, TAKE_HOME, fyLabel, type EligInput, type Eligibility, type Question } from '../../../engine/eligibility';
+import { ELIG_DATA, LAST_PAY, LRD_SHARE, NO_RETIRE, OLD_PENSION, PENSION_KEEP, PENSION_LOAN, PENSION_TAX, RBI_LTV, RENT_NIL, RETIRE_SHARE, RUNNING_END, TAKE_HOME, fyLabel, plInterestOf, type EligInput, type Eligibility, type Question } from '../../../engine/eligibility';
+import { loanName } from '../../../engine/loan-name';
 import { rs } from '../../../engine/util';
 import type { AssumedLine } from '../desk/contract';
 import { pctWords } from './ask';
@@ -47,6 +48,10 @@ export function rulesOf(input: EligInput, e: Eligibility, all: Question[]): (Ass
   if (input.ratePct !== undefined) add('Interest rate', `${input.ratePct}% p.a.`, 'On the reducing balance, the same through the loan', find('rate'));
   if (e.horizon && main) add('Tenure', span(e.horizon.months), e.horizon.sets === 'exit' ? 'Ends when the last income stops because of age' : e.horizon.sets === 'asked' ? 'As you asked' : e.horizon.sets === 'lease' ? 'Ends with the lease' : 'The longest for this loan', find('years'));
   if (e.foir !== undefined && input.loan !== 'lrd') add('FOIR at the maximum loan', pct(e.foir, 2), `All EMIs, as a share of the income counted. Norms as on ${ELIG_DATA.date.split('-').reverse().join('-')}`);
+  const soon = (e.loans ?? []).filter((l) => l.soon);
+  if (soon.length) add('EMIs ending within 12 months', 'Not counted', `${soon.map((l) => loanName(input.loans, l.k)).join(', ')}: lenders usually leave out a loan about to end. Each sets its own cut-off`);
+  if (e.lines.some((l) => l.counted > 0 && (l.kind === 'bonus' || l.kind === 'variable'))) add('Bonus and variable pay', '50% of the average', 'It can fall in a poor year, so half of the average of the years entered is counted, after its income tax');
+  if (input.applicants.some((a) => plInterestOf(a))) add('Loan interest in the accounts', 'Added back once', 'The full EMI, interest included, is already taken off the income. At most one year of these EMIs is added back');
   for (const l of e.lines) if (l.counted > 0) add(`${l.label}${input.applicants.length > 1 ? `, applicant ${l.who}` : ''}`, `${rs(Math.round(l.counted))} per month`, lineWhy(l, undefined, 'page'));
   return out;
 }

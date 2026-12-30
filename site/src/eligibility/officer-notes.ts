@@ -11,7 +11,7 @@ import { LAST, askOf, boxOf, stopOf, type Stop } from './steps';
 
 export type EligAsked = OfficerAsked<string, EligQueryId>;
 
-/** The question's few words, before its equation: what is short, high or missing. */
+/** The question's few words: what is short, high or missing. */
 function briefOf(q: EligQuery): string {
   const by = short(Math.ceil(Math.abs(q.by ?? 0)));
   switch (q.id) {
@@ -44,11 +44,11 @@ export function placeOf(stops: Stop[], field: string, who?: number): { step: str
 const byWeight = (a: EligQuery, b: EligQuery) => (a.tone !== b.tone ? (a.tone === 'stop' ? -1 : 1) : a.tone === 'ask' ? 0 : (b.by ?? 0) - (a.by ?? 0) || Number(b.id === 'gap') - Number(a.id === 'gap'));
 /** Every question the figures raise, those that stop the case by their size, then the rest in the engine's order; none until an answer is worked. */
 export const eligAsks = (stops: Stop[], i: EligInput, e: Eligibility): EligAsked[] =>
-  [...eligOfficerQueries(i, e)].sort(byWeight).map((q) => ({ id: q.id, ...placeOf(stops, q.field, q.who), tone: q.tone, brief: briefOf(q), eq: q.eq, says: q.says, question: q.question }));
+  [...eligOfficerQueries(i, e)].sort(byWeight).map((q) => ({ id: q.id, ...placeOf(stops, q.field, q.who), tone: q.tone, brief: briefOf(q), says: q.says, question: q.question }));
 
 /** The same questions at the foot of the step each is answered on. */
 export function eligNotes(asks: EligAsked[]): Partial<Record<string, OfficerNote[]>> {
   const out: Partial<Record<string, OfficerNote[]>> = {};
-  for (const q of asks) (out[q.step] ??= []).push({ id: q.id, box: q.box, tone: q.tone, question: q.question, says: `${q.eq}. ${q.says}` });
+  for (const q of asks) (out[q.step] ??= []).push({ id: q.id, box: q.box, tone: q.tone, question: q.question, says: q.says });
   return out;
 }

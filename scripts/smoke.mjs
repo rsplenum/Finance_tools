@@ -144,7 +144,10 @@ async function openPad(page, where) {
   // A case that misses a benchmark holds its report back (UX-104.4): a plan is used first, as its owner would, and the report must then open.
   const shut = page.locator('[data-testid="pad-tab-report"][aria-disabled="true"]');
   if (await shut.count()) {
-    await page.locator('[data-testid*="-stance-"]:visible:not([disabled])').first().click(); await page.waitForTimeout(500);
+    // The eligibility's maximum closes loans; the own money the purchase still needs is added on its own rail (UX-113).
+    const own = page.locator('[data-testid="elig-slider-own"]:visible'), cards = page.locator('[data-testid*="-stance-"]:visible:not([disabled])');
+    await (await own.count() ? cards.last() : cards.first()).click(); await page.waitForTimeout(500);
+    if (await own.count()) { await own.focus(); await page.keyboard.press('End'); await page.waitForTimeout(400); }
     await page.locator('[data-testid$="-plan-use"]:visible').first().click(); await page.waitForTimeout(900);
     if (await shut.count()) { out.push(`${where}: the report stays shut once a plan is used`); return out; }
   }

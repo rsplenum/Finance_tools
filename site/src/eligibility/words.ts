@@ -1,5 +1,6 @@
 /** The eligibility's words (ELIG1): plain, for a borrower on a phone. Figures come only from the engine. */
-import { affordOf, COMMUTATION, EXIT, FUTURE_HAIRCUT, FUTURE_RENT, OLD_PENSION, TAKE_HOME, TIERS, buildsOn, fyLabel, holdOf, lastFyEnd, loanRule, type CountedLine, type AskedPlan, type Grows, type ItrShare, type SalaryParts, type ProfitParts, type EligInput, type Eligibility, type Missing, type Way, type WayId, type WayRow } from '../../../engine/eligibility';
+import { affordOf, COMMUTATION, EXIT, FUTURE_HAIRCUT, FUTURE_RENT, OLD_PENSION, TAKE_HOME, TIERS, buildsOn, fyLabel, holdOf, lastFyEnd, loanRule, type CountedLine, type AskedPlan, type Question, type Grows, type ItrShare, type SalaryParts, type ProfitParts, type EligInput, type Eligibility, type Missing, type Way, type WayId, type WayRow } from '../../../engine/eligibility';
+import { loanKind } from '../../../engine/loan-name';
 import { lakhCrore, rs } from '../../../engine/util';
 import { figureIn, inScale, scaleOf } from '../money';
 import type { Cell, Column } from '../doc/doc';
@@ -108,6 +109,23 @@ export function span(n: number): string {
 }
 
 /** The loan asked's plans by name (EL-21), on the page and the paper alike. */
+/** A sum in lakh or crore to two places, as short as a line needs: ₹22.71 L. */
+export const shortRs = (n: number) => inScale(Math.abs(n), scaleOf(Math.abs(n))).replace(/ lakh$/, ' L').replace(/ crore$/, ' Cr');
+/** What a way that starts above or below one EMI gives and costs against it, with the reason the loan moves. */
+function against(r: WayRow, first: string): string {
+  const v = r.vs, big = (n: number) => Math.abs(n) >= 1000;
+  if (!v) return '';
+  const interest = big(v.interest) ? (v.interest < 0 ? `Saves ${shortRs(v.interest)} in total interest` : `Adds ${shortRs(v.interest)} to the total interest`) : '';
+  const loan = big(v.loan) ? (v.loan < 0 ? `reduces the eligible loan by ${shortRs(v.loan)}, because lenders test the higher payment in ${first} against FOIR` : `raises the eligible loan by ${shortRs(v.loan)}, because the EMI in ${first} is lower`) : '';
+  const both = interest && loan ? `${interest} ${(v.interest < 0) === (v.loan < 0) ? 'but' : 'and'} ${loan}` : interest || loan.replace(/^./, (c) => c.toUpperCase());
+  return both ? ` ${both}.` : '';
+}
+/** Equal principal in a borrower's words (ELIG-BOOST point 6; never "₹39,101 → ₹13,808/mo"). */
+export const principalSays = (r: WayRow, hold = 0) =>
+  `The EMI starts at ${rs(r.way.first)}/mo in ${hold ? 'the first month of repayment' : 'Month 1'} and drops every month to ${rs(r.way.last)}/mo in the final month: the principal part stays the same and the interest shrinks.${against(r, hold ? 'that first month' : 'Month 1')}`;
+/** An EMI that rises or falls by `p`% every year, against one EMI. */
+export const stepSays = (r: WayRow, p: number) =>
+  `The EMI starts at ${rs(r.way.first)}/mo and ${r.id === 'step' ? 'rises' : 'falls'} ${p}% every year.${against(r, 'Year 1')}${r.id === 'step' ? ` It assumes your income also rises ${p}% every year.` : ''}`;
 export const PLAN_NAME: Record<AskedPlan['key'], string> = { ...WAY_NAME, leastInterest: 'Tiers, repaid early', firstLow: 'Tiers, lowest first EMI' };
 /** A plan with no tiers to list (ELIG15b), in a line: one EMI, a falling or rising one, a sum with the last or at the end. */
 export function planLine(x: AskedPlan): string {
@@ -241,6 +259,13 @@ function paidFrom(e: Eligibility, m: number, who: number[], many: number, v: Voi
   return names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 }
 
+/** Names in a row: A, B and C. */
+export const andList = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}` : xs[0] ?? '');
+/** The running loans whose EMI stops just before month `m`, or still runs in it, each by its name; none when only a total was typed. */
+const liveLoans = (e: Eligibility) => (e.loans ?? []).filter((l) => l.name && l.counted && !l.soon && !l.closed && (l.monthsLeft === undefined || l.monthsLeft > 0));
+const endedAt = (e: Eligibility, from: number, to: number) => liveLoans(e).filter((l) => l.monthsLeft !== undefined && l.monthsLeft >= from && l.monthsLeft < to).map((l) => l.name!);
+const runningAt = (e: Eligibility, m: number) => liveLoans(e).filter((l) => l.monthsLeft === undefined || l.monthsLeft >= m);
+
 export function repayPlan(w: Way, e: Eligibility, many: number, v: Voice = 'paper'): PlanStep[] {
   const rows = w.schedule.rows, paid = (k: number) => rows.find((r) => r.k === k)?.paid;
   const out: PlanStep[] = [];
@@ -265,13 +290,14 @@ export function repayPlan(w: Way, e: Eligibility, many: number, v: Voice = 'pape
       const inner = rows.filter((r) => r.k >= from && r.k < to && r.instalment);
       const flat = inner.every((r) => Math.abs(r.paid - first) < 0.5);
       const last = atEnd ? atEnd.before : paid(to);
-      const ended = j === 0 && k > 0 && t.running < w.tiers[k - 1].running ? '; a running loan has ended' : '';
+      const gone = j === 0 && k > 0 && t.running < w.tiers[k - 1].running ? endedAt(e, w.tiers[k - 1].from, t.from) : undefined;
+      const ended = gone && `${gone.length ? andList(gone) : 'a running loan'} ${gone.length > 1 ? 'have' : 'has'} ended`, still = runningAt(e, from);
       const allows = Math.abs(first - t.room) < 1 ? 'The whole income supports it' : `The income supports up to ${rs(t.room)}`;
       const lastWords = flat && last !== undefined && Math.abs(last - first) >= 0.5 ? ` The last EMI is ${rs(last)}.` : '';
       const by = paidFrom(e, from, t.who, many, v);
-      out.push({ kind: 'emi', from, to, tier: k, amount: first, brief: ended ? 'running loan ended' : t.running > 0 ? `running EMI of ${rs(t.running)} continues` : `from ${by}`,
+      out.push({ kind: 'emi', from, to, tier: k, amount: first, brief: ended ? (gone!.length ? ended : 'running loan ended') : t.running > 0 ? (still.length ? `${andList(still.map((l) => `${l.name} (${rs(l.counted!)}/mo)`))} ${still.length > 1 ? 'continue' : 'continues'}` : `running EMI of ${rs(t.running)} continues`) : `from ${by}`,
         pay: flat || last === undefined ? `${rs(first)} per month` : `${rs(first)} per month, ${last < first ? 'falling' : 'rising'} to ${rs(last)}`,
-        note: `${span(to - from + 1)}, from ${by}${ended}. ${allows}.${lastWords}` });
+        note: `${span(to - from + 1)}, from ${by}${ended ? `; ${ended}` : ''}. ${allows}.${lastWords}` });
       for (const l of lumps.filter((l) => l.month === to)) out.push({ kind: 'lump', from: l.month, to: l.month, amount: l.amount, pay: `${rs(l.amount)} at once`, note: l.note });
     });
   });
@@ -481,3 +507,21 @@ export const AIM_WORDS: Record<'firstLow' | 'leastInterest', { label: string; hi
 };
 /** "₹x less interest than one EMI", from the engine's difference. */
 export const vsEmiWords = (d: number, months: number) => (Math.abs(d) < 1 ? 'The same interest as one EMI' : `${rs(Math.abs(d))} ${d < 0 ? 'less' : 'more'} interest than one EMI over ${span(months)}`);
+
+/** A running loan in one line: its EMI, what is left of it and what closing it takes. `t` reads an answer as it is shown;
+ * `soon`, its EMI is left out of the case for ending within 12 months. The paper has its own words for the same facts. */
+export function loanFacts(i: EligInput, k: number, t: (id: Question['id']) => string | undefined, soon?: boolean, paper?: boolean): string {
+  const l = i.loans?.[k]; if (!l) return '';
+  const say = (id: Question['id'], f: (s: string) => string) => { const s = t(id); return s ? [f(s)] : []; }, borrowed = (s: string) => (paper ? `sanctioned ${s}` : `${s} borrowed`);
+  return [
+    ...(l.emi ? [paper ? `EMI ${rs(l.emi)} per month` : `${rs(l.emi)}/mo`] : []),
+    ...(l.name?.trim() && l.type ? [loanKind(l.type).toLowerCase()] : []),
+    ...(l.sharePct !== undefined && l.sharePct < 100 ? [`${paper ? 'applicant’s share' : 'your share'} ${l.sharePct}%`] : []),
+    ...(l.pays === 'part' ? say('loanPart', (s) => `${paper ? 'borne by the applicants' : 'you pay'} ${s}`) : []),
+    ...(i.applicants.length > 1 && !i.simple ? say('loanWho', (s) => `paid by ${s}`) : []),
+    ...say('loanEnds', (s) => `last EMI ${s}`), ...say('loanLeft', (s) => `${s} of EMIs left`),
+    ...say('loanBalance', (s) => (paper ? `outstanding ${s}` : `${s} outstanding`)), ...say('loanAmount', borrowed), ...say('loanOpened', (s) => `opened ${s}`),
+    ...(l.inBooks ? ['interest charged in the books'] : []),
+    ...(soon ? [paper ? 'EMI excluded, 12 or fewer instalments remaining' : 'not counted, 12 or fewer EMIs left'] : []),
+  ].join(', ');
+}
