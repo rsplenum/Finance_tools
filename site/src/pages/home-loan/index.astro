@@ -34,7 +34,7 @@ const presets: Preset[] = facts.map(({ id, label, heading, fact }) => {
 });
 
 // The values people search for (docs/seo, the 16-12-2026 keyword export; Rahul's PDF): loans of ₹10 lakh to ₹1 crore,
-// salaries of ₹25,000 to ₹3 lakh a month.
+// salaries of ₹25,000 to ₹3 lakh per month.
 const LOANS = [10, 15, 20, 25, 30, 40, 50, 60, 70, 75, 100].map((l) => l * 100000);
 const SALARIES = [25000, 30000, 40000, 50000, 60000, 75000, 100000, 150000, 200000, 300000];
 const rows = (list: Fact[]) => list.map((fact) => {
@@ -118,7 +118,7 @@ const link = 'text-link underline underline-offset-4';
       <div data-whole-cols class={scroller}>
         <table class="w-full whitespace-nowrap text-left num" data-testid="quick-salary">
           <thead class="text-sm text-ink-muted">
-            <tr class="border-b border-line"><th scope="col" class:list={[head, pin, 'pr-3']}>Monthly in-hand salary</th><th scope="col" class={head}>Home loan</th><th scope="col" class={head}>Monthly EMI</th><th scope="col" class={head}>Home's value</th><th scope="col" class={head}>Down payment</th></tr>
+            <tr class="border-b border-line"><th scope="col" class:list={[head, pin, 'pr-3']}>In-hand salary per month</th><th scope="col" class={head}>Home loan</th><th scope="col" class={head}>Monthly EMI</th><th scope="col" class={head}>Home's value</th><th scope="col" class={head}>Down payment</th></tr>
           </thead>
           <tbody>
             {bySalary.map((r) => (

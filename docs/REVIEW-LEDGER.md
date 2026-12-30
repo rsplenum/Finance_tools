@@ -31,6 +31,14 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-112 (29-12-2026), HLE1 (draft PR): Rahul's three points on typing at `/home-loan/`.** "Surgical UX & input-precision PR for `/home-loan/` … Preserve the exact 7-rail (A–G) cockpit geometry". Pictures in `docs/rows/hle1/`.
+
+| # | In Rahul's words | Seen before | Answer | Skill | State |
+|---|---|---|---|---|---|
+| 1 | "When typing `20000000` into Property value (F) or `10000000` into Cash you have (G), the rightmost digits get clipped against the cell's right border" | HLP1 (every row typed) | Two causes. The box was too narrow: ₹2,00,00,000 needed 98 px in 96 at 1440 px. And a tap never selected the old figure, so new digits joined it. The box is wider with 6 px clear at each end, a tap selects the whole figure, and no row changes height | smooth-flow | built, Rahul to judge |
+| 2 | "Support `+` expression entry for multiple EMIs (and multiple salaries)" | | `parseSum` in `engine/parse.ts`, no `eval`. One line under the open box says how, then the total. A later tap brings the parts back. On a phone the box reaches over "per month" while a sum is open, so three EMIs show whole; the total's line says "per month" then | smooth-flow | built, Rahul to judge |
+| 3 | "Standardize `"a month"` → `"per month"` … make the bridge to `/eligibility/` crystal clear … passing all active A–G figures" | | "In-hand salary per month" in the box and the salary table. The line sits under the button. Cash you have (G) never reached the eligibility check; now it is its "own money" | plain-finance-copy | built, Rahul to judge |
+
 **UX-111 (29-12-2026), POLISH1 (PR #719, merged on Rahul’s word): Rahul's four homepage fixes.** "Surgical homepage polish PR for arthaganit.com (4 focused fixes). Stay faithful to our Spatial Minimalism aesthetic … Keep changes tightly scoped to the homepage and shared site header/footer." Pictures in `docs/rows/polish1/`.
 
 | # | In Rahul's words | Seen before | Answer | Skill | State |

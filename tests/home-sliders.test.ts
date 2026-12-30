@@ -97,7 +97,11 @@ describe('the sliders carried into the eligibility walk', () => {
     expect(fromLink('')).toBeUndefined();
   });
   it('fills the facts the sliders hold, and leaves the walk’s own rules blank', () => {
-    expect(walkFrom(x, undefined, T)).toEqual({ ...salaryFacts(50000), applicants: [{ ...salaryFacts(50000).applicants[0], noLoans: true }], asset: { value: 4899000 }, wanted: 3919000 });
+    expect(walkFrom(x, undefined, T)).toEqual({ ...salaryFacts(50000), applicants: [{ ...salaryFacts(50000).applicants[0], noLoans: true }], asset: { value: 4899000 }, own: 980000, wanted: 3919000 });
+  });
+  it('carries the cash in hand (G), and none where it is nil', () => {
+    expect(walkFrom({ ...x, value: 20000000, down: 10000000 }, undefined, T)!.own).toBe(10000000);
+    expect(walkFrom({ ...x, down: 0 }, undefined, T, { ...salaryFacts(50000), own: 980000 })).not.toHaveProperty('own');
   });
   it('fills the date of birth, a shorter tenure, the take-home a FOIR leaves and the EMIs paid now', () => {
     const I = walkFrom({ ...x, years: 10, foirPct: 70, otherEmi: 8000 }, '1980-06-15', T)!;

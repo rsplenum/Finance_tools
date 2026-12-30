@@ -93,14 +93,24 @@
 .hs-wall.is-bind .hs-bar i { background: var(--color-ink); }
 @media (prefers-reduced-motion: reduce) { .hs-hd, .hs-say, .hs .ans-col, .hs-bar i { transition: none; } }
 /* A row's figure is a box to type in, looking like the figure until tapped. 16 px on a phone, so the page does not zoom.
- * Its height and line set here at every width, no native look, so focus moves no row (HLP2 4c). */
-.hs-in { box-sizing: border-box; height: 1.5em; line-height: 1.5em; -webkit-appearance: none; appearance: none; width: 6.25rem; min-width: 0; margin: 0; padding: 0 2px; border: 0; border-radius: 3px; background: transparent; color: inherit; font: inherit; font-weight: inherit; text-align: right; font-variant-numeric: tabular-nums; }
+ * Its height and line set here at every width, no native look, so focus moves no row (HLP2 4c). Wide enough for nine digits
+ * and for ₹10,00,00,000 with 6 px clear at each end, the figures' right edge still on the date box's. `--more` is how far
+ * an open sum reaches left over the row's own empty space (`widen`), taken back by the margin so no column moves. */
+.hs-in { --more: 0px; box-sizing: border-box; height: 1.5em; line-height: 1.5em; -webkit-appearance: none; appearance: none; width: calc(8rem + var(--more)); min-width: 0; margin: 0 -4px 0 calc(var(--more) * -1); padding: 0 6px; border: 0; border-radius: 3px; background: transparent; color: inherit; font: inherit; font-weight: inherit; text-align: right; font-variant-numeric: tabular-nums; }
 @media (max-width: 639px) {
   /* Set at 16 px so a tap does not zoom the page, drawn at 14 px; 27.43 px tall draws a 24 px target (WCAG 2.5.8) in a 24 px row. */
-  .hs-in { height: 27.43px; margin-block: -1.715px; line-height: 27.43px; font-size: 16px; width: 7.143rem; margin-left: -0.893rem; transform: scale(0.875); transform-origin: right center; }
-  .hs-table td:has(.hs-in) { padding-top: 0; padding-bottom: 0; }
+  .hs-in { height: 27.43px; margin-block: -1.715px; line-height: 27.43px; font-size: 16px; width: calc(7.429rem + var(--more)); margin-left: calc(-0.929rem - var(--more)); transform: scale(0.875); transform-origin: right center; }
+  .hs-table th:has(.hs-dot) { padding-right: 4px; }
+  .hs-table td:has(.hs-in) { padding-top: 0; padding-bottom: 0; padding-left: 4px; }
   .hs-table tr:last-child > td:has(.hs-in) { padding-bottom: 6px; }
 }
+.hs-in.is-sum { --more: var(--reach, 0px); }
+@media (max-width: 639px) { .hs-table tr:has(.is-sum) .hs-unit { opacity: 0; } }
+/* What a sum's row takes, then its total: one line hung under the open box, over the next row, so no row moves; a tap goes
+ * through it. */
+.hs-table td:has(.hs-tip) { position: relative; }
+.hs-tip { position: absolute; right: 6px; top: calc(100% + 3px); z-index: 4; padding: 3px 8px; border-radius: 6px; background: var(--color-ink); color: var(--color-canvas); font-size: 12px; font-weight: 500; line-height: 18px; white-space: nowrap; pointer-events: none; }
+@media (max-width: 389px) { .hs-table th, .hs-table td { padding-inline: 8px; } .hs-dot { margin-right: 6px; } }
 .hs-in:hover { box-shadow: inset 0 -1px 0 var(--color-line); }
 .hs-in:focus { outline: 2px solid var(--color-focus); outline-offset: 1px; background: var(--color-field); }
 /* The date of birth's hint inside its row's own height. */
@@ -121,3 +131,4 @@
 @media (prefers-reduced-motion: reduce) { .hs.is-live .hs-flash { animation: none; } .hs-table tr { transition: none; } }
 .hs-next { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 16px; border: 1px solid color-mix(in oklab, var(--color-line) 70%, transparent); }
 .hs-next p { flex: 1 1 18rem; max-width: 40rem; }
+.hs-next .hs-more { flex: 1 1 100%; max-width: none; }

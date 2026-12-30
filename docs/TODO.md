@@ -13,6 +13,7 @@ Every row below was written before Rahul's last word on the two ways (D-UX-435, 
 
 | Row | What Rahul gets | Size, effort, model | Plan file; skills |
 |---|---|---|---|
+| ~~HLE1~~ done (29-12-2026, M; ledger UX-112; draft PR, waits for Rahul’s “merge”) | **Typing on `/home-loan/`**: up to nine digits whole in every box, `12000+8500+10196` in Other EMIs and In-hand salary, “per month” in the labels, and a line under the button that carries A to G to `/eligibility/` | M, medium | |
 | ~~POLISH1~~ done (29-12-2026, M; ledger UX-111; PR #719, merged on Rahul’s word) | **Four homepage fixes**: the seven tiles about square, no gap in the name in either script, the explainer film growing with the scroll under "simple questions", and one style for Tools, Sign in and Sign up | M, medium | `docs/rows/polish1/` (pictures); film-craft, walk-and-space |
 | ~~REPORT37-W1~~ done (25-12-2026, L; D-POL-86 to 89; ledger UX-91; merged, PR #695) | **Wave 1 of the 37-point review: the project report’s engine and credit maths** (PR-01, 02, 06, 09, 10, 11, 22) | L, extra high | `docs/REVIEW-37-TRACKER.md` |
 | ~~REPORT37-W2~~ done (25-12-2026, L; D-DOC-42, 43; ledger UX-92, UX-93; merged on Rahul’s word, 26-12-2026, PR #696) | **Wave 2: the report’s PDF, Word and Excel** (PR-32 to 37): the documents a bank asks for as a chapter, page 2 in one page, the full A4 width, Annexures A, E and H | L, high | `docs/REVIEW-37-TRACKER.md`; lender-documents, show-dont-tell |

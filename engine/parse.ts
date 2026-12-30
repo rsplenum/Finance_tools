@@ -40,6 +40,16 @@ export function parseAmount(s: string, units = true): number | undefined {
   return k === undefined ? undefined : round2(n * k);
 }
 
+/** Parse amounts joined by "+" into their sum: "12000+8500+10196" is 30696 and "₹1,30,000 + 75 k" is 205000. A "+" with
+ * nothing beside it (one just typed, or doubled) is passed over. Undefined when any part is not an amount, is below nil or
+ * is too long to count: a sum is never taken from only some of its parts. Reads the text; never runs it. */
+export function parseSum(s: string): number | undefined {
+  const parts = s.split('+').filter((t) => t.trim() !== '').map((t) => parseAmount(t));
+  if (!parts.length || parts.some((n) => n === undefined || n < 0)) return undefined;
+  const sum = round2((parts as number[]).reduce((t, n) => t + n, 0));
+  return Number.isFinite(sum) ? sum : undefined;
+}
+
 /** Parse dd-mm-yyyy (also / or . separators) or yyyy-mm-dd to ISO yyyy-mm-dd; undefined when not a real date. */
 export function parseDate(s: string): string | undefined {
   const t = s.trim();

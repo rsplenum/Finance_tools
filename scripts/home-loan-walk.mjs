@@ -145,7 +145,7 @@ for (const width of [360, 390]) {
   if (!colours) fail('no shortfall shown with ₹5 lakh of cash on a ₹1 crore home');
   else {
     if (colours.warn === colours.amber) fail('the shortfall is still tenure\'s amber');
-    if (!/^.*Put down ₹[\d,]+ more \(₹[\d,]+ total\)/.test(colours.note)) fail(`the shortfall line says "${colours.note}"`);
+    if (!/^.*Pay ₹[\d,]+ more as down payment \(₹[\d,]+ total\)/.test(colours.note)) fail(`the shortfall line says "${colours.note}"`);
     console.log(`shortfall: ${colours.note} (${colours.warn})`);
   }
   await page.screenshot({ path: join(out, 'home-loan-390-short.png') });
