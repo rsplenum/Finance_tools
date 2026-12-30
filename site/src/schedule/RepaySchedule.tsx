@@ -214,8 +214,24 @@ function LiveStrip({ a, onLoan }: { a: Answer; onLoan: () => void }) {
     {a.vsEmi && <p class="mt-2 text-base text-ink">Interest <span class="font-semibold num">{shown(a.s.interest, exact)}</span>{vsShort(a)}</p>}
   </div>;
 }
-/** "· ₹x less than an EMI" from the engine's difference, or nothing. */
-const vsShort = (a: Answer) => { const e = a.s.interest - (a.vsEmi?.interest ?? a.s.interest); return Math.abs(e) < 0.5 ? ', the same as an EMI' : `, ${shown(Math.abs(e), Boolean(a.plan.exact))} ${e < 0 ? 'less' : 'more'} than an EMI`; };
+/** The first figure in the screen's words: a bullet loan pays interest until its end, and an instalment paid once is not "per month for 1 month". */
+const heroOf = (a: Answer) => {
+  const x = a.largest === undefined && a.kind !== 'emi' && a.kind !== 'tiered' ? a.s.stretches[0] : undefined, once = x && x.to === x.from && a.s.stretches.length > 1;
+  const bullet = a.kind === 'bullet' && a.s.stretches.length > 1, many = x && !once && !bullet && a.s.stretches.length > 1;
+  const next = (i: number) => shown(a.s.stretches[i].amount, Boolean(a.plan.exact));
+  // At 0% there is no interest to pay: the schedule is one payment of the loan, with the last instalment.
+  if (bullet && !(x!.amount > 0)) return { label: 'One payment', short: 'One payment', figure: next(a.s.stretches.length - 1), per: 'at the end of the tenure' };
+  const label = bullet ? 'Interest only' : a.kind === 'emi' && a.every !== 'month' ? 'The instalment' : a.hero.label;
+  return { label: many ? 'The instalment' : label, short: many ? a.hero.label : label, figure: a.hero.figure,
+    per: bullet ? `${a.hero.per}, then ${a.s.stretches.length === 2 ? `a last payment of ${next(1)}` : 'the loan is repaid'}` : once ? (a.kind === 'equal-principal' && a.s.last < a.s.first ? `and less every ${a.every} after it` : 'and a different amount after it') : many ? `${a.hero.per.replace(' for ', ' for the first ')}, then ${a.s.stretches.length === 2 ? next(1) : 'the amount changes'}` : a.hero.per };
+};
+/** The interest against an EMI's, all three amounts said. */
+const vsEmiSaid = (a: Answer) => {
+  const exact = Boolean(a.plan.exact), own = a.s.interest, emi = a.vsEmi!.interest, d = own - emi, same = a.plan.prepay?.length || a.plan.rates?.length ? ' with the same lump sums and rate changes' : '';
+  return Math.abs(d) < 0.5 ? a.vsEmi!.text : `The total interest is ${shown(own, exact)}, ${shown(Math.abs(d), exact)} ${d < 0 ? 'less' : 'more'} than the ${shown(emi, exact)} an EMI on this loan${same} would cost.`;
+};
+/** ", ₹x less than with EMIs" from the engine's difference, or nothing. */
+const vsShort = (a: Answer) => { const e = a.s.interest - (a.vsEmi?.interest ?? a.s.interest); return Math.abs(e) < 0.5 ? ', the same as with EMIs' : `, ${shown(Math.abs(e), Boolean(a.plan.exact))} ${e < 0 ? 'less' : 'more'} than with EMIs`; };
 /** A part of a whole as a bar: drawn only, the figures said beside it. */
 function Bar({ part, whole, tone = 'bg-ink' }: { part: number; whole: number; tone?: string }) {
   const w = whole > 0 ? Math.max(0, Math.min(100, (part / whole) * 100)) : 0;
@@ -236,7 +252,7 @@ function Against({ a }: { a: Answer }) {
     {most !== undefined && a.largest === undefined && <div data-testid="schedule-most" class="mt-6">
       {rows([['This loan', loan, 'bg-ink'], ['The most the surplus repays', most, 'bg-marigold']])}</div>}
     {a.vsEmi && <div class="mt-6">
-      <p data-testid="schedule-vs-emi" class="text-lg font-medium text-ink">{a.vsEmi.text}</p>
+      <p data-testid="schedule-vs-emi" class="text-lg font-medium text-ink">{vsEmiSaid(a)}</p>
       {emi !== undefined && rows([[`Interest, ${KIND_WORDS[a.kind].label.toLowerCase()}`, a.s.interest, 'bg-ink'], ['Interest, an EMI', emi, 'bg-ink-muted']])}
     </div>}
     {a.saves && <p data-testid="schedule-saves" class="mt-4 text-lg font-medium text-ink">{a.saves}</p>}
@@ -356,12 +372,12 @@ const resumeLines = (f: Facts) => [
   f.kind ? KIND_WORDS[f.kind].label : undefined,
 ];
 
-export function RepaySchedule() {
-  const [own, setOwn] = useState<Facts>(blank);
+export function RepaySchedule(p: { open?: Facts }) {
+  const [own, setOwn] = useState<Facts>(p.open ?? blank);
   // Kept answers wait on their card, Carry on or Start fresh (MODE2, smooth-flow 1).
   const held = useHeld(), kept = held.value<Facts>('schedule');
   useKept('schedule', own, setOwn, blank(), undefined, held);
-  const [step, setStep] = useState<StepId>('kind');
+  const [step, setStep] = useState<StepId>(p.open ? 'answer' : 'kind');
   const ex = useExample<Facts, StepId>(own, setOwn, {
     // The term loan guide's button opens the sample with the reader's own loan in it (carry.ts).
     make: () => ({ ...example(), ...carriedOf(location.search) }),
@@ -476,7 +492,7 @@ export function RepaySchedule() {
     const assumed = stands.filter((x) => railOf(x.step) === id).map((x) => ({ id: x.id, what: x.a.what, shown: x.a.shown, go: toBox(x.to) }));
     return { id, name: nameOf(id), left, lines, done: !left && lines.length > 0,
       ...(assumed.length ? { assumed } : {}),
-      ...(id === 'long' && ok ? { sums: <Total label={a.hero.label} value={a.hero.figure} note={a.hero.per} testid="sched-review-emi" /> } : {}) }; }),
+      ...(id === 'long' && ok ? { sums: <Total label={heroOf(a).label} value={heroOf(a).figure} note={heroOf(a).per} testid="sched-review-emi" /> } : {}) }; }),
     { id: 'answer', name: 'Your schedule', left: 0, done: ok, lines: [], stop: true, key: ok ? `${a.view.count} instalments` : undefined,
       sums: ok && <Stack title={a.view.level} testid="sched-review-loan" parts={[{ label: 'Loan repaid', n: a.view.n.loan, text: `₹${a.view.loan}` }, { label: a.s.added ? 'Interest, including the moratorium interest' : 'Interest', n: a.view.n.interest, text: `₹${a.view.interest}` }]} /> }];
   const steps = [...railIds, 'answer'] as StepId[];
@@ -493,7 +509,7 @@ export function RepaySchedule() {
   const schedPaper = useMemo(() => (schedAtEnd && !('needs' in a) ? scheduleDoc(a, isoDate(new Date())) : undefined), [schedAtEnd, a]);
   const schedFindings: SheetFindings | undefined = step === 'answer' && ok ? {
     kpis: [
-      { id: 'inst', label: a.hero.label, value: a.hero.figure, tone: 'good' },
+      { id: 'inst', label: heroOf(a).short, value: heroOf(a).figure, tone: 'good' },
       { id: 'interest', label: 'Total interest', value: `₹${a.view.interest}` },
       { id: 'paid', label: 'Total paid', value: `₹${a.view.paid ?? ""}` },
       { id: 'count', label: 'Instalments', value: String(a.view.count) },
@@ -653,7 +669,7 @@ export function RepaySchedule() {
         </> : a.blocked.length ? (
           <div data-testid="schedule-blocked" class="rounded-card border border-line bg-field px-4 py-3 text-ink"><p>The schedule is not shown: a second calculation did not agree ({a.blocked[0]}).</p><TellUs class="mt-1" /></div>
         ) : <>
-          <Asked id="schedule-hero" testid="schedule-hero" first fig="word" q={a.hero.label} word={a.hero.figure} a={a.hero.per} />
+          <Asked id="schedule-hero" testid="schedule-hero" first fig="word" q={heroOf(a).label} word={heroOf(a).figure} a={heroOf(a).per} />
           <Against a={a} />
           {a.notes.map((t) => <p key={t} class="mt-3 text-base text-ink">{t}</p>)}
           <TierAnswer a={a} />
@@ -683,7 +699,7 @@ function barText(a: ReturnType<typeof answerOf>): string {
   if ('needs' in a) return 'Still needed for the schedule';
   if (a.blocked.length) return 'The schedule is not shown: a second calculation did not agree.';
   const most = a.most !== undefined && a.largest === undefined ? ` · the most the surplus repays ${shown(a.most, Boolean(a.plan.exact))}` : '';
-  return `${a.hero.label}: ${a.hero.figure} ${a.hero.per}${most} · total interest ₹${a.view.interest}${a.vsEmi ? vsShort(a) : ''}`;
+  return `${heroOf(a).label}: ${heroOf(a).figure} ${heroOf(a).per}${most} · ${a.s.interest > 0 ? `total interest ₹${a.view.interest}${a.vsEmi ? vsShort(a) : ''}` : 'no interest'}`;
 }
 
 /** What is left, a chip each, each opening its box on its step. */

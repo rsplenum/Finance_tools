@@ -25,6 +25,7 @@ import { rupee } from '../../../engine/cast';
 
 export * from './plan-state';
 import { BHK_CHOICES, HOLDS_CHOICES, boxRules, withTake, LEVEL_NAMES, dmy, groupKey, inputOf, planNeeds, qtyText, same, sideOf, sideRange, sideUnit, type Made, type PlanState } from './plan-state';
+import { groupedFlag } from './screen-words';
 
 
 // ---- Words ----
@@ -53,7 +54,6 @@ export const roundRupees = (n: number) => lakhCrore(n, { places: 1, about: false
  * its own word (UX4, review finding 5; the documents since UX5, D-UX-87). */
 const KIND_WORD: Record<ItemKind, string> = { fixed: 'Fixed works', movable: 'Movable items', appliance: 'Equipment' };
 /** The engine writes the carpet area in a flag as a bare number ("yours is 1000"); on screen it is grouped as every figure is (UX4, finding 10). */
-const groupedFlag = (t: string) => t.replace(/\byours is (\d{4,})\b/g, (_, n: string) => `yours is ${inr(Number(n))}`);
 export const TITLE: Record<WorkKind, string> = { build: 'Estimate of cost of construction', extend: 'Estimate of cost of an extension', renovate: 'Estimate of cost of renovation', interiors: 'Estimate of cost of interiors and furnishing', commercial: 'Estimate of cost of construction of a commercial building', factory: 'Estimate of cost of a factory shed' };
 /** A part on its own (D-UX-276): its document's title, and what its cost a sq ft is of. */
 const PART_TITLE: Record<Part, string> = { kitchen: 'Estimate of cost of kitchen renovation', bathrooms: 'Estimate of cost of bathroom renovation', paint: 'Estimate of cost of painting' };
@@ -198,7 +198,7 @@ export interface PlanPreview { needs: string[]; blocked?: string; view?: PlanVie
 export function planPreview(state: PlanState): PlanPreview {
   // FLOW1: the page, the model and the papers read the case as its early choices leave it.
   const s = fitted(state), needs = planNeeds(s);
-  if (needs.length) return { needs, early: assumedSoFar(inputOf(s)).map((a) => ({ what: a.what, brief: a.brief, reason: a.reason })) };
+  if (needs.length) return { needs, early: assumedSoFar(inputOf(s)).map((a) => ({ what: a.what, brief: groupedFlag(a.brief), reason: a.reason })) };
   const input = inputOf(s), e = architect(input);
   if (!('total' in e)) return stopped(e);
   const runs = levelRuns(input);

@@ -12,14 +12,14 @@ describe('the tenure follows the moratorium and how often', () => {
   it('moratorium 6, quarterly, 85 months: 79 months is 26 quarters and a month; 84 or 87 fit, 84 is nearer', () => {
     const [m] = one({ tenureMonths: 85, holidayMonths: 6, every: 3 });
     expect(m.field).toBe('tenure');
-    expect(m.fits).toBe('84 months or 87 months');
+    expect(m.fits).toBe('a total tenure of 84 months or 87 months, including the moratorium');
     expect(m.take).toEqual({ tenure: 84 });
   });
   it('86 months: 87 is nearer (1 against 2)', () => expect(one({ tenureMonths: 86, holidayMonths: 6, every: 3 })[0].take).toEqual({ tenure: 87 }));
   it('yearly, 18 months: 12 and 24 tie at 6; the longer is taken', () => expect(one({ tenureMonths: 18, every: 12 })[0].take).toEqual({ tenure: 24 }));
   it('yearly, 6 months: only 12 fits', () => {
     const [m] = one({ tenureMonths: 6, every: 12 });
-    expect(m.fits).toBe('12 months');
+    expect(m.fits).toBe('a total tenure of 12 months');
     expect(m.take).toEqual({ tenure: 12 });
   });
   it('a tenure within the moratorium: no tap, what fits said', () => {

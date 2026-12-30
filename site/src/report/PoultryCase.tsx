@@ -24,10 +24,10 @@ const SOURCE = 'Starting prices are illustrative 2026 figures. Change any figure
 const same = (a: PoultryInputs, b: PoultryInputs) => (Object.keys(a) as (keyof PoultryInputs)[]).every((k) => a[k] === b[k]);
 const birdsOf = (n: number) => `${inr(n)} birds`;
 
-export default function PoultryCase(p: { month: string }) {
+export default function PoultryCase(p: { month: string; open?: Partial<PoultryInputs> }) {
   const [y, m] = p.month.split('-').map(Number);
   const today = useMemo(() => new Date(Date.UTC(y, m - 1, 1)), [p.month]);
-  const [v, setV] = useState<PoultryInputs>({ ...POULTRY_START });
+  const [v, setV] = useState<PoultryInputs>({ ...POULTRY_START, ...p.open });
   const read = useRef(false);
   const out = useMemo(() => poultryView(v, today), [v, today]);
   const changed = !same(v, POULTRY_START);

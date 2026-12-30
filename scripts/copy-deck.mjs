@@ -46,6 +46,8 @@ export function faults(line, { shortWords = 'short', extra = [] } = {}) {
   for (const a of amountsOf(whole)) if (new RegExp(`^ (?:${shortWords})\\b`).test(whole.slice(a.end)) && !closes(whole, a)) out.push(`${a.text} short: the two amounts it lies between are not both said`);
   if (/[₹$€£]0(?![\d.,]*[1-9])(?!\.\d)/.test(says)) out.push('an amount of nil: say there is none, or say nothing');
   if (/(^|\s)-\s?[₹$€£\d]/.test(whole)) out.push('a hyphen for a minus sign');
+  if (/[₹$€£][-−]\d/.test(whole)) out.push('the minus sign goes before the currency sign');
+  if (/(?<![\d.,])(\d[\d.,]*) to \1(?![\d]|[.,]\d)/.test(whole)) out.push('a range from a number to itself');
   if (/\s[<>≤≥→]\s/.test(says)) out.push('a symbol in a sentence: say it in words');
   if (/(?<![\d.,₹–-])(?<!(?:to|and|or) )\b1 (?:\w+ )?(years|months|days|EMIs|loans|instalments|applicants|incomes)\b/.test(whole)) out.push('one, with a plural');
   if (/\b(\w+) \1\b/i.test(says.replace(/\b(that that|had had)\b/gi, ''))) out.push('a word said twice');

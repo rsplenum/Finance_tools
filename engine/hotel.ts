@@ -135,7 +135,7 @@ export function hotelCase(c: Partial<HotelInputs> = {}): BusinessModel {
     const rooms = output * night.room, fb = output * night.fb, sales = rooms + fb;
     const variable = [
       { line: 'Toiletries, laundry, booking commission and card charges', amount: round2((rooms * roomPct) / 100) },
-      { line: 'Food, drinks and gas for the restaurant', amount: round2((fb * foodPct) / 100) },
+      ...(fb > 0 ? [{ line: 'Food, drinks and gas for the restaurant', amount: round2((fb * foodPct) / 100) }] : []),
       { line: 'Power and water for the rooms sold', amount: round2(output * S.powerNight) },
     ];
     const fixed = [
@@ -152,7 +152,8 @@ export function hotelCase(c: Partial<HotelInputs> = {}): BusinessModel {
     id: H.id, business: H.business, unit: `${n} rooms, ${v.kind === 'owned' ? 'in its own building' : 'in a leased building'}`, source: H.source, capital: { page: '', lines, total }, years, slips: [],
     leftOut, quoted: { page: '', irrPct: 0, bcr: 0, npw: 0, discountPct: 0 }, cover: { page: '', years: [] },
     walk: walkOf(years, lines, { name: 'Room nights', unit: 'room night', price: v.adr }, night.variablePct, { marginPct: v.marginPct, ratePct: v.ratePct, years: v.years }, 6, 'emi',
-      [{ name: 'Restaurant, food and soft drinks', unit: 'room night', price: night.fb }]),
+      // With no restaurant sales there is no second product: priced at nil, it stopped the whole report.
+      night.fb > 0 ? [{ name: 'Restaurant, food and soft drinks', unit: 'room night', price: night.fb }] : []),
     jobs: staffOf(v).full, kind: 'service', ...(S[v.kind].buildMonths ? { buildMonths: S[v.kind].buildMonths } : {}),
   };
 }

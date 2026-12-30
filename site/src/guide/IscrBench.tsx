@@ -51,9 +51,9 @@ export default function IscrBench({ start: c, who, rows, norm, level, tax: assum
         <Typed id="is-pbdit" label="Annual operating profit (PBDIT)" value={s.pbdit} set={put('pbdit')} bad={pbdit === undefined} hint="Profit before depreciation, interest and tax." />
         <Typed id="is-dep" label="Depreciation" value={s.dep} set={put('dep')} bad={dep === undefined} />
         <Typed id="is-int" label="Annual interest" value={s.int} set={put('int')} bad={int === undefined} hint="On every loan of the business." />
-        <Typed id="is-prin" label="Annual principal repayment" value={s.prin} set={put('prin')} bad={prin === undefined} hint="The part of the year’s instalments that repays the loan. Type 0 in an interest-only year." />
+        <Typed id="is-prin" label="Annual principal repayment" value={s.prin} set={put('prin')} bad={prin === undefined} hint="The principal repaid in the year, without the interest. Type 0 in an interest-only year." />
         <MoreOptions what="the tax rate" class="-mt-px">
-          <Typed id="is-tax" label="Income tax rate" unit="%" value={s.tax} set={put('tax')} bad={tax === undefined} hint={`${assumed.pct}% is assumed. ${assumed.reason}`} />
+          <Typed id="is-tax" label="Income tax rate" unit="%" value={s.tax} set={put('tax')} bad={tax === undefined} hint={`${assumed.pct}% is assumed: a firm’s tax of 30% and the 4% cess on it. Type your own rate if it differs.`} />
         </MoreOptions>
       </Controls>
 

@@ -315,7 +315,7 @@ export const withLift = (s: PlanState, on: boolean | undefined): PlanState =>
   noted(s, { ...s, lift: on }, on === undefined ? 'The lift back to the rule' : s.kind === 'commercial' ? (on ? 'Lifts in' : 'No lifts') : on ? 'A lift in' : 'No lift');
 /** A new house's steel a sq ft as typed (UX-39.2); empty puts the rule's back. */
 export const withSteel = (s: PlanState, text: string): PlanState =>
-  noted(s, { ...s, steel: text }, text.trim() ? `Steel to ${text.trim()} kg a sq ft` : 'The steel back to the rule');
+  noted(s, { ...s, steel: text }, text.trim() ? `Steel to ${text.trim()} kg per sq ft` : 'The steel back to the rule');
 /** The ceiling height as typed; empty puts the rule's back. */
 export const withHeight = (s: PlanState, text: string): PlanState => {
   const what = s.kind === 'factory' ? 'The height to the eaves' : s.kind === 'commercial' ? 'The floor-to-floor height' : 'The ceiling';

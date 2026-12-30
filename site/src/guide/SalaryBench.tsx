@@ -47,8 +47,8 @@ export default function SalaryBench({ start, who, rows, keepRule, cta }: { start
               <AmountBar name="Property value" scale={top} parts={[{ name: 'Property', value: value!, wash: 'plain' }]} />
             </figure>
             <p class="mt-5 text-sm text-ink">{a.sets === 'salary'
-              ? `After ${rs(Math.round(a.keep))} for living costs and ${rs(running!)} of existing EMIs, ${rs(Math.round(a.room))} per month is left for the new EMI.`
-              : `The salary could support ${rs(a.bySalary)}, but RBI’s limit on this property is ${rs(a.byRbi)}.`}</p>
+              ? `Out of ${rs(Math.round(a.income))} per month, ${rs(Math.round(a.keep))} is kept for living costs${running ? ` and ${rs(running)} goes to existing EMIs` : ''}, so ${rs(Math.round(a.room))} is left for the new EMI.`
+              : `The salary could support a loan of ${rs(a.bySalary)}, but RBI’s limit on this property is ${rs(a.byRbi)}, so the loan stops there.`}</p>
             <Go href={`/eligibility/?${linkOf(a.link)}`} cta={cta} />
           </>}
       </div>

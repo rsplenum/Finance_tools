@@ -10,6 +10,7 @@ import { read, rs } from './calc-parts';
 import { Bench, Controls, Typed, Slider, Choice, Headline, Figures, Go } from './workbench';
 import { RatioBar } from './bars';
 import { useBench, handoff, type Case, type SnapRow } from './use-bench';
+import { monthLeft } from '../../../engine/say-guides';
 
 type K = 'loan' | 'tarun' | 'surplus' | 'drawings' | 'rate' | 'years';
 const KINDS = { loan: 'amount', tarun: ['no', 'yes'], surplus: 'amount', drawings: 'amount', rate: { min: 7, max: 18 }, years: { min: 1, max: 7 } } as const;
@@ -20,7 +21,7 @@ export default function MudraBench({ start, who, rows, level, base, holiday, cta
   const loan = read(s.loan), surplus = read(s.surplus), drawings = read(s.drawings), rate = Number(s.rate), years = Number(s.years);
   const missing = [!loan && 'the loan', surplus === undefined && 'the month’s cash surplus', drawings === undefined && 'the household drawings (0 if none)'].filter(Boolean) as string[];
   const m = missing.length ? undefined : mudraBench({ loan: loan!, tarunRepaid: s.tarun === 'yes', ratePct: rate, years, surplusMonth: surplus!, drawingsMonth: drawings! });
-  const tone = !m || m.coverAfter < 1 ? 'bad' : m.coverAfter < level ? 'plain' : 'good', two = (n: number) => `${ratio(n, level)} times`;
+  const tone = !m || m.coverAfter < 1 ? 'bad' : m.coverAfter < level ? 'plain' : 'good', two = (n: number) => `${ratio(n, level).replace(/^-/, '−')} times`;
   const href = handoff('mudra', base, { machinery: loan ?? 0, loan: loan ?? 0, rate: s.rate, tenure: years * 12 + holiday, tarun: s.tarun });
   return (
     <Bench>
@@ -44,7 +45,7 @@ export default function MudraBench({ start, who, rows, level, base, holiday, cta
               <RatioBar name="Cash cover before household drawings" shown={two(m.coverBefore)} value={m.coverBefore} level={level} scale={Math.max(3, m.coverBefore)} />
               <RatioBar name="Cash cover after household drawings" shown={two(m.coverAfter)} value={m.coverAfter} level={level} scale={Math.max(3, m.coverBefore)} />
             </div>
-            <p class={`mt-4 text-sm ${tone === 'bad' ? 'text-bad' : 'text-ink'}`}>{m.leftMonth < 0 ? `Short by ${rs(Math.round(-m.leftMonth))} per month: the EMI, the fee and the drawings come to more than the surplus.` : `${rs(Math.round(m.leftMonth))} left each month after the EMI, the fee and the drawings.`}</p>
+            <p class={`mt-4 text-sm ${tone === 'bad' ? 'text-bad' : 'text-ink'}`}>{monthLeft({ surplus: surplus!, emi: m.emi, fee: m.dueMonth - m.emi, drawings: drawings!, show: rs })}</p>
             <Go href={href} cta={cta} />
           </>}
       </div>

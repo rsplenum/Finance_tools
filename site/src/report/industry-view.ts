@@ -16,14 +16,15 @@ import type { YearRow } from '../worked/YearChart';
 import { businessState } from './business';
 import { inputOf } from './model';
 
-export const rs = (n: number) => `₹${inr(Math.round(n))}`;
+export const rs = (n: number) => { const r = Math.round(n); return `${r < 0 ? '−' : ''}₹${inr(Math.abs(r))}`; };
 const two = (n: number) => n.toFixed(2);
 /**
  * A ratio to two decimals that keeps its side of the benchmark (Rahul, 21-12-2026): a DSCR of 1.249 against 1.25 would
  * round to a failing "1.25" in red, so it prints 1.24; a debt-equity of 3.004 against "at most 3.00" prints 3.01. A figure
  * that meets its benchmark rounds as usual.
  */
-export function sidedRatio(n: number, level?: number, at: 'least' | 'most' = 'least'): string {
+export const sidedRatio = (n: number, level?: number, at: 'least' | 'most' = 'least'): string => sided(n, level, at).replace(/^-/, '−');
+function sided(n: number, level?: number, at: 'least' | 'most' = 'least'): string {
   const t = n.toFixed(2);
   if (level === undefined || !Number.isFinite(level) || !Number.isFinite(n)) return t;
   const fails = at === 'least' ? n < level - 1e-9 : n > level + 1e-9, shown = Number(t);

@@ -12,6 +12,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { HOTEL_FACTS, pctWords, seasonOf } from './hotel-page';
 import { onHotel, hotelShown } from './hotel-store';
 import { rs } from './industry-view';
+import { leanMonths } from '../../../engine/say-guides';
 
 const at = (n: number, top: number) => `${Math.min(100, Math.max(0, (n / top) * 100))}%`;
 const FULL = { Jan: 'January', Feb: 'February', Mar: 'March', Apr: 'April', May: 'May', Jun: 'June', Jul: 'July', Aug: 'August', Sep: 'September', Oct: 'October', Nov: 'November', Dec: 'December' } as Record<string, string>;
@@ -47,7 +48,7 @@ export default function SeasonChart() {
       <span class="pointer-events-none absolute right-0 text-xs text-ink-muted tabular-nums" style={{ bottom: 'calc(50% + 2px)' }} aria-hidden="true">50%</span>
       <ol class="absolute inset-0 grid grid-cols-12 items-end gap-1 pr-9 sm:gap-2">
         {s.months.map((m) => <li key={m.month} class="relative flex h-full flex-col justify-end">
-          <span class="sr-only">{FULL[m.month]}: {pctWords(m.occupancyPct)} of rooms sold, {m.cash < 0 ? `${rs(-m.cash)} short` : `${rs(m.cash)} left`} after the costs and the EMI.</span>
+          <span class="sr-only">{FULL[m.month]}: {pctWords(m.occupancyPct)} of rooms sold, {m.cash < 0 ? `the costs and the EMI are ${rs(-m.cash)} more than the sales` : `${rs(m.cash)} left after the costs and the EMI`}.</span>
           <span class="mb-1 text-center text-[0.6875rem] leading-none font-medium text-ink tabular-nums sm:text-xs" aria-hidden="true">{Math.round(m.occupancyPct)}</span>
           <span class={`block w-full rounded-t-sm ${below(m.occupancyPct) ? 'bg-bad/55' : 'bg-marigold'}`} style={{ height: at(m.occupancyPct, top) }} aria-hidden="true"></span>
         </li>)}
@@ -74,7 +75,7 @@ export default function SeasonChart() {
     </dl>
     <p class="mt-2 max-w-prose text-sm text-ink-muted">
       {s.need > 0
-        ? `${s.short} ${s.short === 1 ? 'month falls' : 'months fall'} below the break-even line, ${s.from === s.to ? FULL[s.from!] : `${FULL[s.from!]} to ${FULL[s.to!]}`}. Together they fall ${rs(s.need)} short of the costs and the EMI, so the hotel must set aside that much cash from its busy months.`
+        ? leanMonths({ short: s.short, first: FULL[s.from!], last: FULL[s.to!], need: s.need, year: s.months.reduce((a, m) => a + m.cash, 0), show: rs })
         : `No month falls short. The leanest, ${FULL[s.lean.month]}, still leaves ${rs(s.lean.cash)} after the costs and the EMI.`}
     </p>
 

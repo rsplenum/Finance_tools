@@ -398,7 +398,7 @@ function houseSection(e: ArchitectEstimate, ft: boolean, sewer: boolean, o: { at
   }
   const words = h.added ? `${n} new floor${n > 1 ? 's' : ''} on your house` : `${n} floor${n > 1 ? 's' : ''}`;
   return { w: L + W + wall + Rt, h: oy + under + 2 * f, px, marks,
-    label: `A cut through the house: ${words}, ${len(F, ft)} floor to floor with ${len(H, ft)} ceilings; a ${len(p, ft)} parapet and a ${len(hs.cabin.h, ft)} stair ${h.lift > 0 ? 'and lift ' : ''}cabin on the terrace${h.lift > 0 ? `, the lift’s well from a ${len(hs.lift.pit, ft)} pit to ${len(hs.lift.overhead, ft)} over the top floor,` : ''} with a ${inr(w.tank)} litre tank${h.added ? '' : `; a ${inr(w.sump)} litre sump${sewer ? ' and the city’s sewer' : ` and a ${inr(w.septic)} litre septic tank`}`}.` };
+    label: `A cut through the house: ${words}, ${len(F, ft)} floor to floor with ${len(H, ft)} ceilings; a ${len(p, ft)} parapet and ${/^(8|11|18)/.test(len(hs.cabin.h, ft)) ? 'an' : 'a'} ${len(hs.cabin.h, ft)} stair ${h.lift > 0 ? 'and lift ' : ''}cabin on the terrace${h.lift > 0 ? `, the lift’s well from a ${len(hs.lift.pit, ft)} pit to ${len(hs.lift.overhead, ft)} over the top floor,` : ''} with a ${inr(w.tank)} litre tank${h.added ? '' : `; a ${inr(w.sump)} litre sump${sewer ? ' and the city’s sewer' : ` and a ${inr(w.septic)} litre septic tank`}`}.` };
 }
 const water = (bhk: ArchitectEstimate['bhk']) => waterOf(bhk);
 
@@ -490,14 +490,14 @@ function steelDrawing(typed: number, usual: number, floors: number): Drawing {
   const bottom = top + bands.length * (row + gap) - gap, axis = bottom + 8 / px;
   marks.push({ t: 'path', d: `M${n3(X(0))} ${n3(axis)}H${n3(X(maxK))}` + Array.from({ length: maxK + 1 }, (_, k) => `M${n3(X(k))} ${n3(axis)}v${n3(4 / px)}`).join(''), c: 'line' });
   for (let k = 0; k <= maxK; k++) marks.push({ t: 'text', x: X(k), y: axis + 4 / px + 1.1 * f, s: f, text: String(k), c: 'muted', a: 'middle' });
-  marks.push({ t: 'text', x: X(maxK), y: axis + 4 / px + 2.4 * f, s: f, text: 'kg a sq ft', c: 'muted', a: 'end' });
+  marks.push({ t: 'text', x: X(maxK), y: axis + 4 / px + 2.4 * f, s: f, text: 'kg per sq ft', c: 'muted', a: 'end' });
   marks.push({ t: 'path', d: `M${n3(X(typed))} ${n3(top - 24 / px)}V${n3(axis)}`, c: 'bad' },
     { t: 'text', x: X(typed), y: top - 28 / px, s: 1.1 * f, text: `${typed} kg entered`, c: 'warn', a: typed > maxK * 0.7 ? 'end' : typed < maxK * 0.3 ? 'start' : 'middle', b: true },
     { t: 'path', d: `M${n3(X(usual))} ${n3(top)}V${n3(bottom)}`, c: 'wall' });
   const h = axis + 4 / px + 3.8 * f + 6 / px;
   marks.push({ t: 'text', x: X(usual), y: h - 4 / px, s: f, text: `${usual} kg, the usual`, c: 'text', a: usual > maxK * 0.7 ? 'end' : 'middle', b: true });
   return { w: maxK + 2 * L, h, px, marks,
-    label: `Steel a sq ft: ${typed} kg entered, ${usual} kg the usual; ${bands.map((b) => `${b.low}–${b.high} kg ${b.upTo !== undefined ? `up to ${b.upTo} floors` : 'from more floors'}`).join(', ')}; this house has ${floors}.` };
+    label: `Steel per sq ft: ${typed} kg entered, ${usual} kg the usual; ${bands.map((b) => `${b.low}–${b.high} kg ${b.upTo !== undefined ? `up to ${b.upTo} floors` : 'for more floors'}`).join(', ')}; this house has ${floors}.` };
 }
 
 /** A note's drawing: as typed and, beside it at the same scale, with the usual figure; the steel is one chart. */
@@ -528,7 +528,7 @@ export function misfitDrawn(field: 'height' | 'lift' | 'steel' | 'plot', e: Arch
     const at = Math.min(flatSection(e, room(e), ft).px, flatSection(u, room(u), ft).px);
     return { typed: flatSection(e, room(e), ft, at), usual: flatSection(u, room(u), ft, at), words: { typed: `At ${len(e.heightM, ft)}, as entered`, usual: `At ${len(u.heightM, ft)}` } };
   }
-  return { typed: steelDrawing(typedSteel ?? h.steel, hu.steel, h.floors), words: { typed: 'Steel a sq ft' } };
+  return { typed: steelDrawing(typedSteel ?? h.steel, hu.steel, h.floors), words: { typed: 'Steel per sq ft' } };
 }
 
 // ---- The whole ----

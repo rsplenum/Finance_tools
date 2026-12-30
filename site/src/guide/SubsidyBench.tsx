@@ -38,7 +38,7 @@ export default function SubsidyBench({ start, who, rows, base, holiday, cta }: {
               { name: 'Subsidy', value: x.margin, shown: rs(Math.round(x.margin)), tone: 'gift' },
               { name: 'Loan left after subsidy', value: x.repaid, shown: rs(Math.round(x.repaid)), tone: 'loan' }]} />
             <Figures items={[[`Bank finance, ${100 - x.ownPct}%`, rs(Math.round(x.loan))], ['EMI after the subsidy', rs(p.emi)], ['EMI without it', rs(p.emiWithout)]]} />
-            <p class="mt-4 text-sm text-ink">{x.capped ? `The subsidy stops at a cost of ${rs(x.ceiling)}; the bank may finance the rest without it. ` : ''}The bank keeps the subsidy as a deposit for {SCHEME_RULES.pmegp.lockYears} years.</p>
+            <p class="mt-4 text-sm text-ink">{x.capped ? `The subsidy is calculated on at most ${rs(x.ceiling)} of project cost. The bank may finance the cost above that, with no subsidy on it. ` : ''}The bank keeps the subsidy as a deposit for {SCHEME_RULES.pmegp.lockYears} years, then adjusts it against the loan.</p>
             <Go href={href} cta={cta} />
           </>}
       </div>

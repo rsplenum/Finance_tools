@@ -64,8 +64,8 @@ export function scheduleMisfits(p: Plan): ScheduleMisfit[] {
     const to = k >= 1 && T - low < high - T ? low : high;
     out.push({
       field: 'tenure', what: 'Tenure',
-      why: `After the moratorium${H ? ` of ${months(H)}` : ''}, ${months(T - H)} do not split into instalments every ${EVERY_WORDS[e]}.`,
-      fits: k >= 1 ? `${months(low)} or ${months(high)}` : months(high),
+      why: H ? `With one instalment every ${EVERY_WORDS[e]}, the time after the moratorium must be a whole number of ${EVERY_WORDS[e]}s. After the moratorium of ${months(H)}, ${months(T - H)} ${T - H === 1 ? 'is' : 'are'} left.` : `With one instalment every ${EVERY_WORDS[e]}, the tenure must be a whole number of ${EVERY_WORDS[e]}s, and ${months(T)} is not.`,
+      fits: `a total tenure of ${k >= 1 ? `${months(low)} or ${months(high)}` : months(high)}${H ? ', including the moratorium' : ''}`,
       take: { tenure: to }, takeText: `Use ${months(to)}`,
     });
   }

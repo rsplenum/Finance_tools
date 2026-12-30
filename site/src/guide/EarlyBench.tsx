@@ -55,7 +55,7 @@ export default function EarlyBench({ start, month, who, rows, cta }: { start: Ca
               </table>
             </div>
             <p class="mt-4 text-sm text-ink">{e.sooner.saves > e.smaller.saves + 0.5
-              ? `Reducing the tenure saves ${whole(e.sooner.saves - e.smaller.saves)} more, because the EMI stays at ${rs(e.emi)} and clears the balance faster.`
+              ? `Reducing the tenure saves ${whole(e.sooner.saves - e.smaller.saves)} more than reducing the EMI, because the EMI stays at ${rs(e.emi)} and clears the balance faster.`
               : 'With this little of the loan left, both ways save about the same.'}</p>
             <Go href={scheduleHref({ amount: amount!, rate, tenure: years * 12, holiday: 0, treat: 'paid', ...(lump ? { prepay: { at, amount: lump, then: tenure ? 'sooner' as const : 'smaller' as const } } : {}) })} cta={cta} />
             {yearly! > 0 && <p class="mt-2 text-sm text-ink-muted">The schedule opens with the one-time prepayment. To include the yearly prepayments, add {rs(Math.round(yearly!))} there as a further lump sum for each year.</p>}

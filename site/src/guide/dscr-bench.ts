@@ -61,7 +61,7 @@ function yearsOf(p: Whole): { years: YearRow[]; partLine?: string; belowLine?: s
     if (!(due > 0)) return;
     const part = !!p.partYears?.[fy], below = r !== undefined && r < LEVEL, ratio = R?.values[i] || undefined;
     years.push({ key: fy, label: fy, cash: Math.max(0, cash), due, cashText: `₹${at(A, i)}`, dueText: `₹${at(B, i)}`, ...(ratio ? { ratio } : {}), ...(below ? { below } : {}), ...(part ? { part } : {}),
-      spoken: `${fy}: cash for the loan ₹${at(A, i)}, loan due ₹${at(B, i)}${ratio ? `, DSCR ${ratio}` : ''}${part ? `, ${p.partYears![fy]}` : ''}${below ? `, below ${LEVEL_TEXT}` : ''}.` });
+      spoken: `${fy}: cash available ₹${at(A, i)}, debt service ₹${at(B, i)}${ratio ? `, DSCR ${ratio}` : ''}${part ? `, ${p.partYears![fy]}` : ''}${below ? `, below ${LEVEL_TEXT}` : ''}.` });
   });
   const parts = years.filter((y) => y.part).map((y) => y.label), low = years.filter((y) => y.below && !y.part).length;
   return {
@@ -112,13 +112,22 @@ export function benchView(id: DscrGuideId, o: DscrOver): BenchResult {
   let s: State, p: Preview;
   try { s = guideCase(id, o).s; p = previewOf(s); } catch { return { need: 'These figures do not make a statement.' }; }
   if (!whole(p)) return { need: said(p) };
-  const why = !p.verdict?.meets && p.verdict?.text.includes(': ') ? cap(p.verdict.text.slice(p.verdict.text.indexOf(': ') + 2).replace(/\.$/, '')) : BENCH_LINE;
+  const why = missWords(p) ?? (!p.verdict?.meets && p.verdict?.text.includes(': ') ? cap(p.verdict.text.slice(p.verdict.text.indexOf(': ') + 2).replace(/\.$/, '')) : BENCH_LINE);
   return { badge: p.verdict?.head ?? (p.verdict?.meets ? 'Meets both benchmarks' : 'Misses a benchmark'), why, tone: p.verdict?.meets ? 'good' : 'bad', cells: cellsOf(id, s, p), eq: equationOf(p, p.lowestYear), ...yearsOf(p) };
 }
 
 /** A row of the years table: the years to repay, what the case shows on them, and what the row sets on the bench. */
 export interface SnapRow { key: string; set: Record<string, string>; cells: string[]; on?: boolean }
 export interface YearsTable { head: string[]; rows: SnapRow[]; note: string }
+/** What the case misses, in words and with every figure it compares; nothing when it misses none. */
+function missWords(p: Preview): string | undefined {
+  const miss = (p.verdict?.rows ?? []).filter((r) => !r.ok);
+  if (!miss.length) return undefined;
+  const part = 'which pays only part of a year’s instalments and so raises the average';
+  return miss.map((r) => (r.id === 'minimum' ? `The lowest year, ${r.fy}, has a DSCR of ${r.text}, below the ${r.targetText} banks ask for`
+    : r.value < r.target ? `The average is ${r.text}, below ${r.targetText}${r.without ? `, and it falls to ${r.without.text} without ${r.without.fy}, ${part}` : ''}`
+    : `The average is ${r.text}, but it falls to ${r.without!.text} without ${r.without!.fy}, ${part}. Banks ask for ${r.targetText}`)).join('. ');
+}
 /** What a row misses, in the engine's figures: the lowest year, or the average as it reads without a last part year. */
 function missOf(p: Preview): string {
   const miss = (p.verdict?.rows ?? []).filter((r) => !r.ok).map((r) => (r.id === 'minimum' ? 'lowest year' : r.without && r.value >= r.target ? `average (${r.without.text} without ${r.without.fy})` : 'average'));

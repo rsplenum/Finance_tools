@@ -31,6 +31,13 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-117 (30-12-2026), the sentences with figures on every other calculator (row SAY-ALL).**
+- The reader then found two faults the deck could not: a hotel that ends the year at a loss was told to save "from its busy months" (`leanMonths` is now given the year’s cash), and the hotel’s restaurant slider at 0% stopped the whole calculator (a second product priced at nil; `engine/hotel.ts` leaves it out, test in `tests/hotel.test.ts`).
+
+| # | In Rahul's words | Seen before | Answer | Skill | State |
+|---|---|---|---|---|---|
+| 1 | "Do row SAY-ALL": the rest of the site’s figure sentences in the deck, with every fault it finds fixed | UX-116.2 | The home-loan pages, the schedule, the estimate, the guides’ calculators and the industry workbenches are drawn on their own cases and on bent ones, and every block of words with a figure is read off the page (`tests/read/pages.ts`, `tests/read/rendered.ts`). Found and fixed: a minus after the ₹ (₹-9,000), "can draw ₹0", "months 24 to 24", "1 days", an area with no comma, shortfalls that named the gap and not the two amounts behind it. The sentences that compare amounts are now in `engine/say-guides.ts`, each worked by hand in `tests/say-guides.test.ts` | plain-finance-copy, money-maths-checks | Done; a guide’s own paragraphs are outside the deck. No issued paper’s words moved |
+
 **UX-116 (30-12-2026), the sentences of all five tools, and why unclear ones keep coming back (row WORDS-TOOLS).**
 
 | # | In Rahul's words | Seen before | Answer | Skill | State |

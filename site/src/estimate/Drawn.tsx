@@ -27,7 +27,7 @@ const D = {
   plotNote: 'To scale from above, the front at the bottom.',
   full: 'Full screen', close: 'Close', changeRooms: 'Change the rooms',
   on: 'In', off: 'Left out',
-  average: 'Labour against the average of these cities: under × 1 costs less.',
+  average: '× 1 is the average labour cost of these cities. Labour costs less in a city below × 1, and more in a city above it.',
   each: 'For each sq ft built',
 };
 

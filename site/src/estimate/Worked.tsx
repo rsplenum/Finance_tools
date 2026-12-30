@@ -133,9 +133,9 @@ const BLOCK_OWNED: Record<string, BlockOwnKey> = { Parking: 'cars', Frame: 'bay'
 
 let budgetLoad: Promise<typeof import('./budget-view')> | undefined;
 
-export function EstimateWorked() {
-  const [own, setOwn] = useState<PlanState>(EMPTY_PLAN);
-  const [head, setHead] = useState<HeadId>('work');
+export function EstimateWorked({ open }: { open?: PlanState }) {
+  const [own, setOwn] = useState<PlanState>(open ?? EMPTY_PLAN);
+  const [head, setHead] = useState<HeadId>(open ? LAST : 'work');
   // KIT1 (UX-20.7): from the plan drawn or the verdict, a head opens in the one sheet over it; the reader stays.
   const pop = useStepPop(E.heads as Record<string, string>);
   const [past, setPast] = useState<PlanState[]>([]);

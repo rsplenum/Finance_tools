@@ -18,10 +18,10 @@ import { fixesOf } from './industry-view';
 const SOURCE = 'Cycle follows NABARD’s dairy model; starting prices are illustrative 2026 figures. Change any figure to match your local rates and quotations.';
 const same = (a: DairyInputs, b: DairyInputs) => (Object.keys(a) as (keyof DairyInputs)[]).every((k) => a[k] === b[k]);
 
-export default function DairyCase(p: { month: string }) {
+export default function DairyCase(p: { month: string; open?: Partial<DairyInputs> }) {
   const [y, m] = p.month.split('-').map(Number);
   const today = useMemo(() => new Date(Date.UTC(y, m - 1, 1)), [p.month]);
-  const [v, setV] = useState<DairyInputs>({ ...DAIRY_START });
+  const [v, setV] = useState<DairyInputs>({ ...DAIRY_START, ...p.open });
   const read = useRef(false);
   const out = useMemo(() => dairyView(v, today), [v, today]);
   const changed = !same(v, DAIRY_START);

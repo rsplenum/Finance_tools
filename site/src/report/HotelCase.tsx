@@ -22,10 +22,10 @@ const same = (a: HotelInputs, b: HotelInputs) => (Object.keys(a) as (keyof Hotel
 const roomsOf = (n: number) => `${n} rooms`;
 const W = HOTEL_FACTS.why;
 
-export default function HotelCase(p: { month: string }) {
+export default function HotelCase(p: { month: string; open?: Partial<HotelInputs> }) {
   const [y, m] = p.month.split('-').map(Number);
   const today = useMemo(() => new Date(Date.UTC(y, m - 1, 1)), [p.month]);
-  const [v, setV] = useState<HotelInputs>({ ...HOTEL_START });
+  const [v, setV] = useState<HotelInputs>({ ...HOTEL_START, ...p.open });
   const read = useRef(false);
   const out = useMemo(() => hotelView(v, today), [v, today]);
   const changed = !same(v, HOTEL_START);

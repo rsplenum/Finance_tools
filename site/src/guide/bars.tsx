@@ -59,7 +59,7 @@ export function MethodBar({ title, base, limit, own, nwc, short, scale, note }: 
       <p class="mt-1.5 flex flex-wrap gap-x-5 gap-y-1 text-sm tabular-nums">
         <span><span class="text-ink-muted">Bank finance </span><span class="font-medium text-ink">{whole(limit)}</span></span>
         <span><span class="text-ink-muted">Margin money </span><span class="font-medium text-ink">{whole(own)}</span></span>
-        {short > 0 && <span class="font-medium text-bad">{whole(short)} short of the margin</span>}
+        {short > 0 && <span class="font-medium text-bad">{hatched < own ? `${whole(hatched)} of it not covered by net working capital` : 'none of it covered by net working capital'}</span>}
         {short <= 0 && nwc > 0 && <span class="text-ink-muted">covered by net working capital</span>}
       </p>
     </figure>

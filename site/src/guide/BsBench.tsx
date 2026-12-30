@@ -23,7 +23,7 @@ type C = Extract<Calc, { kind: 'projbs' }>;
 interface S { growth: string; stockDays: string; debtorDays: string; capitalIn: string }
 const KEYS = ['growth', 'stockDays', 'debtorDays', 'capitalIn'] as const;
 const LEVERS = ['stockDays', 'debtorDays', 'capitalIn'] as const;
-const rs = (n: number) => `₹${inr(Math.round(n))}`;
+const rs = (n: number) => `${Math.round(n) < 0 ? '−' : ''}₹${inr(Math.abs(Math.round(n)))}`;
 const SHORT = 'repeating-linear-gradient(135deg,transparent 0 5px,color-mix(in srgb,var(--color-bad) 45%,transparent) 5px 6px)';
 
 /** The parts of each side, in the order they stack from the floor up, with their wash (walk-and-space 8). */
@@ -143,9 +143,9 @@ function bridgeTerms(y: BsYear, from: string): Term[] {
   return t;
 }
 
-export default function BsBench({ calc: c, who, rows, go }: { calc: C; who: string; rows: { key: string; set: Record<string, number | string> }[]; go: { cta: string } }) {
+export default function BsBench({ calc: c, who, rows, go, open }: { /** Figures to open on in place of the page’s own (the copy deck). */ open?: Partial<S>; calc: C; who: string; rows: { key: string; set: Record<string, number | string> }[]; go: { cta: string } }) {
   const start: S = { growth: String(c.growthPct), stockDays: '', debtorDays: '', capitalIn: '' };
-  const [s, setS] = useState<S>(start);
+  const [s, setS] = useState<S>({ ...start, ...open });
   const put = (k: keyof S) => (v: string) => setS((o) => ({ ...o, [k]: v }));
   const changed = KEYS.some((k) => s[k] !== start[k]);
 

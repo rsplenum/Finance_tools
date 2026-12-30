@@ -41,7 +41,7 @@ export default function GuestLine() {
       <ol class="space-y-4">
         {bars.map((b) => <li key={b.key}>
           <p class="flex items-baseline justify-between gap-3 text-sm"><span class="text-ink">{b.label}</span><span class="font-semibold text-ink tabular-nums">{one(b.n)} per day</span></p>
-          <div class="mt-1 h-5 rounded-sm bg-ink/6" role="img" aria-label={`${b.label}: ${one(b.n)} guests a day${g.withLoan !== undefined ? `, ${short(b.n) ? 'short of' : 'enough for'} the ${one(g.withLoan)} that cover the instalments` : ''}.`}>
+          <div class="mt-1 h-5 rounded-sm bg-ink/6" role="img" aria-label={`${b.label}: ${one(b.n)} guests per day${g.withLoan !== undefined ? `, ${short(b.n) ? 'short of' : 'enough for'} the ${one(g.withLoan)} that cover the instalments` : ''}.`}>
             <div class={`h-full rounded-sm ${short(b.n) ? 'bg-bad/60' : 'bg-marigold'}`} style={{ width: at(b.n, g.top) }}></div>
           </div>
         </li>)}
@@ -65,7 +65,7 @@ export default function GuestLine() {
       <ul class="mt-3 grid grid-cols-2 gap-x-6 gap-y-1.5 text-sm sm:grid-cols-3" aria-hidden="true">
         {parts.map((p) => <li key={p.key} class="flex items-center gap-2"><span class={`h-3 w-3 shrink-0 rounded-sm ${LOOK[p.key]}`}></span><span class="text-ink-muted">{p.label}</span><span class="ml-auto font-medium text-ink tabular-nums">₹{one(p.pct)}</span></li>)}
       </ul>
-      {g.left <= 0 && <p class="mt-2 text-sm font-medium text-bad">After costs and instalments, each ₹100 of sales falls ₹{one(-g.left)} short.</p>}
+      {g.left <= 0 && <p class="mt-2 text-sm font-medium text-bad">Of every ₹100 of sales, the costs and the loan instalments take ₹{one(100 - g.left)}, which is ₹{one(-g.left)} more than the sales bring in.</p>}
     </div>
   </figure>;
 }

@@ -26,7 +26,7 @@ function Pmegp({ c, who }: { c: Extract<Calc, { kind: 'pmegp' }>; who: string })
     <div aria-live="polite" class="mt-6 border-t border-line pt-5">
       {!p ? <p class="text-ink">{HELP}</p> : (<>
         <Out items={[[`Margin money, ${p.ratePct}%`, rs(p.margin), true], [`Own contribution, at least ${p.ownPct}%`, rs(p.own)], ['Bank loan, at most', rs(p.loan)], ['Loan after subsidy, at most', rs(p.repaid)]]} />
-        {p.capped && <p class="mt-4 text-sm text-ink-muted">The margin money is calculated on {rs(p.ceiling)}, PMEGP’s maximum for this sector.</p>}
+        {p.capped && <p class="mt-4 text-sm text-ink-muted">The subsidy, which PMEGP calls margin money, is calculated on at most {rs(p.ceiling)} of project cost in this sector.</p>}
       </>)}
     </div>
   </Shell>);
@@ -104,7 +104,7 @@ function BreakEvenCalc({ c, who }: { c: Extract<Calc, { kind: 'breakeven' }>; wh
       {vn !== undefined && vn >= 100 ? <p class="text-ink">Variable costs are 100% or more of sales: type a share below 100%.</p>
         : !b ? <p class="text-ink">{HELP} Type the variable costs as a share of sales, such as 70.</p> : (<>
         <Out items={[['Break-even sales', rs(b.bepSales), true], ['As % of sales', `${b.bepPct.toFixed(1)}%`], ['Monthly sales needed', `${inr(Math.round((b.units ?? 0) / 12))} ${c.many}`]]} />
-        <p class="mt-4 text-sm text-ink-muted">{b.safety >= 0 ? `Margin of safety: ${rs(b.safety)}, the sales that can fall away before a loss.` : `Sales are ${rs(-b.safety)} short of the break-even: a loss at these figures.`}</p>
+        <p class="mt-4 text-sm text-ink-muted">{b.safety >= 0 ? `Margin of safety: ${rs(b.safety)}, the sales that can fall away before a loss.` : `The sales of ${rs(sn!)} are ${rs(-b.safety)} below the break-even sales of ${rs(b.bepSales)}, so the business makes a loss.`}</p>
       </>)}
     </div>
   </Shell>);
