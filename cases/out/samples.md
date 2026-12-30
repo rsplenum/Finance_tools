@@ -1,6 +1,6 @@
 # Cases run: `samples.json`
 
-Run through the engine on 2026-12-25. ✅ matches: 2 · • no expectation: 5.
+Run through the engine on 2026-12-30. ✅ matches: 2 · • no expectation: 5.
 
 Every figure in **the engine says** is the engine's; every figure in **the case says** is the case's own working, to be checked. A ⚠️ is a question for both of us, not a verdict on either.
 
@@ -1162,7 +1162,9 @@ The engine's outcome: **answer**.
   "exposure": {
     "termLoan": 3500000,
     "wcLimit": 1250000,
-    "total": 4750000
+    "total": 4750000,
+    "interest": 0,
+    "peak": 4750000
   },
   "fixedAssets": 4800000,
   "marginMoney": 316780.8219178082,
