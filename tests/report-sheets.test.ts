@@ -13,7 +13,11 @@ import type { Doc } from '../site/src/doc/doc';
 import { laidAt, paperPages } from '../site/src/doc/layout';
 import { pdfOf } from '../site/src/doc/pdf';
 import { drawnOf } from '../site/src/doc/art-svg';
-import { reportOf, type Sheet } from '../site/src/doc/sheets';
+import { countsOf, quick, reportOf, type Sheet } from '../site/src/doc/sheets';
+import { wearing } from '../site/src/doc/worn';
+import { reportDoc } from '../site/src/report/document';
+import { REPORT_EXAMPLES } from '../site/src/report/examples';
+import { preview } from '../site/src/report/model';
 import { SheetPage } from '../site/src/doc/Sheets';
 import { textWidth } from '../site/src/doc/face';
 import type { Art, Frag } from '../site/src/doc/frag';
@@ -90,5 +94,22 @@ describe('a picture drawn again for a phone', () => {
       }
     }
     expect(past).toEqual([]);
+  });
+});
+
+describe('a cover picked lays out its own page alone (UX-118.2)', () => {
+  // The whole paper laid out again for each pick held the tap for about a second on a phone.
+  it.each(['next', 'none'] as const)('the paper found that way is the paper laid out whole, contents %s', (at) => {
+    const state = REPORT_EXAMPLES.find((e) => e.case.id === 'meera')!.make(new Date(2026, 11, 30)), made = () => reportDoc(state, preview(state), '2026-12-30', true)!;
+    const worn = (doc: Doc, style: 'line' | 'colour') => wearing(doc, { style, trade: 'food' }, at), one = made(), two = made();
+    countsOf(one); countsOf(worn(one, 'line'));
+    const picked = worn(one, 'colour');
+    expect(quick(picked)).toBe(true);
+    expect(quick(worn(two, 'colour'))).toBe(false);
+    for (const open of [true, false]) {
+      const got = reportOf(picked, open);
+      expect(got.sheets[1]).toBe(reportOf(worn(one, 'line'), open).sheets[1]);
+      expect(JSON.stringify(got)).toBe(JSON.stringify(reportOf(worn(two, 'colour'), open)));
+    }
   });
 });

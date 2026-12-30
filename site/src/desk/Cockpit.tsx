@@ -108,7 +108,8 @@ export interface CockpitAdapter {
   /** What a ratio or its benchmark needs said, under the grid; `reading`, once the case stands. */
   notes?: ComponentChildren; reading?: ComponentChildren;
   /** The cushion: how far each figure can slip; left out by a tool that has none. */
-  cushion?: { room?: Fragility; waiting: boolean; cells?: CushionCell[]; /** The benchmark that fails first, when the engine names it. */ floor?: string };
+  cushion?: { room?: Fragility; waiting: boolean; cells?: CushionCell[]; /** The benchmark that fails first, when the engine names it. */ floor?: string;
+    /** Why a cell stands at nil: the loan is already at its ceiling (UX-118.8), said in place of "Very low" on each. */ full?: string };
   /** The tool's own controls in place of the stances, the trial line, the locks and the sliders (the eligibility's deck, ELIG-BOOST). */
   board?: ComponentChildren;
   /** The ways to repay side by side (`RepayWays`), under the verdict and the cushion. */
@@ -365,7 +366,7 @@ export function floorOf(checks: CheckRow[]): string | undefined {
 
 /** How far each figure can slip, one at a time, before a benchmark is missed (PR-24, PR-27; engine/officer.ts `fragilityOf`);
  * a thin one says so. */
-export function Cushion({ pre, room, works, waiting, cells: own, floor }: { pre: string; room?: Fragility; works: boolean; waiting: boolean; cells?: CushionCell[]; floor?: string }) {
+export function Cushion({ pre, room, works, waiting, cells: own, floor, full }: { pre: string; room?: Fragility; works: boolean; waiting: boolean; cells?: CushionCell[]; floor?: string; full?: string }) {
   const tone = room ? roomTones(room) : {}, two = (n: number) => String(+n.toFixed(2));
   const cells: CushionCell[] = own ?? [
     { id: 'sales' as const, name: 'Sales drop', v: room?.salesPct, text: (n: number) => (n ? `−${two(n)}%` : '0%') },
@@ -376,8 +377,8 @@ export function Cushion({ pre, room, works, waiting, cells: own, floor }: { pre:
   return <section class="cock-cushion" data-testid={`${pre}-cushion`} aria-labelledby={`${pre}-cushion-h`}>
     <h4 id={`${pre}-cushion-h`}>Sensitivity: largest change before a benchmark is missed</h4>
     <dl>{cells.map((c) => { const t = open ? c.tone : undefined; return <div key={c.id} data-testid={`${pre}-room-${c.id}`} data-tone={t}>
-      <dt>{c.name}</dt><dd class="num">{open && c.text !== undefined ? c.text : '…'}{t && t !== 'fine' && <small>{t === 'thin' ? 'Very low' : 'Low'}</small>}</dd>
+      <dt>{c.name}</dt><dd class="num">{open && c.text !== undefined ? c.text : '…'}{t && t !== 'fine' && !(full && c.nil) && <small>{t === 'thin' ? 'Very low' : 'Low'}</small>}</dd>
     </div>; })}</dl>
-    {open && nil && floor && <p class="cock-floor" data-testid={`${pre}-floor`}>At the {floor}: any drop misses a benchmark.</p>}
+    {open && full ? <p class="cock-floor" data-testid={`${pre}-floor`}>{full}</p> : open && nil && floor && <p class="cock-floor" data-testid={`${pre}-floor`}>At the {floor}: any drop misses a benchmark.</p>}
   </section>;
 }

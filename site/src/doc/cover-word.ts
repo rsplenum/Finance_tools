@@ -202,22 +202,27 @@ const wordHex = (navy: string) => (i: WordInk): string => (i === 'muted' ? '4755
  * `descr` names the drawing for a reader that cannot see it; `id` is the drawing's own number in the file.
  */
 export function coverWord(plan: Plan, navy: string, descr: string, id: number): string {
-  const ink = inkHex(navy), words = wordHex(navy), page = [{ clip: [['M', 0, 0], ['L', PAGE.w, 0], ['L', PAGE.w, PAGE.h], ['L', 0, PAGE.h], ['Z']] as Cmd[], items: plan.items }];
-  const all = pieces(page, ink), runs: Piece[][] = [];
-  for (const p of all) {
-    const last = runs[runs.length - 1]?.[0];
-    if (last && last.fill === p.fill && last.line === p.line && last.w === p.w) runs[runs.length - 1].push(p); else runs.push([p]);
-  }
+  const ink = inkHex(navy), words = wordHex(navy);
+  const runsOf = (items: Item[]) => {
+    const page = [{ clip: [['M', 0, 0], ['L', PAGE.w, 0], ['L', PAGE.w, PAGE.h], ['L', 0, PAGE.h], ['Z']] as Cmd[], items }], runs: Piece[][] = [];
+    for (const p of pieces(page, ink)) {
+      const last = runs[runs.length - 1]?.[0];
+      if (last && last.fill === p.fill && last.line === p.line && last.w === p.w) runs[runs.length - 1].push(p); else runs.push([p]);
+    }
+    return runs;
+  };
   // First an empty frame the size of the page: a reader that sizes a group by what it holds (LibreOffice) then keeps it A4.
   const frame = `<wps:wsp><wps:cNvPr id="1" name="Page"/><wps:cNvSpPr/><wps:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${u(PAGE.w)}" cy="${u(PAGE.h)}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/><a:ln><a:noFill/></a:ln></wps:spPr><wps:bodyPr/></wps:wsp>`;
   let k = 1;
-  const shapes = frame + runs.map((r) => shapeXml(r, ++k)).join('');
+  const shapes = frame + runsOf(plan.items).map((r) => shapeXml(r, ++k)).join('');
   const texts = plan.words.map((w) => wordXml(w.t, w.x, w.y, w.size, w.font, words(w.ink), w.spacing ?? 0, ++k, Math.max(20, PAGE.w - w.x))).join('');
+  // A line that passes over the name goes over its text boxes; Word cannot draw inside letters, so `through` stays the PDF's and the screen's.
+  const over = plan.over ? runsOf(plan.over).map((r) => shapeXml(r, ++k)).join('') : '';
   const W = e(PAGE.w), H = e(PAGE.h);
   return `<w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr><w:r><w:drawing><wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="0" behindDoc="1" locked="1" layoutInCell="1" allowOverlap="1">`
     + '<wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="page"><wp:posOffset>0</wp:posOffset></wp:positionH><wp:positionV relativeFrom="page"><wp:posOffset>0</wp:posOffset></wp:positionV>'
     + `<wp:extent cx="${W}" cy="${H}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapNone/><wp:docPr id="${id}" name="Cover" descr="${esc(descr)}"/><wp:cNvGraphicFramePr/>`
     + `<a:graphic xmlns:a="${DML}"><a:graphicData uri="${WPG}"><wpg:wgp xmlns:wpg="${WPG}" xmlns:wps="${WPS}"><wpg:cNvGrpSpPr/><wpg:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${W}" cy="${H}"/><a:chOff x="0" y="0"/><a:chExt cx="${u(PAGE.w)}" cy="${u(PAGE.h)}"/></a:xfrm></wpg:grpSpPr>`
-    + shapes + texts + '</wpg:wgp></a:graphicData></a:graphic></wp:anchor></w:drawing></w:r></w:p>'
+    + shapes + texts + over + '</wpg:wgp></a:graphicData></a:graphic></wp:anchor></w:drawing></w:r></w:p>'
     + '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
 }

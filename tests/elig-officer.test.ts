@@ -243,11 +243,11 @@ describe('the cushion', () => {
 describe('the documents to submit', () => {
   const ids = (i: EligInput) => eligDocuments(i, runElig(i)).groups.flatMap((g) => g.rows.map((r) => r.id));
   it('follow the income, the loans and the property', () => {
-    expect(ids(home(90000))).toEqual(['form16', 'payslips', 'salaryBank', 'agreement', 'title', 'plan', 'ec', 'kyc', 'worth']);
+    expect(ids(home(90000))).toEqual(['kyc', 'worth', 'agreement', 'title', 'plan', 'ec', 'form16', 'payslips', 'salaryBank']);
     expect(ids(withLoan(home(90000, { own: 12 * L }), 18000))).toEqual(expect.arrayContaining(['loans', 'funds']));
     const self = home(1, { applicants: [{ age: 40, noLoans: true, itr: { tax: 0, total: 0, other: 0 }, itrPrior: { tax: 0, other: 0 }, incomes: [{ kind: 'business', amount: 900000, prior: { amount: 900000, profit: 900000 } }] }] } as never);
-    expect(ids(self).slice(0, 4)).toEqual(['itr', 'accounts', 'businessBank', 'gst']); expect(ids(self)).not.toContain('payslips');
-    expect(ids(home(90000, { loan: 'personal', purpose: undefined, asset: undefined }))).toEqual(['form16', 'payslips', 'salaryBank', 'kyc', 'worth']);
+    expect(ids(self).filter((x) => ['itr', 'accounts', 'businessBank', 'gst'].includes(x))).toEqual(['itr', 'accounts', 'businessBank', 'gst']); expect(ids(self)).not.toContain('payslips');
+    expect(ids(home(90000, { loan: 'personal', purpose: undefined, asset: undefined }))).toEqual(['kyc', 'worth', 'form16', 'payslips', 'salaryBank']);
   });
 });
 

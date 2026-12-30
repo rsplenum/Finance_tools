@@ -148,11 +148,11 @@ describe('closing a running loan: the extra loan, the cash and what is left', ()
   it('a closure that adds as much as it takes, or less, says what it is compared with', () => {
     const of = (balance: number) => ({ ...case1(20000000, [{ type: 'Personal', emi: 15000, balance }]), wanted: 6000000 }), says = (i: EligInput) => bridgesOf(i, runElig(i))!.list.find((b) => b.id === 'close')!.does;
     const adds = eligRead(of(700000), runElig(of(700000)))!.closures[0].unlocks;
-    expect(says(of(adds))).toMatch(/which is the same as the increase$/);
-    expect(says(of(adds + 100000))).toMatch(/which is more than the increase$/);
+    expect(says(of(adds))).toMatch(/so you gain nothing$/);
+    expect(says(of(adds + 100000))).toMatch(/, so it is better to keep it running$/);
     const row = { k: 0, name: 'Personal loan 1', emi: 15000, soon: false, closed: false, capped: false, extra: adds } as unknown as Parameters<typeof closureSaid>[0];
     expect(closureSaid({ ...row, balance: adds, net: 0 })).toMatch(/^The extra loan only equals what you pay to close it, so you gain nothing\.$/);
-    expect(closureSaid({ ...row, balance: adds + 100000, net: -100000 })).toMatch(/^You pay more to close it than the extra loan you get, so it is better to keep it running\.$/);
+    expect(closureSaid({ ...row, balance: adds + 100000, net: -100000 })).toMatch(/^Closing it costs more than the extra loan you get, so it is better to keep it running\.$/);
   });
   it('the ways to meet a shortfall come from what was entered', () => {
     const i = { ...case1(20000000, [{ type: 'Personal', emi: 15000, balance: 700000 }]), wanted: 6000000, years: 12 }, b = bridgesOf(i, runElig(i))!;

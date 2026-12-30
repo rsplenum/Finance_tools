@@ -227,10 +227,12 @@ export function EligibilityTool({ given }: { given?: Given } = {}) {
   // The document, made a moment after the answers rest: the same one the files carry and the Report page shows.
   const ready = !!(e?.check.ok && (main || (input.loan === 'nce' && e.noCost?.cost !== undefined)));
   const [cover, putCover] = useEligCover();
-  const trade: Trade = input.loan === 'vehicle' ? 'auto' : input.loan === 'home' || input.loan === 'mortgage' || input.loan === 'property' ? 'building' : 'general';
+  const trade: Trade = input.loan === 'vehicle' ? 'car' : input.loan === 'home' || input.loan === 'mortgage' || input.loan === 'property' || input.loan === 'lrd' ? 'home' : 'money', art = cover.style && { style: cover.style, trade };
   const make = (today: string) => (ready && e ? eligDoc(input, e, today, cover, trade) : undefined);
-  const made = usePadDoc(() => make(today), [input, e, cover, today], { ready, example: x.on, wait: last ? 120 : 600 });
-  const pages = useMemo(() => (made ? reportPages(made.doc, true) : undefined), [made]);
+  const made = usePadDoc(() => (ready && e ? eligDoc(input, e, today, { details: cover.details }, trade) : undefined), [input, e, cover.details, today], art, { ready, example: x.on, wait: last ? 120 : 600 });
+  const laid = useMemo(() => (made ? reportPages(made.doc, true) : undefined), [made]);
+  // A drawn cover takes the page the contents stood on, so their way in goes as it is picked, before the pages are laid out again.
+  const drawn = !!art, pages = useMemo(() => laid && { ...laid, marks: drawn ? laid.marks.filter((x) => x.id !== 'contents') : laid.marks }, [laid, drawn]);
   // Page 2 of the paper whole, every chart in the paper's order: the ceilings, the income and how the purchase is funded.
   const glance = useMemo(() => (made && e ? eligGlance(input, e) : undefined), [made]);
   const tryGlance = useMemo(() => (trial ? eligGlance(trial.i, trial.e) : undefined), [trial]);
@@ -253,7 +255,7 @@ export function EligibilityTool({ given }: { given?: Given } = {}) {
     assumed: { lines: rules, rows: assumedRows(assumed.map((a) => ({ ...a, to: '', ...(a.q ? { go: (ev: Event) => { ev.preventDefault(); openQ(a.q!); } } : {}) }))),
       editLine: (box) => { const q = box ? boxes.get(box) : undefined; return q && inlineFor(q, p); }, editRow: (a) => { const q = assumed.find((z) => z.id === a.id)?.q; return q && inlineFor(q, p); } },
     ...(made && pages ? { paper: { doc: made.doc, ...pages, ...(glance ? { glance } : {}), files: <EligFiles doc={make} name={`${loan.replace(/\s+/g, '-')}-eligibility`} total={made.pages.total} /> } } : {}),
-    cover: { picked: cover.style && { style: cover.style, trade: cover.trade ?? trade }, guess: trade, onPick: (v) => putCover((k) => ({ ...k, ...v })) },
+    cover: { picked: art, guess: trade, details: <CoverDetails c={cover} put={putCover} />, onPick: (v) => putCover((k) => ({ ...k, style: v?.style })) },
   });
 
   /** An arrangement used: written onto the answers as typed, each box it moved marked with what it read before. */
@@ -297,7 +299,6 @@ export function EligibilityTool({ given }: { given?: Given } = {}) {
                 {whole && e && read && <Cockpit own={s.I as EligInput} i={input} e={e} r={read} put={use} used={used} onTrial={setTrial} asks={{ n: live.length, onReview: () => desk.review() }} onBalance={(k, v) => edit((I) => { const l = I.loans?.[k]; if (!l) return; if (v === undefined) delete l.balance; else l.balance = v; })}
                   onAdd={input.simple ? addBridge : undefined} onOpen={openBridge} />}
                 {!gated && <Answer input={input} e={e} many={many} all={all} whole={whole} open={open} first={first} openQ={openQ} goTerms={() => desk.go(stops.some((z) => z.id === 'newLoan') ? 'newLoan' : stops[0].id)} edit={edit} />}
-                {ready && !bare && !gated && <div class="mt-8 border-t border-line pt-6"><CoverDetails c={cover} put={putCover} /></div>}
               </div>}
             </section>
           </div>

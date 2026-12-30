@@ -271,7 +271,9 @@ function SideTables({
 function printGlance() {
   const root = document.documentElement;
   root.dataset.printGlance = '';
-  const done = () => { delete root.dataset.printGlance; window.removeEventListener('afterprint', done); };
+  const holds: HTMLElement[] = [];
+  for (const sheet of document.querySelectorAll('aside.ls-shell[data-glance]')) for (let el = sheet.parentElement; el && el !== root; el = el.parentElement) { el.dataset.holdsGlance = ''; holds.push(el); }
+  const done = () => { delete root.dataset.printGlance; for (const el of holds) delete el.dataset.holdsGlance; window.removeEventListener('afterprint', done); };
   window.addEventListener('afterprint', done);
   window.print();
 }

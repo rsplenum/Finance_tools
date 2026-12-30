@@ -5,35 +5,38 @@
  */
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Doc } from '../doc/doc';
-import { paperPages, type PaperPages } from '../doc/layout';
+import type { PaperPages } from '../doc/layout';
 import type { Firm } from '../doc/firm';
 import { useFirm } from '../Downloads';
 import { markExample } from '../LoadExample';
-import { still } from '../still';
 import { reportDoc } from './document';
-import { TURN } from '../desk/cover-turn';
+import { padOf, useWorn, type PadDoc } from '../desk/worn';
 import type { ReportPreview, ReportState } from './model';
 
-export type { PaperPages };
-export interface PadDoc { doc: Doc; pages: PaperPages }
-export function padDoc(s: ReportState, p: ReportPreview, today: string, dress: { example?: boolean; firm?: Firm } = {}): PadDoc | undefined {
+export type { PadDoc, PaperPages };
+function paperOf(s: ReportState, p: ReportPreview, today: string, dress: { example?: boolean; firm?: Firm } = {}): Doc | undefined {
   const made = reportDoc(s, p, today, true), d = made && dress.example ? markExample(made) : made;
-  if (!d) return undefined;
-  const doc = dress.firm ? { ...d, firm: dress.firm } : d;
-  return { doc, pages: paperPages(doc) };
+  return d && (dress.firm ? { ...d, firm: dress.firm } : d);
 }
+export const padDoc = (...a: Parameters<typeof paperOf>): PadDoc | undefined => padOf(paperOf(...a));
 export const downloadPages = (s: ReportState, p: ReportPreview, today: string, dress: { example?: boolean; firm?: Firm } = {}) => padDoc(s, p, today, dress)?.pages;
 
+/** The answers without the cover's drawing: the same ones while only the cover was picked, so the figures and the paper are never made again for it (UX-118.2). */
+export function useUncovered(s: ReportState): ReportState {
+  const kept = useRef<ReportState>(), was = kept.current, keys = [...new Set([...Object.keys(s), ...Object.keys(was ?? {})])].filter((k) => k !== 'cover') as (keyof ReportState)[];
+  if (!was || keys.some((k) => was[k] !== s[k])) { const { cover: _, ...own } = s; kept.current = own as ReportState; }
+  return kept.current!;
+}
+
 /** Made a moment after the answers rest (`wait`), so a slider or a box never waits on it. The last one stands until the new
- * one is ready, so a page being read never blinks; none stands while the figures are not ready. */
-export function usePadDoc(s: ReportState, p: ReportPreview, today: string, on: boolean, example: boolean, wait: number): PadDoc | undefined {
-  const firm = useFirm(), [made, setMade] = useState<PadDoc>(), cover = useRef(s.cover);
+ * one is ready, so a page being read never blinks; none stands while the figures are not ready. `s`: the answers without the cover, put on the paper after (worn.ts). */
+export function usePadDoc(s: ReportState, p: ReportPreview, today: string, on: boolean, example: boolean, wait: number, cover: ReportState['cover']): PadDoc | undefined {
+  const firm = useFirm(), [made, setMade] = useState<Doc>();
   useEffect(() => {
     if (!on || !today) { setMade(undefined); return; }
-    // A cover just picked is dissolving on its page: the report is made again once it has turned, never under it.
-    const turns = !!s.cover && s.cover !== cover.current && !still();
-    const t = setTimeout(() => { cover.current = s.cover; setMade(padDoc(s, p, today, { example, firm })); }, turns ? Math.max(wait, TURN) : wait);
+    const t = setTimeout(() => setMade(paperOf(s, p, today, { example, firm })), wait);
     return () => clearTimeout(t);
   }, [s, p, today, on, example, firm, wait]);
-  return on ? made : undefined;
+  const worn = useWorn(made, cover, 'next');
+  return on ? worn : undefined;
 }

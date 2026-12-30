@@ -293,7 +293,7 @@ export function Notepad(p: NotepadProps) {
     : p.tab === 'glance' ? (glancePage ?? waiting)
     : p.tab === 'assumed' && assumed ? <Assumed {...assumed} leave={leave} />
     : !now || !doc || !report ? waiting
-    : now.n === 1 && cover && marks[0]?.mark === 'Cover' ? <CoverPage doc={doc} report={report} cover={cover.picked} guess={cover.guess} onCover={cover.onPick} onGo={turnPage} />
+    : now.n === 1 && cover && marks[0]?.mark === 'Cover' ? <CoverPage doc={doc} report={report} cover={cover.picked} guess={cover.guess} details={cover.details} onCover={cover.onPick} onGo={turnPage} />
     : <SheetPage r={report} n={now.n} onGo={turnPage} testid={now.locked ? 'pad-locked' : 'pad-part'} />;
   const onKeys = (e: KeyboardEvent) => { const i = p.tabs.findIndex((t) => t.id === p.tab), to = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : -1, t = p.tabs[to];
     if (t && shutTab(t.id)) return;

@@ -11,6 +11,7 @@ import { SERIF_ADVANCES, SERIF_CHARS, SERIF_GLYPHS, SERIF_METRICS } from './seri
 import { SERIF_FILE } from './serif-bytes';
 import { textWidth, wrap } from './face';
 import { markOn } from './cover-art';
+import { isLoanArt } from './cover-loan';
 import { CONTENTS_NO, CONTENTS_PAGE, FOOT_SIZE, FOOT_Y, Layout, fenceOf, lay, LEFT, MUTED, NAVY, PAGE_H, PAGE_W, PAPER, SPINE, TEAL, TOP, TYPE, WIDTH, num, numbered, rgb as inkRgb } from './layout';
 import { ADDRESS_SIZE, LOGO_H, markBeside, nameSize } from './firm';
 import { contentsOf, furnitureOf } from './furniture';
@@ -117,7 +118,8 @@ export function pdfOf(whole: Doc, made: Date): Uint8Array<ArrayBuffer> {
     const at = new Layout([ops]), last = i >= keep;
     // The page: warm off-white under everything, the navy spine down its left edge over everything.
     ops.unshift(`q ${PAPER} 0 0 ${num(PAGE_W)} ${num(PAGE_H)} re f Q`);
-    ops.push(`q ${NAVY} 0 0 ${num(SPINE)} ${num(PAGE_H)} re f Q`);
+    // A loan's drawn cover is a ground to its edges (cover-loan.ts): no spine down it.
+    if (i || !isLoanArt(coverArtOf(doc)?.trade ?? '')) ops.push(`q ${NAVY} 0 0 ${num(SPINE)} ${num(PAGE_H)} re f Q`);
     if (doc.watermark) at.watermark(doc.watermark);
     if (last) {
       if (firm) band(at, false, head); else { at.text(LEFT, PAGE_H - 32, head, 'R', 10, MUTED); if (doc.mark) at.right(LEFT + WIDTH, PAGE_H - 32, doc.mark, 'B', 10); }

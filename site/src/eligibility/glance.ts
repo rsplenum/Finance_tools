@@ -13,6 +13,7 @@ import type { Block, Cell, Chart, Part, Row } from '../doc/doc';
 import { inShort } from '../doc/doc';
 import { chartAmount, chartScale } from '../money';
 import { pct, span } from './words';
+import { bandOf } from '../../../engine/elig-paper';
 
 export const GLANCE_TITLE = 'Eligibility at a glance';
 /** A share of a figure to one decimal, as the page's own readings give it: 58.3%. */
@@ -22,7 +23,7 @@ export const amount = (n: number): Cell => ({ text: rs(n).replace(/^(−?)₹ ?/
 /** The EMIs' share of the income, by the name the loan's own norm carries. */
 export const ratioName = (i: EligInput) => (i.loan === 'lrd' ? 'EMI to net rent' : 'FOIR');
 /** The loan the readings are for, named: sought, needed for the purchase, or the largest itself. */
-export const loanWord = (r: EligRead) => (r.asked ? 'Loan sought' : r.loan === r.eligible ? 'Maximum eligible loan' : 'Loan this purchase needs');
+export const loanWord = (r: EligRead) => (r.asked ? 'Loan sought' : r.loan === r.eligible ? 'Maximum eligible loan' : 'Loan needed for the purchase');
 /** The largest loan, named: short where another loan stands beside it. */
 export const mostWord = (r: EligRead) => (r.loan === r.eligible ? 'Maximum eligible loan' : 'Eligible loan');
 
@@ -37,10 +38,13 @@ export const ceilingName = (i: EligInput, c: Ceiling) => CEILING[c.id](i);
 /** Every ceiling on one scale, the lowest that sets the loan marked, and the loan sought as a rule across them. */
 export function ceilingsChart(i: EligInput, r: EligRead): Block[] {
   if (r.ceilings.length < 2 && r.loan === r.eligible) return [];
-  const c: Chart = { title: 'Loan ceilings compared', unit: '', names: ['Ceiling', ''], tightName: 'sets the limit', kind: 'bars',
-    // What the borrower's money supports is no limit on eligibility (the shortfall is funded apart), so it stands under a head of its own.
-    rows: r.ceilings.map((x) => ({ ...(r.ownCap !== undefined ? { group: x.id === 'own' ? 'Funds of the borrower' : 'Limits on the loan' } : {}), label: ceilingName(i, x), values: [x.amount, 0], texts: ['', ''], ...(x.id === r.binds ? { tight: true } : {}) })) };
-  const ruled = r.loan !== r.eligible, s = chartScale([...r.ceilings.map((x) => x.amount), ...(ruled ? [r.loan] : [])]);
+  // What the borrower's money supports is no limit on eligibility (the shortfall is funded apart), so it stands under a head of its own.
+  return limitsChart('Loan ceilings compared', 'sets the limit', r.ceilings.map((x) => ({ ...(r.ownCap !== undefined ? { group: x.id === 'own' ? 'Funds of the borrower' : 'Limits on the loan' } : {}), label: ceilingName(i, x), amount: x.amount, ...(x.id === r.binds ? { tight: true as const } : {}) })), r);
+}
+/** Limits on the loan as bars on one scale, the lowest marked, the loan sought as a rule across them. */
+export function limitsChart(title: string, tightName: string, rows: { group?: string; label: string; amount: number; tight?: true }[], r: EligRead): Block[] {
+  const c: Chart = { title, unit: '', names: ['', ''], tightName, kind: 'bars', rows: rows.map(({ amount: a, ...x }) => ({ ...x, values: [a, 0], texts: ['', ''] })) };
+  const ruled = r.loan !== r.eligible, s = chartScale([...rows.map((x) => x.amount), ...(ruled ? [r.loan] : [])]);
   return [{ kind: 'chart', chart: bare(inShort(c, '', ruled ? { values: [r.loan], note: () => '' } : undefined), ruled ? { level: r.loan, levelName: `${loanWord(r)} ${chartAmount(r.loan, s)}` } : {}) }];
 }
 /** One amount a row: the second, unused column prints nothing. */
@@ -92,22 +96,26 @@ export function rateLine(i: EligInput, r: EligRead): Block[] {
 const SETS: Record<EligRead['binds'], (i: EligInput) => string> = { property: () => 'property', age: () => 'age at maturity', income: (i) => (i.loan === 'lrd' ? 'net rent' : i.loan === 'pension' ? 'pension' : 'income') };
 /** The eligible loan and the loan sought or needed, a column each: every figure in a column is of the loan at its head
  * (UX-115.1), so an EMI, a FOIR or an LTV is never read against the other loan. */
-export function twoLoans(i: EligInput, e: Eligibility, r: EligRead): Block[] {
+/** `brief`: the figures alone, on the issued paper, whose stress chapter holds the rates and whose next line says what decides. */
+export function twoLoans(i: EligInput, e: Eligibility, r: EligRead, brief?: true): Block[] {
   const own = eligibleRead(i, r);
   if (!own) return [];
+  const over = (n: number, most: number) => n > most + 0.05;
   const both = [own, r], name = ratioName(i), at = `at ${rateOf(r.ratePct)} p.a.`, mixed = !own.stepped !== !r.stepped;
+  // Two loans in two of RBI's bands: each has its own ceiling.
+  const bands = !!e.cap?.rbi && bandOf(own.loan).pct !== bandOf(r.loan).pct;
   const row = (text: string, of: (x: EligRead) => Cell, kind?: 'total'): Row => ({ ...(kind ? { kind } : {}), cells: [{ text }, ...both.map(of)] });
   return [
     { kind: 'table', table: { unit: 'Amount in rupees', key: 0.4, columns: [{ label: 'Particulars' }, { label: mostWord(r) }, { label: loanWord(r) }], rows: [
       row('Loan', (x) => amount(x.loan), 'total'),
       row(mixed ? 'EMI (monthly)' : emiName(r), (x) => (mixed && x.stepped ? { ...amount(x.emi), text: `${amount(x.emi).text} (first)` } : amount(x.emi))),
-      row(`${name} (norm ${share(r.norm)})`, (x) => ({ text: share(x.foir) })),
-      ...(r.ltv !== undefined && own.ltv !== undefined && e.cap ? [row(`LTV (ceiling ${ltvNorm(e.cap)})`, (x) => ({ text: share(x.ltv!) }))] : []),
+      row(`${name} (norm ${share(r.norm)})`, (x) => ({ text: `${share(x.foir)}${brief && over(x.foir, r.norm) ? ' (exceeds)' : ''}` })),
+      ...(r.ltv !== undefined && own.ltv !== undefined && e.cap ? [bands ? row('LTV (RBI ceiling for the amount)', (x) => ({ text: `${share(x.ltv!)} (${brief ? (over(x.ltv!, bandOf(x.loan).pct) ? 'exceeds ' : 'ceiling ') : ''}${share(bandOf(x.loan).pct)})` })) : row(`LTV (ceiling ${ltvNorm(e.cap)})`, (x) => ({ text: `${share(x.ltv!)}${brief && e.cap && x.loan > e.cap.amount ? ' (exceeds)' : ''}` }))] : []),
       row('Total interest', (x) => amount(x.interest)),
-      { kind: 'head', cells: [{ text: 'Rise in the interest rate' }, { text: '' }, { text: '' }] },
-      ...r.stress.flatMap((s, k) => (s.points ? [row(`EMI at ${rateOf(s.ratePct)} (${name})`, (x) => ({ text: `${amount(x.stress[k].emi).text} (${share(x.stress[k].foir)})` }))] : [])),
+      ...(brief ? [] : [{ kind: 'head' as const, cells: [{ text: 'Rise in the interest rate' }, { text: '' }, { text: '' }] },
+      ...r.stress.flatMap((s, k) => (s.points ? [row(`EMI at ${rateOf(s.ratePct)} (${name})`, (x) => ({ text: `${amount(x.stress[k].emi).text} (${share(x.stress[k].foir)})` }))] : []))]),
     ] } },
-    { kind: 'text', small: true, text: `${own.instalments === r.instalments ? `Both loans over ${span(r.instalments)} ${at}` : `${mostWord(r)} over ${span(own.instalments)}, ${loanWord(r).toLowerCase()} over ${span(r.instalments)}, ${at}`} The ${SETS[r.binds](i)} sets the eligible loan.` },
+    { kind: 'text', small: true, text: `${own.instalments === r.instalments ? `Both loans over ${span(r.instalments)} ${at}` : `${mostWord(r)} over ${span(own.instalments)}, ${loanWord(r).toLowerCase()} over ${span(r.instalments)}, ${at}`}${brief ? '' : ` The eligible loan is limited by the ${SETS[r.binds](i)}.`}` },
   ];
 }
 /** Page 2 of the paper and the notepad's own At a glance; none while the officer has no reading of the case. */

@@ -2,6 +2,10 @@
 
 Traps met in earlier sessions, moved out of `docs/HANDOFF.md` on 04-10-2026 so that what every session reads stays short (D-TECH-29). Grep it for the files and tools you will touch; add one line per new trap.
 
+- **A `:has()` whose subject is loose styles the whole page on every insert** (ELIG-PAPER6, 30-12-2026; `site/src/global.css`): a rule ending in `*`, `:first-child` or `:not(…)` after `:has()` cost 6,764 elements a tap. Mark the element from the script instead (`data-labelled`, `data-holds-glance`).
+- **Hiding a big subtree by an inherited property restyles all of it at each toggle** (ELIG-PAPER6; `site/src/desk/notepad.css`): `visibility`, `pointer-events` and `inert` cost 3,376 elements a tap on the covers; `opacity` with `z-index` cost about 200.
+- **Work after a tap waits for the flight** (ELIG-PAPER6; `whenIdle` in `site/src/desk/cover-turn.ts`): anything that lays pages out while a cover flies goes through it, or the flight stalls again; `scripts/cover-turn.mjs` fails on a long task inside the flight.
+- **A sheet’s `rem` does not scale** (ELIG-PAPER6; `site/src/doc/sheets.css`): a page is drawn at any width, so its sizes are `cqw` or `--pt`.
 - **`document.fonts.ready` can settle before a hidden word's font is asked for** (POLISH1, 29-12-2026; `site/src/logo.ts`): Safari measured अर्थ in a fallback, scaled it wrong and the name's box opened a gap. Wait for the face by name (`document.fonts.load(font, text)`), and never let a word that is not on show set a box's width.
 - **A film inside the home's reading column moves its scroll sums** (POLISH1; `site/src/home/read.ts`): the words light by the end of the last sentence, not the column's end, and "Explore the tools" lights by its own place.
 - **A layered rule cannot set a heading's weight on the new look** (HOME8, `site/src/home/home.css`): `body[data-look='new'] :is(h1, h2, h3)` in `global.css` sits outside every `@layer`, so it beats any component or utility class (`font-medium` too); a heading that must match its prose needs `!important` on the weight, or a `p`.

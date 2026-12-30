@@ -65,7 +65,7 @@ describe('a free preview PDF holds the preview pages alone', () => {
       // keeps is the paid page's, in the paid page's order. Every page before it is the paid page whole.
       for (let i = 0; i < preview.length - 1; i++) {
         const a = unmarked(preview[i]), b = unmarked(paid[i] ?? []);
-        const same = i < preview.length - 2 ? JSON.stringify(a) === JSON.stringify(b) : JSON.stringify(a) === JSON.stringify(b.filter((l) => a.includes(l))) && a.every((l) => b.includes(l));
+        const same = i < preview.length - 2 ? JSON.stringify(a) === JSON.stringify(b) : a.reduce((at, l) => (at < 0 ? at : b.indexOf(l, at) + 1 || -1), 0) >= 0;
         if (!same) off.push(`${id}: page ${i + 1} differs: ${a.find((l) => !b.includes(l)) ?? b.find((l) => !a.includes(l))}`);
       }
     }

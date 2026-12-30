@@ -104,7 +104,21 @@ const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct
 export const dateWords = (s: string) => { const [y, m, d] = s.split('-'); return `${d ? `${Number(d)} ` : ''}${MON[Number(m) - 1]} ${y}`; };
 
 /** One definition a question. Its `set` writes into `I`, which the page hands in as a fresh copy. */
+/** The boxes that hold a figure of an income's own period, and those of the ITR: typed the other way (`per`, `itrPer`), their unit is the one typed. */
+const OF_LINE = new Set<Question['id']>(['gross', 'amount', 'profit', 'depreciation', 'priorAmount', 'priorProfit', 'priorDepreciation', 'prior2Amount', 'prior2Profit', 'prior2Depreciation']);
+const OF_ITR = new Set<Question['id']>(['itrTax', 'itrTotal', 'itrTaxPrior', 'itrTotalPrior', 'itrTaxPrior2', 'itrTotalPrior2']), OF_OTHER = new Set<Question['id']>(['itrOther', 'itrOtherPrior', 'itrOtherPrior2']);
+function typedPer(q: Question, I: EligInput): 'month' | 'year' | undefined {
+  const a = q.who ? I.applicants[q.who - 1] : undefined;
+  if (OF_ITR.has(q.id)) return a?.itrPer;
+  if (OF_OTHER.has(q.id)) return a?.otherPer ?? a?.itrPer;
+  if (!OF_LINE.has(q.id)) return undefined;
+  return (q.line !== undefined ? a?.incomes[q.line] : a?.incomes.find((l) => l.kind === q.kind))?.per;
+}
 export function D(q: Question, I: EligInput, today: string): Def {
+  const d = plainD(q, I, today), per = d.type === 'money' ? typedPer(q, I) : undefined;
+  return per ? { ...d, per: PER[per] } : d;
+}
+function plainD(q: Question, I: EligInput, today: string): Def {
   const a = q.who ? app(I, q.who) : undefined;
   const yn = [{ v: true, label: 'Yes' }, { v: false, label: 'No' }];
   const money = (label: string, short: string, get: () => unknown, set: (v: unknown) => void, per?: string, hint?: string): Def => ({ label, short, type: 'money', get, set, per, hint });

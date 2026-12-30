@@ -15,6 +15,8 @@
  *      and the own money it needs are used: no query on a rate rise the income can take, one block of repayment options, and the cover turns whole (UX-104).
  *   9. The yearly step in the EMI draws a bar a year and says the first and the final year's EMI; nothing is picked until asked.
  *  10. The four pages of the notepad open on every example with no error and nothing past the screen's edge.
+ *  11. The report's page holds the six chapters in a bank's order, each loan by its name, and no table past its sheet: a salaried
+ *      case with a bonus and existing loans, and a business case with depreciation and interest added back (ELIG-PAPER6).
  * Usage: `npm run build && node scripts/elig-walk.mjs` (under a minute). `SHOTS=<folder>` keeps the pictures.
  */
 import { mkdirSync } from 'node:fs';
@@ -35,8 +37,15 @@ const KEPT = {
   three: { ...flat, purpose: 'ready', joint: true, applicants: [salary('1991-05-10', 50000), salary('1986-05-10', 50000), salary('1975-05-10', 50000)] },
   stepped: { ...flat, purpose: 'resale', joint: false, anyRunning: true, applicants: [salary('1982-05-10', 90000)], loans: [{ type: 'Vehicle', emi: 18000, ends: `${new Date().getFullYear() + 4}-06`, who: 1, pays: 'all', balance: 600000 }], asset: { value: 6000000, marginPct: 20 }, own: 2800000, charges: 420000 },
   owing: { ...flat, purpose: 'resale', joint: false, anyRunning: true, applicants: [salary('1984-05-10', 210000)], loans: [{ type: 'Vehicle', emi: 14000, ends: `${new Date().getFullYear() + 4}-06`, who: 1 }, { type: 'Personal', emi: 9500, ends: `${new Date().getFullYear() + 3}-02`, who: 1 }], asset: { value: 30000000, marginPct: 20 }, own: 15000000 },
+  bonus: { ...flat, purpose: 'ready', joint: true, anyRunning: true, asset: { value: 9000000, marginPct: 20 }, own: 2400000, charges: 600000, applicants: [{ dob: '1988-05-10', retireAge: 60, profile: 'salaried', itr: { tax: 180000 }, incomes: [{ kind: 'salary', per: 'year', amount: 1500000 }, { kind: 'bonus', amount: 300000, prior: { amount: 200000 } }] }, salary('1991-05-10', 50000)],
+    loans: [{ type: 'Vehicle', emi: 14000, balance: 420000, who: 1 }, { type: 'Personal', emi: 11000, balance: 250000, who: 1 }, { type: 'Consumer', emi: 4000, balance: 60000, who: 1, closed: true }] },
+  books: { ...flat, purpose: 'ready', joint: false, anyRunning: true, asset: { value: 8000000, marginPct: 20 }, own: 3000000, charges: 500000, ratePct: 9, applicants: [{ dob: '1982-05-10', profile: 'business', plInterest: 180000, itr: { tax: 150000 }, incomes: [{ kind: 'business', amount: 1400000, depreciation: 240000, exitAge: 65 }] }],
+    loans: [{ type: 'Business', emi: 25000, balance: 900000, who: 1 }, { type: 'Vehicle', emi: 12000, balance: 300000, who: 1 }] },
   building: { ...flat, purpose: 'under-construction', joint: false, applicants: [salary('1986-05-10', 100000)], build: { months: 24, moratorium: true, interest: 'paid' } },
 };
+
+/** The report's chapters, in a bank's order of appraisal (Rahul, 30-12-2026). */
+const SIX = ['1 Applicant & Case Particulars', '2 Loan Eligibility & Calculation Proof', '3 Repayment Options', '4 Sensitivity & Stress Analysis', '5 Loan Repayment Schedule', '6 Documents to Submit for Loan Appraisal'];
 
 async function walk([w, h, dark]) {
   const phone = w < 600, theme = dark ? 'dark' : 'light', at = `${w} ${theme}`;
@@ -80,7 +89,7 @@ async function walk([w, h, dark]) {
   await shot(p, 'gap-cockpit', phone ? 1700 : 1500, '[data-testid="elig-cockpit"]');
 
   // Short of funds, nothing to repay or hand over yet; every lever an arrangement moves is on its line (UX-104.4).
-  const HELD = ['[data-testid="elig-peek"]', '[data-testid="elig-ways"]', '.cock-repay', '[data-testid="elig-needed"]'], shows = async (q) => { const out = []; for (const x of HELD) if (await q.locator(x).filter({ visible: true }).count()) out.push(x); if (await q.getByText('Details for the report’s cover').filter({ visible: true }).count()) out.push('cover details'); return out; };
+  const HELD = ['[data-testid="elig-peek"]', '[data-testid="elig-ways"]', '.cock-repay', '[data-testid="elig-needed"]'], shows = async (q) => { const out = []; for (const x of HELD) if (await q.locator(x).filter({ visible: true }).count()) out.push(x); if (await q.getByText('What goes on the cover').filter({ visible: true }).count()) out.push('cover details'); return out; };
   ok(!(await shows(p)).length, 'short of funds, the page still offers', await shows(p));
   if (phone) { const s = await p.evaluate(() => { const b = document.querySelector('[data-testid="elig-bar-answer"]'), r = b.getBoundingClientRect(), l = b.closest('ol, ul, nav').getBoundingClientRect(); return { right: r.right, edge: Math.min(l.right, innerWidth) }; }); ok(s.right <= s.edge - 8, 'the Answer step is cut at the edge', s); }
 
@@ -91,7 +100,7 @@ async function walk([w, h, dark]) {
   const charts = (await (async () => { await pad(p, 'glance'); return words(p, '.pad-page'); })())[0] ?? ''; for (const c of ['Loan ceilings compared', 'Surplus available for the EMI', 'Funding of the purchase']) ok(charts.includes(c), `At a glance leaves out: ${c}`); await shut(p);
 
   // UX-115: the answer says the shortfall once, and each running loan is offered for closing once, in the checklist.
-  { const said = await p.evaluate(() => { const all = [...document.querySelectorAll('main *')].filter((e) => !e.children.length && e.getClientRects().length && !e.closest('[data-testid="pad"], [data-testid="officer-bar"]')).map((e) => e.textContent), many = (x) => all.filter((t) => x.test(t)).length; return { short: many(/loan is ₹[\d.]+ (lakh|crore) short/), close: document.querySelectorAll('[data-testid^="elig-close-"]').length, loans: document.querySelectorAll('.ed-loan:not(.ed-loan-head)').length, again: many(/^Close [A-Z]\w+ loan \d/) }; });
+  { const said = await p.evaluate(() => { const all = [...document.querySelectorAll('main *')].filter((e) => !e.children.length && e.getClientRects().length && !e.closest('[data-testid="pad"], [data-testid="officer-bar"]')).map((e) => e.textContent), many = (x) => all.filter((t) => x.test(t)).length; return { short: many(/is ₹[\d.]+ (lakh|crore) short/), close: document.querySelectorAll('[data-testid^="elig-close-"]').length, loans: document.querySelectorAll('.ed-loan:not(.ed-loan-head)').length, again: many(/^Close [A-Z]\w+ loan \d/), text: all.filter((t) => /short/.test(t)).map((t) => t.slice(0, 160)) }; });
     ok(said.short === 1 && said.close > 0 && said.close === said.loans && !said.again, 'the shortfall is not said once, or a closure is offered twice', said); }
 
   // Each card, tried: the strip above the sliders carries its loan.
@@ -123,11 +132,11 @@ async function walk([w, h, dark]) {
   await v.getByTestId('elig-plan-use').click(); await settled(v); const now = await asked(v); ok(!now.ids.includes('rateRise'), 'a rate rise the income can take is still a query', now); await shot(v, 'aggressive-notes'); await shut(v);
   if (phone) ok(!/rate rise/i.test((await words(v, '[data-testid="officer-bar"]'))[0] ?? ''), 'the bar still warns of the rate rise');
   await pad(v, 'glance'); ok(/the EMI rises by ₹[\d,]+ to ₹[\d,]+ \(FOIR [\d.]+%, within 60%\)/.test((await words(v, '.pad-page'))[0] ?? ''), 'At a glance does not say what a rate rise does'); await shut(v);
-  ok((await v.locator('.cock-repay').count()) === 1 && (await v.getByRole('heading', { name: /^Repayment/ }).filter({ visible: true }).count()) === 1, 'repayment is not one block'); ok((await shows(v)).includes('cover details'), 'the cover’s details do not come back'); await shot(v, 'aggressive-repay', phone ? 1500 : 1300, '.cock-repay'); await v.close();
+  ok((await v.locator('.cock-repay').count()) === 1 && (await v.getByRole('heading', { name: /^Repayment/ }).filter({ visible: true }).count()) === 1, 'repayment is not one block'); await pad(v, 'report'); ok(await v.getByTestId('elig-cover-details').first().isVisible(), 'the cover’s details are not on the report’s page 1'); await shut(v); await shot(v, 'aggressive-repay', phone ? 1500 : 1300, '.cock-repay'); await v.close();
 
   // The cover, with motion allowed.
   const alive = await browser.newContext({ viewport: { width: w, height: h }, colorScheme: theme, deviceScaleFactor: SHOTS ? 2 : 1 }), m = await page('?example=gap', alive); await settled(m); await tryAll(m); await m.getByTestId('elig-plan-use').click(); await settled(m); await pad(m, 'report'); await m.waitForTimeout(500);
-  await coverTurn(m, ok, (name) => shot(m, name)); await alive.close();
+  await coverTurn(m, ok, async (name) => { ok(!(await m.locator('.pad-marks button', { hasText: /^Contents$/ }).count()), `${name}: the bar offers the contents the drawing stands on`); await shot(m, name); }); await alive.close();
 
   // At larger text: nothing past the edge, no word in the deck cut.
   await p.evaluate(() => { document.documentElement.style.fontSize = '130%'; }); await p.waitForTimeout(200); const big = await p.locator('.ed-loan label *, .ed-use button, .ed-figs b').evaluateAll((l) => l.filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline').map((e) => e.innerText));
@@ -147,7 +156,7 @@ async function walk([w, h, dark]) {
     await f.close();
   }
   const n = await page('?example=nce'); await n.getByTestId('elig-answer').waitFor(); ok(!(await n.getByTestId('elig-cockpit').count()), 'a no-cost EMI has levers it cannot use'); await shot(n, 'nce-answer', phone ? 1500 : 1100); await clean(n, 'nce'); await tabs(n, 'nce', ['assumed', 'notes']);
-  ok(!(await n.locator('#pad-tab-glance, #pad-tab-report').count()) && !(await n.getByText('Details for the report’s cover').count()), 'a no-cost EMI offers a report it does not have'); await n.close();
+  ok(!(await n.locator('#pad-tab-glance, #pad-tab-report').count()) && !(await n.getByText('What goes on the cover').count()), 'a no-cost EMI offers a report it does not have'); await n.close();
 
   // Three earners in tiers, and a home under construction, from the draft the page keeps.
   for (const [id, I] of Object.entries(KEPT)) {
@@ -190,6 +199,24 @@ async function walk([w, h, dark]) {
     const y = b.y + b.height * 0.2; await touch('touchStart', x, y); await k.waitForTimeout(320); for (let d = 1; d <= 6; d++) { await touch('touchMove', x, y + d * 8); await k.waitForTimeout(16); } await touch('touchEnd'); await k.waitForTimeout(500); ok((await val()) < v1, 'a held knob does not drag', [v1, await val()]);
     await shot(k, 'owing-deck'); }
     await c.close();
+  }
+
+  // The report as it stands on the screen: the six chapters in their order, the loans by name, nothing past a sheet's edge.
+  for (const [name, named] of [['bonus', ['Vehicle loan 1', 'Personal loan 1', 'Consumer loan 1']], ['books', ['Business loan 1', 'Vehicle loan 1']]]) {
+    const c = await browser.newContext({ viewport: { width: w, height: h }, colorScheme: theme, deviceScaleFactor: SHOTS ? 2 : 1, reducedMotion: 'reduce' }), k = await kept(c, KEPT[name]); await settled(k);
+    await pad(k, 'report'); await k.locator('.sheet:visible').first().waitFor(); await k.waitForTimeout(600);
+    // One sheet shows at a time: turned to the last, each read as it stands.
+    const heads = [], past = [], next = k.getByRole('button', { name: 'Next page' }).filter({ visible: true }); let said = '', n = 0;
+    for (;; n++) {
+      heads.push(...(await words(k, '.sh-chapter h3')).map((x) => x.replace(/^0?(\d) ?/, '$1 '))); said += ` ${(await words(k, '.sheet')).join(' ')}`;
+      past.push(...await k.locator('.sheet:visible').evaluateAll((l) => l.flatMap((s) => { const b = s.getBoundingClientRect(); return [...s.querySelectorAll('table, th, td')].filter((t) => { const r = t.getBoundingClientRect(); return r.width && (r.right > b.right + 1 || r.left < b.left - 1 || t.scrollWidth > t.clientWidth + 2); }).map((t) => t.innerText.slice(0, 30)); })));
+      if ((await over(k)) > 0) past.push(`the page itself, sheet ${n + 1}`);
+      await shot(k, `paper-${name}-${n + 1}`); if (n > 14 || !(await next.count()) || (await next.first().isDisabled())) break;
+      await next.first().click(); await k.waitForTimeout(350);
+    }
+    ok(n >= 6 && JSON.stringify(heads) === JSON.stringify(SIX), `${name}, report: the six chapters are not there in their order`, [n + 1, heads]);
+    ok(named.every((x) => said.includes(x)) && !/\bLoan \d\b/.test(said) && !/\ba month\b|NaN|undefined/.test(said), `${name}, report: a loan without its name, or a broken word`, named.filter((x) => !said.includes(x)));
+    ok(!past.length, `${name}, report: a table runs past its sheet`, past.slice(0, 40).map((x) => x.replace(/\s+/g, ' '))); await c.close();
   }
 
   // Nothing typed yet, in a browser of its own.

@@ -4,7 +4,7 @@
  * colours; it holds no tool's name, no page break and no figure of its own. A new tool that builds a `Doc` has this
  * report with no code here. On a phone the same page flows down one column, its charts drawn again at that width.
  */
-import { Fragment, createContext, type ComponentChildren, type JSX } from 'preact';
+import { Component, Fragment, createContext, type ComponentChildren, type JSX } from 'preact';
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { bound, shortOnTiles, wordsOnArt, type Doc, type Row, type Test } from './doc';
 import { drawnOf, type Paint } from './art-svg';
@@ -51,12 +51,12 @@ function Picture({ f, label }: { f: Art; label: string }) {
   const { d, id } = useMemo(() => ({ d: drawnOf(f), id: `sh-clip-${(clipNo += 1)}` }), [f]);
   const n = (x: number) => Math.round(x * 100) / 100;
   return <svg class={`sh-art${f.leaf ? ' sh-leaf' : ''}`} role="img" aria-label={label} data-art={f.block.kind} viewBox={`0 0 ${n(d.w)} ${n(d.h)}`} style={f.leaf ? {} : { width: pt(d.w), height: pt(d.h) }}>
-    {d.clips.length > 0 && <defs>{d.clips.map((c, i) => <clipPath key={i} id={`${id}-${i}`} {...(c.clip !== undefined ? { 'clip-path': `url(#${id}-${c.clip})` } : {})}><path d={c.d} /></clipPath>)}</defs>}
+    {d.clips.length > 0 && <defs>{d.clips.map((c, i) => <clipPath key={i} id={`${id}-${i}`} {...(c.clip !== undefined ? { 'clip-path': `url(#${id}-${c.clip})` } : {})}>{c.words ? c.words.map((w, k) => <text key={k} x={n(w.x)} y={n(w.y)} style={{ fontSize: `${w.size}px`, ...(w.bold ? { fontWeight: 700 } : {}) }}>{w.t}</text>) : <path d={c.d} />}</clipPath>)}</defs>}
     {d.items.map((x, i) => (x.k === 'path'
       ? <path key={i} d={x.d} style={{ fill: x.fill ? paint(x.fill) : 'none', ...(x.stroke ? { stroke: paint(x.stroke), strokeWidth: x.w } : {}) }}
         {...(x.dash ? { 'stroke-dasharray': x.dash } : {})} {...(x.cap ? { 'stroke-linecap': x.cap } : {})} {...(x.join ? { 'stroke-linejoin': x.join } : {})} {...(x.clip !== undefined ? { 'clip-path': `url(#${id}-${x.clip})` } : {})} />
       : <text key={i} x={n(x.x)} y={n(x.y)} class={x.serif ? 'sh-serif' : undefined} {...(x.end ? { 'text-anchor': 'end' } : {})}
-        style={{ fill: paint(x.fill), fontSize: `${x.size}px`, ...(x.bold ? { fontWeight: 700 } : {}), ...(x.spacing ? { letterSpacing: `${n(x.spacing)}px` } : {}), ...(x.halo ? { stroke: 'var(--sh-paper)', strokeWidth: 2.4, paintOrder: 'stroke', strokeLinejoin: 'round' } : {}) }}>{x.t}</text>))}
+        style={{ fill: paint(x.fill), fontSize: `${x.size}px`, ...(x.bold ? { fontWeight: 700 } : {}), ...(x.spacing ? { letterSpacing: `${n(x.spacing)}px` } : {}), ...(x.halo ? { stroke: 'var(--sh-paper)', strokeWidth: 2.4, paintOrder: 'stroke', strokeLinejoin: 'round' } : {}), ...(x.edge ? { stroke: paint(x.edge.ink), strokeWidth: x.edge.w, paintOrder: 'stroke', strokeLinejoin: 'round' } : {}) }}>{x.t}</text>))}
   </svg>;
 }
 /** A picture wider than its column, scrolled in its box; the edge fades while more of it lies past there. */
@@ -73,13 +73,19 @@ function ArtOf({ f }: { f: Art }) {
 }
 
 const cell = (r: Row, k: number) => r.cells[k]?.text ?? '';
+/** A wide table on a phone's sheet: each row its name, then its figures three to a line under their heads, words on a line of their own. */
+function RowsOf({ t, rows, g }: { t: TableSlice['table']; rows: TableSlice['rows']; g: number[] }) {
+  return <ul class="sh-stack">{rows.map(({ r }, j) => (r.kind === 'head' && r.cells.length <= 1 ? <li key={j} class="sh-stack-head">{cell(r, 0)}</li>
+    : <li key={j}><strong>{cell(r, 0)}</strong><dl>{g.filter((k) => cell(r, k)).map((k) => <div key={k} data-words={(k === g[g.length - 1] && cell(r, k).length > 14) || undefined}><dt>{t.columns[k].label}</dt><dd><Fresh text={cell(r, k)} /></dd></div>)}</dl></li>))}</ul>;
+}
 function TableOf({ f }: { f: TableSlice }) {
   const { narrow, still, px } = useContext(Page), t = useMemo(() => (narrow ? slimYears(f.table) : f.table), [f.table, narrow]);
   // A month or a year keeps its line; a level table gives its names what the rupees leave.
   const name = f.rows.every(({ r }) => cell(r, 0).length <= 12) ? 'sh-name sh-short' : 'sh-name', wraps = f.g.some((k) => t.columns[k + 1].wrap), level = !wraps && f.g.length < 2;
+  if (narrow && t.stack) return <RowsOf t={t} rows={f.rows} g={f.g.map((k) => k + 1)} />;
   const runs = narrow ? runsOf(t, f.g.map((k) => k + 1), px) : [f.g.map((k) => k + 1)];
   return <>{runs.map((run, n) => <div key={n} class="sh-table-box" {...(still ? {} : { tabIndex: 0, role: 'region', 'aria-label': t.columns[0].label || 'Table' })}>
-    <table class="sh-table" data-level={level || undefined} data-dense={(!narrow && run.length > 6) || undefined} style={{ '--size': f.size }}>
+    <table class="sh-table" data-level={level || undefined} data-words={wraps || undefined} data-dense={(!narrow && run.length > 6) || undefined} style={{ '--size': f.size }}>
       {!narrow && !level && <colgroup><col style={{ width: pt(f.keyW) }} />{run.map((k) => <col key={k} style={wraps ? { width: pt(f.colW[k - 1]) } : undefined} />)}</colgroup>}
       <thead><tr>
         <th scope="col" class={name}>{t.columns[0].label}</th>
@@ -241,6 +247,15 @@ export function SheetPage({ r, n, small, wide, onGo, testid, id, total }: { r: R
   </div>;
 }
 
+/** Everything a page takes from its paper besides its own sheet. */
+const AROUND = ['total', 'free', 'mark', 'firm', 'watermark', 'accent', 'compact', 'entries', 'foot'] as const;
+type PageProps = Parameters<typeof SheetPage>[0];
+/** A page drawn again only when it changed: a cover picked leaves every page after it as it stands. */
+class KeptPage extends Component<PageProps> {
+  shouldComponentUpdate(n: PageProps) { const p = this.props; return n.r.sheets[n.n - 1] !== p.r.sheets[p.n - 1] || AROUND.some((k) => n.r[k] !== p.r[k]) || n.n !== p.n || n.small !== p.small || n.onGo !== p.onGo || n.total !== p.total; }
+  render() { return <SheetPage {...this.props} />; }
+}
+
 /** Where the download is another paper than the one shown: its contents and its page count, and what its pages say here. */
 export interface Rest { contents?: [string, number][]; says: string; all?: boolean; total?: number }
 /** A paper's pages one under another. `only`: so many of them; `cut`: and nothing after; `preview`: the free pages, the rest locked. */
@@ -249,7 +264,7 @@ export function Sheets({ doc, label, only, cut, preview, rest, small, onGo }: { 
   const r = useMemo<Report>(() => (rest?.contents ? { ...own, entries: rest.contents.map(([said, page]) => { const m = /^(\d+)\.\s+(.*)$/.exec(said); return m ? { no: m[1], words: m[2], page } : { no: '', words: said, page }; }) } : own), [own, rest?.contents]);
   const open = Math.min(only ?? r.free, r.free), locked = cut || (only === undefined && !preview && !doc.preview) ? [] : r.sheets.slice(open);
   return <div role="group" aria-label={label} class="sheets">
-    {r.sheets.slice(0, open).map((s) => <SheetPage key={s.n} r={r} n={s.n} small={small} onGo={onGo} total={rest?.total} />)}
+    {r.sheets.slice(0, open).map((s) => <KeptPage key={s.n} r={r} n={s.n} small={small} onGo={onGo} total={rest?.total} />)}
     {rest && !rest.all ? locked.length > 0 && <div data-locked-sheet class="sheet paper" data-small={small || undefined}><div class="sh-in"><div class="sh-lock"><p>{rest.says}</p></div></div></div>
       : locked.map((s) => <SheetPage key={s.n} r={{ ...r, sheets: r.sheets.map((x) => (x.n === s.n ? { ...x, frags: [], locked: true } : x)) }} n={s.n} small={small} />)}
   </div>;

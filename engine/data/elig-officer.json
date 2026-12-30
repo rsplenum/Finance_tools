@@ -6,8 +6,8 @@
   "source": "Rahul's brief for the eligibility's credit officer (row DESK-ELIG, 27-12-2026)",
   "status": "Our own tests, not a bank's norm: each bank sets its own. The share of income kept for living, the ages an income counts to, the margin and RBI's LTV bands stay in eligibility.json",
   "queries": {
-    "agePct": 5, "emiPct": 5, "ratePoints": [1, 2], "variablePct": 20, "variableYears": 2, "selfAge": 70,
-    "date": "2026-12-27", "sure": "illustrative", "source": "`ratePoints`, `variableYears` and `selfAge`: Rahul's brief (+100 and +200 bps; variable pay averaged over 2 years; self-employed income to 65 to 70). `agePct`, `emiPct` and `variablePct` are placeholders until read in a bank's published policy",
+    "agePct": 5, "emiPct": 5, "ratePoints": [1, 2], "incomePoints": [10, 20], "valuePoints": [10, 20], "variablePct": 20, "variableYears": 2, "selfAge": 70,
+    "date": "2026-12-27", "sure": "illustrative", "source": "`ratePoints`, `variableYears` and `selfAge`: Rahul's brief (+100 and +200 bps; variable pay averaged over 2 years; self-employed income to 65 to 70). `incomePoints` and `valuePoints`: Rahul's brief for the issued report, 30-12-2026 (income down 10% and 20%, valuation cut 10% and 20%). `agePct`, `emiPct` and `variablePct` are placeholders until read in a bank's published policy",
     "why": "The age, and the existing EMIs, are asked about when they cut the loan by `agePct`% or `emiPct`% of what the income alone would support. Variable pay and bonus are asked about from `variablePct`% of the income counted. An income from business, profession or rent counted past the age of `selfAge` is asked about, as many banks stop sooner than the 75 the page counts to"
   },
   "caps": {

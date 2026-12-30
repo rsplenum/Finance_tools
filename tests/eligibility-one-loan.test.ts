@@ -27,14 +27,14 @@ describe('his case: ₹90,000, four running loans, a home of ₹80 lakh', () => 
 
   it('two columns, each figure worked from the loan at its own head', () => {
     const { heads, rows } = cells(), row = (starts: string) => rows.find((x) => x[0].startsWith(starts))!;
-    expect(heads).toEqual(['Particulars', 'Eligible loan', 'Loan this purchase needs']);
+    expect(heads).toEqual(['Particulars', 'Eligible loan', 'Loan needed for the purchase']);
     expect([eligible, needs]).toEqual([29_40_000, 65_00_000]);
     [eligible, needs].forEach((loan, k) => {
       const at = k + 1, emi = Math.ceil(pays(loan, 8.5, N)), foir = (x: number) => `${Math.round((1000 * (x + RUNNING)) / INCOME) / 10}%`;
       expect(row('Loan')[at]).toBe(inr(loan));
       expect(row('EMI (monthly)')[at]).toBe(inr(emi));
       expect(row('FOIR')[at]).toBe(foir(emi));
-      expect(row('LTV')[at]).toBe(`${Math.round((1000 * loan) / PRICE) / 10}%`);
+      expect(row('LTV')[at]).toBe(`${Math.round((1000 * loan) / PRICE) / 10}% (${loan <= 30_00_000 ? 90 : 80}%)`);
       // The balance walked a month at a time on the EMI rounded up and the interest to the rupee, the last one paying what is left.
       let owed = loan, interest = 0; for (let m = 1; m <= N; m++) { const due = Math.round((owed * 8.5) / 1200); interest += due; owed = Math.max(0, owed + due - emi); }
       expect(owed).toBe(0); expect(Math.abs(Number(row('Total interest')[at].replace(/,/g, '')) - interest)).toBeLessThan(5);
@@ -66,7 +66,7 @@ describe('every case', () => {
     if (!r) return;
     const own = eligibleRead(i, r), text = JSON.stringify(eligGlance(i, e));
     expect(!!own).toBe(r.loan !== r.eligible && r.eligible > 0);
-    if (!own) { expect(text).not.toContain('Loan this purchase needs'); return; }
+    if (!own) { expect(text).not.toContain('Loan needed for the purchase'); return; }
     expect([own.loan, own.eligible]).toEqual([r.eligible, r.eligible]);
     expect(text).not.toContain('Maximum eligible loan');
     // The tiles that set one loan beside another's EMI are gone, on the page and on the paper alike.

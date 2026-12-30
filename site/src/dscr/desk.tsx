@@ -9,7 +9,8 @@ import { Downloads, useFirm } from '../Downloads';
 import { markExample } from '../LoadExample';
 import type { Assumption, Edit, NoteBlank, NoteLine, NotePart } from '../desk/contract';
 import type { Doc } from '../doc/doc';
-import { paperPages, type PaperPages } from '../doc/layout';
+import type { PaperPages } from '../doc/layout';
+import { countsOf } from '../doc/sheets';
 import type { FileKind } from '../download';
 import { InAppNote, docLink } from '../fields';
 import { QUIET } from '../worked/parts';
@@ -84,7 +85,7 @@ export function usePadDoc(s: State, p: Preview, view: CaseView, o: { today: stri
   useEffect(() => {
     if (!o.on || !o.today) { setMade(undefined); return; }
     const t = setTimeout(() => { const d = statementDoc(s, p, o.today, view), m = d && o.example ? markExample(d) : d, doc = m && firm ? { ...m, firm } : m;
-      setMade(doc && { doc, pages: paperPages(doc) }); }, o.wait);
+      setMade(doc && { doc, pages: countsOf(doc) }); }, o.wait);
     return () => clearTimeout(t);
   }, [s, p, view, o.today, o.on, o.example, firm, o.wait]);
   return o.on ? made : undefined;

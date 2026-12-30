@@ -169,11 +169,11 @@ export const soonSaid = (names: string[]): string => `Banks usually do not deduc
 /** What a loan's row cannot say in figures: why closing it adds nothing or costs more than it adds. Nothing where the figures say it all. */
 export function closureSaid(c: ClosureRow): string {
   if (c.soon) return '';
-  if (c.extra < 1) return c.capped ? 'Closing it does not increase your loan, because the property’s value limits it, not your income.' : 'Closing it does not increase your eligible loan.';
-  const cap = c.capped ? ' You cannot borrow more than this, because banks lend only a part of the property’s value (the LTV limit).' : '';
+  if (c.extra < 1) return c.capped ? 'Closing it does not increase your new loan, because the property’s value limits the new loan, not your income.' : 'Closing it does not increase your eligible loan.';
+  const cap = c.capped ? ' The increase stops at the property’s LTV limit, because banks lend only a part of the property’s value.' : '';
   if (c.balance === undefined || c.net! >= 1) return cap.trim();
   if (c.net! > -1) return `The extra loan only equals what you pay to close it, so you gain nothing.${cap}`;
-  return `You pay more to close it than the extra loan you get, so it is better to keep it running.${cap}`;
+  return `Closing it costs more than the extra loan you get, so it is better to keep it running.${cap}`;
 }
 
 /** The postures that give different figures, a row a posture on a phone under one head, a card each where there is room; the ones

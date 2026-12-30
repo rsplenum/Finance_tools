@@ -4,11 +4,12 @@
  * model for every tool; `Sheets.tsx` draws it, and nothing on the screen decides a page break, a column or a label.
  * Pure: no DOM, no figure.
  */
-import { once, type Doc } from './doc';
+import { once, ownPage, type Doc } from './doc';
 import type { Firm } from './firm';
 import type { Art, Frag, TableSlice } from './frag';
 import { contentsOf, furnitureOf } from './furniture';
 import { fenceOf, lay, type PaperPages } from './layout';
+import { kinOf } from './worn';
 
 /** A line of the contents: the number (or none), its words, and the page it starts on. */
 export interface Entry { no: string; words: string; page: number; part?: string }
@@ -46,11 +47,13 @@ function holdsOf(frags: Frag[], chapters: string[]): string[] {
 }
 
 const kept = new WeakMap<Doc, Map<boolean, Report>>();
+/** A paper laid out once, whoever asks: its open pages and its free ones are two readings of one layout. */
+const laidOf = (() => { const at = new WeakMap<Doc, { doc: Doc; laid: ReturnType<typeof lay> }>(); return (whole: Doc) => { let v = at.get(whole); if (!v) { const doc = once(whole); at.set(whole, v = { doc, laid: lay(doc) }); } return v; }; })();
 /** The document's pages. `open`: every page; else a free preview's, the pages behind payment named and never written. */
 export function reportOf(whole: Doc, open = !whole.preview): Report {
-  const have = kept.get(whole)?.get(open);
+  const have = kept.get(whole)?.get(open) ?? recovered(whole, open);
   if (have) return have;
-  const doc = once(whole), laid = lay(doc), { L, starts } = laid, F = furnitureOf(doc, L), { from, keep } = fenceOf(doc, L);
+  const { doc, laid } = laidOf(whole), { L, starts } = laid, F = furnitureOf(doc, L), { from, keep } = fenceOf(doc, L);
   const lines = contentsOf(laid), free = open ? L.pages.length : keep;
   const sheets = L.pages.map((_, i): Sheet => {
     const half = !open && !!from && from.op > 0 && i === from.page, locked = i >= free;
@@ -68,6 +71,29 @@ export function reportOf(whole: Doc, open = !whole.preview): Report {
   kept.set(whole, (kept.get(whole) ?? new Map<boolean, Report>()).set(open, report));
   return report;
 }
+
+/** The same paper laid out in another cover, where the two differ on page 1 alone (worn.ts); a typeset cover that holds the contents names their lines its own way. */
+const likeOf = (whole: Doc, open: boolean): Report | undefined => {
+  const [cover, ...under] = whole.parts[0]?.blocks ?? [], next = whole.parts[1]?.name;
+  if (cover?.kind !== 'cover' || !cover.art) return undefined;
+  for (const d of kinOf(whole)) {
+    const r = kept.get(d)?.get(open), [first, ...rest] = d.parts[0].blocks;
+    if (r && first.kind === 'cover' && ownPage(first) && (first.art || !first.contents) && rest.length === under.length && rest.every((b, i) => b === under[i]) && (r.drawn || r.sheets[1]?.parts.some((p) => p.name === next))) return r;
+  }
+  return undefined;
+};
+/** That paper's pages with this cover's own page before them: one page laid out, not the whole paper. */
+function recovered(whole: Doc, open: boolean): Report | undefined {
+  const like = likeOf(whole, open);
+  if (!like) return undefined;
+  const [first, ...rest] = whole.parts, one = reportOf({ ...whole, preview: undefined, parts: [{ ...first, blocks: [first.blocks[0]] }] }, true), report: Report = { ...like, sheets: [one.sheets[0], ...like.sheets.slice(1)], drawn: one.drawn };
+  // A drawn cover ends its page, so the empty one it opens after itself is the next page of the paper.
+  if (one.sheets.slice(1).some((s) => s.frags.length) || !rest.length) return undefined;
+  kept.set(whole, (kept.get(whole) ?? new Map<boolean, Report>()).set(open, report));
+  return report;
+}
+/** The paper's pages are at hand, or one page away. */
+export const quick = (whole: Doc): boolean => !!kept.get(whole)?.size || !!likeOf(whole, true) || !!likeOf(whole, false);
 
 /** A paper's page counts and its contents' lines, from the pages themselves. */
 export const countsOf = (whole: Doc): PaperPages => { const r = reportOf(whole, false); return { total: r.total, free: r.free, sections: r.sections }; };

@@ -16,6 +16,7 @@
  */
 import { Kit, PAGE, Pen, random, type Box, type Cmd, type Ink, type Item, type Motif, type Palette, type Shape } from './cover-pen';
 import { KITS } from './cover-motifs';
+import { isLoanArt, loanInks, loanPlan, type LoanArt } from './cover-loan';
 import { textWidth, wrap, type Font } from './face';
 
 export type { Box, Cmd, Ink, Item, Shape } from './cover-pen';
@@ -32,7 +33,7 @@ export const COVER_STYLES: { id: CoverStyle; label: string; hint: string }[] = [
 /** The trades drawn, each a set of motifs; `general` draws for any business the words do not place. A `weak` trade
  * (shops, services) names the business only when no trade of what it makes does: "wholesale of rice" is food. */
 export type Trade = 'food' | 'bakery' | 'dairy' | 'farm' | 'textiles' | 'packaging' | 'printing' | 'plastics' | 'metal' | 'auto' | 'electrical'
-  | 'chemicals' | 'wood' | 'building' | 'transport' | 'retail' | 'hotel' | 'services' | 'general';
+  | 'chemicals' | 'wood' | 'building' | 'transport' | 'retail' | 'hotel' | 'services' | 'general' | LoanArt;
 export const TRADES: { id: Trade; label: string; words?: RegExp; weak?: boolean }[] = [
   { id: 'food', label: 'Food and grain', words: /\b(food|agro|snack|namkeen|farsan|chips|wafer|flour|atta|besan|maida|chakki|(?:flour|rice|dal|atta|oil|spice|besan) ?mill|grain|wheat|rice|paddy|pulses\b|dal\b|dhal|lentil|gram\b|millet|spice|masala|chilli|chili|turmeric|haldi|papad|pickle|achar|namkin|poha|murmura|roast|cereal|ready ?to ?eat|noodle|pasta|jaggery|gur\b|sugar|dry ?fruit|nuts?\b|cashew|peanut|groundnut|soya|edible|oil ?expell|honey)\w*/i },
   { id: 'bakery', label: 'Bakery and sweets', words: /\b(baker(?:y|ies)?\b|biscuit|cookie|bread|buns?\b|cake|pastry|pastries|rusk|toast|khari|confection|sweets?\b|sweet ?(?:shop|mart|house)|mithai|halwai|chocolate|cand(?:y|ies))\w*/i },
@@ -73,12 +74,16 @@ export function tradeOf(words: string[]): Trade | undefined {
 // ---- The words ----
 
 /** What a cover says: the kind of document, the name, what the business does, its lines, its facts, any mark. */
-export interface CoverWords { kicker: string; title: string; sub?: string; lines: string[]; facts: [string, string][]; mark?: { title: string; text: string } }
+export interface CoverWords { kicker: string; title: string; sub?: string; lines: string[]; facts: [string, string][]; mark?: { title: string; text: string };
+  /** On a loan's cover (cover-loan.ts): the loan in a few words; `unnamed` where the title is the paper's own, for no name is given. */
+  loan?: string; unnamed?: true }
 /** A word's ink: a drawing's ink, or `muted`, the paper's own grey (on the page it turns with the theme). */
 export type WordInk = Ink | 'muted';
 /** One line of the cover's words, set where the drawing leaves room for it: `y` is the top of its line, in points down
  * from the page's top, as the marks are. The PDF and the page set the same lines at the same places. */
-export interface Word { t: string; x: number; y: number; size: number; font: Font; ink: WordInk; spacing?: number }
+export interface Word { t: string; x: number; y: number; size: number; font: Font; ink: WordInk; spacing?: number;
+  /** The letters edged in the ground's ink, then cut out of what the plan draws `through` them. */
+  cut?: { ink: Ink; w: number } }
 
 interface Inks { ground: Ink; kicker: WordInk; rule: Ink; title: WordInk; sub: WordInk; line: WordInk; key: WordInk; value: WordInk }
 /** Where a composition sets the words: a column, from its top down for the name, from its foot up for the facts. */
@@ -156,12 +161,14 @@ const rule = (p: Pen, f: Frame) => p.rect(f.x, f.top + 18, 46, 2).fill(f.inks.ru
 
 /** How the motifs are set on the page: a pattern field; one large motif over a pattern; a band down the side; a mosaic
  * of tiles. Every one runs to all four edges, and the words are set into it, the drawing stopping just short of each line. */
-export type Composition = 'field' | 'hero' | 'band' | 'grid';
-export const COMPOSITIONS: Composition[] = ['field', 'hero', 'band', 'grid'];
+export type Composition = 'field' | 'hero' | 'band' | 'grid' | 'loan';
+export const COMPOSITIONS: Exclude<Composition, 'loan'>[] = ['field', 'hero', 'band', 'grid'];
 const W = PAGE.w, H = PAGE.h;
 
 /** A drawn cover: its marks and its words. */
-export interface Plan { composition: Composition; items: Item[]; words: Word[] }
+export interface Plan { composition: Composition; items: Item[]; words: Word[];
+  /** Drawn inside the letters of the words that are `cut`; drawn over the words, a line that passes over the name. */
+  through?: Item[]; over?: Item[] }
 
 const put = (k: Kit, m: Motif, x: number, y: number, size: number, rot = 0) => { k.p.save().at(x, y, rot, size / 100); m(k); k.p.restore(); };
 
@@ -376,7 +383,7 @@ const grid: Record<CoverStyle, Compose> = {
   },
 };
 
-const COMPOSE: Record<Composition, Record<CoverStyle, Compose>> = { field, hero, band, grid };
+const COMPOSE: Record<Exclude<Composition, 'loan'>, Record<CoverStyle, Compose>> = { field, hero, band, grid };
 
 /** Which composition a business's cover takes in a style: seeded from its name, a different one in each style, so the
  * three covers offered differ, and the same every time. */
@@ -386,6 +393,7 @@ export const compositionOf = (style: CoverStyle, name = '') =>
 /** The whole cover for a business: its name seeds the composition and its details; the words are set first, and the
  * drawing runs over the whole page around them. The marks are clipped to the page. */
 export function coverPlan(trade: Trade, style: CoverStyle, c: CoverWords): Plan {
+  if (isLoanArt(trade)) return loanPlan(trade, style, c);
   const kit = KITS[trade] ?? KITS.general, seed = c.title.trim().toLowerCase(), composition = compositionOf(style, seed);
   const p = new Pen(`${trade}:${style}:${seed}`), first = p.pick(kit.motifs.slice(0, 2)), motifs = [first, ...p.shuffle(kit.motifs.filter((m) => m !== first))];
   let words: Word[] = [];
@@ -399,10 +407,14 @@ export const coverArt = (trade: Trade, style: CoverStyle, c: CoverWords): Item[]
 /** The running mark on a colour cover ("Worked example: sample"): the cover's own ground and its light words, for the screen
  * and the PDF alike, never a white label on the artwork (UX-104.3). None on the line and plain covers: the paper is their ground. */
 export const markOn = (art: { trade: Trade; style: CoverStyle } | undefined): { ground: string; words: string } | undefined => {
+  if (art && isLoanArt(art.trade)) return loanInks(art.trade, art.style);
   if (art?.style !== 'colour') return undefined;
   const { deep, pale } = (KITS[art.trade] ?? KITS.general).pal;
   return { ground: deep, words: pale };
 };
+
+/** A cover with a ground of its own: its colours stand in either theme of the screen. */
+export const ownColours = (art: { trade: Trade; style: CoverStyle } | undefined): boolean => !!art && (art.style === 'colour' || isLoanArt(art.trade));
 
 /** Every ink a drawing uses: for the tests (the line cover is ink and paper alone). */
 export const inksOf = (items: Item[]): Set<Ink> => new Set(items.flatMap((i) => ('clip' in i ? [...inksOf(i.items)] : [i.fill, i.stroke].filter((x): x is Ink => !!x))));

@@ -43,7 +43,14 @@ export interface Table { columns: Column[]; rows: Row[]; size?: 'small'; unit?: 
   key?: number;
   /** A long, narrow table (a loan month by month) set as two sets of its columns on a page, read down the left set and
    *  then down the right, its header over each; one set where two would print under the table floor (D-DOC-41). */
-  sets?: 2 }
+  sets?: 2;
+  /** A calculation written down: its lines carry their signs (+, −) and its totals "=", however few, and it stays whole on one page. */
+  sum?: true;
+  /** The name of a group whose last rows go over to the next page goes with them. The eligibility's papers ask for it; the DSCR's,
+   * which strand "Proposed term loan" the same way, wait for Rahul's word (ELIG-PAPER6). */
+  groups?: true;
+  /** On a phone's sheet, too wide to stand as a table: each row is its name over its figures, every figure under its column's head. */
+  stack?: true }
 
 /** A figure in a shaded strip: its name, the figure, the level the lender looks for (in bold) and a note under it. */
 export interface KeyFigure { label: string; value: string; level?: string; note?: string }
@@ -103,7 +110,7 @@ export function inShort(c: Chart, tail = '', more?: { values: (number | undefine
  * reads them (YearByYear), so no table says "Less" on row after row. The data keeps the words; the PDF, the Word copy and the
  * page's paper draw the sign, past three such lines (three or fewer keep their words). The Excel copy keeps them, for the accountant's formulas and search.
  */
-export const signed = (t: Table): Table => (t.rows.filter((r) => /^(Less|Add): /.test(r.cells[0]?.text ?? '')).length > 3
+export const signed = (t: Table): Table => (t.sum ? { ...t, rows: t.rows.map((r) => ({ ...r, cells: [{ ...r.cells[0], text: `${r.kind === 'total' ? '= ' : ''}${r.cells[0]?.text ?? ''}`.replace(/^Less: /, '− ').replace(/^Add: /, '+ ') }, ...r.cells.slice(1)] })) } : t.rows.filter((r) => /^(Less|Add): /.test(r.cells[0]?.text ?? '')).length > 3
   ? { ...t, rows: t.rows.map((r) => (/^(Less|Add): /.test(r.cells[0]?.text ?? '') ? { ...r, cells: [{ ...r.cells[0], text: r.cells[0].text.replace(/^Less: /, '− ').replace(/^Add: /, '+ ') }, ...r.cells.slice(1)] } : r)) }
   : t);
 /** A month-by-month table's bands (REP1): the holiday named once over its months, and where the instalments start. */
@@ -234,11 +241,13 @@ export interface Cover {
   contents?: string;
   /** The drawing from what the business makes, in one of three styles, set only by the owner's tap (D-UX-437): never a figure on it. */
   art?: { style: CoverStyle; trade: Trade };
+  /** What a loan's drawn cover says of the loan, and that no name is given, so the title is the paper's own (cover-loan.ts). */
+  loan?: string; unnamed?: true;
 }
 /** A cover that takes a page of its own. */
 export const ownPage = (c: Cover) => !!(c.art || c.figures?.length || c.meta?.length);
 /** What a drawn cover says: the paper's kind, the name, its lines, its facts and the particulars; never a figure (D-UX-437). */
-export const wordsOnArt = (c: Cover): CoverWords => ({ kicker: c.kicker, title: c.title, ...(c.sub ? { sub: c.sub } : {}), lines: c.lines, facts: [...c.facts, ...(c.meta ?? [])], ...(c.mark ? { mark: c.mark } : {}) });
+export const wordsOnArt = (c: Cover): CoverWords => ({ kicker: c.kicker, title: c.title, ...(c.sub ? { sub: c.sub } : {}), lines: c.lines, facts: [...c.facts, ...(c.meta ?? [])], ...(c.mark ? { mark: c.mark } : {}), ...(c.loan ? { loan: c.loan } : {}), ...(c.unnamed ? { unnamed: true } : {}) });
 
 /** `paper`: a block only the PDF and Word copies print, laid out as an issued report sets it (the glance's cost and means of finance); the Excel copy keeps its own (`sheet`).
  *  `again`: a block that says what a chapter says in full; the Excel copy keeps it, the PDF and Word copies print the statement once (PDF-REDESIGN §3, `once`). */

@@ -1,26 +1,31 @@
 /**
- * A picked cover takes the page (UX-104.3, over UX-96.1's grains): the whole cover dissolves into the next one, every part of
- * it at once, and the new one settles the last hundredth of its size. A copy of the old cover lies over the page inside the
- * page's own box, so it covers all of it at any width and stays on it when the page scrolls or a phone's address bar moves.
- * Only its opacity and scale move, which the browser draws without the page's script, so remaking the report never holds a
- * frame. Under reduced motion the new cover is simply there.
+ * A picked cover flies from its small picture to the page and lands there (UX-118.1, as Rahul's reference does; over
+ * UX-104.3's dissolve). The cover it covers stays under it until it has landed; a cover taken off flies back the same way.
+ * One element moves, by its transform and opacity alone, which the browser composites without the page's script, so nothing
+ * the page does meanwhile holds a frame. Nothing is copied. Under reduced motion the cover is simply there.
  */
 import { still } from '../still';
 
-/** How long one cover takes to become the next, in milliseconds. */
-export const TURN = 420;
+/** How long a cover takes to land, in milliseconds. */
+export const TURN = 460;
+let air = 0;
+/** A cover is in the air: work that can wait (a paper laid out again, a cover drawn ahead) waits for it to land. */
+export const flying = () => performance.now() < air;
+/** Runs `work` once nothing flies and the page is idle; returns what calls it off. */
+export function whenIdle(work: () => void, after = 0): () => void {
+  let t = 0, idle = 0;
+  const quiet = () => { if (flying()) t = window.setTimeout(quiet, 120); else if ('requestIdleCallback' in window) idle = requestIdleCallback(() => (flying() ? quiet() : work()), { timeout: 1500 }); else t = setTimeout(work, 60) as unknown as number; };
+  t = window.setTimeout(quiet, after);
+  return () => { clearTimeout(t); if (idle) cancelIdleCallback(idle); };
+}
 
-/** Lays a copy of what the page wears over it, and returns the turn: called once the page wears the next cover. */
-export function turnCover(over: HTMLElement, page: () => HTMLElement | null): () => void {
-  const was = page();
-  if (still() || !was || !over.animate) return () => {};
-  const copy = was.cloneNode(true) as HTMLElement;
-  for (const e of [copy, ...copy.querySelectorAll<HTMLElement>('[id], [data-testid], [tabindex]')]) { if (!e.closest('defs')) e.removeAttribute('id'); e.removeAttribute('data-testid'); e.removeAttribute('tabindex'); }
-  over.getAnimations().forEach((a) => a.cancel());
-  over.replaceChildren(copy);
-  return () => {
-    page()?.animate([{ transform: 'scale(0.99)' }, { transform: 'none' }], { duration: TURN, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' });
-    const fade = over.animate([{ opacity: 1 }, { opacity: 0 }], { duration: TURN, easing: 'cubic-bezier(0.4, 0, 0.4, 1)' });
-    fade.onfinish = () => { if (over.firstChild === copy) over.replaceChildren(); };
-  };
+/** Flies `face` between its place on the page and the box `from`; `done` once it is there, at once where nothing moves. */
+export function flyCover(face: HTMLElement, from: DOMRect | undefined, back: boolean, done: () => void): void {
+  const to = face.getBoundingClientRect();
+  if (still() || !from?.width || !to.width || !face.animate) { done(); return; }
+  const small = { transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width})`, opacity: back ? 0 : 1 }, whole = { transform: 'none', opacity: 1 };
+  const run = face.animate(back ? [whole, small] : [small, whole], { duration: TURN, easing: 'cubic-bezier(0.22, 0.8, 0.24, 1)', fill: back ? 'forwards' : 'none' });
+  air = performance.now() + TURN + 40;
+  const landed = () => { air = 0; done(); };
+  run.onfinish = landed; run.oncancel = landed;
 }
