@@ -119,7 +119,7 @@ function Typed({ d, v, set, slip, sums }: { d: Def; v: number; set: (v: number) 
     el.style.setProperty('--reach', `${Math.min(96, Math.max(0, (box.left - words.getBoundingClientRect().right - 6) * (el.offsetWidth / box.width)))}px`);
   };
   return <><input id={`hs-v-${d.k}`} type="text" inputMode={d.k === 'ratePct' ? 'decimal' : d.sum ? 'tel' : 'numeric'} enterKeyHint="done" autoComplete="off"
-    data-testid={`home-type-${d.k}`} class={`hs-in${adding ? ' is-sum' : ''}`} value={txt ?? d.say(v)} aria-describedby={open ? `hs-t-${d.k}` : undefined}
+    data-testid={`home-type-${d.k}`} class={`hs-in${adding ? ' is-sum' : d.sum ? '' : ' is-roomy'}`} value={txt ?? d.say(v)} aria-describedby={open ? `hs-t-${d.k}` : undefined}
     onFocus={(e) => { const el = e.currentTarget as HTMLInputElement; if (d.sum) widen(el); setTxt(start); requestAnimationFrame(() => { if (document.activeElement === el) el.select(); }); }}
     onInput={(e) => setTxt((e.currentTarget as HTMLInputElement).value)}
     onBlur={() => take(txt)}

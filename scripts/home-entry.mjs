@@ -8,7 +8,8 @@
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-/** The open box as drawn: what its words need against what it has, and the heights of every row. */
+/** The box as drawn: what its words need against what it has inside its padding (worked from the type, as browsers differ on
+ * whether an input's clientWidth counts the padding), and the heights of every row. */
 const look = (id) => {
   const el = document.getElementById(id), cs = getComputedStyle(el), pen = document.createElement('canvas').getContext('2d');
   pen.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
@@ -17,7 +18,7 @@ const look = (id) => {
   const unit = el.labels[0].querySelector('.hs-unit');
   if (unit && getComputedStyle(unit).opacity === '0') words.setEndBefore(unit);
   const label = words.getBoundingClientRect(), box = el.getBoundingClientRect(), tip = el.parentElement.querySelector('.hs-tip'), t = tip?.getBoundingClientRect();
-  return { value: el.value, scroll: el.scrollWidth, client: el.clientWidth, spare: el.clientWidth - wide, covers: box.left < label.right,
+  return { value: el.value, scroll: el.scrollWidth, client: el.clientWidth, spare: el.offsetWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - wide, covers: box.left < label.right,
     out: box.right > el.closest('table').getBoundingClientRect().right,
     tip: tip?.textContent, tipOut: !!t && (t.left < 0 || t.right > innerWidth || t.height > 30),
     rows: [...document.querySelectorAll('.hs-table tr')].map((r) => r.getBoundingClientRect().height.toFixed(2)).join(),
@@ -46,7 +47,7 @@ export async function homeEntryFaults(browser, base, shots) {
       if (name) await snap(name);
       if (r.value !== keys) fail(`"${keys}" in ${k} reads "${r.value}"`);
       if (r.scroll > r.client) fail(`"${keys}" in ${k} is cut: ${r.scroll} px in ${r.client}`);
-      if (r.spare < 10) fail(`"${keys}" in ${k} has ${r.spare.toFixed(1)} px to spare`);
+      if (r.spare < 4) fail(`"${keys}" in ${k} has ${r.spare.toFixed(1)} px to spare`);
       if (r.covers) fail(`the open box of ${k} covers its label`);
       if (r.out) fail(`the open box of ${k} runs past the table`);
       if (opened.rows !== rest || r.rows !== rest) fail(`a row changes height when ${k} is opened: ${rest} to ${r.rows}`);
@@ -59,6 +60,8 @@ export async function homeEntryFaults(browser, base, shots) {
       await page.waitForFunction(([id, v]) => document.getElementById(id)?.value === v, [`hs-v-${k}`, want], { timeout: 3000 }).catch(async () => fail(`${k} is left at "${(await read(k)).value}", not ${want}`));
       const r = await read(k);
       if (r.scroll > r.client) fail(`${want} at rest in ${k} is cut: ${r.scroll} px in ${r.client}`);
+      if (r.spare < 4) fail(`${want} at rest in ${k} has ${r.spare.toFixed(1)} px to spare`);
+      if (r.covers) fail(`the box of ${k} at rest covers its label`);
     };
     await type('value', '100000000'); await enter('value', '₹5,00,00,000');
     await type('value', '20000000', 'value'); await enter('value', '₹2,00,00,000');

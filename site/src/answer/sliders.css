@@ -105,6 +105,9 @@
   .hs-table tr:last-child > td:has(.hs-in) { padding-bottom: 6px; }
 }
 .hs-in.is-sum { --more: var(--reach, 0px); }
+/* A row that never adds (crores in F and G) has a short label: its box reaches 1 rem further left, so ₹5,00,00,000 at rest
+ * keeps clear room in any browser's type; the columns stay put. */
+.hs-in.is-roomy { --more: 1rem; }
 @media (max-width: 639px) { .hs-table tr:has(.is-sum) .hs-unit { opacity: 0; } }
 /* What a sum's row takes, then its total: one line hung under the open box, over the next row, so no row moves; a tap goes
  * through it. */
