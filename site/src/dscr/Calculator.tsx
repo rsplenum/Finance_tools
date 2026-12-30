@@ -286,13 +286,13 @@ function RunningFields({ s, update }: { s: State; update: Update }) {
     <p class={`text-xs ${MUTED}`}>Interest and principal together; leave their interest out of the working-capital interest. Counted every month unless the last EMI is given.</p>
     {s.running.map((l, i) => <div key={i} class="mt-2 grid gap-3 sm:grid-cols-2">
       <div>
-        <label for={`fld-emi-${i + 1}`} class={`block text-xs ${MUTED}`}>{several ? `Loan ${i + 1}: Monthly EMI` : 'Monthly EMI'}</label>
-        <CellInput id={`fld-emi-${i + 1}`} name={`${several ? `Loan ${i + 1}: ` : ''}Monthly EMI`} value={l.emi} onCommit={(t) => set(i, { emi: t })}
+        <label for={`fld-emi-${i + 1}`} class={`block text-xs ${MUTED}`}>{several ? `Existing loan ${i + 1}: Monthly EMI` : 'Monthly EMI'}</label>
+        <CellInput id={`fld-emi-${i + 1}`} name={`${several ? `Existing loan ${i + 1}: ` : ''}Monthly EMI`} value={l.emi} onCommit={(t) => set(i, { emi: t })}
           tidy={tidyAmount} invalid={!!l.emi.trim() && amountOf(l.emi) === undefined} />
       </div>
       <div>
         <label for={`fld-emiLast-${i + 1}`} class={`block text-xs ${MUTED}`}>Last EMI, if it ends before this loan (month)</label>
-        <CellInput id={`fld-emiLast-${i + 1}`} name={`${several ? `Loan ${i + 1}: ` : ''}last EMI`} value={l.last} onCommit={(t) => set(i, { last: t })} month
+        <CellInput id={`fld-emiLast-${i + 1}`} name={`${several ? `Existing loan ${i + 1}: ` : ''}last EMI`} value={l.last} onCommit={(t) => set(i, { last: t })} month
           invalid={!!l.last.trim() && parseMonth(l.last) === undefined} />
       </div>
     </div>)}
@@ -344,7 +344,7 @@ function RunningTermsFields({ s, update }: { s: State; update: Update }) {
   return <div data-testid="running-terms" class="mt-2 space-y-3">
     <p class={`text-xs ${MUTED}`}>As in each loan’s sanction letter or statement. The page calculates each year’s interest and principal from the month of first disbursement; years before your figures are left out.</p>
     {loans.map((l, i) => {
-      const id = (f: string) => `fld-run-${f}-${i + 1}`, n = loans.length > 1 ? `Loan ${i + 1}: ` : '';
+      const id = (f: string) => `fld-run-${f}-${i + 1}`, n = loans.length > 1 ? `Existing loan ${i + 1}: ` : '';
       return <div key={i} data-testid={`running-loan-${i + 1}`} class="rounded-md border border-edge p-3">
         {loans.length > 1 && <p class="text-sm font-medium text-ink">Existing loan {i + 1}</p>}
         <Pills id={id('by')} legend={`${n}What you know`} value={l.by} options={[['amount', 'The original loan amount'], ['balance', 'The outstanding balance']]}

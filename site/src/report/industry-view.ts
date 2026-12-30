@@ -101,7 +101,7 @@ function whyOf(ks: RatioCheck[], short?: { first: string; need: number }): strin
   const out: string[] = [], missed = ks.filter((k) => k.meets === false), sunk = missed.filter(sunkOf);
   for (const k of missed) {
     if (sunkOf(k)) { if (k === sunk[0]) out.push(`Net worth turns negative${k.fy ? ` in ${k.fy}` : ''}, so ${sunk.map((x, i) => (i ? x.label.toLowerCase() : x.label)).join(' and ')} cannot be calculated`); continue; }
-    if (deficitOf(k)) { out.push(`Current ratio: current assets turn negative${k.fy ? ` in ${k.fy}` : ''}, as the cash runs out`); continue; }
+    if (deficitOf(k)) { out.push(`Current ratio: the business runs out of cash${k.fy ? ` in ${k.fy}` : ''}`); continue; }
     if (k.worst === undefined || !Number.isFinite(k.worst)) continue;
     out.push(`${k.label} is ${sidedRatio(k.worst, k.level, k.at)}, ${k.at === 'least' ? 'below' : 'above'} the ${two(k.level)} banks ${k.at === 'least' ? 'ask for' : 'allow'}`);
   }

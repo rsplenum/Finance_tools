@@ -175,7 +175,7 @@ export function dscrOfficerQueries(x: Pick<DscrCase, 'target' | 'def'> & Partial
     });
     const worst = found.sort((a, b) => a.bare - b.bare)[0];
     if (worst) add({ id: 'depreciation', field: 'depreciation', tone: 'ask', eq: `DSCR ${x2(worst.dscr, t.minimum)} with depreciation, ${x2(worst.bare, t.minimum)} without`,
-      says: `The business makes ${worst.pat < 0 ? `a loss of ${rs(-worst.pat)}` : worst.pat < 1 ? 'no profit' : `only ${rs(worst.pat)} of profit`} after tax in ${worst.fy}. It repays the loan ${worst.pat < 1 ? 'only' : 'mainly'} from the ${rs(worst.wear)} set aside for depreciation, which is the money meant for replacing old machines.`,
+      says: `Banks count depreciation as cash for the EMIs, because it is not paid out. The business makes ${worst.pat < 0 ? `a loss of ${rs(-worst.pat)}` : worst.pat < 1 ? 'no profit' : `only ${rs(worst.pat)} of profit`} after tax in ${worst.fy}. So it repays the loan ${worst.pat < 1 ? 'only' : 'mainly'} from the ${rs(worst.wear)} of depreciation added back, and that cash is then not there to replace old machines.`,
       question: 'How will you pay for new machines when the old ones wear out?', fy: worst.fy, is: worst.bare, norm: t.minimum, by: worst.wear, unit: 'times' });
   }
 
@@ -211,9 +211,9 @@ export function dscrOfficerQueries(x: Pick<DscrCase, 'target' | 'def'> & Partial
     const thin = (press: DscrPress) => { const m = runSeat(c, {}, press)?.statement.minimum; return m && m.dscr < (t.minimum as number) ? m : undefined; };
     const rate = thin({ ratePoints: Q.ratePoints }), profit = thin({ profitPct: Q.profitPct });
     if (rate) add({ id: 'thin-rate', field: 'ratePct', tone: 'ask', eq: `Rate +${Q.ratePoints} point → DSCR ${x2(rate.dscr, t.minimum)} in ${rate.fy}`,
-      says: `If the interest rate rises by ${Q.ratePoints} percentage point, the DSCR in ${rate.fy} drops to ${x2(rate.dscr, t.minimum)}, below ${at(t.minimum)}.`, question: 'Is the interest rate fixed? If not, how will you pay a higher instalment?', fy: rate.fy, is: rate.dscr, norm: t.minimum, unit: 'times' });
+      says: `Banks check whether you can still pay when the interest rate rises. If it rises by ${Q.ratePoints} percentage point, the DSCR in ${rate.fy} drops to ${x2(rate.dscr, t.minimum)}, below the ${at(t.minimum)} needed.`, question: 'Is the interest rate fixed? If not, how will you pay a higher instalment?', fy: rate.fy, is: rate.dscr, norm: t.minimum, unit: 'times' });
     if (profit) add({ id: 'thin-profit', field: 'pbdit', tone: 'ask', eq: `Profit −${Q.profitPct}% → DSCR ${x2(profit.dscr, t.minimum)} in ${profit.fy}`,
-      says: `If the profit before interest, depreciation and tax falls by ${Q.profitPct}%, the DSCR in ${profit.fy} drops to ${x2(profit.dscr, t.minimum)}, below ${at(t.minimum)}.`, question: 'Which confirmed orders or contracts support this profit?', fy: profit.fy, is: profit.dscr, norm: t.minimum, unit: 'times' });
+      says: `Banks check whether you can still pay when the profit is lower than planned. If the profit before interest, depreciation and tax falls by ${Q.profitPct}%, the DSCR in ${profit.fy} drops to ${x2(profit.dscr, t.minimum)}, below the ${at(t.minimum)} needed.`, question: 'Which confirmed orders or contracts support this profit?', fy: profit.fy, is: profit.dscr, norm: t.minimum, unit: 'times' });
   }
   return out;
 }

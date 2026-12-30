@@ -1,6 +1,6 @@
 {
   "name": "finished-copy",
-  "version": "1.0.0",
-  "description": "Stops confusing and misleading words in a product. Prints every sentence the code can say, finished with its real figures and on extreme cases, checks each sentence's own arithmetic, and has it read by one named reader.",
-  "keywords": ["copy", "ux-writing", "plain-language", "testing"]
+  "version": "1.1.0",
+  "description": "Stops confusing and misleading words in a product. Prints every sentence the code can say, finished with its real figures and on extreme cases, checks each sentence's own arithmetic, finds the callout with no reason or no action, and has it read by one named reader.",
+  "keywords": ["copy", "ux-writing", "plain-language", "testing", "indian-lending"]
 }

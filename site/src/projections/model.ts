@@ -182,7 +182,7 @@ const daysOf = (n: number) => `${days(n)} day${days(n) === '1' ? '' : 's'}`;
 export const LEVER_WORDS: Record<LeverId, { fix: (n: number, now: number) => string; used: (n: number) => string; kind: 'rs' | 'pct' | 'days' }> = {
   capitalIn: { fix: (n) => `Bring in ${rs(n)} of capital this year`, used: (n) => `Capital brought in this year: ${rs(n)}`, kind: 'rs' },
   drawingsPct: { fix: (n, now) => `Draw ${share(n)}% of each year’s profit, not ${share(now)}%`, used: (n) => `Drawings: ${share(n)}% of each year’s profit`, kind: 'pct' },
-  bankWc: { fix: (n, now) => `Keep your bank borrowing at ${rs(n)} or less in every year, not ${rs(now)}`, used: (n) => `Bank borrowing used: ${rs(n)}`, kind: 'rs' },
+  bankWc: { fix: (n, now) => `Borrow no more than ${rs(n)} from the bank in any year, instead of ${rs(now)}`, used: (n) => `Bank borrowing used: ${rs(n)}`, kind: 'rs' },
   debtorDays: { fix: (n, now) => `Collect from debtors in ${daysOf(n)}, not ${days(now)}`, used: (n) => `Debtors: ${daysOf(n)} of sales`, kind: 'days' },
   stockDays: { fix: (n, now) => `Hold ${daysOf(n)} of stock, not ${days(now)}`, used: (n) => `Stock: ${daysOf(n)} of the cost of sales`, kind: 'days' },
   creditorDays: { fix: (n, now) => `Pay creditors in ${daysOf(n)}, not ${days(now)}`, used: (n) => `Creditors: ${daysOf(n)} of materials`, kind: 'days' },
@@ -269,7 +269,7 @@ function viewOfProj(p: Projection, x: ProjInput): ProjView {
     what: P.fixWhat(benchmarks, gap.length > 0), dscrCause,
   };
   const sc = d.checks.find((k) => k.id === 'securityCover'), need = sc && sc.meets === false ? projCollateralNeeded(x) : undefined;
-  const fixes: FixView[] = (f?.fixes ?? []).map((k) => ({ id: k.id, text: LEVER_WORDS[k.id].fix(k.needed, k.now), then: k.id === 'bankWc' && k.projection.limit >= 1 && k.projection.limit < k.needed ? `In ${p.limitFy} you can borrow only ${rs(k.projection.limit)}, because that is the bank’s limit for that year.` : k.projection.limit >= 1 ? `The bank can then allow a limit of ${rs(k.projection.limit)} for ${p.limitFy}.` : `The business then needs no limit from the bank for ${p.limitFy}.`, value: valueText(k.id, k.needed) }));
+  const fixes: FixView[] = (f?.fixes ?? []).map((k) => ({ id: k.id, text: LEVER_WORDS[k.id].fix(k.needed, k.now), then: k.id === 'bankWc' && k.projection.limit >= 1 && k.projection.limit < k.needed ? `In ${p.limitFy} the bank’s limit is lower still, so you can borrow only ${rs(k.projection.limit)} that year.` : k.projection.limit >= 1 ? `The bank can then allow a limit of ${rs(k.projection.limit)} for ${p.limitFy}.` : `The business then needs no limit from the bank for ${p.limitFy}.`, value: valueText(k.id, k.needed) }));
   const used = LEVER_ORDER.filter((id) => x[id] !== undefined).map((id) => ({ id, text: LEVER_WORDS[id].used(x[id] as number) }));
   return {
     ...v, tables, years: v.years.map(rename), funding: v.funding.map((y) => ({ ...y, year: rename(y.year) })),

@@ -326,7 +326,7 @@ function howGiven(s: State, r: RowDef, mode: RowMode | undefined, years: string[
     case 'years': return years.map((fy, i) => `${fy}: ${typed(cells[i], r.percent)}`).join('; ');
     case 'none': return 'None';
     case 'emi': return emisGiven(s);
-    case 'terms': return runningTermsOf(s).map((t, i, all) => `${all.length > 1 ? `Loan ${i + 1}: ` : ''}${runningTermsWords(t)}`).join('; ');
+    case 'terms': return runningTermsOf(s).map((t, i, all) => `${all.length > 1 ? `Existing loan ${i + 1}: ` : ''}${runningTermsWords(t)}`).join('; ');
     case 'from': {
       const from = parseMonth(s.asset.from);
       return `${typed(s.asset.yearly)} per year from ${from ? monthText(from) : s.asset.from.trim() ? `"${s.asset.from.trim()}" (not read as a month)` : 'a month still needed'}`;

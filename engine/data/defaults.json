@@ -160,8 +160,8 @@
       "what": "A past year's finance cost, when not split",
       "value": "all-term-loans",
       "shown": "All of it taken as interest on term loans",
-      "why": "Accounts often show one finance cost. Taken as term-loan interest, it is added back and also counted in the debt service: that lowers a DSCR above 1 and never turns a year that falls short into one that passes. Type the term-loan part of each year to count it exactly",
-      "paper": "Accounts often show one finance cost. Taken as term-loan interest, it is added back and also counted in the debt service: that lowers a DSCR above 1 and never turns a year that falls short into one that passes",
+      "why": "Accounts often show one figure for all interest. All of it is counted as term-loan interest. Where a year’s DSCR is above 1, this lowers it, and it never makes a year pass that would otherwise fall short. Type the term-loan part of each year to count it exactly",
+      "paper": "Accounts often show one figure for all interest. All of it is counted as term-loan interest. Where a year’s DSCR is above 1, this lowers it, and it never makes a year pass that would otherwise fall short",
       "brief": "All as term-loan interest",
       "reason": "Accounts often show interest as one figure. We count all of it as term-loan interest, so the actual DSCR may be a little higher.",
       "decided": "Claude, for DSCR row B (21-11-2026): the reading that is conservative, as the money rules ask; the owner may overrule"

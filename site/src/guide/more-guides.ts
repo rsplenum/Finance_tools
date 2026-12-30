@@ -226,7 +226,7 @@ function propertyGuide(): Guide {
       ], text: [`The bank keeps a ${c.marginPct}% margin on the property, so the loan is the lower of ${rs(f.carries)} and ${rs(f.cap)}. With the property setting the limit, the EMI on ${rs(f.largest)} is ${rs(f.emi)}, which is ${rs(f.room - f.emi)} below the surplus.`] },
       { head: 'Loan amount over 5, 10 and 15 years', table: { caption: `The loan by tenure; the property limit is ${rs(f.cap)} at each`, head: ['Tenure (years)', 'Loan', 'EMI'], rows: tenures.map(({ y, f: t }): Row => ({
         cells: [String(y), rs(t.largest), rs(t.emi)], ...(y === c.years ? { kind: 'mark' as const } : {}),
-      })) }, text: [`Over ${tenures[0].y} years the income sets the loan; from ${tenures[1].y} years the property does, and a longer tenure only lowers the EMI.`] },
+      })) }, text: [`Over ${tenures[0].y} years, the income limits the loan to ${rs(tenures[0].f.largest)}. From ${tenures[1].y} years, the property limits it to ${rs(f.cap)}, so a longer tenure lowers the EMI but does not increase the loan.`] },
     ],
     calc: { kind: 'elig-lap', ...c },
     source: `These figures are calculated by the eligibility calculator on its rules as of ${monthName(GUIDE_MONTH)}: income from the return after tax, with depreciation added back; on an annual income up to ₹15 lakh, 40% is kept for the household’s living costs; on a higher income, ₹50,000 per month. ${WORKED_ONCE}`,

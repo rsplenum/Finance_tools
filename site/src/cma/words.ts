@@ -33,7 +33,7 @@ export const W = {
     sub: 'The first year given is left out: no balance sheet before it shows what fell due in it.',
     profit: 'Net profit', drawings: 'Less: drawings or dividend', depreciation: 'Add: depreciation', interestBack: 'Add: interest on term loans',
     available: 'Cash available (A)',
-    principal: 'Principal: the instalments due within 12 months a year before',
+    principal: 'Principal: what the balance sheet a year earlier shows as due within 12 months',
     interest: 'Interest on term loans', service: 'Debt service (B)', ratio: 'DSCR (A ÷ B)',
   },
 };

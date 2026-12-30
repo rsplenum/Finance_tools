@@ -13,23 +13,23 @@ ageCap
   Banks count applicant 1’s salary up to age 60 and applicant 2’s salary up to age 60, so the loan must end in 20 years, not 30. This cuts your eligible loan from ₹1.3 crore to ₹57.16 lakh. Are the ages correct?
 
 bridge
-  Close Vehicle loan 1: Increases the loan by ₹16.33 lakh. You need ₹7 lakh to close it, so you gain ₹9.33 lakh
-  Close Personal loan 1: Increases the loan by ₹11.93 lakh. You need ₹2.85 lakh to close it, so you gain ₹9.08 lakh
-  Close Credit card EMI 1: Increases the loan by ₹1.13 lakh. Enter its balance to see how much you need to close it
-  Add the annual bonus: Each ₹1 lakh of annual bonus increases the loan by ₹2.72 lakh
-  Add an earning co-applicant: A co-applicant with ₹46,000 of monthly take-home pay increases the loan to ₹64 lakh
-  Pay more from your savings: Add ₹35.6 lakh from savings or family to cover the shortfall
-  Choose a lower price: You then need a smaller loan
-  Choose a lower price: You then need a smaller loan and a smaller down payment
-  Extend the tenure to 20 years: Increases the loan by ₹13.49 lakh
-  Close Personal loan 1: Increases the loan by ₹6.33 lakh. Enter its balance to see how much you need to close it
-  Add back depreciation: Each ₹1 lakh of annual depreciation increases the loan by ₹4.52 lakh
-  Add back loan interest already in the accounts: Each ₹1 lakh of annual loan interest increases the loan by ₹4.52 lakh
-  Add rent or other regular income: Each ₹1 lakh of annual rent or other income increases the loan by ₹4.52 lakh
-  Close Business loan 1: Increases the loan by only ₹5.03 lakh, but closing it costs ₹9 lakh, so it is better to keep it running
-  Close Vehicle loan 1: Increases the loan by only ₹6.98 lakh, but closing it costs ₹7 lakh, so it is better to keep it running
-  Close Personal loan 1: Increases the loan by ₹11.93 lakh
-  Close Vehicle loan 1: Increases the loan by ₹16.33 lakh
+  Close Vehicle loan 1: Banks then stop deducting its EMI from your income, so the loan increases by ₹16.33 lakh. You need ₹7 lakh to close it, so you have ₹9.33 lakh more in hand
+  Close Personal loan 1: Banks then stop deducting its EMI from your income, so the loan increases by ₹11.93 lakh. You need ₹2.85 lakh to close it, so you have ₹9.08 lakh more in hand
+  Close Credit card EMI 1: Banks then stop deducting its EMI from your income, so the loan increases by ₹1.13 lakh. Enter its balance to see how much you need to close it
+  Add the annual bonus: Banks count half of a regular bonus, so each ₹1 lakh of annual bonus increases the loan by ₹2.72 lakh
+  Add an earning co-applicant: Banks add a co-applicant’s income to yours. If your co-applicant takes home ₹46,000 per month, your loan goes up to ₹64 lakh
+  Pay more from your savings: The most you can borrow is ₹35.6 lakh less than you need, so pay that from your savings or family
+  Choose a lower price: A lower price needs a smaller loan, so your income may then be enough
+  Choose a lower price: Banks lend a percentage of the price, so a lower price reduces both the loan and the down payment you need
+  Extend the tenure to 20 years: A longer tenure lowers the EMI, so your income supports a loan ₹13.49 lakh larger
+  Close Personal loan 1: Banks then stop deducting its EMI from your income, so the loan increases by ₹6.33 lakh. Enter its balance to see how much you need to close it
+  Add back depreciation: Banks add depreciation back to your profit because it is not paid out in cash, so each ₹1 lakh of annual depreciation increases the loan by ₹4.52 lakh
+  Add back loan interest already in the accounts: Your profit is already after this interest, and banks also deduct the full EMI. To avoid counting it twice, they add the interest back, so each ₹1 lakh of annual loan interest increases the loan by ₹4.52 lakh
+  Add rent or other regular income: Banks also count other income shown in your ITR, so each ₹1 lakh of annual rent or other income increases the loan by ₹4.52 lakh
+  Close Business loan 1: Banks then stop deducting its EMI from your income, but the loan increases by only ₹5.03 lakh. Closing it costs ₹9 lakh, so it is better to keep it running
+  Close Vehicle loan 1: Banks then stop deducting its EMI from your income, but the loan increases by only ₹6.98 lakh. Closing it costs ₹7 lakh, so it is better to keep it running
+  Close Personal loan 1: Banks then stop deducting its EMI from your income, so the loan increases by ₹11.93 lakh
+  Close Vehicle loan 1: Banks then stop deducting its EMI from your income, so the loan increases by ₹16.33 lakh
 
 close
   Banks do not deduct a closed loan’s EMI, so you can borrow more. Net is the extra loan minus its balance.
@@ -67,15 +67,15 @@ emi
   Months 109 to 240: from applicant 1’s salary and applicant 2’s salary
 
 emis
-  Banks deduct your running EMIs (₹26,998 per month) from your repayment capacity, so closing them increases your eligible loan by ₹29.39 lakh. Enter the balance of Credit card EMI 1 to see what you gain. Can you close any before applying?
-  Banks deduct your running EMIs (₹34,000 per month) from your repayment capacity, so closing them increases your eligible loan by ₹37.55 lakh. Enter the balance of Personal loan 1 to see what you gain. Can you close any before applying?
-  Banks deduct your running EMI (₹15,000 per month) from your repayment capacity, so closing it increases your eligible loan by ₹12.1 lakh. You need ₹5 lakh to close it, so you gain ₹7.1 lakh. Can you close it before applying?
-  Banks deduct your running EMI (₹18,000 per month) from your repayment capacity, so closing it increases your eligible loan by ₹10.86 lakh. It cannot increase further, because the property’s value then limits the loan. You need ₹6 lakh to close it, so you gain ₹4.86 lakh. Can you close it before applying?
-  Banks deduct your running EMIs (₹37,000 per month) from your repayment capacity, so closing them increases your eligible loan by ₹5.03 lakh. You need ₹12 lakh to close them, which is more than the increase, but closing Vehicle loan 1 alone gains you ₹2.03 lakh. Can you close Vehicle loan 1 before applying?
-  Banks deduct your running EMIs (₹26,998 per month) from your repayment capacity, so closing them increases your eligible loan by ₹7.57 lakh. It cannot increase further, because the property’s value then limits the loan. Enter the balance of Credit card EMI 1 to see what you gain. Can you close any before applying?
+  Banks deduct your running EMIs (₹26,998 per month) from your repayment capacity, so closing them increases your eligible loan by ₹29.39 lakh. Enter the balance of Credit card EMI 1 to see how much more you would have in hand. Can you close any before applying?
+  Banks deduct your running EMIs (₹34,000 per month) from your repayment capacity, so closing them increases your eligible loan by ₹37.55 lakh. Enter the balance of Personal loan 1 to see how much more you would have in hand. Can you close any before applying?
+  Banks deduct your running EMI (₹15,000 per month) from your repayment capacity, so closing it increases your eligible loan by ₹12.1 lakh. You need ₹5 lakh to close it, so you have ₹7.1 lakh more in hand. Can you close it before applying?
+  Banks deduct your running EMI (₹18,000 per month) from your repayment capacity, so closing it increases your eligible loan by ₹10.86 lakh. It cannot increase further, because the property’s value then limits the loan. You need ₹6 lakh to close it, so you have ₹4.86 lakh more in hand. Can you close it before applying?
+  Banks deduct your running EMIs (₹37,000 per month) from your repayment capacity, so closing them increases your eligible loan by ₹5.03 lakh. You need ₹12 lakh to close them, which is more than the increase, but closing Vehicle loan 1 alone leaves you with ₹2.03 lakh more in hand. Can you close Vehicle loan 1 before applying?
+  Banks deduct your running EMIs (₹26,998 per month) from your repayment capacity, so closing them increases your eligible loan by ₹7.57 lakh. It cannot increase further, because the property’s value then limits the loan. Enter the balance of Credit card EMI 1 to see how much more you would have in hand. Can you close any before applying?
   Banks deduct your running EMI (₹18,000 per month) from your repayment capacity, so closing it increases your eligible loan by ₹10.86 lakh. It cannot increase further, because the property’s value then limits the loan. Nothing is left to repay on it, so ask the bank for a closure letter. Do you have the closure letter?
   Banks deduct your running EMI (₹18,000 per month) from your repayment capacity, so closing it increases your eligible loan by ₹10.86 lakh. You need ₹18 lakh to close it, which is more than the increase, so closing it does not help you. Can you show the bank that you have paid this EMI on time?
-  Banks deduct your running EMIs (₹34,000 per month) from your repayment capacity, so closing them increases your eligible loan by ₹12.9 lakh. It cannot increase further, because the property’s value then limits the loan. Enter the balance of Personal loan 1 to see what you gain. Can you close any before applying?
+  Banks deduct your running EMIs (₹34,000 per month) from your repayment capacity, so closing them increases your eligible loan by ₹12.9 lakh. It cannot increase further, because the property’s value then limits the loan. Enter the balance of Personal loan 1 to see how much more you would have in hand. Can you close any before applying?
 
 ends
   Months 1 to 15: ₹27,002 per month, while Personal loan 1 (₹10,956/mo), Vehicle loan 1 (₹15,000/mo) and Credit card EMI 1 (₹1,042/mo) continue
@@ -619,10 +619,10 @@ all-borrowings
   Lowest DSCR 1.31 on term loans, 1.22 on all borrowings ¦ With the working-capital interest counted as debt service too, the ratio falls below 1.25. Some banks calculate it this way. Does the bank test term loans alone, or every borrowing?
 
 average
-  Average DSCR 1.11 < 1.50 ¦ Over all the years of the loan the business has ₹16,01,250 to repay ₹14,45,000. The benchmark asks for 1.50 times that, ₹21,67,500, so it is ₹5,66,250 short. Can you choose a longer tenure or a smaller loan to raise the average?
+  Average DSCR 1.11 < 1.50 ¦ The benchmark asks for cash of 1.50 times the repayments due, which leaves a cushion for a bad year. Over all the years of the loan the business has ₹16,01,250 to repay ₹14,45,000. 1.50 times that is ₹21,67,500, so it is ₹5,66,250 short. Can you choose a longer tenure or a smaller loan to raise the average?
 
 depreciation
-  DSCR 1.48 with depreciation, 0.00 without ¦ The business makes a loss of ₹88,542 after tax in 2026-27. It repays the loan only from the ₹5,00,000 set aside for depreciation, which is the money meant for replacing old machines. How will you pay for new machines when the old ones wear out?
+  DSCR 1.48 with depreciation, 0.00 without ¦ Banks count depreciation as cash for the EMIs, because it is not paid out. The business makes a loss of ₹88,542 after tax in 2026-27. So it repays the loan only from the ₹5,00,000 of depreciation added back, and that cash is then not there to replace old machines. How will you pay for new machines when the old ones wear out?
 
 existing-debt
   Lowest DSCR 1.60 on the new loan alone, 1.13 with existing loans ¦ The new loan alone meets the benchmark. The existing loans also need ₹1,75,000 in 2026-27, so the lowest DSCR falls to 1.13, below 1.25. Can you close an existing loan, or extend its tenure, before you take this one?
@@ -644,20 +644,20 @@ part-year
   Average 1.58 over all years, 1.26 over full years ¦ 2026-27 and 2030-31 have only a few instalments but a whole year’s cash, so they raise the average. On the full years alone the average is 1.26, below 1.50. Can you choose a longer tenure or a smaller loan, so that the full years also reach the benchmark?
 
 thin-profit
-  Profit −5% → DSCR 1.23 in 2026-27 ¦ If the profit before interest, depreciation and tax falls by 5%, the DSCR in 2026-27 drops to 1.23, below 1.25. Which confirmed orders or contracts support this profit?
+  Profit −5% → DSCR 1.23 in 2026-27 ¦ Banks check whether you can still pay when the profit is lower than planned. If the profit before interest, depreciation and tax falls by 5%, the DSCR in 2026-27 drops to 1.23, below the 1.25 needed. Which confirmed orders or contracts support this profit?
 
 thin-rate
-  Rate +1 point → DSCR 1.57 in 2026-27 ¦ If the interest rate rises by 1 percentage point, the DSCR in 2026-27 drops to 1.57, below 1.60. Is the interest rate fixed? If not, how will you pay a higher instalment?
+  Rate +1 point → DSCR 1.57 in 2026-27 ¦ Banks check whether you can still pay when the interest rate rises. If it rises by 1 percentage point, the DSCR in 2026-27 drops to 1.57, below the 1.60 needed. Is the interest rate fixed? If not, how will you pay a higher instalment?
 
 worst-year
-  DSCR 1.01 < 1.25 in 2026-27 ¦ In 2026-27 the business has ₹4,11,563 to repay ₹4,06,250. The benchmark asks for 1.25 times that, ₹5,07,813, so it is ₹96,250 short. Can you choose a longer tenure or a smaller loan, or earn more in that year?
-  DSCR −0.59 < 1.25 in 2026-27 ¦ In 2026-27 the business is ₹2,40,000 short of cash even before it can repay ₹4,06,250. The benchmark asks for 1.25 times that, ₹5,07,813, so it is ₹7,47,813 short. Can you choose a longer tenure or a smaller loan, or earn more in that year?
-  DSCR 0.00 < 1.25 in 2026-27 ¦ In 2026-27 the business has no cash to repay ₹1,38,750. The benchmark asks for 1.25 times that, ₹1,73,438, so it is ₹1,73,438 short. Can you choose a longer tenure or a smaller loan, or earn more in that year?
+  DSCR 1.01 < 1.25 in 2026-27 ¦ The benchmark asks for cash of 1.25 times the repayments due, which leaves a cushion for a bad year. In 2026-27 the business has ₹4,11,563 to repay ₹4,06,250. 1.25 times that is ₹5,07,813, so it is ₹96,250 short. Can you choose a longer tenure or a smaller loan, or earn more in that year?
+  DSCR −0.59 < 1.25 in 2026-27 ¦ The benchmark asks for cash of 1.25 times the repayments due, which leaves a cushion for a bad year. In 2026-27 the business is ₹2,40,000 short of cash even before it can repay ₹4,06,250. 1.25 times that is ₹5,07,813, so it is ₹7,47,813 short. Can you choose a longer tenure or a smaller loan, or earn more in that year?
+  DSCR 0.00 < 1.25 in 2026-27 ¦ The benchmark asks for cash of 1.25 times the repayments due, which leaves a cushion for a bad year. In 2026-27 the business has no cash to repay ₹1,38,750. 1.25 times that is ₹1,73,438, so it is ₹1,73,438 short. Can you choose a longer tenure or a smaller loan, or earn more in that year?
 
 ## cma
 
 cash
-  Closing cash −₹7 lakh in 2027-28 ¦ Closing cash is negative, so the balance sheet cannot be drawn up. Which funds pay for this: more capital, a term loan or a larger limit?
+  Closing cash −₹7 lakh in 2027-28 ¦ Your figures pay out ₹7 lakh more cash than the business has in 2027-28, which cannot happen. The balance sheet can be completed only when you show where that ₹7 lakh comes from. Which funds pay for this: more capital, a term loan or a larger limit?
 
 creditorDays
   Creditors 16 days against 46 days in 2025-26 ¦ You pay suppliers in 16 days instead of 46 days, so you need ₹27.75 lakh more of your own or the bank’s money in 2027-28. Why will you pay suppliers sooner than in 2025-26?
@@ -668,33 +668,34 @@ debtorDays
   Debtors 77 days against 40 days in 2025-26 ¦ Customers pay in 77 days instead of 40 days, so ₹52.67 lakh more is stuck with them in 2027-28. Why will customers pay later than in 2025-26?
 
 drawings
-  Drawings ₹70 lakh > profit after tax ₹42 lakh ¦ Drawings in 2027-28 are ₹28 lakh more than the year’s profit, so they lower the net worth. Can the drawings be kept within the profit?
+  Drawings ₹70 lakh > profit after tax ₹42 lakh ¦ Banks expect drawings to stay within the profit, because anything above it is taken from the capital. Drawings in 2027-28 are ₹28 lakh more than the year’s profit, so the net worth falls. Can the drawings be kept within the profit?
+  Drawings ₹22 lakh > profit after tax −₹4.1 crore ¦ Banks expect drawings to stay within the profit, because anything above it is taken from the capital. In 2026-27 the business makes a loss of ₹4.1 crore and the drawings are ₹22 lakh, so the net worth falls. Can the drawings be stopped or reduced until the business makes a profit?
 
 dscr
-  DSCR 2.90 < 4 ¦ In 2026-27 the business has ₹23.2 lakh to pay ₹8 lakh due on the term loans. The benchmark asks for 4 times that, ₹32 lakh, so it is ₹8.8 lakh short. Can you repay the term loans over a longer tenure, or draw less from the business?
-  DSCR −1.78 < 1.25 ¦ In 2027-28 the business is ₹16 lakh short of cash even before it can pay ₹9 lakh due on the term loans. The benchmark asks for 1.25 times that, ₹11.25 lakh, so it is ₹27.25 lakh short. Can you repay the term loans over a longer tenure, or draw less from the business?
-  DSCR 0.00 < 1.25 ¦ In 2027-28 the business has no cash to pay ₹9 lakh due on the term loans. The benchmark asks for 1.25 times that, ₹11.25 lakh, so it is ₹11.25 lakh short. Can you repay the term loans over a longer tenure, or draw less from the business?
+  DSCR 2.90 < 4 ¦ The benchmark asks for cash of 4 times the repayments due, which leaves a cushion for a bad year. In 2026-27 the business has ₹23.2 lakh to pay ₹8 lakh due on the term loans. 4 times that is ₹32 lakh, so it is ₹8.8 lakh short. Can you repay the term loans over a longer tenure, or draw less from the business?
+  DSCR −1.78 < 1.25 ¦ The benchmark asks for cash of 1.25 times the repayments due, which leaves a cushion for a bad year. In 2027-28 the business is ₹16 lakh short of cash even before it can pay ₹9 lakh due on the term loans. 1.25 times that is ₹11.25 lakh, so it is ₹27.25 lakh short. Can you repay the term loans over a longer tenure, or draw less from the business?
+  DSCR 0.00 < 1.25 ¦ The benchmark asks for cash of 1.25 times the repayments due, which leaves a cushion for a bad year. In 2027-28 the business has no cash to pay ₹9 lakh due on the term loans. 1.25 times that is ₹11.25 lakh, so it is ₹11.25 lakh short. Can you repay the term loans over a longer tenure, or draw less from the business?
 
 fund
-  Long-term uses ₹1.11 crore > long-term sources ₹87 lakh ¦ Fixed assets, loan repayments and drawings in 2027-28 need ₹1.11 crore, and the profit, capital and term loans bring in ₹87 lakh. The other ₹24 lakh comes out of working capital, such as the cash credit. The largest part is new fixed assets, ₹85 lakh. Can a term loan or more capital pay this ₹24 lakh instead?
-  Long-term uses ₹1.25 crore > long-term sources ₹88.2 lakh ¦ Fixed assets, loan repayments and drawings in 2027-28 need ₹1.25 crore, and the profit, capital and term loans bring in ₹88.2 lakh. The other ₹36.8 lakh comes out of working capital, such as the cash credit. The largest part is drawings, ₹70 lakh. Can a term loan or more capital pay this ₹36.8 lakh instead?
-  Long-term uses ₹56.5 lakh > long-term sources ₹37.4 lakh ¦ Fixed assets, loan repayments and drawings in 2025-26 need ₹56.5 lakh, and the profit, capital and term loans bring in ₹37.4 lakh. The other ₹19.1 lakh comes out of working capital, such as the cash credit. The largest part is capital withdrawn, ₹22.5 lakh. Why did you use working capital for this in 2025-26, and have you put the money back?
-  Long-term uses ₹49 lakh > long-term sources ₹37.4 lakh ¦ Fixed assets, loan repayments and drawings in 2025-26 need ₹49 lakh, and the profit, capital and term loans bring in ₹37.4 lakh. The other ₹11.6 lakh comes out of working capital, such as the cash credit. The largest part is drawings, ₹18 lakh. Why did you use working capital for this in 2025-26, and have you put the money back?
-  Long-term uses ₹98 lakh > long-term sources ₹43.2 lakh ¦ Fixed assets, loan repayments and drawings in 2026-27 need ₹98 lakh, and the profit, capital and term loans bring in ₹43.2 lakh. The other ₹54.8 lakh comes out of working capital, such as the cash credit. The largest part is capital withdrawn, ₹60 lakh. Can a term loan or more capital pay this ₹54.8 lakh instead?
-  Long-term uses ₹68 lakh > long-term sources ₹43.2 lakh ¦ Fixed assets, loan repayments and drawings in 2026-27 need ₹68 lakh, and the profit, capital and term loans bring in ₹43.2 lakh. The other ₹24.8 lakh comes out of working capital, such as the cash credit. The largest part is repaying the promoters’ loans, ₹30 lakh. Can a term loan or more capital pay this ₹24.8 lakh instead?
-  Long-term uses ₹74 lakh > long-term sources ₹43.2 lakh ¦ Fixed assets, loan repayments and drawings in 2026-27 need ₹74 lakh, and the profit, capital and term loans bring in ₹43.2 lakh. The other ₹30.8 lakh comes out of working capital, such as the cash credit. The largest part is repaying the term loans, ₹42 lakh. Can a term loan or more capital pay this ₹30.8 lakh instead?
+  Long-term uses ₹1.11 crore > long-term sources ₹87 lakh ¦ Banks expect long-term funds to pay for fixed assets, loan repayments and drawings, because the cash credit is for stock and debtors. In 2027-28 these need ₹1.11 crore, but the profit, capital and term loans bring in ₹87 lakh. The other ₹24 lakh comes out of working capital, such as the cash credit. The largest part is new fixed assets, ₹85 lakh. Can a term loan or more capital pay this ₹24 lakh instead?
+  Long-term uses ₹1.25 crore > long-term sources ₹88.2 lakh ¦ Banks expect long-term funds to pay for fixed assets, loan repayments and drawings, because the cash credit is for stock and debtors. In 2027-28 these need ₹1.25 crore, but the profit, capital and term loans bring in ₹88.2 lakh. The other ₹36.8 lakh comes out of working capital, such as the cash credit. The largest part is drawings, ₹70 lakh. Can a term loan or more capital pay this ₹36.8 lakh instead?
+  Long-term uses ₹56.5 lakh > long-term sources ₹37.4 lakh ¦ Banks expect long-term funds to pay for fixed assets, loan repayments and drawings, because the cash credit is for stock and debtors. In 2025-26 these need ₹56.5 lakh, but the profit, capital and term loans bring in ₹37.4 lakh. The other ₹19.1 lakh comes out of working capital, such as the cash credit. The largest part is capital withdrawn, ₹22.5 lakh. Why did you use working capital for this in 2025-26, and have you put the money back?
+  Long-term uses ₹49 lakh > long-term sources ₹37.4 lakh ¦ Banks expect long-term funds to pay for fixed assets, loan repayments and drawings, because the cash credit is for stock and debtors. In 2025-26 these need ₹49 lakh, but the profit, capital and term loans bring in ₹37.4 lakh. The other ₹11.6 lakh comes out of working capital, such as the cash credit. The largest part is drawings, ₹18 lakh. Why did you use working capital for this in 2025-26, and have you put the money back?
+  Long-term uses ₹98 lakh > long-term sources ₹43.2 lakh ¦ Banks expect long-term funds to pay for fixed assets, loan repayments and drawings, because the cash credit is for stock and debtors. In 2026-27 these need ₹98 lakh, but the profit, capital and term loans bring in ₹43.2 lakh. The other ₹54.8 lakh comes out of working capital, such as the cash credit. The largest part is capital withdrawn, ₹60 lakh. Can a term loan or more capital pay this ₹54.8 lakh instead?
+  Long-term uses ₹68 lakh > long-term sources ₹43.2 lakh ¦ Banks expect long-term funds to pay for fixed assets, loan repayments and drawings, because the cash credit is for stock and debtors. In 2026-27 these need ₹68 lakh, but the profit, capital and term loans bring in ₹43.2 lakh. The other ₹24.8 lakh comes out of working capital, such as the cash credit. The largest part is repaying the promoters’ loans, ₹30 lakh. Can a term loan or more capital pay this ₹24.8 lakh instead?
+  Long-term uses ₹74 lakh > long-term sources ₹43.2 lakh ¦ Banks expect long-term funds to pay for fixed assets, loan repayments and drawings, because the cash credit is for stock and debtors. In 2026-27 these need ₹74 lakh, but the profit, capital and term loans bring in ₹43.2 lakh. The other ₹30.8 lakh comes out of working capital, such as the cash credit. The largest part is repaying the term loans, ₹42 lakh. Can a term loan or more capital pay this ₹30.8 lakh instead?
 
 growth
-  Sales growth 60% against 14% per year in the audited years ¦ Sales rise to ₹7.12 crore in 2027-28, with no addition to net fixed assets. Which orders, contracts or new capacity support this growth?
-  Sales growth 356.4% against −43% per year in the audited years ¦ Sales rise to ₹4.45 crore in 2026-27, with net fixed assets up by ₹2 lakh. Which orders, contracts or new capacity support this growth?
+  Sales growth 60% against 14% per year in the audited years ¦ Banks compare projected sales with the audited years, because the limit is worked out from the sales. Sales rise 60% to ₹7.12 crore in 2027-28, with no addition to net fixed assets. Which orders, contracts or new capacity support this growth?
+  Sales growth 356.4% against −43% per year in the audited years ¦ Banks compare projected sales with the audited years, because the limit is worked out from the sales. Sales rise 356.4% to ₹4.45 crore in 2026-27, with net fixed assets up by ₹2 lakh. Which orders, contracts or new capacity support this growth?
 
 iscr
-  ISCR 3.08 < 5.00 ¦ In 2027-28 the business has ₹37 lakh to pay ₹12 lakh of interest. The benchmark asks for 5 times the interest, ₹60 lakh, so it is ₹23 lakh short. Which costs, drawings or loans can you reduce?
-  ISCR −0.58 < 1.50 ¦ In 2027-28 the business is ₹7 lakh short of cash even before it can pay ₹12 lakh of interest. The benchmark asks for 1.5 times the interest, ₹18 lakh, so it is ₹25 lakh short. Which costs, drawings or loans can you reduce?
+  ISCR 3.08 < 5.00 ¦ The benchmark asks for cash of 5 times the interest, which leaves a cushion for a bad year. In 2027-28 the business has ₹37 lakh to pay ₹12 lakh of interest. 5 times that is ₹60 lakh, so it is ₹23 lakh short. Which costs, drawings or loans can you reduce?
+  ISCR −0.58 < 1.50 ¦ The benchmark asks for cash of 1.5 times the interest, which leaves a cushion for a bad year. In 2027-28 the business is ₹7 lakh short of cash even before it can pay ₹12 lakh of interest. 1.5 times that is ₹18 lakh, so it is ₹25 lakh short. Which costs, drawings or loans can you reduce?
 
 margin
-  Gross margin 44% against 23.5% in the best audited year ¦ The best audited year is 2024-25. The margin in 2027-28 is 20.5 points higher, worth ₹1.46 crore. What lowers the costs or raises the prices by this much?
-  Operating margin (before interest, depreciation and tax) 20.2% against 13.9% in the best audited year ¦ The best audited year is 2024-25. The margin in 2026-27 is 6.3 points higher, worth ₹28.09 lakh. What lowers the costs or raises the prices by this much?
+  Gross margin 44% against 23.5% in the best audited year ¦ Banks compare the projected margin with the audited years, because the profit depends on it. The margin in 2027-28 is 20.5 points above 2024-25, the best audited year, which adds ₹1.46 crore to the projected profit. What lowers the costs or raises the prices by this much?
+  Operating margin (before interest, depreciation and tax) 20.2% against 13.9% in the best audited year ¦ Banks compare the projected margin with the audited years, because the profit depends on it. The margin in 2026-27 is 6.3 points above 2024-25, the best audited year, which adds ₹28.09 lakh to the projected profit. What lowers the costs or raises the prices by this much?
 
 missing
   2027-28 (projection): Cash and bank balances as a figure of 0 or more
@@ -705,61 +706,62 @@ missing
   2027-28 (projection): the term loans due within 12 months are more than the term loans outstanding
 
 mpbf
-  Limit sought ₹1.25 crore > ₹1.04 crore assessed ¦ The turnover method allows a limit of ₹1.04 crore for 2027-28. You asked for ₹1.25 crore, which is ₹21 lakh more. The second method would give ₹73.6 lakh, but the turnover method is the one used for a limit up to ₹5 crore. Can you lower the limit to ₹1.04 crore? If not, what do you need the extra ₹21 lakh for?
-  Limit sought ₹95 lakh > ₹0 assessed ¦ The turnover method puts the working capital you need for 2027-28 at ₹1.78 crore. Your own long-term funds already pay for ₹2.62 crore of current assets, so it allows no bank limit. The second method would give ₹95 lakh, but the turnover method is the one used for a limit up to ₹5 crore. What do you need the ₹95 lakh limit for?
-  Limit sought ₹95 lakh > ₹0 assessed ¦ You show no sales for 2027-28, so the turnover method allows no bank limit. The second method would give ₹73.6 lakh, but the turnover method is the one used for a limit up to ₹5 crore. What do you need the ₹95 lakh limit for?
+  Limit sought ₹1.25 crore > ₹1.04 crore assessed ¦ The turnover method allows a limit of ₹1.04 crore for 2027-28. You asked for ₹1.25 crore, which is ₹21 lakh more. Can you lower the limit to ₹1.04 crore? If not, what do you need the extra ₹21 lakh for?
+  Limit sought ₹95 lakh > ₹0 assessed ¦ The turnover method puts the working capital you need for 2027-28 at ₹1.78 crore. Your own long-term funds already pay for ₹2.62 crore of current assets, so it allows no bank limit. What do you need the ₹95 lakh limit for?
+  Limit sought ₹95 lakh > ₹0 assessed ¦ You show no sales for 2027-28, so the turnover method allows no bank limit. What do you need the ₹95 lakh limit for?
 
 nwc
-  Current ratio 1.14 < 1.33 ¦ Banks want long-term funds to pay for 25% of the current assets, which is ₹35.2 lakh of ₹1.41 crore in 2026-27. Long-term funds pay for ₹17.8 lakh of them now, so the business is ₹17.4 lakh short. Can you bring in ₹17.4 lakh as capital or a subordinated loan, and borrow that much less from the bank?
-  Current ratio 0.97 < 1.33 ¦ Banks want long-term funds to pay for 25% of the current assets, which is ₹45.2 lakh of ₹1.81 crore in 2027-28. The business has no long-term funds in them: its current liabilities are ₹6.2 lakh more than its current assets, so it is ₹51.4 lakh short. Can you bring in ₹51.4 lakh as capital or a subordinated loan, and borrow that much less from the bank?
-  Current ratio 1.14 < 1.33 ¦ Banks want long-term funds to pay for current assets worth at least 5% of the sales, which is ₹66.75 lakh in 2026-27. Long-term funds pay for ₹17.8 lakh of them now, so the business is ₹48.95 lakh short. Can you bring in ₹48.95 lakh as capital or a subordinated loan, and borrow that much less from the bank?
+  Current ratio 1.14 < 1.33 ¦ Banks want your capital and long-term loans to pay for a part of the current assets, so that the business does not run only on short-term borrowing. The benchmark is 25% of the current assets, which is ₹35.2 lakh of ₹1.41 crore in 2026-27. Long-term funds pay for ₹17.8 lakh of the current assets now, so the business is ₹17.4 lakh short. Can you bring in ₹17.4 lakh as capital or a subordinated loan, and borrow that much less from the bank?
+  Current ratio 0.97 < 1.33 ¦ Banks want your capital and long-term loans to pay for a part of the current assets, so that the business does not run only on short-term borrowing. The benchmark is 25% of the current assets, which is ₹45.2 lakh of ₹1.81 crore in 2027-28. The business has no long-term funds in its current assets: the current liabilities are ₹6.2 lakh more, so it is ₹51.4 lakh short. Can you bring in ₹51.4 lakh as capital or a subordinated loan, and borrow that much less from the bank?
+  Current ratio 1.14 < 1.33 ¦ Banks want your capital and long-term loans to pay for a part of the current assets, so that the business does not run only on short-term borrowing. The benchmark is 5% of the sales, which is ₹66.75 lakh in 2026-27. Long-term funds pay for ₹17.8 lakh of the current assets now, so the business is ₹48.95 lakh short. Can you bring in ₹48.95 lakh as capital or a subordinated loan, and borrow that much less from the bank?
 
 quasi
-  Promoters’ loans ₹5 lakh < ₹15 lakh in 2026-27 ¦ Loans counted as quasi-equity fall by ₹10 lakh in 2027-28. A subordinated loan stays in the business until the bank is repaid. Will the promoters leave these loans in, by a letter of subordination?
+  Promoters’ loans ₹5 lakh < ₹15 lakh in 2026-27 ¦ Banks count the promoters’ loans as the owners’ own capital only if they stay in the business until the bank is repaid. These loans fall by ₹10 lakh in 2027-28. Will the promoters leave these loans in, by a letter of subordination?
 
 stockDays
   Stock 91 days against 56 days in 2025-26 ¦ You hold stock for 91 days instead of 56 days, so ₹38.62 lakh more is tied up in stock in 2027-28. Why will you hold stock for longer than in 2025-26?
   Stock 55 days against 365 days in 2025-26 ¦ You hold stock for 55 days instead of 365 days, so ₹3.39 crore less is tied up in stock in 2027-28. Why will the stock sell faster than in 2025-26?
 
 tolTnw
-  TOL/TNW 2.20 > 1 ¦ In 2027-28 the business owes ₹2.04 crore to others. The benchmark allows that only with a tangible net worth of ₹2.04 crore or more. The business has ₹92.8 lakh, so it is ₹1.11 crore short. Can the promoters’ loans of ₹15 lakh be subordinated to the bank, so that the bank counts them as net worth?
-  TOL/TNW 1.93 > 1 ¦ In 2027-28 the business owes ₹1.89 crore to others. The benchmark allows that only with a tangible net worth of ₹1.89 crore or more. The business has ₹97.8 lakh, so it is ₹91.2 lakh short. Can you bring in more capital, or borrow less?
+  TOL/TNW 2.20 > 1 ¦ Banks compare what the business owes with the owners’ own money in it, because a business that runs mainly on borrowed money has little to fall back on in a bad year. In 2027-28 it owes ₹2.04 crore to others, so the benchmark needs a tangible net worth of ₹2.04 crore or more. The business has ₹92.8 lakh, so it is ₹1.11 crore short. Can the promoters’ loans of ₹15 lakh be subordinated to the bank, so that the bank counts them as net worth?
+  TOL/TNW 1.93 > 1 ¦ Banks compare what the business owes with the owners’ own money in it, because a business that runs mainly on borrowed money has little to fall back on in a bad year. In 2027-28 it owes ₹1.89 crore to others, so the benchmark needs a tangible net worth of ₹1.89 crore or more. The business has ₹97.8 lakh, so it is ₹91.2 lakh short. Can you bring in more capital, or borrow less?
 
 ## report
 
 deficit
-  Sales ₹50 lakh − materials ₹35 lakh − fixed costs ₹20 lakh = −₹5 lakh ¦ In the first full year, sales do not cover the costs and drawings, even before any EMI. Which costs can be reduced, or how can sales be increased?
+  Sales ₹50 lakh − materials ₹35 lakh − fixed costs ₹20 lakh = −₹5 lakh ¦ Banks expect the EMI to be paid from what sales leave after the costs. In the first full year, sales are ₹5 lakh less than the costs, so nothing is left for an EMI. Which costs can be reduced, or how can sales be increased?
 
 limitAboveGap
-  Limit ₹20.77 lakh > ₹9.23 lakh, the working-capital gap in 2027-28 ¦ ₹11.54 lakh of the limit is above that gap, at ₹1.21 lakh per year in interest. What is the rest of the limit needed for?
-  Limit ₹20.77 lakh > ₹9.23 lakh, the working-capital gap in 2027-28 ¦ ₹11.54 lakh of the limit is above that gap. What is the rest of the limit needed for?
+  Limit ₹20.77 lakh > ₹9.23 lakh, the working-capital gap in 2027-28 ¦ A working-capital limit pays for stock and debtors, less what you owe suppliers (the working-capital gap), so banks do not lend more than that. ₹11.54 lakh of your limit is above it and costs ₹1.21 lakh per year in interest. Can you ask for a lower limit? If not, what do you need the extra ₹11.54 lakh for?
+  Limit ₹20.77 lakh > ₹9.23 lakh, the working-capital gap in 2027-28 ¦ A working-capital limit pays for stock and debtors, less what you owe suppliers (the working-capital gap), so banks do not lend more than that. ₹11.54 lakh of your limit is above it. Can you ask for a lower limit? If not, what do you need the extra ₹11.54 lakh for?
 
 loanShare
-  Loan 90.86% of the cost of project > 75% usual for a loan like this ¦ Banks usually lend up to 75% of the project cost. You asked for 90.86%, which is ₹8.31 lakh more. Can the promoters bring in this amount?
+  Loan 90.86% of the cost of project > 75% usual for a loan like this ¦ Banks usually lend up to 75% of the project cost and expect the rest from your own funds. You asked for 90.86%, which is ₹8.31 lakh more. Can the promoters bring in this amount?
 
 margin
   Margin in 2029-30 57.5% > 2 × usual 13.9 to 14.2% ¦ You expect to keep far more of your sales, before interest, depreciation and tax, than listed manufacturers do. Have you included every cost?
   Margin in 2029-30 45.3% > 2 × usual 20 to 22.1% ¦ You expect to keep far more of your sales, before interest, depreciation and tax, than listed services companies do. Have you included every cost?
 
 moratoriumLong
-  Moratorium 13 months > 5 months to the first sales ¦ No principal is repaid for 8 months after sales begin. Why is a moratorium this long needed?
-  Moratorium 13 months > 1 month to the first sales ¦ No principal is repaid for 12 months after sales begin. Why is a moratorium this long needed?
+  Moratorium 13 months > 5 months to the first sales ¦ Banks give a moratorium until the business starts earning, because it can repay after that. Yours continues for 8 months after sales start. Can the moratorium be shorter? If not, why is it needed for this long?
+  Moratorium 13 months > 1 month to the first sales ¦ Banks give a moratorium until the business starts earning, because it can repay after that. Yours continues for 12 months after sales start. Can the moratorium be shorter? If not, why is it needed for this long?
 
 moratoriumShort
-  Moratorium 1 month < 5 months to the first sales ¦ EMIs would start before the business earns. Who pays the EMIs until sales start?
-  Moratorium 0 months < 5 months to the first sales ¦ EMIs would start before the business earns. Who pays the EMIs until sales start?
+  Moratorium 1 month < 5 months to the first sales ¦ A moratorium should last until sales start, so that the business can pay the EMI from its own sales. Yours ends 4 months before that. Can the moratorium be longer? If not, who pays the EMIs until sales start?
+  Moratorium 0 months < 5 months to the first sales ¦ A moratorium should last until sales start, so that the business can pay the EMI from its own sales. You have none, and sales start after 5 months. Can the moratorium be longer? If not, who pays the EMIs until sales start?
+  Moratorium 3 months < 5 months to the first sales ¦ A moratorium should last until sales start, so that the business can pay the EMI from its own sales. Yours ends 2 months before that. Can the moratorium be longer? If not, who pays the EMIs until sales start?
 
 netLoss
-  Loss after tax in 2027-28: ₹82,976 ¦ A full year of sales ends in a loss once interest and depreciation are paid for. What will make the year profitable?
+  Loss after tax in 2027-28: ₹82,976 ¦ Banks look for a profit in every full year, because a loss reduces the promoters’ own funds in the business. After interest and depreciation, 2027-28 ends in a loss of ₹82,976. Which costs can be reduced, or how can sales be increased?
 
 netMargin
-  Profit after tax in 2032-33 16.12% of sales > 14.2% ¦ Listed companies in this trade keep about 14.2% of their sales, and that is before paying interest and tax. You expect to keep more than that after paying both. Have you included every cost?
+  Profit after tax in 2032-33 16.12% of sales > 14.2% ¦ Banks compare your margin with the trade’s, because a high margin often means a cost is left out. Listed companies in this trade keep about 14.2% of their sales before interest, depreciation and tax. You expect to keep 16.12% even after all three. Have you included every cost?
 
 securityCover
-  Security cover on what the loan buys < 1.20 ¦ The assets the loan buys are worth 1.04 times the loan, and the benchmark asks for 1.20 times. Property worth ₹9.33 lakh would cover the rest. Which property or deposit can you offer as security?
+  Security cover on what the loan buys < 1.20 ¦ Banks want security worth more than the loan, because assets sell for less when sold in a hurry. The assets the loan buys are worth 1.04 times the loan, and the benchmark asks for 1.20 times. Property worth ₹9.33 lakh would cover the rest. Which property or deposit can you offer as security?
 
 tenure
-  Tenure 200 months > 180 months ¦ Banks usually give a small business a term loan of up to 180 months, and you asked for 200 months. Will the machinery last as long as the loan?
+  Tenure 200 months > 180 months ¦ Banks usually give a small business a term loan of up to 180 months, so that it is repaid while the machinery still works. You asked for 200 months. Will the machinery last as long as the loan?
 
 ## projections
 
@@ -776,9 +778,9 @@ cash
 
 cause
   2026-27, the weakest year; TOL/TNW 9.61; Benchmark at most 6.00; More net worth needed ₹6,79,510 ¦ Net worth: capital and retained profit.
-  2029-30, the weakest year; Cash available for repayment −₹7,23,26,868; Loan repayments due ₹5,00,000; Cash available in 2026-27 −₹5,44,68,500; DSCR −144.65; Benchmark 1.25 or more; More cash needed ₹7,29,51,868 ¦ Cash available for repayment falls that year.
+  2029-30, the weakest year; Cash available for repayment −₹7,23,26,868; Loan repayments due ₹5,00,000; Cash available in 2026-27 −₹5,44,68,500; DSCR −144.65; Benchmark 1.25 or more; More cash needed ₹7,29,51,868 ¦ Less cash is available for repayment than in the year before, so the DSCR is lower that year.
   2029-30, the weakest year; Fixed-asset cover 0.78; Benchmark at least 1.20; More net fixed assets needed ₹3,38,586 ¦ 
-  2029-30, the weakest year; The bank’s limit then ₹35,53,121; Funding gap ₹2,87,496 ¦ The bank lends no more than its limit; the rest comes from the business.
+  2029-30, the weakest year; The bank’s limit then ₹35,53,121; Funding gap ₹2,87,496 ¦ The bank cannot lend more than its limit, so bring in the difference yourself, hold less stock or collect from customers sooner.
   2026-27, the weakest year; Cash available for repayment ₹11,85,307; Loan repayments due ₹13,80,000; DSCR 0.86; Benchmark 1.25 or more; More cash needed ₹5,39,693 ¦ 
   over the years ahead; Average DSCR 1.48; Benchmark at least 1.50; More cash to pay the loan needed ₹42,170 ¦ 
 
@@ -795,7 +797,7 @@ fix
   Pay creditors in 68 days, not 61.8. The bank can then allow a limit of ₹38,18,155 for 2027-28.
   Collect from debtors in 62 days, not 65.7. The bank can then allow a limit of ₹38,18,892 for 2027-28.
   Hold 76 days of stock, not 80.2. The bank can then allow a limit of ₹38,19,530 for 2027-28.
-  Keep your bank borrowing at ₹21,89,941 or less in every year, not ₹35,00,000. In 2027-28 you can borrow only ₹9,60,627, because that is the bank’s limit for that year.
+  Borrow no more than ₹21,89,941 from the bank in any year, instead of ₹35,00,000. In 2027-28 the bank’s limit is lower still, so you can borrow only ₹9,60,627 that year.
   Bring in ₹1,30,16,432 of capital this year. The business then needs no limit from the bank for 2027-28.
   Hold 1 day of stock, not 80.3. The bank can then allow a limit of ₹48,40,000 for 2027-28.
 
@@ -1150,7 +1152,7 @@ report
 case-why
   Lowest DSCR is −0.12, below the 1.25 banks ask for
   Average DSCR is 0.07, below the 1.50 banks ask for
-  Current ratio: current assets turn negative in 2031-32, as the cash runs out
+  Current ratio: the business runs out of cash in 2031-32
   Net worth turns negative in 2028-29, so TOL/TNW and debt-equity cannot be calculated
   Interest cover is −8.25, below the 1.50 banks ask for
   Cash falls short by up to ₹3,54,817, first in 2027-28
@@ -1198,7 +1200,7 @@ yearbar-2027-28
 case-why
   Average DSCR is 1.27, below the 1.50 banks ask for
   Lowest DSCR is −3.35, below the 1.25 banks ask for
-  Current ratio: current assets turn negative in 2033-34, as the cash runs out
+  Current ratio: the business runs out of cash in 2033-34
   Net worth turns negative in 2027-28, so TOL/TNW and debt-equity cannot be calculated
   Interest cover is −14.85, below the 1.50 banks ask for
   Cash falls short by up to ₹39,60,730, first in 2027-28
@@ -1244,7 +1246,7 @@ case-why
   Interest cover is 0.43, below the 1.50 banks ask for
   Cash falls short by up to ₹63,104, first in 2027-28
   Average DSCR is −2.22, below the 1.50 banks ask for
-  Current ratio: current assets turn negative in 2031-32, as the cash runs out
+  Current ratio: the business runs out of cash in 2031-32
   Net worth turns negative in 2027-28, so TOL/TNW and debt-equity cannot be calculated
   TOL/TNW is 5.47, above the 5.00 banks allow
   Debt-equity is 4.03, above the 4.00 banks allow
@@ -1297,7 +1299,7 @@ case-why
   Interest cover is 1.29, below the 1.50 banks ask for
   Lowest DSCR is −0.01, below the 1.25 banks ask for
   Average DSCR is 0.23, below the 1.50 banks ask for
-  Current ratio: current assets turn negative in 2037-38, as the cash runs out
+  Current ratio: the business runs out of cash in 2037-38
   Net worth turns negative in 2030-31, so TOL/TNW and debt-equity cannot be calculated
   Cash falls short by up to ₹1,51,02,457, first in 2028-29
   Current ratio is 0.95, below the 1.10 banks ask for
@@ -1478,7 +1480,7 @@ read aloud
   Reducing the tenure saves ₹8,14,055 more than reducing the EMI, because the EMI stays at ₹34,713 and clears the balance faster.
   Paid with every 12th instalment; 0 for none.
   Still needed: the loan amount. Type an amount such as 5 L or 5,00,000.
-  The schedule opens with the one-time prepayment. To include the yearly prepayments, add ₹1 there as a further lump sum for each year.
+  The schedule opens with only the one-time prepayment. For the yearly prepayments, add a lump sum of ₹1 there for each year.
 
 ## by-salary
 

@@ -17,7 +17,8 @@ export interface Falls {
   /** A figure in the tool's own form, and the short rounded up where the tool prints whole rupees. */
   show: (n: number) => string; up?: (n: number) => number; level?: string;
 }
-export function fallsShort({ when, has, due, times, pay, of = 'that', show, up = (n) => n, level = String(times) }: Falls): string {
+export function fallsShort({ when, has, due, times, pay, of = 'the repayments due', show, up = (n) => n, level = String(times) }: Falls): string {
   const needs = times * due, what = pay(show(due));
-  return `${has < 0 ? `${when} the business is ${show(-has)} short of cash even before it can ${what}.` : `${when} the business has ${/^₹0(\.0+)?$/.test(show(has)) ? 'no cash' : show(has)} to ${what}.`} The benchmark asks for ${level} times ${of}, ${show(needs)}, so it is ${show(up(needs - has))} short.`;
+  const rule = `The benchmark asks for cash of ${level} times ${of}${times > 1 ? ', which leaves a cushion for a bad year' : ''}.`;
+  return `${rule} ${has < 0 ? `${when} the business is ${show(-has)} short of cash even before it can ${what}.` : `${when} the business has ${/^₹0(\.0+)?$/.test(show(has)) ? 'no cash' : show(has)} to ${what}.`} ${times === 1 ? 'So' : `${level} times that is ${show(needs)}, so`} it is ${show(up(needs - has))} short.`;
 }

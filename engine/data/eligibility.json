@@ -40,7 +40,7 @@
     "bonusWhy": "Half of the average annual bonus of the years typed (one to three) counts, spread over twelve months, because a bonus can fall in a poor year",
     "bonusSource": "Rahul's brief ELIG-BOOST, 30-12-2026 (item 3): \"Average the entered years and apply a transparent, conservative bank haircut (e.g., 50% of average annual bonus ÷ 12, explicitly shown in assumptions)\"; each bank sets its own share, unverified until one is named",
     "loansOff": "A loan recovered from the salary is a running EMI, so it is not a deduction too: it comes off once",
-    "source": "Rahul's notes, 28-11-2026 (EL-1 points 3 to 6): \"Salary Gross, deductions, Net income\", \"Salary should be asked Monthly\", \"Does Salary include variable monthly pay — If yes how much\", \"Does the applicant receive Annual Bonus [Is it continuously received over last 3 years]\"; the variable pay's share and the bonus a month are ELIG2's reading, to confirm"
+    "source": "Rahul's notes, 28-11-2026 (EL-1 points 3 to 6): \"Salary Gross, deductions, Net income\", \"Salary should be asked Monthly\", \"Does Salary include variable monthly pay — If yes how much\", \"Does the applicant receive Annual Bonus [Is it continuously received over last 3 years]\"; the variable pay's share and the monthly share of the bonus are ELIG2's reading, to confirm"
   },
   "profit": {
     "sure": "illustrative",
@@ -104,7 +104,7 @@
   "pensionLoan": {
     "sure": "illustrative",
     "what": "The pension loan (D-POL-55): the eligible amount from the room the guaranteed pension leaves, over the months to the exit age",
-    "income": "The guaranteed pension only, a month, before tax; no other income counts",
+    "income": "The guaranteed pension per month only, before tax; no other income counts",
     "room": "The pension less its tax, less the running EMIs, less the take-home",
     "keepOn": "gross",
     "keep": "The take-home is worked on the gross pension by the take-home rule (40% of a pension up to ₹15 lakh per year, ₹50,000 per month for a higher one), or is the take-home the borrower enters",

@@ -87,7 +87,7 @@ export function emisByYear(loans: RunningLoan[], years: string[], label: string)
 export function fromMonth(yearly: number | undefined, start: string | undefined, years: string[], label: string): number[] | Needs | Blocked {
   const needs: string[] = [];
   if (!isNum(yearly)) needs.push(`${label}, per year`);
-  else if (yearly < 0) needs.push(`${label}, a year, as zero or more`);
+  else if (yearly < 0) needs.push(`${label}, per year, as zero or more`);
   if (!isMonth(start)) needs.push(`${label}: the month it starts running, like 2026-10`);
   if (needs.length) return { needs };
   const a = yearly as number, from = start as string;

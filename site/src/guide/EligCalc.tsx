@@ -16,7 +16,7 @@ function Result({ f, what }: { f?: LoanFit; what: string }) {
   if (!f) return <p class="text-ink">{NONE}</p>;
   return (<>
     <Out items={[['Maximum loan', rs(f.largest), true], ['EMI', rs(f.emi)], ['Tenure', years(f.months)]]} />
-    <p class="mt-4 text-sm text-ink-muted">{f.limit === 'property' ? `The ${what}’s limit, ${rs(f.cap)}, sets the loan; the income would repay ${rs(f.carries)}.` : `The income sets the loan; the ${what}’s limit is ${rs(f.cap)}.`}</p>
+    <p class="mt-4 text-sm text-ink-muted">{f.limit === 'property' ? `The income supports a loan of ${rs(f.carries)}, but a bank can lend at most ${rs(f.cap)} against the ${what}, so the loan is ${rs(f.largest)}.` : `A bank can lend up to ${rs(f.cap)} against the ${what}, but the income supports only ${rs(f.largest)}, so that is the loan.`}</p>
   </>);
 }
 
