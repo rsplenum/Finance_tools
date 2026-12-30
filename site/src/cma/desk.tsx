@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { HeadId, YearId } from '../../../engine/cma';
 import type { Doc } from '../doc/doc';
 import type { PaperPages } from '../doc/layout';
-import { paperPages } from '../doc/layout';
+import { countsOf } from '../doc/sheets';
 import { Downloads, useFirm } from '../Downloads';
 import type { FileKind } from '../download';
 import { InAppNote, goTo } from '../fields';
@@ -104,7 +104,7 @@ export function usePadDoc(s: CmaState, p: CmaPreview, o: { today: string; on: bo
   useEffect(() => {
     if (!o.on || !o.today) { setMade(undefined); return; }
     const t = setTimeout(() => { const d = cmaDoc(s, p, o.today, o.ahead, o.way), m = d && o.example ? markExample(d) : d, doc = m && firm ? { ...m, firm } : m;
-      setMade(doc && { doc, pages: paperPages(doc) }); }, o.wait);
+      setMade(doc && { doc, pages: countsOf(doc) }); }, o.wait);
     return () => clearTimeout(t);
   }, [s, p, o.today, o.on, o.example, firm, o.wait, o.ahead, o.way]);
   return o.on ? made : undefined;

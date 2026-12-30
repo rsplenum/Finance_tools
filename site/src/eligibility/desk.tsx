@@ -14,7 +14,8 @@ import { FilesRow } from '../desk/Files';
 import type { Assumption, Edit, NoteBlank, NoteLine, NotePart } from '../desk/contract';
 import type { CoverStyle, Trade } from '../doc/cover-art';
 import type { Doc } from '../doc/doc';
-import { paperPages, type PaperPages } from '../doc/layout';
+import { useWorn, type PadDoc } from '../desk/worn';
+import { wearing, type Art } from '../doc/worn';
 import { INPUT, type AssumedRow } from '../fields';
 import { InlineChoice, InlineText } from '../worked/InlineEdit';
 import type { BoxProps } from './Boxes';
@@ -94,22 +95,22 @@ export const assumedRows = (rows: AssumedRow[]): Assumption[] =>
 
 // ---- The cover ----
 
-export interface CoverState { style?: CoverStyle; trade?: Trade; details: EligCover }
+export interface CoverState { style?: CoverStyle; details: EligCover }
 const KEY = 'elig-cover';
 const FIELDS: [keyof EligCover, string, string][] = [['name', 'Name', 'name'], ['address', 'Address', 'street-address'], ['bank', 'Bank and branch', 'organization'], ['by', 'Prepared by', 'off']];
 /** The cover's choice and its details, kept on this device between visits (never sent anywhere). */
 export function useEligCover(): [CoverState, (f: (c: CoverState) => CoverState) => void] {
   const [c, setC] = useState<CoverState>({ details: {} });
-  useEffect(() => { try { const v = JSON.parse(localStorage.getItem(KEY) ?? 'null'); if (v && typeof v === 'object') setC({ style: v.style, trade: v.trade, details: v.details ?? {} }); } catch { /* nothing kept */ } }, []);
+  useEffect(() => { try { const v = JSON.parse(localStorage.getItem(KEY) ?? 'null'); if (v && typeof v === 'object') setC({ style: v.style, details: v.details ?? {} }); } catch { /* nothing kept */ } }, []);
   const put = (f: (c: CoverState) => CoverState) => setC((was) => { const v = f(was); try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* private mode */ } return v; });
   return [c, put];
 }
-/** What goes on the cover, closed until asked for: four boxes, all optional. */
+/** What goes on the cover, over the choice of covers on the report's page 1, closed until asked for: four boxes, all optional. */
 export function CoverDetails({ c, put }: { c: CoverState; put: (f: (c: CoverState) => CoverState) => void }) {
   const given = FIELDS.filter(([k]) => c.details[k]?.trim()).length;
-  return <details class="fold max-w-[40rem]" data-testid="elig-cover-details">
-    <summary class="cursor-pointer text-sm font-medium text-ink">Details for the report’s cover{given ? <span class="ml-2 font-normal text-ink-muted">{given} given</span> : <span class="ml-2 font-normal text-ink-muted">optional</span>}</summary>
-    <div class="mt-3 grid gap-4 @md:grid-cols-2">{FIELDS.map(([k, label, auto]) => <div key={k}><label for={`elig-cover-${k}`} class="block text-sm font-medium text-ink">{label}</label>
+  return <details class="fold cover-said" data-testid="elig-cover-details">
+    <summary class="cursor-pointer text-sm font-medium text-ink">What goes on the cover{given ? <span class="ml-2 font-normal text-ink-muted">{given} given</span> : <span class="ml-2 font-normal text-ink-muted">optional</span>}</summary>
+    <div class="cover-boxes">{FIELDS.map(([k, label, auto]) => <div key={k}><label for={`elig-cover-${k}`} class="block text-sm font-medium text-ink">{label}</label>
       <input id={`elig-cover-${k}`} type="text" autoComplete={auto} class={`${INPUT} mt-1 w-full`} value={c.details[k] ?? ''}
         onInput={(e) => { const v = e.currentTarget.value; put((x) => ({ ...x, details: { ...x.details, [k]: v } })); }} /></div>)}</div>
   </details>;
@@ -117,21 +118,20 @@ export function CoverDetails({ c, put }: { c: CoverState; put: (f: (c: CoverStat
 
 /** The statement with its cover's drawing on it, so every file carries the one picked. */
 export function eligDoc(i: EligInput, e: Eligibility, today: string, c: CoverState, trade: Trade): Doc | undefined {
-  const d = eligibilityDoc(i, e, today, c.details), art = c.style && { style: c.style, trade: c.trade ?? trade };
-  return d && art ? { ...d, parts: d.parts.map((p) => ({ ...p, blocks: p.blocks.map((b) => (b.kind === 'cover' ? { ...b, art } : b)) })) } : d;
+  const d = eligibilityDoc(i, e, today, c.details);
+  return d && wearing(d, c.style && { style: c.style, trade }, 'none');
 }
 
-export interface PadDoc { doc: Doc; pages: PaperPages }
 /** The download's own document and its pages, made a moment after the answers rest, so a slider or a box never waits on it. */
-export function usePadDoc(make: () => Doc | undefined, on: unknown[], o: { ready: boolean; example: boolean; wait: number }): PadDoc | undefined {
-  const firm = useFirm(), [made, setMade] = useState<PadDoc>();
+export function usePadDoc(make: () => Doc | undefined, on: unknown[], art: Art | undefined, o: { ready: boolean; example: boolean; wait: number }): PadDoc | undefined {
+  const firm = useFirm(), [made, setMade] = useState<Doc>();
   useEffect(() => {
     if (!o.ready) { setMade(undefined); return; }
-    const t = setTimeout(() => { const d = make(), m = d && o.example ? markExample(d) : d, doc = m && firm ? { ...m, firm } : m;
-      setMade(doc && { doc, pages: paperPages(doc) }); }, o.wait);
+    const t = setTimeout(() => { const d = make(), m = d && o.example ? markExample(d) : d; setMade(m && firm ? { ...m, firm } : m); }, o.wait);
     return () => clearTimeout(t);
   }, [...on, o.ready, o.example, firm, o.wait]);
-  return o.ready ? made : undefined;
+  const worn = useWorn(made, art, 'none');
+  return o.ready ? worn : undefined;
 }
 
 /** The files under the pages: free, so every page stays open (`TOOLS` in pay.ts has no eligibility). */

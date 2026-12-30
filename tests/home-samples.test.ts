@@ -112,7 +112,7 @@ describe('the sample papers', () => {
     const [first, , working] = await read('eligibility');
     expect(first).toContain('₹1,40,52,000');
     expect(first).toContain('₹1,25,000');
-    expect(working).toMatch(/₹13,59,000\smore/);
+    expect(working).toMatch(/remaining surplus.*13,59,000/s);
   });
 
   it('the repayment schedule: the moratorium\'s interest and the EMI, as worked by hand', async () => {

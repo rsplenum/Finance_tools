@@ -60,7 +60,7 @@ import { fitted, ruledOut } from './choices';
 import { Ways as WayList, type WayPart } from '../MakeItWork';
 import { inSentence, listed, benchmarkFields, withBenchmark } from '../board-model';
 import { boxSaid } from '../ids';
-import { usePadDoc } from './pages';
+import { usePadDoc, useUncovered } from './pages';
 import { isoDate } from '../download';
 import { overdueNote, todayIso } from '../../../engine/review';
 import { sureLower, type Marked } from '../../../engine/sure';
@@ -301,7 +301,8 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   // own case is kept and comes back on Clear.
   useEffect(() => { const id = new URLSearchParams(location.search).get('example'); if (id && (REPORT_EXAMPLES.some((e) => e.case.id === id) || carriedId(id))) ex.load(id); }, []);
   const update: Update = (f) => setS(f);
-  const p = useMemo(() => preview(s), [s]);
+  // The figures never read the cover, so a cover picked works nothing out again.
+  const plain = useUncovered(s), p = useMemo(() => preview(plain), [plain]);
   // TAX1: the first year of sales, before which a loss carried in arose (the losses box under Expert).
   const salesFy = useMemo(() => (s.salesBy === 'expansion' ? salesFyOf(inputOf(s)) : undefined), [s]);
 
@@ -449,7 +450,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   // UX-96.1: not viable yet, the page keeps to why, the fixes and the sliders. A report already paid for stays its buyer's.
   const { viable, gated } = viability({ stands: standsOf(p), figures, deficit: p.operating?.state === 'deficit', bought });
   // The notepad's report is the download's own document, page for page (REPORT37-W4); made a moment after the answers rest.
-  const made = usePadDoc(s, p, today, figures, ex.on, step === 'check' ? 120 : 600);
+  const made = usePadDoc(plain, p, today, figures, ex.on, step === 'check' ? 120 : 600, s.cover);
   const padPages = useMemo(() => (made ? reportPages(made.doc, open) : undefined), [made, open]);
   const [format, setFormat] = useState<Format>('pdf');
   // The answer heads the report's own page at every width (FLOW3, D-UX-433: the answer at the end, as on the DSCR).

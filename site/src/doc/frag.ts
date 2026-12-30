@@ -9,7 +9,9 @@ import type { Font } from './face';
 /** A run of words drawn in a picture: where its operator stands among the page's, and the words themselves. */
 export interface TextMark { at: number; x: number; y: number; t: string; font: Font; size: number; color: string; end: boolean; spacing: number;
   /** On a plan: the paper's own colour round each letter, so it reads over a line. */
-  halo?: true }
+  halo?: true;
+  /** On a loan's cover: the letters edged in this colour, and what follows, until its `Q`, drawn inside them only. */
+  cut?: { color: string; w: number } }
 export type Tests = Extract<Block, { kind: 'tests' }>;
 type Figure = Extract<Block, { kind: 'figures' }>['items'][number];
 /** A picture the PDF draws: its block (drawn again narrower on a phone), and its own operators on this page. */

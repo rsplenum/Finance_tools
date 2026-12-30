@@ -41,6 +41,13 @@ export function cushionCells(f: EligFragility | undefined, secured: boolean): Cu
     ...(secured ? [cell('value', 'Valuation cut', (n) => (n ? `−${two(n)}%` : '0%'))] : [])];
 }
 
+/** Why a room is nil: the loan is already the most the income, or the property, allows, so nothing is left to give. */
+export function ceilingLine(i: EligInput, f: EligFragility | undefined): string | undefined {
+  const nil = (id: keyof EligFragility) => !!f?.[id] && !f[id]!.beyond && !f[id]!.room, rent = i.loan === 'lrd';
+  if (nil('rate') || nil('income')) return `This is the highest loan your ${rent ? 'rent' : 'income'} supports, so any rise in the interest rate or drop in your ${rent ? 'rent' : 'income'} reduces it. Your report shows by how much.`;
+  return nil('value') ? 'This is the most a bank can lend on this property (the LTV limit), so any drop in its value reduces your loan. Your report shows by how much.' : undefined;
+}
+
 /** An arrangement being tried: the case it would leave, and whether it stands. */
 export interface EligTrial { i: EligInput; e: Eligibility; ok: boolean }
 export interface CockpitProps {
@@ -102,7 +109,7 @@ export function Cockpit({ own, i, e, r, put, used, asks, onAdd, onOpen, onBalanc
     moved, onBack: () => set(PLANNED), onUse: use,
     ...(moved ? { changes: moves, effects } : { changes: used, effects: kept?.of === used ? kept.effects : undefined }),
     checks, before, benchmarks: { fields: [], onSet: () => {} },
-    cushion: { waiting: !room, cells: cushionCells(room?.room, !!run.e.cap), floor },
+    cushion: { waiting: !room, cells: cushionCells(room?.room, !!run.e.cap), floor, ...(ceilingLine(run.input, room?.room) ? { full: ceilingLine(run.input, room?.room) } : {}) },
   };
   return <CockpitDesk {...officer} />;
 }

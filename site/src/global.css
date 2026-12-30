@@ -2896,10 +2896,11 @@ details[open] > .more-row::after { transform: translateY(0.1rem) rotate(-135deg)
 }
 @page glance { size: A4 portrait; margin: 10mm 12mm; }
 /* REV47: Print A4 puts the sheet alone on the page: every box that does not hold it goes, every box that does shows, even the
-   desk's column a narrow page hides. */
+   desk's column a narrow page hides. The button marks them: a `:has()` here had the browser style the whole page again for
+   every element any script added, on every page (UX-118.2). */
 @media print {
-  html[data-print-glance] :is(body, body *):has(aside.ls-shell[data-glance]) > :not(:has(aside.ls-shell[data-glance])):not(aside.ls-shell[data-glance]) { display: none !important; }
-  html[data-print-glance] :is(body *):has(aside.ls-shell[data-glance]):not(astro-island) { display: block !important; margin: 0 !important; padding: 0 !important; max-width: none !important; width: auto !important; }
+  html[data-print-glance] [data-holds-glance] > :not([data-holds-glance], aside.ls-shell[data-glance]) { display: none !important; }
+  html[data-print-glance] body [data-holds-glance]:not(astro-island) { display: block !important; margin: 0 !important; padding: 0 !important; max-width: none !important; width: auto !important; }
   html[data-print-glance] aside.ls-shell[data-glance] { position: static !important; display: block !important; width: auto !important; }
 }
 
@@ -3066,7 +3067,7 @@ html[data-account='in'] [data-account-out] { display: none !important; }
   [data-whole-cols][data-wide] > table:not(.sheet-cells) > * > tr > :first-child { z-index: 2; box-shadow: inset -1px 0 0 var(--line), 6px 0 8px -6px oklch(0 0 0 / 0.22); }
   .dark [data-whole-cols][data-wide] > table:not(.sheet-cells) > * > tr > :first-child { box-shadow: inset -1px 0 0 var(--line), 6px 0 10px -6px oklch(0 0 0 / 0.6); }
   [data-whole-cols][data-wide] > table:not(.sheet-cells) > thead > tr > :first-child { z-index: 3; }
-  [data-whole-cols][data-wide] > table:not(.sheet-cells):has(.whole-label) > * > tr > :first-child { width: var(--label, 9.25rem); max-width: var(--label, 9.25rem); white-space: normal; overflow-wrap: break-word; }
+  [data-whole-cols][data-wide][data-labelled] > table:not(.sheet-cells) > * > tr > :first-child { width: var(--label, 9.25rem); max-width: var(--label, 9.25rem); white-space: normal; overflow-wrap: break-word; }
   [data-whole-cols][data-wide] .whole-label { width: calc(var(--label, 9.25rem) - 1rem); }
 }
 [data-whole-cols][data-tight="cells"] > table > * > tr > :not(.p-0), [data-whole-cols][data-tight="cells"] > table > * > tr > .p-0 > button { padding-inline: 0.375rem; font-size: 0.8125rem; }

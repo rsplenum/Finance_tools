@@ -143,7 +143,7 @@ describe('no head runs into the next column', () => {
   });
   it('the head that collided, "Repayment option" over the options compared, now takes two lines', () => {
     const doc = all.find(([n]) => n === 'sample eligibility')?.[1] as Doc;
-    const t = tablesOf(doc).find((x) => x.columns[0].label === 'Option' && x.columns[1]?.label === 'Maximum eligible loan');
+    const t = tablesOf(doc).find((x) => x.columns[0].label === 'Option' && x.columns[1]?.label === 'Eligible loan');
     expect(t).toBeDefined();
     const long = { ...t!, columns: [{ ...t!.columns[0], label: 'Repayment option' }, ...t!.columns.slice(1)] }, m = measure(long);
     expect(boldWidth('Repayment option', m.size)).toBeGreaterThan(m.keyW + SLACK);

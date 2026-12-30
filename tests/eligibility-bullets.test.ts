@@ -134,9 +134,9 @@ describe('Rahul’s case with the home let after possession (EL-15 point 1, 03-1
     const plan = repayPlan(e.ways.emi!, e, 1).map((p) => [p.kind, p.from, p.to, p.pay, p.note]);
     expect(plan).toEqual([
       ['hold', 1, 12, '₹1,11,753 per month', 'Until possession, only the interest is paid.'],
-      ['emi', 13, 101, '₹1,29,225 per month', '7 years 5 months, from the applicant’s salary and this home’s rent. The applicant’s income allows an EMI of up to ₹1,58,400.'],
+      ['emi', 13, 101, '₹1,29,225 per month', '7 years 5 months, from the applicant’s salary and the future rent of the property. The applicant’s income allows an EMI of up to ₹1,58,400.'],
       ['lump', 101, 101, '₹40,00,000 at once', 'Paid at retirement, in addition to that month’s EMI.'],
-      ['emi', 102, 221, '₹1,29,208 per month', '10 years, from the applicant’s pension and this home’s rent. The applicant’s income allows an EMI of up to ₹1,29,225. The last EMI is ₹1,29,172.'],
+      ['emi', 102, 221, '₹1,29,208 per month', '10 years, from the applicant’s pension and the future rent of the property. The applicant’s income allows an EMI of up to ₹1,29,225. The last EMI is ₹1,29,172.'],
     ]);
     const added = eligibility(rahul('added', let_));
     expect(repayPlan(added.ways.tiered!, added, 1).map((p) => p.pay)).toEqual(['No EMI', '₹1,57,277 per month', '₹40,00,000 at once', expect.stringMatching(/^₹1,28,310 per month/)]);
@@ -149,7 +149,7 @@ describe('the voice: the page says "your", the document "the applicant’s" (COP
     const e = eligibility(rahul('paid', { letting: true, home: 'own-live', letValue: 22900000 } as Partial<EligInput>));
     const paper = repayPlan(e.ways.emi!, e, 1).map((p) => p.note), page = repayPlan(e.ways.emi!, e, 1, 'page').map((p) => p.note);
     expect(page[1]).toBe('7 years 5 months, from your salary and this home’s rent. Your income allows an EMI of up to ₹1,58,400.');
-    expect(page.map((n) => n.replaceAll('your ', 'the applicant’s ').replaceAll('Your ', 'The applicant’s '))).toEqual(paper);
+    expect(page.map((n) => n.replaceAll('your ', 'the applicant’s ').replaceAll('Your ', 'The applicant’s ').replaceAll('this home’s rent', 'the future rent of the property'))).toEqual(paper);
     expect(page.join(' ')).not.toMatch(/applicant/);
   });
   it('nothing counts: only the causes this case has, and no income is ever told to tick its boxes', () => {

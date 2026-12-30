@@ -8,6 +8,7 @@ ageCap
   Because your loan must end by retirement at age 60 (18 years left instead of 30), your maximum eligible loan drops by ₹12.96 lakh (from ₹85.91 lakh to ₹72.95 lakh). Adding a younger earning co-applicant can extend the tenure. Is this age correct?
   Banks count applicant 1’s salary up to age 60 and applicant 2’s business income up to age 68, so the loan must end in 28 years, not 30. This cuts your eligible loan from ₹1.5 crore to ₹1.38 crore. Are the ages correct?
   Banks count applicant 1’s salary only up to age 60, so the loan has to be repaid in 25 years, not 30. This cuts your eligible loan from ₹1.3 crore to ₹1.02 crore. A younger earning co-applicant can extend the tenure. Are the ages correct?
+  Because your loan must end by age 65 (21 years left instead of 30), your maximum eligible loan drops by ₹5.03 lakh (from ₹64 lakh to ₹58.97 lakh). Adding a younger earning co-applicant can extend the tenure. Is this age correct?
   Banks count applicant 2’s salary only up to age 60. After that, only the remaining income services the EMI, so your eligible loan is ₹1.04 crore, not ₹1.3 crore. A younger earning co-applicant can increase it. Are the ages correct?
   Banks count applicant 1’s salary up to age 60 and applicant 2’s salary up to age 60, so the loan must end in 20 years, not 30. This cuts your eligible loan from ₹1.3 crore to ₹57.16 lakh. Are the ages correct?
 
@@ -25,21 +26,24 @@ bridge
   Add back depreciation: Each ₹1 lakh of annual depreciation increases the loan by ₹4.52 lakh
   Add back loan interest already in the accounts: Each ₹1 lakh of annual loan interest increases the loan by ₹4.52 lakh
   Add rent or other regular income: Each ₹1 lakh of annual rent or other income increases the loan by ₹4.52 lakh
-  Close Vehicle loan 1: Increases the loan by ₹6.98 lakh, but you need ₹7 lakh to close it, which is more than the increase
+  Close Business loan 1: Increases the loan by only ₹5.03 lakh, but closing it costs ₹9 lakh, so it is better to keep it running
+  Close Vehicle loan 1: Increases the loan by only ₹6.98 lakh, but closing it costs ₹7 lakh, so it is better to keep it running
   Close Personal loan 1: Increases the loan by ₹11.93 lakh
   Close Vehicle loan 1: Increases the loan by ₹16.33 lakh
 
 close
   Banks do not deduct a closed loan’s EMI, so you can borrow more. Net is the extra loan minus its balance.
   Banks usually do not deduct an EMI that ends within 12 months, so closing Personal loan 2 does not increase your loan.
-  Vehicle loan 1: You cannot borrow more than this, because banks lend only a part of the property’s value (the LTV limit).
-  Personal loan 1: You cannot borrow more than this, because banks lend only a part of the property’s value (the LTV limit).
-  Vehicle loan 1: You pay more to close it than the extra loan you get, so it is better to keep it running.
-  Personal loan 1: You pay more to close it than the extra loan you get, so it is better to keep it running. You cannot borrow more than this, because banks lend only a part of the property’s value (the LTV limit).
-  Vehicle loan 1: You pay more to close it than the extra loan you get, so it is better to keep it running. You cannot borrow more than this, because banks lend only a part of the property’s value (the LTV limit).
-  Personal loan 1: Closing it does not increase your loan, because the property’s value limits it, not your income.
-  Vehicle loan 1: Closing it does not increase your loan, because the property’s value limits it, not your income.
-  Credit card EMI 1: Closing it does not increase your loan, because the property’s value limits it, not your income.
+  Vehicle loan 1: The increase stops at the property’s LTV limit, because banks lend only a part of the property’s value.
+  Vehicle loan 1: Closing it does not increase your new loan, because the property’s value limits the new loan, not your income.
+  Personal loan 1: Closing it does not increase your new loan, because the property’s value limits the new loan, not your income.
+  Consumer loan 1: Closing it does not increase your new loan, because the property’s value limits the new loan, not your income.
+  Business loan 1: Closing it costs more than the extra loan you get, so it is better to keep it running. The increase stops at the property’s LTV limit, because banks lend only a part of the property’s value.
+  Personal loan 1: The increase stops at the property’s LTV limit, because banks lend only a part of the property’s value.
+  Vehicle loan 1: Closing it costs more than the extra loan you get, so it is better to keep it running.
+  Personal loan 1: Closing it costs more than the extra loan you get, so it is better to keep it running. The increase stops at the property’s LTV limit, because banks lend only a part of the property’s value.
+  Vehicle loan 1: Closing it costs more than the extra loan you get, so it is better to keep it running. The increase stops at the property’s LTV limit, because banks lend only a part of the property’s value.
+  Credit card EMI 1: Closing it does not increase your new loan, because the property’s value limits the new loan, not your income.
 
 emi
   Months 1 to 15: ₹27,002 per month, while Personal loan 1 (₹10,956/mo), Vehicle loan 1 (₹15,000/mo) and Credit card EMI 1 (₹1,042/mo) continue
@@ -57,6 +61,8 @@ emi
   Months 1 to 120: from your lease rent
   Months 1 to 108: from applicant 1’s salary, applicant 2’s salary and applicant 3’s salary
   Months 1 to 24: only the interest, until possession
+  Months 1 to 264: while Vehicle loan 1 (₹14,000/mo) and Personal loan 1 (₹11,000/mo) continue, counted for the whole tenure because their last EMI date is not entered
+  Months 1 to 252: while Business loan 1 (₹25,000/mo) and Vehicle loan 1 (₹12,000/mo) continue, counted for the whole tenure because their last EMI date is not entered
   Months 1 to 120: from applicant 1’s salary, applicant 1’s variable pay and applicant 2’s salary
   Months 109 to 240: from applicant 1’s salary and applicant 2’s salary
 
@@ -65,9 +71,10 @@ emis
   Banks deduct your running EMIs (₹34,000 per month) from your repayment capacity, so closing them increases your eligible loan by ₹37.55 lakh. Enter the balance of Personal loan 1 to see what you gain. Can you close any before applying?
   Banks deduct your running EMI (₹15,000 per month) from your repayment capacity, so closing it increases your eligible loan by ₹12.1 lakh. You need ₹5 lakh to close it, so you gain ₹7.1 lakh. Can you close it before applying?
   Banks deduct your running EMI (₹18,000 per month) from your repayment capacity, so closing it increases your eligible loan by ₹10.86 lakh. It cannot increase further, because the property’s value then limits the loan. You need ₹6 lakh to close it, so you gain ₹4.86 lakh. Can you close it before applying?
+  Banks deduct your running EMIs (₹37,000 per month) from your repayment capacity, so closing them increases your eligible loan by ₹5.03 lakh. You need ₹12 lakh to close them, which is more than the increase, but closing Vehicle loan 1 alone gains you ₹2.03 lakh. Can you close Vehicle loan 1 before applying?
   Banks deduct your running EMIs (₹26,998 per month) from your repayment capacity, so closing them increases your eligible loan by ₹7.57 lakh. It cannot increase further, because the property’s value then limits the loan. Enter the balance of Credit card EMI 1 to see what you gain. Can you close any before applying?
   Banks deduct your running EMI (₹18,000 per month) from your repayment capacity, so closing it increases your eligible loan by ₹10.86 lakh. It cannot increase further, because the property’s value then limits the loan. Nothing is left to repay on it, so ask the bank for a closure letter. Do you have the closure letter?
-  Banks deduct your running EMI (₹18,000 per month) from your repayment capacity, so closing it increases your eligible loan by ₹10.86 lakh. It cannot increase further, because the property’s value then limits the loan. You need ₹18 lakh to close it, which is more than the increase, so closing it does not help you. Can you show the bank that you have paid this EMI on time?
+  Banks deduct your running EMI (₹18,000 per month) from your repayment capacity, so closing it increases your eligible loan by ₹10.86 lakh. You need ₹18 lakh to close it, which is more than the increase, so closing it does not help you. Can you show the bank that you have paid this EMI on time?
   Banks deduct your running EMIs (₹34,000 per month) from your repayment capacity, so closing them increases your eligible loan by ₹12.9 lakh. It cannot increase further, because the property’s value then limits the loan. Enter the balance of Personal loan 1 to see what you gain. Can you close any before applying?
 
 ends
@@ -90,10 +97,11 @@ gap
   Of the ₹80 lakh price, the bank lends ₹29.4 lakh and your savings cover ₹15 lakh. Before the loan is released, you must arrange the other ₹35.6 lakh, plus stamp duty and registration. Will you close loans, add a co-applicant or choose a lower price?
   Of the ₹83 lakh price and charges, the bank lends ₹60 lakh and your savings cover ₹17 lakh. Before the loan is released, you must arrange the other ₹6 lakh. Will you add savings or choose a lower price?
   Of the ₹64.2 lakh price and charges, the bank lends ₹37.14 lakh and your savings cover ₹12 lakh. Before the loan is released, you must arrange the other ₹15.06 lakh. Will you close loans, add a co-applicant or choose a lower price?
-  Of the ₹2 crore price, the bank lends ₹1.5 crore (RBI’s 75% limit) and your savings cover ₹20 lakh. Before the loan is released, you must arrange the other ₹30 lakh, plus stamp duty and registration. Will you add savings or choose a lower price?
+  Of the ₹96 lakh price and charges, the bank lends ₹72 lakh, which is 80% of the ₹90 lakh price, and your savings cover ₹20 lakh. Before the loan is released, you must arrange the other ₹4 lakh. Will you add savings or choose a lower price?
+  Of the ₹85 lakh price and charges, the bank lends ₹58.97 lakh and your savings cover ₹25 lakh. Before the loan is released, you must arrange the other ₹1.03 lakh. Will you close Vehicle loan 1, add a co-applicant or choose a lower price?
+  Of the ₹2 crore price, the bank lends ₹1.5 crore (75% of it) and your savings cover ₹20 lakh. Before the loan is released, you must arrange the other ₹30 lakh, plus stamp duty and registration. Will you add savings or choose a lower price?
   Of the ₹80 lakh price, the bank lends ₹29.4 lakh. Before the loan is released, you must arrange the remaining ₹50.6 lakh, plus stamp duty and registration. Will you close loans, add a co-applicant or choose a lower price?
-  Of the ₹80 lakh price, the bank lends ₹64 lakh (its 80% limit) and your savings cover ₹15 lakh. Before the loan is released, you must arrange the other ₹1 lakh, plus stamp duty and registration. Will you add savings or choose a lower price?
-  Of the ₹64.2 lakh price and charges, the bank lends ₹48 lakh (its 80% limit) and your savings cover ₹12 lakh. Before the loan is released, you must arrange the other ₹4.2 lakh. Will you add savings or choose a lower price?
+  Of the ₹64.2 lakh price and charges, the bank lends ₹46.81 lakh and your savings cover ₹12 lakh. Before the loan is released, you must arrange the other ₹5.39 lakh. Will you add a co-applicant or choose a lower price?
   Of the ₹64.2 lakh price and charges, the bank lends ₹37.14 lakh. Before the loan is released, you must arrange the remaining ₹27.06 lakh. Will you close loans, add a co-applicant or choose a lower price?
 
 ltvCap
@@ -126,6 +134,8 @@ principal
   Your EMI is ₹83,712 in Month 1 and falls every month to ₹31,023 in the last month, because the interest falls as you repay. Compared with the same EMI every month, you pay ₹30.82 lakh more interest in total because you repay for 11 years longer, and your eligible loan is ₹89,000 smaller, because the highest EMI, in Month 1, must be within your repayment capacity.
   Months 1 to 24: only the interest, until possession
   Your EMI is ₹59,994 in the first month of repayment and falls every month to ₹23,873 in the last month, because the interest falls as you repay. Compared with the same EMI every month, you pay ₹26.52 lakh less interest in total, but your eligible loan is ₹15.04 lakh smaller, because the highest EMI, in that first month, must be within your repayment capacity.
+  Months 1 to 264: while Vehicle loan 1 (₹14,000/mo) and Personal loan 1 (₹11,000/mo) continue, counted for the whole tenure because their last EMI date is not entered
+  Months 1 to 252: while Business loan 1 (₹25,000/mo) and Vehicle loan 1 (₹12,000/mo) continue, counted for the whole tenure because their last EMI date is not entered
   Months 1 to 120: from applicant 1’s salary, applicant 1’s variable pay and applicant 2’s salary
   Months 1 to 15: ₹27,000 per month, while Personal loan 1 (₹10,956/mo), Vehicle loan 1 (₹15,000/mo) and Credit card EMI 1 (₹1,042/mo) continue
   Months 16 to 30: ₹27,000 per month, after Credit card EMI 1 ends
@@ -155,6 +165,7 @@ rateRise
 rent
   The rent you receive, ₹20,000 per month, is counted in full because you entered no tax or upkeep. Many banks count only a part, and ask for a registered lease and bank statements. Do your lease and bank statements show this rent?
   Banks typically count 60% of expected rent (₹40,000 per month out of ₹66,667 per month) to allow for vacancy and upkeep, and may ask for a signed lease before sanction. Do you have a tenant who will sign a lease?
+  Banks count rent after deducting the taxes and upkeep on it: ₹13,636 per month out of ₹15,000 per month here. Banks usually ask for a registered lease and 12 months of bank statements. Do your lease and bank statements show this rent?
 
 retire
   Banks count a salary only up to retirement, often at age 60. You have not entered a retirement age, so your salary is counted beyond 60 here. Enter it to see the correct tenure and loan. At what age will you retire?
@@ -167,15 +178,15 @@ selfIncome
   Banks count business income from the income tax returns you have filed. Applicant 2’s ₹9,00,000 per year should match the ITRs, accounts, GST returns and bank statements of the last 2 to 3 years. Do they match?
 
 short
-  You need a loan of ₹65 lakh, but your eligible loan is ₹29.4 lakh, so it is ₹35.6 lakh short. Your income supports no more than this while you pay your running EMIs. If you close them (₹26,998 per month), you can borrow ₹29.39 lakh more.
+  You need a loan of ₹65 lakh, but your eligible loan is ₹29.4 lakh, so it is ₹35.6 lakh short. Your income supports no more than this while you repay your running loans. If you close them (EMIs of ₹26,998 per month), you can borrow ₹29.39 lakh more.
   You need a loan of ₹45 lakh, but your eligible loan is ₹36 lakh, so it is ₹9 lakh short. That is the most the bank can lend against the property.
   The purchase costs ₹83 lakh and your loan is ₹60 lakh, so your share is ₹23 lakh. Your savings are ₹17 lakh, which is ₹6 lakh short.
   You need a loan of ₹60 lakh, but your eligible loan is ₹31.45 lakh, so it is ₹28.55 lakh short. Your income supports no more than this over the tenure you asked for. If you repay over 20 years, the longest tenure allowed, you can borrow ₹13.49 lakh more.
-  You need a loan of ₹52.2 lakh, but your eligible loan is ₹37.14 lakh, so it is ₹15.06 lakh short. If you close your running EMI (₹18,000 per month), you can borrow ₹10.86 lakh more. Your loan is also ₹9.67 lakh smaller because banks count your income only up to a certain age.
-  You need a loan of ₹35 lakh, but your eligible loan is ₹18.09 lakh, so it is ₹16.91 lakh short. If you close your running EMIs (₹25,000 per month), you can borrow ₹22.61 lakh more.
-  You need a loan of ₹65 lakh, but your eligible loan is ₹56.43 lakh, so it is ₹8.57 lakh short. If you close your running EMIs (₹26,998 per month), you can borrow ₹7.57 lakh more. Your loan is also ₹7.57 lakh smaller because banks count your income only up to a certain age.
+  You need a loan of ₹52.2 lakh, but your eligible loan is ₹37.14 lakh, so it is ₹15.06 lakh short. If you close your running loan (EMI of ₹18,000 per month), you can borrow ₹10.86 lakh more. Your loan is also ₹9.67 lakh smaller because banks count your income only up to age 60.
+  You need a loan of ₹35 lakh, but your eligible loan is ₹18.09 lakh, so it is ₹16.91 lakh short. If you close your running loans (EMIs of ₹25,000 per month), you can borrow ₹22.61 lakh more.
+  You need a loan of ₹60 lakh, but your eligible loan is ₹58.97 lakh, so it is ₹1.03 lakh short. If you close your running loans (EMIs of ₹37,000 per month), you can borrow ₹5.03 lakh more. Your loan is also ₹5.03 lakh smaller because banks count your income only up to age 65.
   You need a loan of ₹65 lakh, but your eligible loan is ₹12.54 lakh, so it is ₹52.46 lakh short. Your income supports no more than this.
-  You need a loan of ₹52.2 lakh, but your eligible loan is ₹9.28 lakh, so it is ₹42.92 lakh short. Your income supports no more than this while you pay your running EMI. If you close it (₹18,000 per month), you can borrow ₹18.58 lakh more.
+  You need a loan of ₹52.2 lakh, but your eligible loan is ₹9.28 lakh, so it is ₹42.92 lakh short. Your income supports no more than this while you repay your running loan. If you close it (EMI of ₹18,000 per month), you can borrow ₹18.58 lakh more.
 
 tiered-2
   Months 1 to 216: while Personal loan 1 (₹12,000/mo), Personal loan 2 (₹8,000/mo) and Vehicle loan 1 (₹14,000/mo) continue
@@ -227,6 +238,380 @@ working
   One EMI: the lowest repayment capacity in any month is ₹20,000. At 0% p.a. over 180 EMIs, that repays a loan of ₹36,00,000. The EMI is ₹20,000.
   Tiers by exit age: the EMI changes only when an applicant’s income stops. Each tier’s EMI is the lowest repayment capacity in its months, shown in the table that follows. Together the 3 tiers repay ₹2,05,20,000. The EMI of the last tier is then ₹30,000.
   Tiers by exit age increase the loan by ₹61,20,000 (42.5%) compared with one EMI for the whole tenure, with the same interest. The increase is 10% or more, so tiers are recommended.
+
+## eligibility-paper
+
+1. Applicant & Case Particulars: Accounts and income-tax figures stated
+  Net profit before tax, FY 2024-25
+  Loan interest in the profit
+
+1. Applicant & Case Particulars: Applicant
+  Age 60 (salary); 75 (rent, future rent from the property being bought)
+  Age 60 (salary); 75 (future rent from the property being bought)
+
+1. Applicant & Case Particulars: Applicants
+  Age 60 (salary, annual bonus); 75 (rent)
+  Age 75 (rent); 180 (salary, annual bonus)
+  Age 60 (annual bonus); 75 (rent)
+  Age 60 (salary); 75 (rent)
+
+1. Applicant & Case Particulars: Existing loans
+  EMI not deducted: 12 or fewer instalments remain
+  To be closed before sanction: EMI not deducted
+
+1. Applicant & Case Particulars: Income stated and counted
+  Counted in full. Months 1 to 209, to age 60.
+  Future rent from the property being bought
+  60% of a yearly rent of 4% of the market value, from possession. Months 1 to 396, to age 75.
+  Business (net profit before tax)
+  Average of 2 years to FY 2025-26, counted in full. Months 1 to 417, to age 75.
+  Lease rent less the municipal taxes. Months 1 to 120.
+  The applicants declare each income above to be continuous and supported by documents.
+  Salary is declared as continuous and supported by documents.
+  Amount stated, less income tax. Months 1 to 264, to age 60.
+  Average of 2 years, less income tax; 50% of the balance is counted. Months 1 to 264, to age 60.
+  Profit of FY 2025-26 plus depreciation, less income tax. Months 1 to 252, to age 65.
+  Interest on existing loans, added back
+  Charged in the accounts; added back, as the EMIs are deducted in full. Months 1 to 252, to age 65.
+  50% of the amount stated is counted. Months 1 to 120, to age 60.
+  Amount stated, less other deductions. Months 1 to 209, to age 60.
+  Amount stated, less income tax.
+  Average of 2 years, less income tax; 50% of the balance is counted.
+  50% of the average of 2 years is counted. Months 1 to 264, to age 60.
+  Profit of FY 2025-26 plus depreciation. Months 1 to 252, to age 65.
+  ₹50,000 per month before deductions, less ₹1 deductions (income tax included): ₹49,999 per month. Months 1 to 300, to age 60.
+
+1. Applicant & Case Particulars: Loan
+  Terms of the proposed loan
+  5 years, limited by the longest tenure for a personal loan
+
+1. Applicant & Case Particulars: Loan, property and margin
+  A ready flat from a builder
+  Terms of the proposed loan
+  17 years 5 months, limited by retirement at age 60
+  18 years, up to age 60; the longest available is 30 years
+  Personal needs of the applicant
+  15 years, limited by the longest tenure for a mortgage loan
+  13 years, limited by the age up to which income is counted, 75
+  30 years, limited by the longest tenure for a home loan
+  15 years, limited by retirement at age 60
+  10 years, limited by the tenure asked for
+  A resale flat or house
+  Months left on the lease
+  10 years, limited by the end of the lease
+  25 years, limited by the applicant’s retirement at age 60
+  20 years, including a moratorium of 2 years, limited by retirement at age 60
+  22 years, up to the applicant’s age 60; the longest available is 30 years
+  25 years, up to the co-applicant’s age 60; the longest available is 30 years
+  25 years, limited by the co-applicant’s retirement at age 60
+  9 years, up to co-applicant 2’s age 60; the longest available is 25 years
+  20 years, limited by co-applicant 1’s retirement at age 60
+  20 years, including a moratorium of 1 year, limited by retirement at age 60
+  30 years, including a moratorium of 2 years, limited by the longest tenure for a home loan
+
+2. Loan Eligibility & Calculation Proof
+  LTV (RBI ceiling for the amount)
+  Both loans over 17 years 5 months at 8.5% p.a.
+  The income decides the maximum eligible loan: the surplus of ₹27,002 per month repays ₹29,40,000, against ₹64,00,000 permitted on the property.
+  Both loans over 15 years at 10% p.a.
+  The loan sought, ₹45,00,000, requires an EMI of ₹48,358 over 15 years. Minimum monthly income required: ₹48,358 EMI + ₹32,239 living expenses = ₹80,597. Income counted in the month with the lowest surplus: ₹1,50,000. The income requirement is met, but the loan sought exceeds the ₹36,00,000 permitted on the property.
+  The value of the property decides the maximum eligible loan. The income supports ₹93,05,000, but the property permits only ₹36,00,000.
+  The purchase needs a loan of ₹50,00,000 after the borrower’s contribution of ₹40,00,000. The income and the property support ₹72,00,000, so the amount needed decides the maximum eligible loan for this purchase.
+  The loan sought, ₹60,00,000, is within the ₹64,00,000 permitted on the property.
+  The loan sought, ₹60,00,000, requires an EMI of ₹74,392 over 10 years. Minimum monthly income required: ₹74,392 EMI + ₹15,000 existing EMIs + ₹50,000 living expenses = ₹1,39,392. Income counted in the month with the lowest surplus: ₹90,000. Additional monthly income required: ₹49,392.
+  The income decides the maximum eligible loan: with tiers by exit age, the monthly surplus over 28 years repays ₹1,38,25,000, against ₹1,50,00,000 permitted on the property.
+  The purchase needs a loan of ₹30,00,000 after the borrower’s contribution of ₹30,00,000. The income and the property support ₹48,00,000, so the amount needed decides the maximum eligible loan for this purchase. The loan sought, ₹40,00,000, is more than the purchase needs.
+  The loan sought, ₹8,00,000, is within the ₹18,45,000 supported by the income.
+  The income decides the maximum eligible loan: the surplus of ₹42,000 per month repays ₹18,45,000.
+  The net rent decides the maximum eligible loan: the surplus of ₹3,82,500 per month repays ₹2,95,60,000, against ₹3,00,00,000 permitted on the property.
+
+2. Loan Eligibility & Calculation Proof: Cost and means of finance
+  Total cost to be financed
+  Stamp duty, registration and other charges are not stated and are not included in the cost.
+  The loan of ₹29,40,000 and the borrower’s contribution of ₹15,00,000 together fall short of the total cost of ₹80,00,000. The borrower is to arrange a further ₹35,60,000.
+  Loan needed for the purchase
+  Stamp duty, registration and other charges
+  Less: contribution in excess of the requirement
+  Outside this cost, the closure of Consumer loan 1 before sanction requires the borrower to repay the outstanding ₹60,000.
+  No contribution by the borrower is stated, and the loan of ₹29,40,000 falls short of the total cost of ₹80,00,000. The borrower is to arrange a further ₹50,60,000.
+
+2. Loan Eligibility & Calculation Proof: Step-by-step eligibility proof
+  Step 1: Monthly income counted
+  Step 2: Surplus available for the new EMI
+  Maximum EMIs permitted (FOIR 60%)
+  ₹90,000 − ₹36,000 for living expenses
+  Less: Credit card EMI 1
+  Surplus available for the new EMI
+  Step 3: Loan supported by income
+  Loan repaid by the surplus
+  ₹27,002 per month, 17 years 5 months, 8.5% p.a.
+  Step 4: Loan supported by property
+  At the margin of 20%
+  80% of ₹80,00,000, for a loan above ₹30,00,000 and up to ₹75,00,000
+  Loan supported by property (lowest of the above)
+  Step 5: Loan needed for the purchase
+  Loan needed for the purchase
+  Maximum eligible loan = lowest of Steps 3, 4 and 5
+  Step 3: loan supported by income
+  Step 4: loan supported by property
+  Step 5: loan needed for the purchase
+  Maximum eligible loan (lowest of the above)
+  Living expenses are retained at 40% of an income up to ₹15,00,000 per year, and at ₹50,000 per month on a higher income. On an income of ₹90,000 per month, the maximum FOIR is therefore 60%.
+  EMI on a loan of ₹1,00,000 at 8.5% p.a. over 17 years 5 months = ₹918.40. Loan repaid by ₹27,002 per month = ₹27,002 ÷ ₹918.40 × ₹1,00,000 = ₹29,40,113, rounded down to ₹29,40,000.
+  Repayment period: 17 years 5 months, limited by retirement at age 60.
+  Add: Future rent from the property being bought
+  60% × (4% per year of ₹30,000 ÷ 12)
+  ₹66,060 per month, 18 years, 8.5% p.a.
+  75% of ₹1,50,00,000, for a loan above ₹75,00,000
+  The borrower’s contribution is not stated, so the loan needed for the purchase (cost less contribution) is not included in the steps above.
+  EMI on a loan of ₹1,00,000 at 8.5% p.a. over 18 years = ₹905.46. Loan repaid by ₹66,060 per month = ₹66,060 ÷ ₹905.46 × ₹1,00,000 = ₹72,95,739, rounded down to ₹72,95,000.
+  Repayment period: 18 years, up to the applicant’s age of 60. A longer period, up to 30 years, supports a smaller loan, as the applicant’s salary stops then.
+  Repayment period: 13 years, limited by the age up to which income is counted, 75.
+  Maximum eligible loan for this purchase (lowest of the above)
+  Add: Stamp duty, registration and other charges
+  Repayment period: 15 years, limited by retirement at age 60.
+  Repayment period: 10 years, limited by the tenure asked for.
+  Loan repaid by a standard EMI
+  Add: Loan repaid by the remaining surplus
+  ₹9,00,000 (average of 2 years) ÷ 12
+  Maximum eligible loan = Step 3
+  Step 1: Monthly net rent counted
+  ₹5,00,000 − (₹6,00,000 municipal taxes ÷ 12)
+  Total monthly net rent counted
+  Maximum EMIs permitted (EMI to net rent 85%)
+  ₹4,50,000 − ₹67,500 (15% retained)
+  Step 3: Loan supported by the net rent
+  Loan supported by the net rent
+  Step 3: loan supported by the net rent
+  Repayment period: 10 years, limited by the end of the lease.
+  Repayment period: 25 years, limited by the applicant’s retirement at age 60.
+  Step 1: Monthly income counted, from month 25
+  Repayment period: 20 years, limited by retirement at age 60. It includes a moratorium of 2 years, so the EMIs are payable from month 25 to month 240.
+  (₹15,00,000 − ₹1,36,364 income tax) ÷ 12
+  (₹2,50,000 (average of 2 years) − ₹22,727 income tax) × 50% ÷ 12
+  The income tax of a year is divided over that year’s incomes in proportion to their amounts. The income tax of the earlier year is not stated, so that year’s bonus bears tax at the rate of the latest year.
+  Repayment period: 22 years, up to the applicant’s age of 60. A longer period, up to 30 years, supports a smaller loan, as the applicant’s salary and annual bonus stop then.
+  (₹14,00,000 + ₹2,40,000 depreciation − ₹1,50,000 income tax) ÷ 12
+  Add: Interest on existing loans
+  ₹72,00,000 × 50% ÷ 12
+  Repayment period: 10 years, up to the applicant’s age of 60. A longer period, up to 22 years, supports a smaller loan, as the applicant’s salary and variable pay stop then.
+  (₹10,80,000 − ₹1 other deductions) ÷ 12
+  90% of ₹30,00,000, for a loan up to ₹30,00,000
+  Repayment period: 25 years, up to the co-applicant’s age of 60. A longer period, up to 30 years, supports a smaller loan, as the co-applicant’s salary stops then.
+  Repayment period: 25 years, limited by the co-applicant’s retirement at age 60.
+  ₹2,50,000 (average of 2 years) × 50% ÷ 12
+  Repayment period: 22 years, up to the applicant’s age of 60. A longer period, up to 30 years, supports a smaller loan, as the applicant’s annual bonus stops then.
+  The income tax of a year is divided over that year’s incomes in proportion to their amounts.
+  The income tax of a year is divided over that year’s incomes in proportion to their amounts. An income averaged over more than one year bears the average of its yearly shares.
+  (₹14,00,000 + ₹2,40,000 depreciation) ÷ 12
+  Repayment period: 9 years, up to co-applicant 2’s age of 60. A longer period, up to 25 years, supports a smaller loan, as co-applicant 2’s salary stops then.
+  Repayment period: 20 years, limited by co-applicant 1’s retirement at age 60.
+  ₹50,000 − ₹1 deductions, income tax included
+  Repayment period: 20 years, limited by retirement at age 60. It includes a moratorium of 1 year, so the EMIs are payable from month 13 to month 240.
+
+2. Loan Eligibility & Calculation Proof: Surplus available for the EMI, month-wise
+  Applicant, co-applicant 1 and co-applicant 2
+  Co-applicant 1 and co-applicant 2
+
+2. Loan Eligibility & Calculation Proof: Tiers by exit age: working by tier
+  Tiers by exit age: by this method the maximum eligible loan is ₹75,31,000. In this report the loan is assessed on the standard EMI, under which the maximum eligible loan is ₹72,95,000.
+  Interest at 8.5% p.a. on the reducing balance, computed monthly and rounded to the rupee; each EMI rounded up to the rupee, the last adjusted to close the loan.
+
+3. Repayment Options
+  Each method below repays a loan of ₹29,40,000 over 17 years 5 months.
+  Standard EMI: the borrower pays ₹27,002 every month. In month 1, ₹20,825 of it is interest and ₹6,177 is principal. In the final month the interest is ₹187, as the loan is nearly repaid.
+  Equal principal: the borrower repays the same principal of ₹14,067 every month, with interest on the balance. The instalment therefore reduces from ₹34,892 in month 1 to ₹14,164 in the final month. Total interest is ₹21,86,623, ₹5,16,335 less than on a standard EMI for the same loan. The first instalment of ₹34,892 exceeds the surplus of ₹27,002 per month, so this method does not support a loan of ₹29,40,000.
+  Each method below repays a loan of ₹72,95,000 over 18 years.
+  Equal principal: the borrower repays the same principal of ₹20,000 every month, with interest on the balance. The instalment therefore reduces from ₹50,000 in month 1 to ₹20,167 in the final month. Total interest is ₹27,15,000, ₹6,48,398 less than on a standard EMI for the same loan.
+  Each method below repays a loan of ₹1,38,25,000.
+  Tiers by exit age (selected)
+  Standard EMI: the borrower pays ₹1,71,411 every month for 10 years. In month 1, ₹97,927 of it is interest and ₹73,484 is principal. In the final month the interest is ₹1,205, as the loan is nearly repaid. The first instalment of ₹1,71,411 exceeds the surplus of ₹1,45,000 per month, so this method does not support a loan of ₹1,38,25,000.
+  Tiers by exit age: the instalment is ₹1,45,000 in month 1 and ₹44,564 in the final month. Total interest is ₹1,32,92,629, ₹65,48,460 more than on a standard EMI over 10 years for the same loan.
+  Standard EMI: the borrower pays ₹59,996 every month from month 25. In month 25, ₹46,934 of it is interest and ₹13,062 is principal. In the final month the interest is ₹421, as the loan is nearly repaid.
+  Equal principal: the borrower repays the same principal of ₹30,676 every month from month 25, with interest on the balance. The instalment therefore reduces from ₹77,610 in month 25 to ₹30,877 in the final month. Total interest is ₹62,18,761, ₹12,40,600 less than on a standard EMI for the same loan. The first instalment of ₹77,610 exceeds the surplus of ₹60,000 per month, so this method does not support a loan of ₹66,26,000.
+  Tiered repayment by age of exit does not increase the maximum eligible loan.
+  Standard EMI: the borrower pays ₹27,000 every month. The loan carries no interest, so each instalment repays principal only.
+  Equal principal: the borrower pays ₹27,000 every month. The loan carries no interest, so each instalment repays principal only.
+  Equal principal: the instalment is ₹25,807 in month 1 and ₹25,705 in the final month. The loan carries no interest, so each instalment repays principal only.
+  Standard EMI: the borrower pays ₹85,500 every month. The loan carries no interest, so each instalment repays principal only. The first instalment of ₹85,500 exceeds the surplus of ₹60,000 per month, so this method does not support a loan of ₹2,05,20,000.
+  Tiers by exit age: the instalment is ₹1,00,000 in month 1 and ₹30,000 in the final month. The loan carries no interest, so each instalment repays principal only.
+  Equal principal: the borrower pays ₹85,500 every month. The loan carries no interest, so each instalment repays principal only. The first instalment of ₹85,500 exceeds the surplus of ₹60,000 per month, so this method does not support a loan of ₹2,05,20,000.
+  Tiers by exit age: the instalment is ₹1,00,000 in month 1 and ₹29,972 in the final month. Total interest is ₹65,52,972, ₹2,37,196 less than on a standard EMI over 20 years for the same loan.
+  Standard EMI: the borrower pays ₹60,000 every month from month 25. The loan carries no interest, so each instalment repays principal only.
+  Equal principal: the borrower pays ₹60,000 every month from month 25. The loan carries no interest, so each instalment repays principal only.
+
+3. Repayment Options: Maximum eligible loan by repayment option
+  Two tiers by exit age
+  No option gives both a larger loan and less interest than another.
+  Tiered repayment by age of exit does not increase the maximum eligible loan.
+  Two tiers by exit age (selected)
+  Three tiers by exit age (selected)
+  1,00,000, then 60,000, then 29,914
+  Standard EMI over 9 years gives a larger loan for less interest than Equal principal over 20 years.
+  Two tiers by exit age over 20 years gives a larger loan for less interest than Standard EMI over 20 years and Equal principal over 20 years; Three tiers by exit age over 25 years gives a larger loan for less interest than Two tiers by exit age over 20 years.
+  Equal principal gives a larger loan for less interest than Standard EMI.
+  Three tiers by exit age
+  Standard EMI over 9 years gives a larger loan for less interest than Equal principal over 18 years 7 months.
+
+3. Repayment Options: Repayment plan
+  10 years, from the applicant’s salary and the co-applicant’s business profit. This is the highest EMI the income allows.
+  18 years, from the co-applicant’s business profit. The income allows an EMI of up to ₹45,000. The last EMI is ₹44,564.
+  A standard EMI over 10 years supports ₹1,16,94,000. Tiered repayment over 28 years supports ₹21,31,000 (18.2%) more, with ₹75,87,969 more interest on the larger loan. Total interest is ₹1,32,92,629 on ₹1,38,25,000 in tiers, against ₹57,04,660 on ₹1,16,94,000 by standard EMI.
+  9 years, from the applicant’s salary, co-applicant 1’s salary and co-applicant 2’s salary. This is the highest EMI the income allows.
+  11 years, from the applicant’s salary and co-applicant 1’s salary. This is the highest EMI the income allows.
+  5 years, from the applicant’s salary. The income allows an EMI of up to ₹30,000. The last EMI is ₹29,911.
+  Until possession, only the interest is paid, computed on the full loan.
+  18 years, from the applicant’s salary. The applicant’s income allows an EMI of up to ₹60,000. The last EMI is ₹59,805.
+  5 years, from the applicant’s salary. This is the highest EMI the income allows.
+  A standard EMI over 20 years supports ₹1,44,00,000. Tiered repayment over 25 years supports ₹61,20,000 (42.5%) more.
+  5 years, from the applicant’s salary. This is the highest EMI the income allows. The last EMI is ₹29,972.
+  9 years, from co-applicant 1’s salary and co-applicant 2’s salary. This is the highest EMI the income allows.
+  11 years, from co-applicant 1’s salary. The income allows an EMI of up to ₹30,000. The last EMI is ₹29,839.
+  18 years, from the applicant’s salary. This is the highest EMI the applicant’s income allows.
+  28 years, from the applicant’s salary. This is the highest EMI the applicant’s income allows. The last EMI is ₹59,716.
+
+3. Repayment Options: Tiered repayment: additional eligibility of #
+  Tiered repayment supports ₹75,31,000, which is ₹2,36,000 (3.2%) more than a standard EMI, over 30 years in 2 tiers. A new tier begins when an income stops. Each tier’s EMI is the lowest surplus in its months. Total interest is ₹84,65,169 on this larger loan in tiers, against ₹69,72,212 on ₹72,95,000 by standard EMI: ₹14,92,957 more interest.
+  18 years, from the applicant’s salary, the applicant’s rent and the future rent of the property. This is the highest EMI the applicant’s income allows.
+  12 years, from the applicant’s rent and the future rent of the property; Personal loan 1, Personal loan 2 and Vehicle loan 1 have ended. The applicant’s income allows an EMI of up to ₹12,036. The last EMI is ₹11,924.
+  22 years, from the income of the applicant and co-applicant. This is the highest EMI the income allows.
+  3 years, from the applicant’s rent and the co-applicant’s salary. The income allows an EMI of up to ₹13,182. The last EMI is ₹9,816.
+  22 years, from the applicant’s annual bonus, the applicant’s rent and the co-applicant’s salary. This is the highest EMI the income allows.
+  9 years, from the applicant’s salary, co-applicant 1’s salary and co-applicant 2’s salary. This is the highest EMI the income allows.
+  11 years, from the applicant’s salary and co-applicant 1’s salary. This is the highest EMI the income allows.
+  5 years, from the applicant’s salary. The income allows an EMI of up to ₹30,000. The last EMI is ₹26,042.
+  5 years, from co-applicant 2’s salary. The income allows an EMI of up to ₹30,000. The last EMI is ₹29,896.
+
+4. Sensitivity & Stress Analysis
+  The EMI, FOIR and LTV are shown on the maximum eligible loan of ₹29,40,000, repayable over 17 years 5 months. The eligible loan is computed afresh for each scenario.
+  At maximum eligibility, FOIR is at its ceiling of 60%. Any rise in the interest rate or fall in income reduces the eligible loan, as shown below.
+  Rise in the interest rate
+  Fall in the value of the property
+  With the EMI held at ₹27,002, repayment takes 21 years at 9.5% and 29 years 3 months at 10.5%, both beyond the age limit.
+  The EMI, FOIR and LTV are shown on the maximum eligible loan of ₹72,95,000, repayable over 18 years. The eligible loan is computed afresh for each scenario.
+  With the EMI held at ₹66,054, repayment takes 22 years at 9.5% and 32 years 6 months at 10.5%, beyond the longest tenure of 30 years.
+  At maximum eligibility, the loan is at the ceiling permitted on the property. Any fall in the value of the property reduces the eligible loan, as shown below.
+  With the EMI held at ₹38,686, repayment takes 17 years 7 months at 11% and 22 years 5 months at 12%, both beyond the age limit.
+  The EMI, FOIR and LTV are shown on a loan of ₹50,00,000, repayable over 30 years. The eligible loan is computed afresh for each scenario.
+  With the EMI held at ₹38,446, the loan cannot be repaid at 9.5% or 10.5%, as the EMI does not cover the interest.
+  With the EMI held at ₹49,237, repayment takes 17 years 3 months at 9.5% and 21 years at 10.5%.
+  The EMI, FOIR and LTV are shown on the loan sought of ₹60,00,000, repayable over 15 years. The eligible loan is computed afresh for each scenario.
+  Loan sought reduced by ₹2,40,000
+  With the EMI held at ₹59,085, repayment takes 17 years 3 months at 9.5% and 21 years at 10.5%, both beyond the age limit.
+  With the EMI held at ₹38,994, repayment takes 10 years 10 months at 9.5% and 11 years 9 months at 10.5%.
+  At maximum eligibility, FOIR is at its ceiling of 74.4%. Any rise in the interest rate or fall in income reduces the eligible loan, as shown below. A fall of 10% in the value of the property reduces it as well.
+  The EMI, FOIR and LTV are shown on the loan sought of ₹40,00,000, repayable over 15 years 6 months. The eligible loan is computed afresh for each scenario.
+  With the EMI held at ₹19,997, repayment takes 17 years 8 months at 11.5% and 23 years at 12.5%, both beyond the longest tenure of 15 years.
+  The EMI and FOIR are shown on the loan sought of ₹8,00,000, repayable over 5 years. The eligible loan is computed afresh for each scenario.
+  With the EMI held at ₹18,203, repayment takes 5 years 2 months at 14% and 5 years 5 months at 15%, both beyond the longest tenure of 5 years.
+  The EMI, EMI to net rent and LTV are shown on the maximum eligible loan of ₹2,95,60,000, repayable over 10 years. The eligible loan is computed afresh for each scenario.
+  At maximum eligibility, EMI to net rent is at its ceiling of 85%. Any rise in the interest rate or fall in the rent reduces the eligible loan, as shown below. A fall of 10% in the value of the property reduces it as well.
+  With the EMI held at ₹3,82,500, repayment takes 10 years 10 months at 10.5% and 11 years 10 months at 11.5%, both beyond the end of the lease.
+  The EMI, FOIR and LTV are shown on the maximum eligible loan of ₹66,26,000, repayable over 20 years, including a moratorium of 2 years. The eligible loan is computed afresh for each scenario.
+  With the EMI held at ₹59,996, repayment, including the moratorium, takes 24 years at 9.5% and 34 years 6 months at 10.5%, both beyond the age limit.
+  With the EMI held at ₹60,366, repayment takes 30 years 7 months at 9.5%, beyond the longest tenure of 30 years. At 10.5% the EMI does not cover the interest.
+  With the EMI held at ₹52,164, repayment takes 28 years 8 months at 10%, beyond the age limit. At 11% the EMI does not cover the interest.
+  The EMI, FOIR and LTV are shown on a loan of ₹25,00,000, repayable over 17 years 5 months. The eligible loan is computed afresh for each scenario.
+  With the EMI held at ₹27,273, repayment takes 24 years 11 months at 1% and 29 years 1 month at 2%.
+  With the EMI held at ₹42,027, repayment takes 26 years 6 months at 5.25% and 35 years 9 months at 6.25%, beyond the longest tenure of 30 years.
+  With the EMI held at ₹1,00,000, repayment takes 25 years 9 months at 9.5%. At 10.5% the EMI does not cover the interest.
+  With the EMI held at ₹60,000, repayment, including the moratorium, takes 21 years 11 months at 1% and 24 years 4 months at 2%, both beyond the age limit.
+  The EMI, FOIR and LTV are shown on the maximum eligible loan of ₹67,76,000, repayable over 20 years, including a moratorium of 1 year. The eligible loan is computed afresh for each scenario.
+
+4. Sensitivity & Stress Analysis: Closure of existing loans: cost and benefit
+  Closure of all existing loans before sanction increases the maximum eligible loan by ₹29,39,000, from ₹29,40,000 to ₹58,79,000.
+  The balance outstanding on Credit card EMI 1 is not furnished, so the increase is compared with the balance for Vehicle loan 1 and Personal loan 1 only.
+  The balance outstanding on Personal loan 1 is not furnished, so the increase is compared with the balance for Vehicle loan 1 and Personal loan 2 only.
+  Closure of Vehicle loan 1 before sanction increases the maximum eligible loan by ₹12,10,000, from ₹31,45,000 to ₹43,55,000. The outstanding balance to be repaid is ₹5,00,000, which is ₹7,10,000 less than the increase.
+  Closure of Vehicle loan 1 before sanction increases the maximum eligible loan by ₹10,86,000, from ₹37,14,000 to ₹48,00,000, where the value of the property sets the limit. The outstanding balance to be repaid is ₹6,00,000, which is ₹4,86,000 less than the increase.
+  Closure of all existing loans before sanction increases the maximum eligible loan by ₹22,61,000, from ₹18,09,000 to ₹40,70,000. The loan sought of ₹35,00,000 is then within the maximum eligible loan.
+  The balance outstanding on Personal loan 1 is not furnished, so the increase is compared with the balance for Vehicle loan 1 only.
+  Closure of the continuing loans does not increase the maximum eligible loan of ₹72,00,000, as the value of the property sets the limit. Consumer loan 1 is already taken as closed before sanction and is not included.
+  Closure of all existing loans before sanction increases the maximum eligible loan by ₹1,03,000, from ₹58,97,000 to ₹60,00,000, the loan needed for the purchase. The outstanding balance to be repaid is ₹12,00,000, which is ₹10,97,000 more than the increase. Closure of either Vehicle loan 1 or Business loan 1 gives the same increase.
+  Closure of all existing loans before sanction increases the maximum eligible loan by ₹7,57,000, from ₹56,43,000 to ₹64,00,000, where the value of the property sets the limit. Closure of either Personal loan 1 or Vehicle loan 1 gives the same increase.
+  Closure of all existing loans before sanction increases the maximum eligible loan by ₹24,18,000, from ₹39,82,000 to ₹64,00,000, where the value of the property sets the limit.
+  Closure of all existing loans does not increase the maximum eligible loan of ₹25,00,000, as the purchase needs no larger loan.
+  Closure of all existing loans before sanction increases the maximum eligible loan by ₹5,60,000, from ₹29,40,000 to ₹35,00,000, the loan needed for the purchase. Closure of either Personal loan 1 or Vehicle loan 1 gives the same increase.
+  Closure of all existing loans does not increase the maximum eligible loan of ₹64,00,000, as the value of the property sets the limit.
+  The balance outstanding on Credit card EMI 1 is not furnished, so the increase is compared with the balance for Personal loan 1 and Vehicle loan 1 only.
+  Closure of Vehicle loan 1 before sanction increases the maximum eligible loan by ₹1,19,000, from ₹46,81,000 to ₹48,00,000, where the value of the property sets the limit. The outstanding balance to be repaid is ₹6,00,000, which is ₹4,81,000 more than the increase.
+  Closure of Vehicle loan 1 does not increase the maximum eligible loan of ₹48,00,000, as the value of the property sets the limit.
+  Closure of Vehicle loan 1 does not increase the maximum eligible loan of ₹22,20,000, as the purchase needs no larger loan.
+  Closure of Vehicle loan 1 before sanction increases the maximum eligible loan by ₹10,86,000, from ₹37,14,000 to ₹48,00,000, where the value of the property sets the limit.
+  Closure of the continuing loans before sanction increases the maximum eligible loan by ₹11,71,000, from ₹52,38,000 to ₹64,09,000. The outstanding balance to be repaid is ₹6,70,000, which is ₹5,01,000 less than the increase. Consumer loan 1 is already taken as closed before sanction and is not included.
+  Closure of the continuing loans does not increase the maximum eligible loan of ₹31,00,000, as the purchase needs no larger loan. Consumer loan 1 is already taken as closed before sanction and is not included.
+  Closure of the continuing loans before sanction increases the maximum eligible loan by ₹12,31,000, from ₹59,69,000 to ₹72,00,000, where the value of the property sets the limit. The outstanding balance to be repaid is ₹6,70,000, which is ₹5,61,000 less than the increase. Closure of either Personal loan 1 or Vehicle loan 1 gives the same increase. Consumer loan 1 is already taken as closed before sanction and is not included.
+  Closure of all existing loans before sanction increases the maximum eligible loan by ₹16,39,000, from ₹23,09,000 to ₹39,48,000. The outstanding balance to be repaid is ₹12,00,000, which is ₹4,39,000 less than the increase.
+  Closure of all existing loans before sanction increases the maximum eligible loan by ₹5,03,000, from ₹58,97,000 to ₹64,00,000, where the value of the property sets the limit. The outstanding balance to be repaid is ₹12,00,000, which is ₹6,97,000 more than the increase. Closure of either Vehicle loan 1 or Business loan 1 gives the same increase.
+  Closure of all existing loans before sanction increases the maximum eligible loan by ₹17,61,000, from ₹42,39,000 to ₹60,00,000, the loan needed for the purchase. The outstanding balance to be repaid is ₹12,00,000, which is ₹5,61,000 less than the increase. Closure of Business loan 1 alone gives the same increase.
+  Closure of all existing loans before sanction increases the maximum eligible loan by ₹12,34,000, from ₹47,66,000 to ₹60,00,000, the loan needed for the purchase. The outstanding balance to be repaid is ₹12,00,000, which is ₹34,000 less than the increase. Closure of either Vehicle loan 1 or Business loan 1 gives the same increase.
+  Closure of all existing loans before sanction increases the maximum eligible loan by ₹1,03,000, from ₹58,97,000 to ₹60,00,000, the loan needed for the purchase. The outstanding balance to be repaid is ₹3,00,000, which is ₹1,97,000 more than the increase. Closure of either Business loan 1 or Vehicle loan 1 gives the same increase.
+
+5. Loan Repayment Schedule
+  Loan of ₹29,40,000 at 8.5% p.a., repayable by standard EMI over 17 years 5 months.
+  Loan of ₹72,95,000 at 8.5% p.a., repayable by standard EMI over 18 years.
+  Loan of ₹1,38,25,000 at 8.5% p.a., repayable in varying instalments (tiers by exit age) over 28 years.
+  Loan of ₹66,26,000 at 8.5% p.a., repayable by standard EMI over 20 years, including a moratorium of 2 years.
+  Loan of ₹67,76,000 at 8.5% p.a., repayable by standard EMI over 20 years, including a moratorium of 1 year.
+
+6. Documents to Submit for Loan Appraisal
+  PAN or Form 60, and an officially valid document of identity and address, of the applicant
+  Bank statements or deposit receipts showing the borrower’s contribution
+  Borrower’s contribution of ₹15,00,000 towards the purchase
+  Statement of assets and liabilities of the applicant
+  Net worth and other borrowings
+  Agreement to sell or allotment letter, with receipts of the amounts paid
+  Title deeds, with the chain of title, and the latest property tax receipt
+  Clear title to the property offered as security
+  Approved building plan, with the occupancy or completion certificate where issued
+  Construction as per the sanctioned plan
+  Encumbrance certificate for the period required by the bank
+  No prior charge on the property
+  Form 16, with the income-tax return, for the last 2 years
+  Salary counted, and tax deducted at source
+  Salary slips of the last 3 months
+  Pay, allowances and deductions from salary
+  Statement of the salary account for the last 6 months
+  Salary credited, and instalments paid
+  Sanction letters and statements of account for the last 12 months: Personal loan 1, Vehicle loan 1, Credit card EMI 1
+  Existing EMIs of ₹26,998 per month, and the balance outstanding
+  Statement of account showing the date of the last EMI: Personal loan 2
+  EMI not deducted, as 12 or fewer instalments remain
+  Registered rent agreement, and bank entries of the rent for the last 12 months
+  Rent counted in the income
+  Sanction letters and statements of account for the last 12 months: Personal loan 1, Personal loan 2, Vehicle loan 1
+  Income-tax returns with computation of income for the last 3 years
+  Business or professional income as returned for income tax
+  Balance sheet and profit and loss account for the last 3 years, audited or certified by a chartered accountant
+  Profit before tax, and borrowings as per the books of account
+  Statements of the business’s and the applicant’s bank accounts for the last 12 months
+  Bank credits supporting the returns
+  GST returns, where registered, and the Udyam registration certificate
+  Turnover and nature of business
+  Sanction letters and statements of account for the last 12 months: Vehicle loan 1
+  Statement of assets and liabilities of each applicant
+  PAN or Form 60, and an officially valid document of identity and address, of the co-applicant
+  Income-tax returns, balance sheet and profit and loss account for the last 3 years, and bank statements for the last 12 months, of the co-applicant
+  Business or professional income of the co-applicant counted
+  Sanction letters and statements of account for the last 12 months: Vehicle loan 1, Personal loan 1
+  Registered lease deed, and bank entries of the rent for the last 12 months
+  Rent that repays the loan
+  PAN or Form 60, and an officially valid document of identity and address, of each co-applicant
+  Salary slips of the last 3 months, Form 16 of the last 2 years and the salary account’s statement for the last 6 months, of each co-applicant
+  Salary of each co-applicant counted in the income
+  Bonus letters, or salary slips showing the bonus credited, for the last 2 years
+  Annual bonus counted in the income
+  Salary slips of the last 3 months, Form 16 of the last 2 years and the salary account’s statement for the last 6 months, of the co-applicant
+  Salary of the co-applicant counted in the income
+  Loan closure letter and no-dues certificate (NOC) from the bank or NBFC: Consumer loan 1
+  EMI of ₹4,000 per month not deducted, as the loan is to be closed before sanction
+  Depreciation schedule, or fixed asset register, for the last 3 years
+  Depreciation added back to the net profit
+  Interest certificates of the loans whose interest is charged in the profit and loss account
+  Interest of ₹1,80,000 stated as charged in the profit and loss account
+  Sanction letters and statements of account for the last 12 months: Business loan 1, Vehicle loan 1
+  Employer’s letter or salary slips showing the variable pay for the last 2 years
+  Variable pay counted in the income
 
 ## dscr
 

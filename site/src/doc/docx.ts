@@ -183,7 +183,7 @@ const CLOSE_ROWS = 16;
  * so no declaration and no three-line list stands on a sheet of its own.
  */
 function closed(xml: string, t: Table): string {
-  if (t.rows.length <= CLOSE_ROWS) return held(xml);
+  if (t.rows.length <= CLOSE_ROWS || t.sum) return held(xml);
   const at = xml.lastIndexOf('<w:tr>');
   return at < 0 ? xml : xml.slice(0, at) + held(xml.slice(at));
 }

@@ -265,7 +265,7 @@ const INCOME_SHORT: Partial<Record<CountedLine['kind'], string>> = { salary: 'sa
 /** The incomes counted in month m, named: "the applicant’s salary and this home’s rent"; past three, whose income it is. */
 function paidFrom(e: Eligibility, m: number, who: number[], many: number, v: Voice): string {
   const ls = e.lines.filter((l) => l.counted > 0 && l.kind !== 'addback' && l.from <= m && (l.to === undefined || l.to >= m));
-  const names = [...new Set(ls.map((l) => (l.kind === 'future' ? 'this home’s rent' : l.kind === 'rent' && many <= 1 && v !== 'paper' ? 'the rent you receive'
+  const names = [...new Set(ls.map((l) => (l.kind === 'future' ? (v === 'paper' ? 'the future rent of the property' : 'this home’s rent') : l.kind === 'rent' && many <= 1 && v !== 'paper' ? 'the rent you receive'
     : `${many > 1 ? `applicant ${l.who}’s` : yours(v)} ${INCOME_SHORT[l.kind] ?? l.label.toLowerCase()}`)))];
   if (!names.length || names.length > 3) return many > 1 ? `the income of ${whose(who, many, v)}` : `${yours(v)} income`;
   return names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
@@ -276,6 +276,8 @@ export const andList = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).joi
 /** The running loans whose EMI stops just before month `m`, or still runs in it, each by its name; none when only a total was typed. */
 const liveLoans = (e: Eligibility) => (e.loans ?? []).filter((l) => l.name && l.counted && !l.soon && !l.closed && (l.monthsLeft === undefined || l.monthsLeft > 0));
 const endedAt = (e: Eligibility, from: number, to: number) => liveLoans(e).filter((l) => l.monthsLeft !== undefined && l.monthsLeft >= from && l.monthsLeft < to).map((l) => l.name!);
+/** A loan whose last EMI is not known is counted to the end of the new one: said, or the sentence reads as if it really runs that long. */
+const undated = (l: { monthsLeft?: number }[]) => { const n = l.filter((x) => x.monthsLeft === undefined).length; return !n ? '' : `, counted for the whole tenure because ${n === l.length ? `${n > 1 ? 'their' : 'its'} last EMI date is` : `the last EMI date of ${n > 1 ? `${n} of them` : 'one of them'} is`} not entered`; };
 const runningAt = (e: Eligibility, m: number) => liveLoans(e).filter((l) => l.monthsLeft === undefined || l.monthsLeft >= m);
 
 export function repayPlan(w: Way, e: Eligibility, many: number, v: Voice = 'paper'): PlanStep[] {
@@ -307,7 +309,7 @@ export function repayPlan(w: Way, e: Eligibility, many: number, v: Voice = 'pape
       const allows = Math.abs(first - t.room) < 1 ? `This is the highest EMI ${yours(v)} income allows` : `${yours(v).replace(/^./, (c) => c.toUpperCase())} income allows an EMI of up to ${rs(t.room)}`;
       const lastWords = flat && last !== undefined && Math.abs(last - first) >= 0.5 ? ` The last EMI is ${rs(last)}.` : '';
       const by = paidFrom(e, from, t.who, many, v);
-      out.push({ kind: 'emi', from, to, tier: k, amount: first, brief: ended ? `after ${gone!.length ? andList(gone!) : 'the running loan'} ${gone!.length > 1 ? 'end' : 'ends'}` : t.running > 0 ? (still.length ? `while ${andList(still.map((l) => `${l.name} (${rs(l.counted!)}/mo)`))} ${still.length > 1 ? 'continue' : 'continues'}` : `while the running EMI of ${rs(t.running)} continues`) : `from ${by}`,
+      out.push({ kind: 'emi', from, to, tier: k, amount: first, brief: ended ? `after ${gone!.length ? andList(gone!) : 'the running loan'} ${gone!.length > 1 ? 'end' : 'ends'}` : t.running > 0 ? (still.length ? `while ${andList(still.map((l) => `${l.name} (${rs(l.counted!)}/mo)`))} ${still.length > 1 ? 'continue' : 'continues'}${undated(still)}` : `while the running EMI of ${rs(t.running)} continues`) : `from ${by}`,
         pay: flat || last === undefined ? `${rs(first)} per month` : `${rs(first)} per month, ${last < first ? 'falling' : 'rising'} to ${rs(last)}`,
         note: `${span(to - from + 1)}, from ${by}${ended ? `; ${ended}` : ''}. ${allows}.${lastWords}` });
       for (const l of lumps.filter((l) => l.month === to)) out.push({ kind: 'lump', from: l.month, to: l.month, amount: l.amount, pay: `${rs(l.amount)} at once`, note: l.note });
@@ -326,7 +328,7 @@ export function endsLine(e: Eligibility): string | undefined {
 }
 
 /** The tiers behind the working's lines, a row a tier: a sentence of four tiers cannot be read (UX-115.4). */
-export const tierRows = (e: Eligibility) => (['tiered', 'ends'] as const).flatMap((id) => { const w = e.ways[id]; return w ? [{ name: WAY_NAME[id], rows: w.tiers.map((x, k) => ({ tier: k + 1, from: x.from, to: x.to, room: x.room, value: x.value })) }] : []; });
+export const tierRows = (e: Eligibility) => (['tiered', 'ends'] as const).flatMap((id) => { const w = e.ways[id]; return w ? [{ id, name: WAY_NAME[id], rows: w.tiers.map((x, k) => ({ tier: k + 1, from: x.from, to: x.to, room: x.room, value: x.value })) }] : []; });
 
 /** Every working line of the paper: each figure the engine's, worded. */
 export function working(i: EligInput, e: Eligibility, loan: string): string[] {
@@ -393,8 +395,8 @@ export function rentWords(p: NonNullable<CountedLine['rent']>): string {
 export function salaryWords(p: SalaryParts, why: string): string {
   if (p.net === undefined || p.deductions === undefined) return `${why}.`;
   const plus = [p.variable ? `plus ${rs(Math.round(p.variable))} variable pay` : '', p.bonus ? `plus ${rs(Math.round(p.bonus))}, the monthly part of the bonus` : ''].filter(Boolean);
-  const tax = p.tax !== undefined ? `, less its share of the last ITR’s income tax, ${rs(Math.round(p.tax))} per year (none of it among the deductions)` : ', the deductions holding the income tax';
-  return `${rs(Math.round(p.gross))} per month before deductions, ${p.deductions > 0 ? `less ${rs(Math.round(p.deductions))} deductions` : 'with none'}${plus.length ? `, ${plus.join(', ')}` : ''}${p.tax !== undefined || p.deductions > 0 ? tax : ''}: ${rs(Math.round(Math.max(0, p.net)))} per month.`;
+  const tax = p.tax !== undefined ? `, less its share of the last ITR’s income tax, ${rs(Math.round(p.tax))} per year (none of it among the deductions)` : ' (income tax included)';
+  return `${rs(Math.round(p.gross))} per month before deductions, ${p.deductions > 0 ? `less ${rs(Math.round(p.deductions))} deductions${p.tax === undefined ? tax : ''}` : 'with none'}${plus.length ? `, ${plus.join(', ')}` : ''}${p.tax !== undefined ? tax : ''}: ${rs(Math.round(Math.max(0, p.net)))} per month.`;
 }
 
 export function lineWhy(l: CountedLine, books?: number, v: Voice = 'paper'): string {
@@ -407,7 +409,7 @@ export function lineWhy(l: CountedLine, books?: number, v: Voice = 'paper'): str
     : l.out === 'interestPaid' ? 'Give the interest paid on money borrowed for it to count.'
     : l.out === 'profit' ? 'Counts nothing: the profit it is added back to counts nothing.' : l.out === 'retire' ? 'Give the retirement age for it to count.'
     : l.out === 'commute' ? 'Say whether part of it will be commuted for it to count.' : l.pension ? pensionWords(l.pension, l.restored?.from) : l.rent ? rentWords(l.rent) : l.itr ? itrWords(l.itr, l.why) : l.profit ? profitWords(l.profit, l.why, books) : l.salary ? salaryWords(l.salary, l.why) : `${l.why}.`;
-  const when = l.counted > 0 ? (l.to !== undefined ? ` Months ${l.from} to ${l.to}${l.exitAge ? `, to age ${l.exitAge}` : ''}.` : l.from > 1 ? ` From month ${l.from}, after possession.` : '') : '';
+  const when = l.counted > 0 ? (l.to !== undefined && l.to < l.from ? '' : l.to !== undefined ? ` Months ${l.from} to ${l.to}${l.exitAge ? `, to age ${l.exitAge}` : ''}.` : l.from > 1 ? ` From month ${l.from}, after possession.` : '') : '';
   // ELIG11: an income a year other than a profit says which years it counts on (a profit says it in its own words).
   const yrs = !l.profit && l.years ? ` ${yearsNote(l).slice(2)}.` : '';
   return why + yrs + when;
@@ -490,17 +492,17 @@ export const emiWords = (w: Way) => (w.retire ? `${rs(w.first)}, then ${rs(w.tie
 /**
  * The paper's two columns of costLine (REP1, say it once; INK1b): what more loan and what more interest each way gives
  * against one EMI, each a signed bare figure under its own head, the scale said once there ("₹ lakh"),
- * never "more", "loan" or "lakh" on every row. One EMI's own row reads nought: it is what the others are set against.
+ * never "more", "loan" or "lakh" on every row. The officer's paper asks for whole rupees, as its other columns print. One EMI's own row reads nought: it is what the others are set against.
  */
-export function costColumns(rows: WayRow[]): { heads: [Column, Column]; cells: (r: WayRow) => [Cell, Cell] } {
-  const most = Math.max(0, ...rows.flatMap((r) => (r.vs ? [Math.abs(r.vs.loan), Math.abs(r.vs.interest)] : []))), s = scaleOf(most);
+export function costColumns(rows: WayRow[], rupees = false): { heads: [Column, Column]; cells: (r: WayRow) => [Cell, Cell] } {
+  const most = Math.max(0, ...rows.flatMap((r) => (r.vs ? [Math.abs(r.vs.loan), Math.abs(r.vs.interest)] : []))), s = scaleOf(rupees ? 0 : most);
   const per = s.unit === 'rupee' ? 1 : s.unit === 'lakh' ? 1e5 : 1e7, places = s.unit === 'rupee' ? 0 : s.places;
   const sub = s.unit === 'rupee' ? '₹' : `₹ ${s.unit}`;
   const signed = (n: number): Cell => {
     const t = figureIn(Math.abs(n), s), zero = +t.replace(/,/g, '') === 0;
     return { text: `${zero ? '' : n > 0 ? '+' : '−'}${t}`, figure: { value: zero ? 0 : +(n / per).toFixed(places), kind: 'amount', decimals: places } };
   };
-  return { heads: [{ label: 'More loan', sub }, { label: 'More interest', sub }],
+  return { heads: rupees ? [{ label: 'Change in loan' }, { label: 'Change in interest' }] : [{ label: 'Change in loan', sub }, { label: 'Change in interest', sub }],
     cells: (r) => (r.vs ? [signed(r.vs.loan), signed(r.vs.interest)] : r.id === 'emi' ? [signed(0), signed(0)] : [{ text: '' }, { text: '' }]) };
 }
 
@@ -510,9 +512,11 @@ export function mapLine(rows: WayRow[]): string {
   const here = (r: WayRow) => r.beaten.filter((k) => rows.some((o) => o.key === k));
   const beaten = rows.filter((r) => here(r).length);
   if (!beaten.length) return 'No option gives both a larger loan and less interest than another.';
-  const by = (r: WayRow) => rowName(rows.find((o) => o.key === here(r)[0])!);
+  // Two ways over different periods say each one's, or the comparison misleads.
+  const over = new Set(beaten.flatMap((r) => [r, rows.find((o) => o.key === here(r)[0])!]).map((r) => r.way.months)).size > 1;
+  const named = (r: WayRow) => `${rowName(r)}${over ? ` over ${span(r.way.months)}` : ''}`, by = (r: WayRow) => named(rows.find((o) => o.key === here(r)[0])!);
   const groups = new Map<string, string[]>();
-  for (const r of beaten) groups.set(by(r), [...(groups.get(by(r)) ?? []), rowName(r)]);
+  for (const r of beaten) groups.set(by(r), [...(groups.get(by(r)) ?? []), named(r)]);
   const and = (xs: string[]) => (xs.length === 1 ? xs[0] : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
   return [...groups].map(([b, xs]) => `${b} gives a larger loan for less interest than ${and(xs)}`).join('; ') + '.';
 }

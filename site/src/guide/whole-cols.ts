@@ -62,6 +62,8 @@ function* fit(box: HTMLElement, phone: boolean): Generator<undefined, void, unde
   for (const h of heads) h.style.minWidth = '';
   delete box.dataset.wide;
   delete box.dataset.tight;
+  // Named here, not by `:has()` in the style: that had every element a script added style the whole page again (UX-118.2).
+  if (box.querySelector('.whole-label')) box.dataset.labelled = '';
   yield;
   const room = box.clientWidth, fits = () => table.offsetWidth <= room + 1;
   if (!room || fits()) return;

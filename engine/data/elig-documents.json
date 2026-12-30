@@ -1,10 +1,10 @@
 {
   "title": "Documents to submit for loan appraisal",
-  "date": "2026-12-27",
+  "date": "2026-12-30",
   "sure": "review",
-  "reviewBy": "2027-12-27",
-  "source": "Rahul's brief of 27-12-2026 (row DESK-ELIG) and the published sources the DSCR's list already reads (engine/data/dscr-documents.json). Each row names its source in `sources`; a bank may ask for more or for less.",
-  "status": "Written 27-12-2026. The years and months are each row's own `n`.",
+  "reviewBy": "2027-12-30",
+  "source": "Rahul's brief of 27-12-2026 (row DESK-ELIG) and the published sources the DSCR's list already reads (engine/data/dscr-documents.json). Each row names its source in `sources`; a bank may ask for more or for less. Rahul’s brief of 30-12-2026 (row ELIG-PAPER6) adds the bonus letters, the depreciation schedule, the co-applicant’s documents and the closure letters, each named from the case.",
+  "status": "Written 27-12-2026; rows added and the order changed on 30-12-2026. The years and months are each row's own `n`.",
   "sources": {
     "brief": {
       "label": "Rahul's brief of 27-12-2026 (row DESK-ELIG): salaried and self-employed income documents, and the property's documents",
@@ -23,165 +23,39 @@
       "url": "",
       "sure": "review",
       "read": "2026-12-25"
+    },
+    "brief2": {
+      "label": "Rahul’s brief of 30-12-2026 (row ELIG-PAPER6): KYC and property documents; salary slips, Form 16, bank statements and bonus letters; ITRs, audited accounts, GST returns and depreciation schedule; the co-applicant’s documents; rent agreement; closure letters and NOCs naming each loan",
+      "url": "docs/TODO.md",
+      "sure": "review",
+      "read": "2026-12-30"
     }
   },
   "groups": [
     {
-      "id": "salaried",
-      "title": "Salaried income",
+      "id": "identity",
+      "title": "Identity and borrower’s contribution",
       "rows": [
         {
-          "id": "form16",
-          "from": "brief",
-          "when": [
-            "salary"
-          ],
-          "n": {
-            "years": 2
-          },
-          "what": "Form 16, with the income-tax return, for the last {years} years",
-          "why": "Salary counted, and tax deducted at source"
+          "id": "kyc",
+          "from": "rbi",
+          "what": "PAN or Form 60, and an officially valid document of identity and address, of the applicant",
+          "why": "Customer due diligence"
         },
         {
-          "id": "payslips",
+          "id": "funds",
           "from": "brief",
           "when": [
-            "salary"
+            "own"
           ],
-          "n": {
-            "months": 3
-          },
-          "what": "Payslips of the last {months} months",
-          "why": "Pay, allowances and deductions from salary"
+          "what": "Bank statements or deposit receipts showing the borrower’s contribution",
+          "why": "Borrower’s contribution of {own} towards the purchase"
         },
         {
-          "id": "salaryBank",
-          "from": "brief",
-          "when": [
-            "salary"
-          ],
-          "n": {
-            "months": 6
-          },
-          "what": "Statement of the salary account for the last {months} months",
-          "why": "Salary credited, and instalments paid"
-        },
-        {
-          "id": "variable",
-          "from": "brief",
-          "when": [
-            "variable"
-          ],
-          "n": {
-            "years": 2
-          },
-          "what": "Employer’s letter or payslips showing variable pay and bonus for the last {years} years",
-          "why": "Variable pay and bonus counted in the income"
-        }
-      ]
-    },
-    {
-      "id": "self",
-      "title": "Business and professional income",
-      "rows": [
-        {
-          "id": "itr",
-          "from": "brief",
-          "when": [
-            "self"
-          ],
-          "n": {
-            "years": 3
-          },
-          "what": "Income-tax returns with computation of income for the last {years} years",
-          "why": "Business or professional income as returned for income tax"
-        },
-        {
-          "id": "accounts",
-          "from": "brief",
-          "when": [
-            "self"
-          ],
-          "n": {
-            "years": 3
-          },
-          "what": "Balance sheet and profit and loss account for the last {years} years, audited or certified by a chartered accountant",
-          "why": "Profit before tax, and borrowings as per the books of account"
-        },
-        {
-          "id": "businessBank",
-          "from": "brief",
-          "when": [
-            "self"
-          ],
-          "n": {
-            "months": 12
-          },
-          "what": "Statements of the business’s and the applicant’s bank accounts for the last {months} months",
-          "why": "Bank credits supporting the returns"
-        },
-        {
-          "id": "gst",
-          "from": "brief",
-          "when": [
-            "self"
-          ],
-          "what": "GST returns, where registered, and the Udyam registration certificate",
-          "why": "Turnover and nature of business"
-        }
-      ]
-    },
-    {
-      "id": "other",
-      "title": "Other income and existing loans",
-      "rows": [
-        {
-          "id": "rent",
-          "from": "brief",
-          "when": [
-            "rent"
-          ],
-          "n": {
-            "months": 12
-          },
-          "what": "Registered rent agreement, and bank entries of the rent for the last {months} months",
-          "why": "Rent counted in the income"
-        },
-        {
-          "id": "pension",
-          "from": "brief",
-          "when": [
-            "pension"
-          ],
-          "n": {
-            "months": 6
-          },
-          "what": "Pension payment order, and the pension account’s statement for the last {months} months",
-          "why": "Pension counted in the income"
-        },
-        {
-          "id": "otherItr",
-          "from": "brief",
-          "when": [
-            "other"
-          ],
-          "n": {
-            "years": 2
-          },
-          "what": "Income-tax returns for the last {years} years, with proof of the other income",
-          "why": "Other income counted"
-        },
-        {
-          "id": "loans",
-          "from": "brief",
-          "when": [
-            "emis"
-          ],
-          "n": {
-            "months": 12
-          },
-          "what": "Sanction letter and statement of account of each existing loan for the last {months} months",
-          "why": "Existing EMIs of {emis} per month, and the balance outstanding"
+          "id": "worth",
+          "from": "bankA",
+          "what": "Statement of assets and liabilities of {each}",
+          "why": "Net worth and other borrowings"
         }
       ]
     },
@@ -196,7 +70,7 @@
             "buys"
           ],
           "what": "Agreement to sell or allotment letter, with receipts of the amounts paid",
-          "why": "Purchase price of {price}, and the borrower’s contribution"
+          "why": "Purchase price of {price}"
         },
         {
           "id": "title",
@@ -258,29 +132,263 @@
       ]
     },
     {
-      "id": "identity",
-      "title": "Identity and borrower’s contribution",
+      "id": "salaried",
+      "title": "Salaried income",
       "rows": [
         {
-          "id": "kyc",
+          "id": "form16",
+          "from": "brief",
+          "when": [
+            "salary"
+          ],
+          "n": {
+            "years": 2
+          },
+          "what": "Form 16, with the income-tax return, for the last {years} years",
+          "why": "Salary counted, and tax deducted at source"
+        },
+        {
+          "id": "payslips",
+          "from": "brief",
+          "when": [
+            "salary"
+          ],
+          "n": {
+            "months": 3
+          },
+          "what": "Salary slips of the last {months} months",
+          "why": "Pay, allowances and deductions from salary"
+        },
+        {
+          "id": "salaryBank",
+          "from": "brief",
+          "when": [
+            "salary"
+          ],
+          "n": {
+            "months": 6
+          },
+          "what": "Statement of the salary account for the last {months} months",
+          "why": "Salary credited, and instalments paid"
+        },
+        {
+          "id": "variable",
+          "from": "brief",
+          "when": [
+            "variable"
+          ],
+          "n": {
+            "years": 2
+          },
+          "what": "Employer’s letter or salary slips showing the variable pay for the last {years} years",
+          "why": "Variable pay counted in the income"
+        },
+        {
+          "id": "bonus",
+          "from": "brief2",
+          "when": [
+            "bonus"
+          ],
+          "n": {
+            "years": 2
+          },
+          "what": "Bonus letters, or salary slips showing the bonus credited, for the last {years} years",
+          "why": "Annual bonus counted in the income"
+        }
+      ]
+    },
+    {
+      "id": "self",
+      "title": "Business and professional income",
+      "rows": [
+        {
+          "id": "itr",
+          "from": "brief",
+          "when": [
+            "self"
+          ],
+          "n": {
+            "years": 3
+          },
+          "what": "Income-tax returns with computation of income for the last {years} years",
+          "why": "Business or professional income as returned for income tax"
+        },
+        {
+          "id": "accounts",
+          "from": "brief",
+          "when": [
+            "self"
+          ],
+          "n": {
+            "years": 3
+          },
+          "what": "Balance sheet and profit and loss account for the last {years} years, audited or certified by a chartered accountant",
+          "why": "Profit before tax, and borrowings as per the books of account"
+        },
+        {
+          "id": "depreciation",
+          "from": "brief2",
+          "when": [
+            "depreciation"
+          ],
+          "n": {
+            "years": 3
+          },
+          "what": "Depreciation schedule, or fixed asset register, for the last {years} years",
+          "why": "Depreciation added back to the net profit"
+        },
+        {
+          "id": "plInterest",
+          "from": "brief2",
+          "when": [
+            "plInterest"
+          ],
+          "what": "Interest certificates of the loans whose interest is charged in the profit and loss account",
+          "why": "Interest of {plInterest} stated as charged in the profit and loss account"
+        },
+        {
+          "id": "businessBank",
+          "from": "brief",
+          "when": [
+            "self"
+          ],
+          "n": {
+            "months": 12
+          },
+          "what": "Statements of the business’s and the applicant’s bank accounts for the last {months} months",
+          "why": "Bank credits supporting the returns"
+        },
+        {
+          "id": "gst",
+          "from": "brief",
+          "when": [
+            "self"
+          ],
+          "what": "GST returns, where registered, and the Udyam registration certificate",
+          "why": "Turnover and nature of business"
+        }
+      ]
+    },
+    {
+      "id": "co",
+      "title": "Co-applicant",
+      "rows": [
+        {
+          "id": "coKyc",
           "from": "rbi",
-          "what": "PAN or Form 60, and an officially valid document of identity and address, of {each}",
+          "when": [
+            "co"
+          ],
+          "what": "PAN or Form 60, and an officially valid document of identity and address, of {co}",
           "why": "Customer due diligence"
         },
         {
-          "id": "funds",
-          "from": "brief",
+          "id": "coSalary",
+          "from": "brief2",
           "when": [
-            "own"
+            "coSalary"
           ],
-          "what": "Bank statements or deposit receipts showing the borrower’s contribution",
-          "why": "Borrower’s contribution of {own} towards the purchase"
+          "n": {
+            "months": 3,
+            "years": 2,
+            "bank": 6
+          },
+          "what": "Salary slips of the last {months} months, Form 16 of the last {years} years and the salary account’s statement for the last {bank} months, of {co}",
+          "why": "Salary of {co} counted in the income"
         },
         {
-          "id": "worth",
-          "from": "bankA",
-          "what": "Statement of assets and liabilities of {each}",
-          "why": "Net worth and other borrowings"
+          "id": "coSelf",
+          "from": "brief2",
+          "when": [
+            "coSelf"
+          ],
+          "n": {
+            "years": 3,
+            "months": 12
+          },
+          "what": "Income-tax returns, balance sheet and profit and loss account for the last {years} years, and bank statements for the last {months} months, of {co}",
+          "why": "Business or professional income of {co} counted"
+        }
+      ]
+    },
+    {
+      "id": "other",
+      "title": "Other income",
+      "rows": [
+        {
+          "id": "rent",
+          "from": "brief",
+          "when": [
+            "rent"
+          ],
+          "n": {
+            "months": 12
+          },
+          "what": "Registered rent agreement, and bank entries of the rent for the last {months} months",
+          "why": "Rent counted in the income"
+        },
+        {
+          "id": "pension",
+          "from": "brief",
+          "when": [
+            "pension"
+          ],
+          "n": {
+            "months": 6
+          },
+          "what": "Pension payment order, and the pension account’s statement for the last {months} months",
+          "why": "Pension counted in the income"
+        },
+        {
+          "id": "otherItr",
+          "from": "brief",
+          "when": [
+            "other"
+          ],
+          "n": {
+            "years": 2
+          },
+          "what": "Income-tax returns for the last {years} years, with proof of the other income",
+          "why": "Other income counted"
+        }
+      ]
+    },
+    {
+      "id": "loans",
+      "title": "Existing loans",
+      "rows": [
+        {
+          "id": "loans",
+          "from": "brief",
+          "when": [
+            "emis"
+          ],
+          "n": {
+            "months": 12
+          },
+          "what": "Sanction letters and statements of account for the last {months} months: {loans}",
+          "why": "Existing EMIs of {emis} per month, and the balance outstanding"
+        },
+        {
+          "id": "closing",
+          "from": "brief2",
+          "when": [
+            "closing"
+          ],
+          "what": "Loan closure letter and no-dues certificate (NOC) from the bank or NBFC: {closing}",
+          "why": "EMI of {closingEmi} per month not deducted, as the loan is to be closed before sanction"
+        },
+        {
+          "id": "ending",
+          "from": "brief2",
+          "when": [
+            "ending"
+          ],
+          "n": {
+            "months": 12
+          },
+          "what": "Statement of account showing the date of the last EMI: {ending}",
+          "why": "EMI not deducted, as {months} or fewer instalments remain"
         }
       ]
     }

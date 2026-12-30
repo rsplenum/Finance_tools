@@ -111,10 +111,11 @@
  *   ₹50,000 kept; after tax ₹1,28,000, room ₹78,000, 78,000 × a(120) = 59,02,350.74 → ₹59,02,000.
  */
 import { describe, expect, it } from 'vitest';
-import { figureIn, inScale, scaleOf } from '../site/src/money';
+import { inScale, scaleOf } from '../site/src/money';
 import { TAKE_HOME, TIERS, askedPlans, eligibility, otherPeriod, wayRows, type EligInput } from '../engine/eligibility';
 import { checkEligibility, checkedEligibility } from '../engine/eligibility-check';
 import { eligRead } from '../engine/elig-officer';
+import { numbersIn, paperReads } from './elig-reads';
 import { lakhCrore, principalFromEmi } from '../engine/util';
 
 // ELIG2's new facts, set so the ELIG1 figures stand: a salary's deductions nil and no variable pay or bonus; a profit's
@@ -641,11 +642,12 @@ describe('ELIG1 paper', async () => {
     // DESK-ELIG: the credit officer's readings of the same case, every one the engine's.
     const r = eligRead(i, e);
     if (r) n.push(...r.ceilings.map((c) => c.amount), r.eligible, r.loan, r.emi, r.interest, ...r.stress.flatMap((s) => [s.emi, s.largest]), ...r.closures.flatMap((c) => [c.emi, c.balance, c.eligible, c.unlocks]), r.closeAll?.emi, r.closeAll?.eligible, r.closeAll?.unlocks, r.funding?.price, r.funding?.cost, r.funding?.gap, r.funding?.spare);
+    n.push(...numbersIn(paperReads(i, e)));
     return n.filter((x): x is number => typeof x === 'number');
   };
   const onlyEngine = (i: EligInput) => {
     const e = checkedEligibility(i), t = docText(eligibilityDoc(i, e, '2026-11-27')!), all = engineAmounts(i, e);
-    const rupees = new Set(all.map((x) => Math.round(x).toLocaleString('en-IN')));
+    const rupees = new Set([...all.map((x) => Math.round(x).toLocaleString('en-IN')), '1,00,000']); // the proof's EMI is worked on a loan of one lakh
     // In lakh or crore as `lakhCrore` writes it, or to two places with the zeros kept, as the cards write it (POL3).
     const words = new Set([...all.map((x) => lakhCrore(x)), ...all.map((x) => inScale(Math.abs(x), scaleOf(Math.abs(x)))), ...all.map((x) => `₹${(x / 1e5).toFixed(1)} lakh`), lakhCrore(TAKE_HOME.upToYear, { about: false })]);
     for (const m of t.matchAll(/₹(\d+(?:,\d+)*)(?!\d|,\d|\.\d| lakh| crore)/g)) expect(rupees.has(m[1]), `₹${m[1]}`).toBe(true);
@@ -655,8 +657,8 @@ describe('ELIG1 paper', async () => {
 
   it('R1: the tiers with their months, EMI and whose income, every way, and no figure the engine did not give', () => {
     const t = onlyEngine(R1);
-    for (const f of ['₹1,40,52,000', '₹1,25,000', '₹59,999', '₹59,809', '1 to 180', '181 to 300', 'from applicant 1’s business profit and applicant 2’s professional income', 'from applicant 1’s business profit.', '₹13,59,000 more',
-      '₹1,26,93,000', '₹1,04,49,000', '₹1,69,21,000', '₹1,96,948', '₹2,46,948', '₹71,948', '₹1,26,93,000']) expect(t).toContain(f);
+    for (const f of ['₹1,40,52,000', '₹1,25,000', '₹59,999', '₹59,809', '1 to 180', '181 to 300', 'from the applicant’s business profit and the co-applicant’s professional income', 'from the applicant’s business profit.', 'supports ₹13,59,000 (',
+      '| 1,26,93,000 |', '| 1,04,49,000 |', '| 1,69,21,000 |', '₹1,96,948', '₹2,46,948', '₹71,948', '₹1,26,93,000']) expect(t).toContain(f);
     expect(t).not.toContain('Provisional');
   });
 
@@ -707,26 +709,25 @@ describe('ELIG1 paper', async () => {
 
   it('R1 (ELIG3, EL-15): the limits with the one that holds it, what is paid and when, and what we asked', () => {
     const t = onlyEngine(R1);
-    for (const f of ['Limits on the loan amount', 'Loan-to-value ceiling: RBI’s 75% of ₹5,00,00,000', '₹3,75,00,000', 'Sets the limit', 'Exceeds eligibility',
-      'Repayment plan', 'Tier 2 | 181 to 300 | ₹59,999 per month | 10 years, from applicant 1’s business profit.', 'Particulars stated by the applicant', 'Purpose of the loan | Purpose | A ready flat from a builder']) expect(t).toContain(f);
+    for (const f of ['Step-by-step eligibility proof', 'At RBI’s loan-to-value ceiling | 75% of ₹5,00,00,000, for a loan above ₹75,00,000 | 3,75,00,000', 'Step 3: loan supported by income | Decides the loan | 1,40,52,000', 'Maximum eligible loan (lowest of the above) |  | 1,40,52,000', 'The loan sought, ₹2,00,00,000, requires an EMI of ₹1,96,948',
+      'Repayment plan', 'Tier 2 | 181 to 300 | ₹59,999 | 10 years, from the applicant’s business profit.', '1. Applicant & Case Particulars', 'Purpose | A ready flat from a builder']) expect(t).toContain(f);
   });
 
   it('EL-13: one EMI or a count of tiers, each option\u2019s loan and interest; the tiers at a loan\u2019s end only when picked', () => {
     // Figures from tests/eligibility-twin.test.ts (T3, F5), worked again there in exact fractions over every cut.
     const t = onlyEngine(T3);
-    for (const f of ['Repayment options compared', 'One EMI | ₹75,30,000', 'Two tiers by exit age | ₹99,26,000', '| +23.96 |', 'Three tiers by exit age (selected) | ₹1,01,94,000', '| +26.64 |', '₹1,03,20,837']) expect(t).toContain(f);
-    // Against one EMI in two columns, the scale named once in their heads (REP1, say it once; INK1b); each signed bare
-    // figure the engine's, in that scale, the loan's then the interest's.
-    for (const h of ['More loan', 'More interest']) expect(t).toContain(h);
-    expect(t).toContain('₹ lakh');
-    const sign = (n: number) => `${n > 0 ? '+' : '−'}${figureIn(Math.abs(n), { unit: 'lakh', places: 2 })}`;
+    for (const f of ['Maximum eligible loan by repayment option', 'Standard EMI | 75,30,000', 'Two tiers by exit age | 99,26,000', '| +23,96,000 |', 'Three tiers by exit age (selected) | 1,01,94,000', '| +26,64,000 |', '1,03,20,837']) expect(t).toContain(f);
+    // Against one EMI in two columns, in whole rupees as every figure of the paper is (the credit officer's reading, 30-12-2026);
+    // each signed bare figure the engine's, the loan's then the interest's.
+    for (const h of ['Change in loan', 'Change in interest']) expect(t).toContain(h);
+    const sign = (n: number) => `${n > 0 ? '+' : '−'}${Math.round(Math.abs(n)).toLocaleString('en-IN')}`;
     for (const r of wayRows(checkedEligibility(T3))) if (r.vs) expect(t).toContain(`| ${sign(r.vs.loan)} | ${sign(r.vs.interest)}`);
     expect(onlyEngine({ ...T3, repay: 2 })).toContain('Two tiers by exit age (selected by the applicant)');
-    expect(onlyEngine({ ...T3, repay: 1 })).toContain('One EMI (selected by the applicant)');
+    expect(onlyEngine({ ...T3, repay: 1 })).toContain('Standard EMI (selected by the applicant)');
     const ends = 'If the EMI increases when a running loan ends, the maximum eligible loan is';
     expect(onlyEngine(F5)).not.toContain(ends);
     const picked = onlyEngine({ ...F5, repay: 'ends' });
-    for (const f of [ends + ' ₹81,98,000, which is ₹6,20,000 (', 'EMI rises when a loan ends (selected by the applicant)']) expect(picked).toContain(f);
+    for (const f of [ends + ' ₹81,98,000, which is ₹6,20,000 (', 'Step-up EMI as existing loans end (selected by the applicant)']) expect(picked).toContain(f);
   });
 
   it('is marked provisional while a fact is missing', () => {
@@ -796,7 +797,7 @@ describe('ELIG5: part repaid at retirement, for an old-scheme pension (Rahul, 01
     const { eligibilityDoc } = await import('../site/src/eligibility/document');
     const { docText } = await import('../site/src/doc/doc');
     const t = docText(eligibilityDoc(G1, checkedEligibility(G1), '2026-12-01')!);
-    for (const f of ['₹1,21,13,000', 'EMI to retirement (monthly)', '₹1,10,000', 'Repayable at retirement', '₹54,83,198', 'EMI from pension (monthly)', '₹53,996',
+    for (const f of ['₹1,21,13,000', 'EMI to retirement | 1 to 41 | ₹1,10,000 |', 'Lump sum | 41 | ₹54,83,198 at once |', 'EMI from the pension | 42 to 221 | ₹53,996 |',
       'At retirement, month 41, the balance is ₹1,09,66,395. Repayable then: ₹54,83,198', 'provided the gratuity, provident fund and leave encashment expected are sufficient to cover it', 'Part repaid at retirement (selected)']) expect(t).toContain(f);
   });
 });

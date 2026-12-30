@@ -38,7 +38,7 @@ async function walk([w, h, dark]) {
   /** Nothing runs past the screen, and no button's words take a second line. */
   const tidy = async (p, where) => { const got = await p.evaluate(() => {
     const over = document.documentElement.scrollWidth - document.documentElement.clientWidth;
-    const two = [...document.querySelectorAll('.wu-ask button, .pad-front button, .pad-chapters button, .cover-pick button, [data-testid="rep-format"] button, [data-testid^="mode-"], [data-testid="example-load"], [data-testid="rep-clear"], [data-testid^="rep-sub-"]')].filter((b) => b.offsetParent)
+    const two = [...document.querySelectorAll('.wu-ask button, .pad-front button, .pad-chapters button, .cover-pick .pad-quiet-button, [data-testid="rep-format"] button, [data-testid^="mode-"], [data-testid="example-load"], [data-testid="rep-clear"], [data-testid^="rep-sub-"]')].filter((b) => b.offsetParent)
       .filter((b) => { const r = document.createRange(); r.selectNodeContents(b.matches('.cover-pick button') ? b.lastChild : b); return new Set([...r.getClientRects()].filter((x) => x.width > 4 && x.height > 8).map((x) => Math.round(x.bottom / 12))).size > 1; }).map((b) => b.textContent.trim().slice(0, 30));
     return { over, two }; }); ok(got.over <= 0, `${where}: runs past the screen`, got.over); ok(!got.two.length, `${where}: a button on two lines`, got.two); };
 
@@ -101,7 +101,7 @@ async function walk([w, h, dark]) {
 
   // 6 and 7. The cover: A4 when drawn, and A4 or longer when typeset, where a narrow pane's words need the room (UX-100); a picked cover
   // dissolves into the next over its whole page (UX-104).
-  await tap(0); const sheet = () => q.locator('.pad-cover-sheet').evaluate((el) => { const r = el.getBoundingClientRect(), f = el.querySelector('.sh-leaf, .sh-cover')?.getBoundingClientRect() ?? r; return { ratio: +(r.width / r.height).toFixed(4), fill: +(f.width / r.width).toFixed(3) }; });
+  await tap(0); const sheet = () => q.locator('.pad-cover-sheet').evaluate((el) => { const r = el.getBoundingClientRect(), f = el.querySelector('.cover-face:not([data-ahead]) :is(.sh-leaf, .sh-cover)')?.getBoundingClientRect() ?? r; return { ratio: +(r.width / r.height).toFixed(4), fill: +(f.width / r.width).toFixed(3) }; });
   const a4 = async (when) => { const s = await sheet(); ok(/after/.test(when) ? Math.abs(s.ratio - 0.7071) < 0.004 : s.ratio < 0.7111, `the cover is not A4 ${when}`, s); }; await a4('on opening'); await shot(q, '7-cover');
   await coverTurn(q, ok, (name) => shot(q, `7-${name}`)); await a4('after its turns');
 

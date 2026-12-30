@@ -166,6 +166,11 @@ export class Layout {
     }
     this.ops.push(`BT ${color} ${FACE[font]} ${num(pt(size))} Tf${spacing ? ` ${num(spacing)} Tc` : ''} ${num(x)} ${num(baseline)} Td <${hex(t, font)}> Tj${spacing ? ' 0 Tc' : ''} ET`);
   }
+  /** Lines of text edged in `edge`, `w` points wide, whose letters then clip what is drawn until the `Q` that ends them. */
+  cutText(rows: { x: number; y: number; t: string; font: Font; size: number; color: string }[], edge: string, w: number) {
+    for (const r of rows) this.marks?.push({ at: this.ops.length, x: r.x, y: r.y, t: r.t, font: r.font, size: pt(r.size), color: r.color, end: false, spacing: 0, cut: { color: edge, w } });
+    this.ops.push(`q 1 j ${edge.replace(/ rg$/, ' RG')} ${num(w)} w BT 5 Tr ${rows.map((r) => `${FACE[r.font]} ${num(pt(r.size))} Tf 1 0 0 1 ${num(r.x)} ${num(r.y)} Tm <${hex(r.t, r.font)}> Tj`).join(' ')} ET`);
+  }
   right(x: number, baseline: number, t: string, font: Font, size: number, color = INK) {
     this.text(x - textWidth(t, font, size), baseline, t, font, size, color, 0, true);
   }
@@ -303,8 +308,9 @@ function fullCover(L: Layout, c: Cover, entries: string[], lead: number): number
   const cols = 3, gap = 8 * MM, w = (L.w - gap * (cols - 1)) / cols, rows: [string, string][][] = [];
   for (let i = 0; i < meta.length; i += cols) rows.push(meta.slice(i, i + cols));
   // UX-80.5: a third each, unless a value needs more to stay on one line (a reference of wide letters left "1" alone on
-  // a second line): then its column takes what the others can spare.
-  const ws = spread([0, 1, 2].map((i) => Math.max(0, ...rows.map((r) => (r[i] ? textWidth(r[i][1], 'R', 9.5) + 0.5 : 0)))), [w, w, w]);
+  // a second line): then its column takes what the others can spare,
+  // never less than their own labels (“Prepared on” ran past the margin beside a long term).
+  const ws = spread([0, 1, 2].map((i) => Math.max(0, ...rows.map((r) => (r[i] ? Math.max(textWidth(r[i][1], 'R', 9.5), textWidth(r[i][0].toUpperCase(), 'B', 7) + r[i][0].length * 7 * 0.08) + 0.5 : 0)))), [w, w, w]);
   const xs3 = ws.map((_, i) => L.x + ws.slice(0, i).reduce((a, b) => a + b + gap, 0));
   const heights = rows.map((r) => 4 * MM + 7 + 2 * MM + Math.max(...r.map(([, v], i) => wrap(v, 'R', 9.5, ws[i]).length)) * 9.5 * 1.35 + 4 * MM);
   const foot = BOTTOM + heights.reduce((a, b) => a + b, 0);
@@ -367,7 +373,17 @@ function drawCover(L: Layout, c: Cover & { art: NonNullable<Cover['art']> }) {
   L.ops.push('1 J 1 j');
   art(L, plan.items);
   L.ops.push('0 J 0 j');
-  for (const w of plan.words) L.text(w.x, PAGE_H - w.y - w.size * ASCENT, w.t, w.font, w.size, tone(w.ink), w.spacing ?? 0);
+  const cut = plan.words.filter((w) => w.cut), at = plan.words.findIndex((w) => w.cut);
+  plan.words.forEach((w, k) => {
+    if (!w.cut) L.text(w.x, PAGE_H - w.y - w.size * ASCENT, w.t, w.font, w.size, tone(w.ink), w.spacing ?? 0);
+    // The lines that are cut are one text object, edged and then the clip of what is drawn through them (Tr 5), so a reader finds each once.
+    else if (k === at) {
+      L.cutText(cut.map((x) => ({ x: x.x, y: PAGE_H - x.y - x.size * ASCENT, t: x.t, font: x.font, size: x.size, color: tone(x.ink) })), tone(w.cut.ink), w.cut.w);
+      art(L, plan.through ?? []);
+      L.ops.push('Q');
+    }
+  });
+  if (plan.over) { L.ops.push('1 J 1 j'); art(L, plan.over); L.ops.push('0 J 0 j'); }
   L.newPage();
 }
 
@@ -542,9 +558,11 @@ function blockOf(L: Layout, b: Block, next: Block | undefined, entries: string[]
       /** A long table's opening under its heading: its first rows, or its header and six rows a set where it prints in two. */
       const opens = (t: Table) => (L.inRow ? undefined : setsStart(t, L.w)) ?? Math.max(6 * LH, tableStart(signed(t), L.w));
       const said = L.compact && next?.kind === 'text' && beyond?.kind === 'table' ? wrap(next.text, 'R', next.small ? LABEL : SIZE, Math.min(L.w, MEASURE)) : [];
+      /** Under a third of a page, or a calculation that must be read whole (`sum`). */
+      const keeps = (h: number, t: Table) => h < L.keep || (!!t.sum && h <= L.top - L.foot - 40);
       const under = said.length && said.length <= 4 && beyond?.kind === 'table' ? groupHeight(signed(beyond.table), L.w) : 0;
-      const lead = under ? said.length * (next?.kind === 'text' && next.small ? LABEL : SIZE) * 1.45 + 2.5 * MM + (under < L.keep ? under : opens((beyond as { table: Table }).table)) : 0;
-      const after = lead || (table ? (table < L.keep ? table + trail : opens((next as { table: Table }).table)) : whole ? (whole < KEEP ? whole + trail : next?.kind === 'figures' ? Math.min(KEEP, Math.ceil(next.items.length / 4) * 80) : 10 * LH) : 3 * LH);
+      const lead = under ? said.length * (next?.kind === 'text' && next.small ? LABEL : SIZE) * 1.45 + 2.5 * MM + (keeps(under, (beyond as { table: Table }).table) ? under : opens((beyond as { table: Table }).table)) : 0;
+      const after = lead || (table ? (keeps(table, (next as { table: Table }).table) ? table + trail : opens((next as { table: Table }).table)) : whole ? (whole < KEEP ? whole + trail : next?.kind === 'figures' ? Math.min(KEEP, Math.ceil(next.items.length / 4) * 80) : 10 * LH) : 3 * LH);
       L.room(20 + after);
       L.heading = b.text;
       L.put({ k: 'heading', text: b.text });
@@ -755,6 +773,8 @@ const still = (o: object) => { Object.values(o).forEach((v) => { if (v && typeof
 const MEASURED = new WeakMap<Row[], (Pick<Table, 'columns' | 'fine' | 'sets'> & { width: number; own: boolean; air: number; close: boolean; m: ReturnType<typeof measureWith> })[]>();
 function measureSized(t: Table, width: number, own: boolean, air: number): ReturnType<typeof measureWith> {
   if (t.fine) return measureAt(t, width, FINE, own, air);
+  // A sum worked down the page is read as one piece: a step smaller, so it stays on one page with its working on one line.
+  if (t.sum) return measureAt(t, width, SMALLER[0], own, air);
   const at = measureAt(t, width, LABEL, own, air);
   // Seven years that split at 10 pt stay one table at 9 pt, inside the brief's print floor: the reader reads a year across one row.
   // So does a table of words whose figures at their widest leave no room (DESK-ELIG: a crore and three tiers ran past the margin).
@@ -1049,7 +1069,7 @@ function tableAt(L: Layout, table: Table) {
     // A short table stays whole; a long one starts where its header and first two rows fit (PAPER3: the pre-design keeps only
     // a row whole), six under the compact grammar, and runs on under its header.
     const opening = L.compact ? openingRows(t, L.w) : 2;
-    if (whole < L.keep) L.room(whole + L.trail);
+    if (whole < L.keep || (t.sum && whole <= L.top - L.foot)) L.room(whole + (t.sum ? 0 : L.trail));
     else L.room(m.headerH + (t.unit && !gi ? 13 : 0) + t.rows.slice(0, opening).reduce((a, r, i) => a + rowHeight(t, r, m, WIDTH, !i), 0));
     if (t.unit && !gi) { L.room(m.headerH + 3 * lh + 13); L.put({ k: 'over', unit: t.unit }); L.right(end, L.y - m.size, t.unit, 'R', m.size, MUTED); L.y -= 13; }
     const heading = L.heading;
@@ -1076,7 +1096,8 @@ function tableAt(L: Layout, table: Table) {
       // A long table's last rows stay where they fit, though the note under them goes over: six rows and a note alone
       // on a page left the one before it a third empty (PR-37).
       const lengthy = L.compact && t.rows.length >= 2 * SPLIT_ROWS;
-      const widow = left <= (lengthy ? SPLIT_ROWS : 3) && left > 0 && L.y - rest - (lengthy ? 0 : L.trail) < L.foot && onPage >= 2;
+      // A group's name whose rows go over that way goes with them (ELIG-PAPER6: "Salaried income" ended a page alone).
+      const widow = left - (t.groups && isHead(r) ? 1 : 0) <= (lengthy ? SPLIT_ROWS : 3) && left > 0 && L.y - rest - (lengthy ? 0 : L.trail) < L.foot && onPage >= 2;
       // The compact grammar splits a long table after a subtotal (D-DOC-41): where the rows down to the next subtotal do
       // not all fit under this one, they start the next page together, six rows or more on each side of the break.
       let split = false;
@@ -1487,13 +1508,14 @@ export function lay(doc: Doc) {
     // same step or two where that brings the paper a page shorter, or fills the page with no page added and none left
     // emptier than the emptiest was (a line added to a chapter never costs a page, nor leaves one half blank).
     const fills = (laid: typeof first) => laid.L.inks.slice(0, laid.L.pages.length - 1).map((y) => (laid.L.top - Math.min(laid.L.top, y)) / (laid.L.top - BOTTOM));
-    const short = (laid: typeof first) => fills(laid).flatMap((x, p) => (p > 0 && x < 0.7 ? [p] : []));
+    // So does a page whose break leaves the next one, not the last, under half (ELIG-PAPER6: a chapter missed its foot by ten points).
+    const short = (laid: typeof first) => fills(laid).flatMap((x, p, all) => (p > 0 && (x < 0.7 || (all[p + 1] ?? 1) < 0.5) ? [p] : []));
     const left = new Set<number>();
     for (let page = short(first).find((p) => !left.has(p)); doc.compact && page !== undefined && left.size < 4; page = short(first).find((p) => !left.has(p))) {
       left.add(page);
       for (const step of [1, 2]) {
         const again = layOut(doc, undefined, new Map([...snug, [page, step]]));
-        const fuller = again.L.pages.length === first.L.pages.length && fills(again)[page] >= 0.7 && Math.min(...fills(again)) >= Math.min(...fills(first));
+        const fuller = again.L.pages.length === first.L.pages.length && fills(again)[page] >= 0.7 && (fills(first)[page] < 0.7 ? Math.min(...fills(again)) >= Math.min(...fills(first)) : fills(again)[page + 1] >= 0.5);
         if (again.L.pages.length < first.L.pages.length || fuller) { first = again; snug.set(page, step); break; }
       }
     }

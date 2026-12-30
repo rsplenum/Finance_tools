@@ -19,6 +19,7 @@
 .sheet[data-leaf] > .sh-in { padding: 0; }
 .sheet[data-leaf] .sh-run { position: absolute; z-index: 1; inset: calc(26 * var(--pt)) var(--pad) auto; margin: 0; }
 .sheet[data-leaf] .sh-run strong { background: var(--sh-badge, var(--sh-paper)); padding: 0.2em 0.6em; color: var(--sh-badge-ink, var(--sh-ink)); }
+@container (width < 24rem) { .sheet[data-leaf] .sh-run { top: calc(12 * var(--pt)); } }
 .sh-body .sh-art.sh-leaf { display: block; width: 100%; height: auto; margin: 0; }
 .sh-serif, .sh-no, .sh-heading, .sheet .sh-in :is(h3, h4) { font-family: 'AG Sheet Serif', 'AG Serif', Georgia, serif; font-weight: 400; letter-spacing: 0; }
 .sh-muted { color: var(--sh-muted); }
@@ -135,6 +136,8 @@ li[data-ok='false'] :is(.sh-ratio-line, .sh-target, .sh-ratio-line strong, .sh-v
 .sh-table tr > :last-child { padding-right: 4px; }
 .sh-table thead th { background: var(--sh-head); font-weight: 700; color: #fff; vertical-align: bottom; }
 .sheet:not([data-narrow]) .sh-table:not([data-level]) thead th { white-space: normal; }
+/* On a phone the heads of a table with words wrap before the table runs past its page (ELIG-PAPER6). */
+.sheet[data-narrow] .sh-table[data-words] thead th { white-space: normal; }
 .sh-table .sh-sub { display: block; font-size: 0.92em; font-weight: 400; white-space: normal; }
 .sh-table tbody tr + tr > *, .sh-table tbody tr:last-child > * { border-block: 1px solid var(--sh-faint); }
 .sh-table tbody tr:not(:last-child) > * { border-bottom: 0; }
@@ -144,6 +147,15 @@ li[data-ok='false'] :is(.sh-ratio-line, .sh-target, .sh-ratio-line strong, .sh-v
 .sh-table tbody .sh-group + tr > * { border-top: 0; }
 .sh-table tbody tr.sh-total > * { border-top: 1px solid var(--sh-navy); font-weight: 700; vertical-align: bottom; }
 .sh-table .sh-note > * { color: var(--sh-muted); }
+/* A table too wide for a phone: a row is its name over its figures. */
+.sh-stack { margin: 0 0 calc(12 * var(--pt)); border-block: 1px solid var(--sh-rule); padding: 0; list-style: none; }
+.sh-stack > li { padding: 0.6em 0; }
+.sh-stack > li + li:not(.sh-stack-head + li) { border-top: 1px solid var(--sh-faint); }
+.sh-stack > .sh-stack-head { padding-bottom: 0; font-weight: 700; color: var(--sh-navy); }
+.sh-stack dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.35em 0.8em; margin: 0.2em 0 0; }
+.sh-stack [data-words] { grid-column: 1 / -1; }
+.sh-stack dt { font-size: 0.86em; line-height: 1.3; color: var(--sh-muted); }
+.sh-stack dd { margin: 0; overflow-wrap: break-word; }
 .sh-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); column-gap: calc(26 * var(--pt)); }
 .sh-col { min-width: 0; }
 
@@ -166,6 +178,7 @@ li[data-ok='false'] :is(.sh-ratio-line, .sh-target, .sh-ratio-line strong, .sh-v
 .sh-cover-figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(22 * var(--pt)); margin: calc(14 * var(--pt)) 0 calc(16 * var(--pt)); }
 .sh-cover-figures li { display: flex; flex-direction: column; border-top: 1px solid var(--sh-steel); padding-top: calc(8 * var(--pt)); }
 .sh-cover-figures strong { margin-top: calc(4 * var(--pt)); font-family: 'AG Sheet Serif', 'AG Serif', Georgia, serif; font-size: calc(20 * var(--pt)); font-weight: 400; line-height: 1.25; white-space: nowrap; }
+.sh-cover-figures:not(:has(.sh-muted)) > li > .sh-cap { flex: 1; }
 .sh-cover-figures .sh-cap, .sh-cover-foot .sh-cap { font-size: max(var(--small) - 1.5px, calc(7 * var(--pt))); }
 .sh-cover-foot { margin-top: auto; padding-block: calc(24 * var(--pt)) calc(22 * var(--pt)); }
 .sh-meta { display: flex; flex-wrap: wrap; gap: calc(10 * var(--pt)) calc(22 * var(--pt)); margin-top: calc(20 * var(--pt)); }

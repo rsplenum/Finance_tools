@@ -108,5 +108,5 @@ export interface OfficerAdapter {
    * one-page summary when it is not laid out as the project report's (`glancePart`). */
   paper?: { doc: Doc; report: Report; marks: PadMark[]; files?: ComponentChildren; glance?: Part };
   /** The drawings the document's cover can wear; left out, the cover is its typeset page. */
-  cover?: { picked?: CoverPicked; guess: Trade; onPick: (c: CoverPicked | undefined) => void };
+  cover?: { picked?: CoverPicked; guess: Trade; /** What is typed onto the cover, over the choice of covers. */ details?: ComponentChildren; onPick: (c: CoverPicked | undefined) => void };
 }

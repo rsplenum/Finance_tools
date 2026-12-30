@@ -45,6 +45,7 @@ import { stampPaper } from './record';
 import { drawingsWords } from '../../../engine/prove/paper';
 import { edition, fingerprint as answersPrint, recordLine } from '../../../engine/report-record';
 import type { Part } from '../doc/doc';
+import { underArt } from '../doc/worn';
 import { DEFAULT_LEVEL, LEVEL_DEFS, composeReport, type ComposeInput, type Composed, type LevelId, type ReportStory, type Span, type StatementId, type StatementTable, type TradeRules } from '../../../engine/report-compose';
 import { fingerprint, isRead, storyFrom, whyNot } from './read';
 import { OWN_TEXT_MOST, OWN_TITLE_MOST } from '../../../engine/report-own';
@@ -854,9 +855,7 @@ function reportDocWhole(s: ReportState, p: ReportPreview, today: string, preview
     cover.facts = facts.filter(([key]) => !/^(report|date|prepared by|submitted to|lender)$/i.test(key));
     // PR-31: the cover the owner picked is a whole page of its own: its notes and the contents take the page after it.
     if (s.cover) {
-      const { notes = [], contents: title = 'Contents', ...own } = cover, [, ...under] = paper.parts[0].blocks;
-      paper.parts[0] = { ...paper.parts[0], blocks: [{ ...own, art: s.cover }, ...under.filter((b) => b.kind !== 'contents'), { kind: 'contents', title },
-        ...notes.map((text): Block => ({ kind: 'text', text, small: true, paper: true }))] };
+      paper.parts[0] = { ...paper.parts[0], blocks: underArt(paper.parts[0].blocks, s.cover, 'next') };
     }
   }
   // The record keeps what the paper said, in the paper's own words (its facts and figures are read by label).

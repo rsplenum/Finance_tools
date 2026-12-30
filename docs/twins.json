@@ -498,6 +498,11 @@
           "file": "site/src/guide/BizLoanBench.tsx",
           "kind": "copy",
           "where": "the business loan EMI guide (AIO2): principal, interest and balance a year as a table from the engine; no DSCR a year, so no YearChart"
+        },
+        {
+          "file": "site/src/eligibility/chapters.ts",
+          "kind": "copy",
+          "where": "the eligibility statement, chapter 5: a row for each year of the loan, from the engine’s yearly rows (ELIG-PAPER6)"
         }
       ],
       "skip": [
@@ -571,7 +576,7 @@
         {
           "file": "site/src/eligibility/document.ts",
           "kind": "copy",
-          "where": "the eligibility paper: each tier's months, EMI and whose income pays it, and the loan's ways to repay in one table, each with what it gives and costs against one EMI (ELIG8)"
+          "where": "the eligibility statement: each tier’s months, EMI and whose income pays it, and the Excel copy’s month-wise schedule; the chapters are chapters.ts’s (ELIG-PAPER6)"
         },
         {
           "file": "site/src/schedule/RepaySchedule.tsx",
@@ -677,6 +682,11 @@
           "file": "site/src/guide/scheme-pages.ts",
           "kind": "copy",
           "where": "the term-loan EMI guide (AIO1): the EMI and interest by length of moratorium as a table; links to the schedule and carries the figures in"
+        },
+        {
+          "file": "site/src/eligibility/chapters.ts",
+          "kind": "copy",
+          "where": "the eligibility statement, chapter 5: the first and the final month, then the year-wise schedule; every month is on the Excel copy (ELIG-PAPER6)"
         }
       ],
       "skip": [
@@ -1473,6 +1483,11 @@
           "file": "site/src/schedule/carry.ts",
           "kind": "shared",
           "where": "the guide’s moratorium and its interest carried into the repayment schedule"
+        },
+        {
+          "file": "site/src/eligibility/chapters.ts",
+          "kind": "copy",
+          "where": "the eligibility statement: the repayment period said with the moratorium inside it (ELIG-PAPER6)"
         }
       ],
       "skip": [
@@ -2557,6 +2572,11 @@
           "kind": "copy",
           "where": "eligibility: Ways to cover the shortfall",
           "at": "<h[23]\\b"
+        },
+        {
+          "file": "site/src/desk/Cover.tsx",
+          "kind": "copy",
+          "where": "the notepad’s cover picker: its own heading over the covers"
         }
       ],
       "skip": [
@@ -2792,11 +2812,6 @@
           "where": "the desk kit: the whole cover dissolves into the one picked, none under reduced motion"
         },
         {
-          "file": "site/src/report/pages.ts",
-          "kind": "shared",
-          "where": "project report: the notepad’s report waits for the cover’s turn to end before it is made again"
-        },
-        {
           "file": "site/src/desk/Cockpit.tsx",
           "kind": "shared",
           "where": "the desk kit: the page brings the trial line into view, at once under reduced motion"
@@ -2805,6 +2820,16 @@
           "file": "site/src/eligibility/deck.css",
           "kind": "copy",
           "where": "eligibility: the FOIR and LTV bars of the deck, still under reduced motion"
+        },
+        {
+          "file": "site/src/desk/Cover.tsx",
+          "kind": "shared",
+          "where": "the notepad’s cover, every tool: the next covers are drawn ahead while idle, and a pick turns the page by transform and opacity alone; both skipped under reduced motion, through still() (UX-118)"
+        },
+        {
+          "file": "site/src/desk/worn.ts",
+          "kind": "shared",
+          "where": "the notepad’s report, every tool: the paper is laid out again only when the cover’s turn has ended, through still() (UX-118)"
         }
       ]
     },
@@ -4076,12 +4101,17 @@
         {
           "file": "site/src/eligibility/document.ts",
           "kind": "copy",
-          "where": "the eligibility statement: the EMI and the share of income if the rate rises by 1 and 2 points, from the engine’s stress"
+          "where": "the eligibility statement: places chapter 4 and asks the engine for its stresses; the table is chapters.ts’s (ELIG-PAPER6)"
         },
         {
           "file": "site/src/eligibility/glance.ts",
           "kind": "copy",
           "where": "the eligibility at a glance: the same two stress rows, in one short table"
+        },
+        {
+          "file": "site/src/eligibility/chapters.ts",
+          "kind": "copy",
+          "where": "the eligibility statement, chapter 4: the rate +1 and +2 points, the income and the value 10% and 20% lower, each with its EMI, FOIR, LTV and loan (ELIG-PAPER6)"
         }
       ],
       "skip": [
@@ -4312,6 +4342,11 @@
           "file": "engine/elig-officer.ts",
           "kind": "copy",
           "where": "the officer’s reading of the eligibility: what a run of EMIs is worth at a raised rate, tier by tier, held by tests/elig-officer.test.ts"
+        },
+        {
+          "file": "engine/elig-paper.ts",
+          "kind": "shared",
+          "where": "the eligibility statement’s proof: the EMI on ₹1 lakh that turns the surplus into the loan, through loan.ts annuityFactor"
         }
       ],
       "skip": [
@@ -4401,6 +4436,11 @@
           "kind": "shared",
           "where": "the average-or-lowest page: what each year of a loan pays, added from the schedule",
           "at": "dueByYear"
+        },
+        {
+          "file": "engine/elig-paper.ts",
+          "kind": "shared",
+          "where": "the eligibility statement: each method’s first and final month, its interest and the year-wise rows"
         }
       ],
       "skip": [
@@ -4839,6 +4879,10 @@
         {
           "file": "engine/elig-officer.ts",
           "why": "its least() is the smaller of the ceilings, no search"
+        },
+        {
+          "file": "engine/elig-paper.ts",
+          "why": "the lower of two or three limits, elig-paper’s own `least`; no range is searched"
         }
       ]
     },
@@ -4885,6 +4929,10 @@
         {
           "file": "engine/elig-officer.ts",
           "why": "₹1 lakh a year is the example a way to add income is shown by, not a unit to print in"
+        },
+        {
+          "file": "engine/elig-paper.ts",
+          "why": "the EMI on a loan of ₹1,00,000, the step a worked proof shows, not a unit to print in"
         }
       ]
     },
