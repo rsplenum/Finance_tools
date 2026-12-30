@@ -10,7 +10,7 @@ import { bridgesOf, closureRows, eligMakeItWork, eligOfficerQueries, eligRead, r
 import { maskOf, runElig, seatOf } from '../engine/elig-seat';
 import { loanName, loanNames, loanTag } from '../engine/loan-name';
 import { wayRows } from '../engine/eligibility';
-import { closureSaid } from '../site/src/eligibility/Deck';
+import { closureSaid, stops } from '../site/src/eligibility/Deck';
 import { yearEmis } from '../site/src/eligibility/StepEmi';
 import { loanFacts, principalSays, repayPlan, stepSays } from '../site/src/eligibility/words';
 
@@ -266,5 +266,17 @@ describe('a loan that comes to an exact thousand is never held back', () => {
     const e = got(home({ profile: 'salaried', itr: { tax: 0 }, incomes: [salary] }, { loans: [{ type: 'Vehicle', emi: 24000, left: 30 }] }));
     expect(e.ways.principal!.worth).toBeCloseTo(3200000, 4);
     expect(e.ways.principal!.largest).toBe(3199000);
+  });
+});
+
+describe('a slider never holds more stops than a finger can use', () => {
+  it('an income typed with fifteen digits widens the step instead of freezing the page', () => {
+    const list = stops(0, 2 * 999999999999999, 1000, 0, 123456);
+    expect(list.length).toBeLessThanOrEqual(503);
+    expect(list).toContain(123456);
+    expect(list.every((n, k) => k === 0 || n > list[k - 1])).toBe(true);
+  });
+  it('an ordinary run keeps its own step', () => {
+    expect(stops(12, 60, 12, 50)).toEqual([12, 24, 36, 48, 50, 60]);
   });
 });

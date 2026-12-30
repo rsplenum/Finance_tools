@@ -24,8 +24,13 @@ import './deck.css';
 type RailId = Exclude<EligSeatId, 'close'>;
 export interface RailDef { id: RailId; letter: string; label: string; short: string; list: number[]; value: number; entered: number; text: string }
 
-/** From `min` to `max` in steps, with the figure entered always among them. */
-function stops(min: number, max: number, step: number, ...also: number[]): number[] {
+/** The most stops a rail holds, more than a finger can tell apart: a mistyped income of fifteen digits would ask for
+ * billions and freeze the page. */
+const MOST_STOPS = 500;
+/** From `min` to `max` in steps, with the figure entered always among them; the step widens (2, 5, 10, 20 times) where the
+ * run would hold more than `MOST_STOPS`. */
+export function stops(min: number, max: number, step: number, ...also: number[]): number[] {
+  for (let k = 0, first = step; (max - min) / step > MOST_STOPS; k++) step = first * [2, 5, 10][k % 3] * 10 ** Math.floor(k / 3);
   const out = new Set<number>(also);
   for (let k = Math.ceil(min / step - 1e-9); k * step <= max + 1e-9; k++) out.add(+(k * step).toFixed(4));
   return [...out].sort((a, b) => a - b);
