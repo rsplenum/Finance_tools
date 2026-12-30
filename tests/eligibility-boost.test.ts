@@ -199,8 +199,8 @@ describe('the repayment’s words and its picture', () => {
   const i = home({ profile: 'salaried', itr: { tax: 0 }, incomes: [salary] }, { stepPct: 5, downPct: 5 }), rows = wayRows(got(i)), row = (id: string) => rows.find((r) => r.id === id)!;
   it('equal principal: from Month 1 to the final month, with what it saves and what it takes off the loan', () => {
     const says = principalSays(row('principal'));
-    expect(says).toMatch(/^The EMI starts at ₹[\d,]+\/mo in Month 1 and drops every month to ₹[\d,]+\/mo in the final month/);
-    expect(says).toMatch(/Saves ₹[\d.]+ (L|Cr) in total interest but reduces the eligible loan by ₹[\d.]+ L, because the FOIR limit applies to the EMI in Month 1, which is the highest\.$/); expect(says).not.toContain('→');
+    expect(says).toMatch(/^Your EMI is ₹[\d,]+ in Month 1 and falls every month to ₹[\d,]+ in the last month/);
+    expect(says).toMatch(/you pay ₹[\d.]+ (lakh|crore) less interest in total, but your eligible loan is ₹[\d.]+ lakh smaller, because the highest EMI, in Month 1, must be within your repayment capacity\.$/); expect(says).not.toContain('→');
   });
   it('a bar a year: each 5% above, or below, the one before it, to the rupee', () => {
     for (const [id, by] of [['step', 1.05], ['down', 0.95]] as const) {
@@ -246,16 +246,16 @@ describe('the repayment plan names each running loan', () => {
   const plan = repayPlan(e.ways.emi!, e, 1, 'page');
   it('says which loans run on and which has ended, never one with a year or less left', () => {
     expect(plan.map((p) => [p.from, p.brief])).toEqual([
-      [1, 'Vehicle loan 1 (₹15,000/mo) and Personal loan 1 (₹10,956/mo) continue'],
-      [31, 'Vehicle loan 1 has ended'],
-      [67, 'Personal loan 1 has ended'],
+      [1, 'while Vehicle loan 1 (₹15,000/mo) and Personal loan 1 (₹10,956/mo) continue'],
+      [31, 'after Vehicle loan 1 ends'],
+      [67, 'after Personal loan 1 ends'],
     ]);
     expect(plan[1].note).toContain('; Vehicle loan 1 has ended.');
     expect(JSON.stringify(plan)).not.toMatch(/running loan/i);
   });
   it('two that end together are both named', () => {
     const x = got(home({ profile: 'salaried', itr: { tax: 0 }, incomes: [salary] }, { loans: [{ type: 'Vehicle', emi: 15000, left: 30 }, { type: 'Gold', emi: 9000, left: 30 }] }));
-    expect(repayPlan(x.ways.emi!, x, 1, 'page').map((p) => p.brief)[1]).toBe('Vehicle loan 1 and Gold loan 1 have ended');
+    expect(repayPlan(x.ways.emi!, x, 1, 'page').map((p) => p.brief)[1]).toBe('after Vehicle loan 1 and Gold loan 1 end');
   });
 });
 

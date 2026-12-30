@@ -45,8 +45,8 @@ const rowsOf = (ks: RatioCheck[], s: CmaState, over: string) => {
 /** The CMA against its benchmarks, once its figures are in. */
 export interface LevelsView {
   checks: CheckRow[]; misses?: string; missCount: number; collateralNote?: string; foot: string;
-  /** FLOW1: the checks that apply in this case, and of them the ones not read yet. A ratio with nothing to read (no term
-   * loan falls due, so no DSCR or FACR) shows its reason and is not counted, never "not read yet". */
+  /** FLOW1: the checks that apply in this case, and of them the ones not worked out yet. A ratio with nothing to read (no term
+   * loan falls due, so no DSCR or FACR) shows its reason and is not counted, never "not worked out yet". */
   counted: number; waiting: number;
   /** Every benchmark the arrangement itself must clear is met; the security cover, which only collateral moves, is said beside. */
   stands: boolean;

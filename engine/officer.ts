@@ -49,7 +49,7 @@ export interface OfficerAsk {
 }
 
 const isReport = (r: Report | Needs | Blocked): r is Report => !('needs' in r) && !('blocked' in r);
-const rs = (n: number) => lakhCrore(n, { about: false });
+const rs = (n: number) => lakhCrore(n, { about: false }).replace('-', '−');
 const two = (v: number) => `${+v.toFixed(2)}%`;
 const months = (n: number) => `${n} month${n === 1 ? '' : 's'}`;
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -86,34 +86,35 @@ export function officerQueries(x: ReportInput, a: OfficerAsk): OfficerQuery[] {
       cut = Math.floor(((x.loan.amount ?? 0) - v.over / (1 + base.perLoan.lent - (v.to / 100) * base.perLoan.cost)) / 1000) * 1000;
     out.push({ id: 'loanShare', field: 'loan.amount', tone: 'ask', is: v.pct, norm: v.to, by: v.over, unit: 'percent', ...(cut > 0 ? { mend: cut } : {}),
       eq: `Loan ${is}% of the cost of project > ${norm}% ${a.of === 'msme' && !a.scheme || a.of === 'farm' || a.of === 'trading' ? 'usual' : 'most'} for ${whose}`,
-      says: `The loan exceeds that share by ${rs(v.over)}.`, question: 'Can the promoters contribute this amount?' });
+      says: `${a.marginPct !== undefined ? `With your bank’s margin, the loan can be up to ${norm}% of the project cost` : whose === 'a loan like this' ? `Banks usually lend up to ${norm}% of the project cost` : `${whose} allows a loan of up to ${norm}% of the project cost`}. You asked for ${is}%, which is ${rs(v.over)} more.`, question: 'Can the promoters bring in this amount?' });
   }
 
   // 3. A working-capital limit far above the year's gap (SIM22d).
   const above = report && limitAboveGap(report, x);
   if (above) out.push({ id: 'limitAboveGap', field: 'wcLimit', tone: 'ask', is: above.limit, norm: Math.max(0, above.gap), by: above.unused, unit: 'rupees', mend: Math.ceil(Math.max(0, above.gap) / 1000) * 1000,
     eq: `Limit ${rs(above.limit)} > ${rs(Math.max(0, above.gap))}, the working-capital gap in ${above.fy}`,
-    says: `${rs(above.unused)} of the limit is above that gap, at ${rs(above.interest)} per year in interest.`, question: 'What is the rest of the limit needed for?' });
+    says: `${rs(above.unused)} of the limit is above that gap${above.interest ? `, at ${rs(above.interest)} per year in interest` : ''}.`, question: 'What is the rest of the limit needed for?' });
 
   // 4. Margins out of line with the trade: before interest, depreciation and tax as RANGE1 asks it, then after tax. No
   // published norm for the margin after tax is in our data, so it is set against the trade's margin before them: above
   // that, less is left to doubt than the costs.
   const band = reportBands(x, a.kind).find((b) => b.id === 'margin');
-  if (band) out.push({ id: 'margin', field: 'variablePct', tone: 'ask', is: band.typed, norm: band.usual[1], by: band.typed - band.usual[1], unit: 'percent', eq: band.eq, says: band.says, question: 'Which costs are still to be added?', source: band.source.what });
+  if (band) out.push({ id: 'margin', field: 'variablePct', tone: 'ask', is: band.typed, norm: band.usual[1], by: band.typed - band.usual[1], unit: 'percent', eq: band.eq, says: band.says, question: 'Have you included every cost?', source: band.source.what });
   if (report) {
     const net = netOf(report), row = BANDS.bands.find((b) => b.id === 'margin' && a.kind !== undefined && b.kinds.includes(a.kind));
     if (net.loss && op?.state !== 'deficit') out.push({ id: 'netLoss', field: 'fixedCosts', tone: 'stop', is: -net.loss.amount, norm: 0, by: net.loss.amount, unit: 'rupees',
       eq: `Loss after tax in ${net.loss.fy}: ${rs(net.loss.amount)}`, says: 'A full year of sales ends in a loss once interest and depreciation are paid for.', question: 'What will make the year profitable?' });
     if (row && !band && net.best && net.best.pct > row.usual[1]) out.push({ id: 'netMargin', field: 'variablePct', tone: 'ask', is: net.best.pct, norm: row.usual[1], by: net.best.pct - row.usual[1], unit: 'percent',
-      eq: `Profit after tax in ${net.best.fy} ${two(net.best.pct)} of sales > ${two(row.usual[1])}`, says: 'Listed companies in this trade earn a lower margin, even before interest, depreciation and tax.', question: 'Are all the costs in?', source: BANDS.sources.find((s) => s.id === row.source)?.what });
+      eq: `Profit after tax in ${net.best.fy} ${two(net.best.pct)} of sales > ${two(row.usual[1])}`, says: `Listed companies in this trade keep about ${two(row.usual[1])} of their sales, and that is before paying interest and tax. You expect to keep more than that after paying both.`, question: 'Have you included every cost?', source: BANDS.sources.find((s) => s.id === row.source)?.what });
 
     // 5. The security cover short of its level, with no guarantee standing in for the collateral.
     const cover = diagnose(report, x, 'fresh', a.levels).checks.find((c) => c.id === 'securityCover'), need = report.guarantee ? undefined : collateralNeeded(report, x, 'fresh', a.levels);
     if (cover && !cover.na && cover.meets !== true && need !== undefined && need > 0) {
-      const [is, level] = cover.worst !== undefined ? apart(cover.worst, cover.level) : ['', String(cover.level)];
+      const seen = cover.worst !== undefined ? { v: cover.worst, fy: cover.fy } : cover.alone, [is, level] = seen ? apart(seen.v, cover.level) : ['', String(cover.level)];
       out.push({ id: 'securityCover', field: 'collateral', tone: 'ask', is: cover.worst ?? 0, norm: cover.level, by: Math.max(0, need - (x.collateral ?? 0)), unit: 'times', mend: need,
         eq: cover.worst !== undefined ? `Security cover ${is} < ${level}${cover.fy ? ` in ${cover.fy}` : ''}` : `Security cover on what the loan buys < ${level}`,
-        says: `Property worth ${rs(need)} in all would meet the benchmark.`, question: 'What else can secure the loan?' });
+        says: (x.collateral ?? 0) > 0 ? `The security is worth ${is} times the loans it covers, and the benchmark asks for ${level} times. You have offered property worth ${rs(x.collateral as number)}; it needs to be worth ${rs(need)}.`
+          : `${seen ? `The assets the loan buys are worth ${is} times the loan, and the benchmark asks for ${level} times.` : 'The assets the loan buys are not enough security.'} Property worth ${rs(need)} would cover the rest.`, question: 'Which property or deposit can you offer as security?' });
     }
   }
 
@@ -122,7 +123,7 @@ export function officerQueries(x: ReportInput, a: OfficerAsk): OfficerQuery[] {
   if (isNum(h) && isNum(emisOf(l))) {
     const term = termMonths(x);
     if (term > longest) out.push({ id: 'tenure', field: 'loan.tenureMonths', tone: 'ask', is: term, norm: longest, by: term - longest, unit: 'months', mend: longest,
-      eq: `Tenure ${months(term)} > ${months(longest)}`, says: 'Longer than the usual term loan to a small business.', question: 'Will the machinery last as long as the loan?' });
+      eq: `Tenure ${months(term)} > ${months(longest)}`, says: `Banks usually give a small business a term loan of up to ${months(longest)}, and you asked for ${months(term)}.`, question: 'Will the machinery last as long as the loan?' });
   }
   if (isNum(h) && isNum(start)) {
     if (h < start) out.push({ id: 'moratoriumShort', field: 'loan.moratoriumMonths', tone: 'stop', is: h, norm: start, by: start - h, unit: 'months', mend: start,

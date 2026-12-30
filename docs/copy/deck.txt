@@ -1,0 +1,479 @@
+# Every sentence the tools say, finished with its figures
+# Written by the copy deck: never edit it by hand. Read the changed lines aloud before you merge.
+
+## eligibility
+
+ageCap
+  Because your loan must end by retirement at age 60 (17 years 5 months left instead of 30), your maximum eligible loan drops by ₹5.71 lakh (from ₹35.11 lakh to ₹29.4 lakh). Adding a younger earning co-applicant can extend the tenure. Is this age correct?
+  Because your loan must end by retirement at age 60 (18 years left instead of 30), your maximum eligible loan drops by ₹12.96 lakh (from ₹85.91 lakh to ₹72.95 lakh). Adding a younger earning co-applicant can extend the tenure. Is this age correct?
+  Banks count applicant 1’s salary up to age 60 and applicant 2’s business income up to age 68, so the loan must end in 28 years, not 30. This cuts your eligible loan from ₹1.5 crore to ₹1.38 crore. Are the ages correct?
+  Banks count applicant 1’s salary only up to age 60, so the loan has to be repaid in 25 years, not 30. This cuts your eligible loan from ₹1.3 crore to ₹1.02 crore. A younger earning co-applicant can extend the tenure. Are the ages correct?
+  Banks count applicant 2’s salary only up to age 60. After that, only the remaining income services the EMI, so your eligible loan is ₹1.04 crore, not ₹1.3 crore. A younger earning co-applicant can increase it. Are the ages correct?
+  Banks count applicant 1’s salary up to age 60 and applicant 2’s salary up to age 60, so the loan must end in 20 years, not 30. This cuts your eligible loan from ₹1.3 crore to ₹57.16 lakh. Are the ages correct?
+
+bridge
+  Close Vehicle loan 1: Increases the loan by ₹16.33 lakh. You need ₹7 lakh to close it, so you gain ₹9.33 lakh
+  Close Personal loan 1: Increases the loan by ₹11.93 lakh. You need ₹2.85 lakh to close it, so you gain ₹9.08 lakh
+  Close Credit card EMI 1: Increases the loan by ₹1.13 lakh. Enter its balance to see how much you need to close it
+  Add the annual bonus: Each ₹1 lakh of annual bonus increases the loan by ₹2.72 lakh
+  Add an earning co-applicant: A co-applicant with ₹46,000 of monthly take-home pay increases the loan to ₹64 lakh
+  Pay more from your savings: Add ₹35.6 lakh from savings or family to cover the shortfall
+  Choose a lower price: You then need a smaller loan
+  Choose a lower price: You then need a smaller loan and a smaller down payment
+  Extend the tenure to 20 years: Increases the loan by ₹13.49 lakh
+  Close Personal loan 1: Increases the loan by ₹6.33 lakh. Enter its balance to see how much you need to close it
+  Add back depreciation: Each ₹1 lakh of annual depreciation increases the loan by ₹4.52 lakh
+  Add back loan interest already in the accounts: Each ₹1 lakh of annual loan interest increases the loan by ₹4.52 lakh
+  Add rent or other regular income: Each ₹1 lakh of annual rent or other income increases the loan by ₹4.52 lakh
+  Close Vehicle loan 1: Increases the loan by ₹6.98 lakh, but you need ₹7 lakh to close it, which is more than the increase
+  Close Personal loan 1: Increases the loan by ₹11.93 lakh
+  Close Vehicle loan 1: Increases the loan by ₹16.33 lakh
+
+close
+  Banks do not deduct a closed loan’s EMI, so you can borrow more. Net is the extra loan minus its balance.
+  Banks usually do not deduct an EMI that ends within 12 months, so closing Personal loan 2 does not increase your loan.
+  Vehicle loan 1: You cannot borrow more than this, because banks lend only a part of the property’s value (the LTV limit).
+  Personal loan 1: You cannot borrow more than this, because banks lend only a part of the property’s value (the LTV limit).
+  Vehicle loan 1: You pay more to close it than the extra loan you get, so it is better to keep it running.
+  Personal loan 1: You pay more to close it than the extra loan you get, so it is better to keep it running. You cannot borrow more than this, because banks lend only a part of the property’s value (the LTV limit).
+  Vehicle loan 1: You pay more to close it than the extra loan you get, so it is better to keep it running. You cannot borrow more than this, because banks lend only a part of the property’s value (the LTV limit).
+  Personal loan 1: Closing it does not increase your loan, because the property’s value limits it, not your income.
+  Vehicle loan 1: Closing it does not increase your loan, because the property’s value limits it, not your income.
+  Credit card EMI 1: Closing it does not increase your loan, because the property’s value limits it, not your income.
+
+emi
+  Months 1 to 15: ₹27,002 per month, while Personal loan 1 (₹10,956/mo), Vehicle loan 1 (₹15,000/mo) and Credit card EMI 1 (₹1,042/mo) continue
+  Months 16 to 30: ₹27,002 per month, after Credit card EMI 1 ends
+  Months 31 to 66: ₹27,002 per month, after Personal loan 1 ends
+  Months 67 to 209: ₹27,002 per month, after Vehicle loan 1 ends
+  Months 1 to 19: ₹66,054 per month, while Personal loan 1 (₹12,000/mo), Personal loan 2 (₹8,000/mo) and Vehicle loan 1 (₹14,000/mo) continue
+  Months 1 to 180: from your salary
+  Months 1 to 156: from your business profit
+  Months 1 to 180: from your salary and this home’s rent
+  Months 1 to 50: while Vehicle loan 1 (₹15,000/mo) continues
+  Months 51 to 120: after Vehicle loan 1 ends
+  Months 1 to 120: from applicant 1’s salary and applicant 2’s business profit
+  Months 1 to 28: ₹19,997 per month, while Vehicle loan 1 (₹18,000/mo) and Personal loan 1 (₹7,000/mo) continue
+  Months 1 to 120: from your lease rent
+  Months 1 to 108: from applicant 1’s salary, applicant 2’s salary and applicant 3’s salary
+  Months 1 to 24: only the interest, until possession
+  Months 1 to 120: from applicant 1’s salary, applicant 1’s variable pay and applicant 2’s salary
+  Months 109 to 240: from applicant 1’s salary and applicant 2’s salary
+
+emis
+  Banks deduct your running EMIs (₹26,998 per month) from your repayment capacity, so closing them increases your eligible loan by ₹29.39 lakh. Enter the balance of Credit card EMI 1 to see what you gain. Can you close any before applying?
+  Banks deduct your running EMIs (₹34,000 per month) from your repayment capacity, so closing them increases your eligible loan by ₹37.55 lakh. Enter the balance of Personal loan 1 to see what you gain. Can you close any before applying?
+  Banks deduct your running EMI (₹15,000 per month) from your repayment capacity, so closing it increases your eligible loan by ₹12.1 lakh. You need ₹5 lakh to close it, so you gain ₹7.1 lakh. Can you close it before applying?
+  Banks deduct your running EMI (₹18,000 per month) from your repayment capacity, so closing it increases your eligible loan by ₹10.86 lakh. It cannot increase further, because the property’s value then limits the loan. You need ₹6 lakh to close it, so you gain ₹4.86 lakh. Can you close it before applying?
+  Banks deduct your running EMIs (₹26,998 per month) from your repayment capacity, so closing them increases your eligible loan by ₹7.57 lakh. It cannot increase further, because the property’s value then limits the loan. Enter the balance of Credit card EMI 1 to see what you gain. Can you close any before applying?
+  Banks deduct your running EMI (₹18,000 per month) from your repayment capacity, so closing it increases your eligible loan by ₹10.86 lakh. It cannot increase further, because the property’s value then limits the loan. Nothing is left to repay on it, so ask the bank for a closure letter. Do you have the closure letter?
+  Banks deduct your running EMI (₹18,000 per month) from your repayment capacity, so closing it increases your eligible loan by ₹10.86 lakh. It cannot increase further, because the property’s value then limits the loan. You need ₹18 lakh to close it, which is more than the increase, so closing it does not help you. Can you show the bank that you have paid this EMI on time?
+  Banks deduct your running EMIs (₹34,000 per month) from your repayment capacity, so closing them increases your eligible loan by ₹12.9 lakh. It cannot increase further, because the property’s value then limits the loan. Enter the balance of Personal loan 1 to see what you gain. Can you close any before applying?
+
+ends
+  Months 1 to 15: ₹27,002 per month, while Personal loan 1 (₹10,956/mo), Vehicle loan 1 (₹15,000/mo) and Credit card EMI 1 (₹1,042/mo) continue
+  Months 16 to 30: ₹28,044 per month, after Credit card EMI 1 ends
+  Months 31 to 66: ₹39,000 per month, after Personal loan 1 ends
+  Months 67 to 209: ₹53,997 per month, after Vehicle loan 1 ends
+  Months 1 to 28: ₹66,060 per month, while Personal loan 1 (₹12,000/mo), Personal loan 2 (₹8,000/mo) and Vehicle loan 1 (₹14,000/mo) continue
+  Months 29 to 50: ₹86,060 per month, after Personal loan 1 and Personal loan 2 end
+  Months 217 to 360: ₹11,999 per month, from the rent you receive and this home’s rent
+  Months 1 to 50: while Vehicle loan 1 (₹15,000/mo) continues
+  Months 51 to 120: after Vehicle loan 1 ends
+  Months 1 to 28: ₹20,000 per month, while Vehicle loan 1 (₹18,000/mo) and Personal loan 1 (₹7,000/mo) continue
+
+foirCap
+  Banks allow all your EMIs together up to 60% of the income they count (the FOIR limit), so your eligible loan is ₹31.45 lakh. Borrowing ₹60 lakh would take them to 99.3%. Will you repay over 20 years, close a running loan or borrow less?
+  Banks allow all your EMIs together up to 60% of the income they count (the FOIR limit), so your eligible loan is ₹18.09 lakh. Borrowing ₹35 lakh would take them to 84.9%. Will you close a running loan, add a co-applicant or borrow less?
+
+gap
+  Of the ₹80 lakh price, the bank lends ₹29.4 lakh and your savings cover ₹15 lakh. Before the loan is released, you must arrange the other ₹35.6 lakh, plus stamp duty and registration. Will you close loans, add a co-applicant or choose a lower price?
+  Of the ₹83 lakh price and charges, the bank lends ₹60 lakh and your savings cover ₹17 lakh. Before the loan is released, you must arrange the other ₹6 lakh. Will you add savings or choose a lower price?
+  Of the ₹64.2 lakh price and charges, the bank lends ₹37.14 lakh and your savings cover ₹12 lakh. Before the loan is released, you must arrange the other ₹15.06 lakh. Will you close loans, add a co-applicant or choose a lower price?
+  Of the ₹2 crore price, the bank lends ₹1.5 crore (RBI’s 75% limit) and your savings cover ₹20 lakh. Before the loan is released, you must arrange the other ₹30 lakh, plus stamp duty and registration. Will you add savings or choose a lower price?
+  Of the ₹80 lakh price, the bank lends ₹29.4 lakh. Before the loan is released, you must arrange the remaining ₹50.6 lakh, plus stamp duty and registration. Will you close loans, add a co-applicant or choose a lower price?
+  Of the ₹80 lakh price, the bank lends ₹64 lakh (its 80% limit) and your savings cover ₹15 lakh. Before the loan is released, you must arrange the other ₹1 lakh, plus stamp duty and registration. Will you add savings or choose a lower price?
+  Of the ₹64.2 lakh price and charges, the bank lends ₹48 lakh (its 80% limit) and your savings cover ₹12 lakh. Before the loan is released, you must arrange the other ₹4.2 lakh. Will you add savings or choose a lower price?
+  Of the ₹64.2 lakh price and charges, the bank lends ₹37.14 lakh. Before the loan is released, you must arrange the remaining ₹27.06 lakh. Will you close loans, add a co-applicant or choose a lower price?
+
+ltvCap
+  You must pay 40% yourself (the bank’s margin), so the bank lends at most 60% of the property’s value, which is ₹36 lakh here. The ₹45 lakh you asked for is ₹9 lakh above that. Will you borrow less or offer another property?
+
+missing
+  value
+  
+  loans
+  letValue
+
+principal
+  Months 1 to 15: ₹27,001 per month, falling to ₹25,921, while Personal loan 1 (₹10,956/mo), Vehicle loan 1 (₹15,000/mo) and Credit card EMI 1 (₹1,042/mo) continue
+  Months 16 to 30: ₹25,844 per month, falling to ₹24,764, after Credit card EMI 1 ends
+  Months 31 to 66: ₹24,687 per month, falling to ₹21,988, after Personal loan 1 ends
+  Months 67 to 209: ₹21,911 per month, falling to ₹10,788, after Vehicle loan 1 ends
+  Your EMI is ₹27,001 in Month 1 and falls every month to ₹10,788 in the last month, because the interest falls as you repay. Compared with the same EMI every month, you pay ₹10.11 lakh less interest in total, but your eligible loan is ₹6.65 lakh smaller, because the highest EMI, in Month 1, must be within your repayment capacity.
+  Months 1 to 19: ₹66,050 per month, falling to ₹62,721, while Personal loan 1 (₹12,000/mo), Personal loan 2 (₹8,000/mo) and Vehicle loan 1 (₹14,000/mo) continue
+  Months 1 to 180: from your salary
+  Your EMI is ₹50,000 in Month 1 and falls every month to ₹20,167 in the last month, because the interest falls as you repay. Compared with the same EMI every month, you pay ₹6.48 lakh less interest in total.
+  Months 1 to 156: from your business profit
+  Months 1 to 180: from your salary and this home’s rent
+  Months 1 to 50: while Vehicle loan 1 (₹15,000/mo) continues
+  Months 51 to 120: after Vehicle loan 1 ends
+  Months 1 to 120: from applicant 1’s salary and applicant 2’s business profit
+  Months 1 to 28: ₹20,000 per month, falling to ₹18,165, while Vehicle loan 1 (₹18,000/mo) and Personal loan 1 (₹7,000/mo) continue
+  Months 1 to 120: from your lease rent
+  Months 1 to 108: from applicant 1’s salary, applicant 2’s salary and applicant 3’s salary
+  Months 109 to 240: from applicant 1’s salary and applicant 2’s salary
+  Your EMI is ₹83,712 in Month 1 and falls every month to ₹31,023 in the last month, because the interest falls as you repay. Compared with the same EMI every month, you pay ₹30.82 lakh more interest in total because you repay for 11 years longer, and your eligible loan is ₹89,000 smaller, because the highest EMI, in Month 1, must be within your repayment capacity.
+  Months 1 to 24: only the interest, until possession
+  Your EMI is ₹59,994 in the first month of repayment and falls every month to ₹23,873 in the last month, because the interest falls as you repay. Compared with the same EMI every month, you pay ₹26.52 lakh less interest in total, but your eligible loan is ₹15.04 lakh smaller, because the highest EMI, in that first month, must be within your repayment capacity.
+  Months 1 to 120: from applicant 1’s salary, applicant 1’s variable pay and applicant 2’s salary
+  Months 1 to 15: ₹27,000 per month, while Personal loan 1 (₹10,956/mo), Vehicle loan 1 (₹15,000/mo) and Credit card EMI 1 (₹1,042/mo) continue
+  Months 16 to 30: ₹27,000 per month, after Credit card EMI 1 ends
+  Months 31 to 66: ₹27,000 per month, after Personal loan 1 ends
+  Months 67 to 209: ₹27,000 per month, after Vehicle loan 1 ends
+  Your EMI is ₹27,000 every month until the loan is repaid.
+  Your EMI is ₹25,807 in Month 1 and falls every month to ₹25,705 in the last month, because the interest falls as you repay.
+  Months 1 to 19: ₹52,084 per month, while Personal loan 1 (₹12,000/mo), Personal loan 2 (₹8,000/mo) and Vehicle loan 1 (₹14,000/mo) continue
+  Month 217: ₹11,928 per month, from the rent you receive and this home’s rent
+  Months 217 to 360: ₹9,690 per month, falling to ₹4,550, from the rent you receive and this home’s rent
+  Months 1 to 28: ₹20,000 per month, while Vehicle loan 1 (₹18,000/mo) and Personal loan 1 (₹7,000/mo) continue
+  Your EMI is ₹75,635 in Month 1 and falls every month to ₹40,868 in the last month, because the interest falls as you repay. Compared with the same EMI every month, you pay ₹5.23 lakh less interest in total, and your eligible loan is ₹1.23 lakh larger, because the EMI falls over time, so it is within your repayment capacity even in later years, when less income is counted.
+  Your EMI is ₹99,978 in Month 1 and falls every month to ₹17,684 in the last month, because the interest falls as you repay. Compared with the same EMI every month, you pay ₹26.67 lakh more interest in total because you repay for 9 years 7 months longer, and your eligible loan is ₹3.35 lakh smaller, because the highest EMI, in Month 1, must be within your repayment capacity.
+  Months 109 to 240: from applicant 2’s salary
+  Months 1 to 108: ₹1,98,615 per month, falling to ₹1,50,444, from applicant 1’s salary, applicant 2’s salary and applicant 3’s salary
+  Months 109 to 240: ₹1,49,994 per month, falling to ₹91,018, from applicant 1’s salary and applicant 2’s salary
+  Months 241 to 300: ₹90,568 per month, falling to ₹63,906, from applicant 1’s salary
+  Your EMI is ₹1,98,615 in Month 1 and falls every month to ₹63,906 in the last month, because the interest falls as you repay. Compared with the same EMI every month, you pay ₹16.12 lakh more interest in total because you repay for 5 years longer, but your eligible loan is ₹17.83 lakh larger, because the EMI falls over time, so it is within your repayment capacity even in later years, when less income is counted.
+  Your EMI is ₹76,910 in Month 1 and falls every month to ₹22,162 in the last month, because the interest falls as you repay. Compared with the same EMI every month, you pay ₹63.49 lakh more interest in total because you repay for 20 years 2 months longer, but your eligible loan is ₹2.07 lakh larger, because you have more time to repay it.
+  Your EMI is ₹59,584 in Month 1 and falls every month to ₹19,101 in the last month, because the interest falls as you repay. Compared with the same EMI every month, you pay ₹36.46 lakh more interest in total because you repay for 16 years longer, but your eligible loan is ₹73,000 larger, because you have more time to repay it.
+
+rateRise
+  Banks also test floating rates 1 percentage point higher. At 9.5% p.a. the first EMI goes from ₹1,45,000 to ₹1,54,082 and the FOIR becomes 79%, above the 74.4% limit. Your income then supports up to ₹1.3 crore. Will you pay the higher EMI or prepay?
+  Banks also test floating rates 1 percentage point higher. At 10.5% p.a. the EMI goes from ₹3,82,500 to ₹3,98,868, 88.6% of the net rent, above the 85% limit. Your income then supports up to ₹2.83 crore. Will you pay the higher EMI or prepay?
+  Banks also test floating rates 1 percentage point higher. At 9.5% p.a. the EMI goes from ₹59,996 to ₹64,134 and the FOIR becomes 64.1%, above the 60% limit. Your income then supports up to ₹61.98 lakh. Will you pay the higher EMI or prepay?
+
+rent
+  The rent you receive, ₹20,000 per month, is counted in full because you entered no tax or upkeep. Many banks count only a part, and ask for a registered lease and bank statements. Do your lease and bank statements show this rent?
+  Banks typically count 60% of expected rent (₹40,000 per month out of ₹66,667 per month) to allow for vacancy and upkeep, and may ask for a signed lease before sanction. Do you have a tenant who will sign a lease?
+
+retire
+  Banks count a salary only up to retirement, often at age 60. You have not entered a retirement age, so your salary is counted beyond 60 here. Enter it to see the correct tenure and loan. At what age will you retire?
+
+selfAge
+  Many banks stop counting self-employment income between age 65 and 70. You will be 75 when this loan ends. A shorter tenure or a younger co-applicant avoids this. Does your bank count this income up to that age?
+
+selfIncome
+  Banks count business income from the income tax returns you have filed. Your ₹15,00,000 per year should match the ITRs, accounts, GST returns and bank statements of the last 2 to 3 years. Do they match?
+  Banks count business income from the income tax returns you have filed. Applicant 2’s ₹9,00,000 per year should match the ITRs, accounts, GST returns and bank statements of the last 2 to 3 years. Do they match?
+
+short
+  You need a loan of ₹65 lakh, but your eligible loan is ₹29.4 lakh, so it is ₹35.6 lakh short. Your income supports no more than this while you pay your running EMIs. If you close them (₹26,998 per month), you can borrow ₹29.39 lakh more.
+  You need a loan of ₹45 lakh, but your eligible loan is ₹36 lakh, so it is ₹9 lakh short. That is the most the bank can lend against the property.
+  The purchase costs ₹83 lakh and your loan is ₹60 lakh, so your share is ₹23 lakh. Your savings are ₹17 lakh, which is ₹6 lakh short.
+  You need a loan of ₹60 lakh, but your eligible loan is ₹31.45 lakh, so it is ₹28.55 lakh short. Your income supports no more than this over the tenure you asked for. If you repay over 20 years, the longest tenure allowed, you can borrow ₹13.49 lakh more.
+  You need a loan of ₹52.2 lakh, but your eligible loan is ₹37.14 lakh, so it is ₹15.06 lakh short. If you close your running EMI (₹18,000 per month), you can borrow ₹10.86 lakh more. Your loan is also ₹9.67 lakh smaller because banks count your income only up to a certain age.
+  You need a loan of ₹35 lakh, but your eligible loan is ₹18.09 lakh, so it is ₹16.91 lakh short. If you close your running EMIs (₹25,000 per month), you can borrow ₹22.61 lakh more.
+  You need a loan of ₹65 lakh, but your eligible loan is ₹56.43 lakh, so it is ₹8.57 lakh short. If you close your running EMIs (₹26,998 per month), you can borrow ₹7.57 lakh more. Your loan is also ₹7.57 lakh smaller because banks count your income only up to a certain age.
+  You need a loan of ₹65 lakh, but your eligible loan is ₹12.54 lakh, so it is ₹52.46 lakh short. Your income supports no more than this.
+  You need a loan of ₹52.2 lakh, but your eligible loan is ₹9.28 lakh, so it is ₹42.92 lakh short. Your income supports no more than this while you pay your running EMI. If you close it (₹18,000 per month), you can borrow ₹18.58 lakh more.
+
+tiered-2
+  Months 1 to 216: while Personal loan 1 (₹12,000/mo), Personal loan 2 (₹8,000/mo) and Vehicle loan 1 (₹14,000/mo) continue
+  Months 217 to 360: after Personal loan 1, Personal loan 2 and Vehicle loan 1 end
+  Months 1 to 120: from applicant 1’s salary and applicant 2’s business profit
+  Months 121 to 336: from applicant 2’s business profit
+  Months 1 to 108: from applicant 1’s salary, applicant 2’s salary and applicant 3’s salary
+  Months 109 to 240: from applicant 1’s salary and applicant 2’s salary
+  Months 109 to 240: from applicant 2’s salary
+
+tiered-3
+  Months 1 to 108: ₹1,00,000 per month, from applicant 1’s salary, applicant 2’s salary and applicant 3’s salary
+  Months 109 to 240: ₹60,000 per month, from applicant 1’s salary and applicant 2’s salary
+  Months 241 to 300: ₹29,914 per month, from applicant 1’s salary
+
+variable
+  Variable pay can change every year, so banks average the last 2 years or more and count only a part. Applicant 1’s variable pay adds ₹3,00,000 per month, 61.2% of the income counted. Do Form 16 and payslips show it for each of those years?
+
+working
+  The applicant keeps 40% of the counted income for living expenses where that income is up to ₹15 lakh per year, and ₹50,000 per month where that income is higher. The rest is available for running EMIs and the new EMI.
+  Repayment capacity for the new EMI in the first month of repayment: ₹90,000 income counted − ₹36,000 kept for living expenses − ₹26,998 running EMIs = ₹27,002.
+  The maximum tenure is 17 years 5 months: salary is counted only up to retirement at age 60.
+  One EMI: the lowest repayment capacity in any month is ₹27,002. At 8.5% p.a. over 209 EMIs, that repays a loan of ₹29,40,105, rounded down to ₹29,40,000. The EMI is ₹27,002.
+  EMI rises when a loan ends: each time a running loan ends, its EMI is added to the repayment capacity. Each tier’s EMI is the lowest repayment capacity in its months, shown in the table that follows. Together the 4 tiers repay ₹47,81,215, rounded down to ₹47,81,000. The EMI of the last tier is then ₹53,997.
+  Equal principal over 209 months: every instalment repays the same principal plus the interest on the balance, so the first instalment is the highest and must be within the repayment capacity. The loan is ₹22,75,000, the first instalment ₹27,001 and the last ₹10,788.
+  The maximum tenure is 30 years: the longest tenure for a home loan.
+  Tiers by exit age: the EMI changes only when an applicant’s income stops. Each tier’s EMI is the lowest repayment capacity in its months, shown in the table that follows. Together the 2 tiers repay ₹75,31,813, rounded down to ₹75,31,000. The EMI of the last tier is then ₹11,995.
+  Tiers by exit age increase the loan by ₹2,36,000 (3.2%) compared with one EMI for the whole tenure, with ₹14,92,957 more interest. The increase is under 10%, so one EMI is recommended.
+  Repayment capacity for the new EMI in the first month of repayment: ₹1,50,000 income counted − ₹50,000 kept for living expenses = ₹1,00,000.
+  The maximum tenure is 15 years: the longest tenure for a mortgage loan.
+  One EMI: the lowest repayment capacity in any month is ₹1,00,000. At 10% p.a. over 180 EMIs, that repays more than the property allows, so the loan is ₹36,00,000. The EMI is ₹38,686.
+  The loan asked for, ₹45,00,000 over 180 months at 10% p.a., has an EMI of ₹48,358. The income needed to service it is ₹80,597 per month, within the ₹1,50,000 counted. But the loan is above ₹36,00,000, the most the property allows.
+  The maximum tenure is 13 years: the income is counted only up to age 75.
+  The maximum tenure is 15 years: salary is counted only up to retirement at age 60.
+  The loan asked for, ₹60,00,000 over 180 months at 8.5% p.a., has an EMI of ₹59,085. It is within ₹64,00,000, the most the property allows.
+  The maximum tenure is 10 years: the tenure asked for.
+  The loan asked for, ₹60,00,000 over 120 months at 8.5% p.a., has an EMI of ₹74,392. With running EMIs of ₹15,000 in the month with the lowest repayment capacity, the total is ₹89,392. The income needed to service it is ₹1,39,392 per month, which is ₹49,392 more than the ₹90,000 counted.
+  The applicants together keep 40% of the counted income for living expenses where that income is up to ₹15 lakh per year, and ₹50,000 per month where that income is higher. The rest is available for running EMIs and the new EMI.
+  Tiers by exit age increase the loan by ₹21,31,000 (18.2%) compared with one EMI for the whole tenure, with ₹75,87,969 more interest. The increase is 10% or more, so tiers are recommended.
+  EMI rises when a loan ends: each time a running loan ends, its EMI is added to the repayment capacity. Each tier’s EMI is the lowest repayment capacity in its months, shown in the table that follows. Together the 2 tiers repay ₹48,00,000. The EMI of the last tier is then ₹52,821.
+  The maximum tenure is 5 years: the longest tenure for a personal loan.
+  The loan asked for, ₹8,00,000 over 60 months at 13% p.a., has an EMI of ₹18,203. It is within ₹18,45,000, the most the income supports.
+  The maximum tenure is 10 years: the lease ends then.
+  Loan by the number of tiers: one EMI ₹75,30,000, 2 tiers ₹99,26,000, 3 tiers ₹1,01,94,000. An extra tier increases the loan only when an applicant’s income stops during the loan.
+  Moratorium: no EMI is paid for the 24 months up to possession; the interest is paid every month.
+  One EMI: the lowest repayment capacity in any month is ₹27,002. At 8.5% p.a. over 209 EMIs, that repays a loan of ₹29,40,099, rounded down to ₹29,39,000 so that the EMI, rounded up to the rupee, is within the limit. The EMI is ₹26,992.
+  EMI rises when a loan ends: each time a running loan ends, its EMI is added to the repayment capacity. Each tier’s EMI is the lowest repayment capacity in its months, shown in the table that follows. Together the 2 tiers repay ₹19,86,200, rounded down to ₹19,85,000 so that the EMI, rounded up to the rupee, is within the limit. The EMI of the last tier is then ₹53,934.
+  The loan asked for, ₹35,00,000 over 180 months at 10.5% p.a., has an EMI of ₹38,689. With running EMIs of ₹25,000 in the month with the lowest repayment capacity, the total is ₹63,689. The income needed to service it is ₹1,06,149 per month, which is ₹31,149 more than the ₹75,000 counted. The loan is also above ₹24,00,000, the most the property allows.
+  One EMI: the lowest repayment capacity in any month is ₹20,000. At 0% p.a. over 180 EMIs, that repays a loan of ₹36,00,000. The EMI is ₹20,000.
+  Tiers by exit age: the EMI changes only when an applicant’s income stops. Each tier’s EMI is the lowest repayment capacity in its months, shown in the table that follows. Together the 3 tiers repay ₹2,05,20,000. The EMI of the last tier is then ₹30,000.
+  Tiers by exit age increase the loan by ₹61,20,000 (42.5%) compared with one EMI for the whole tenure, with the same interest. The increase is 10% or more, so tiers are recommended.
+
+## dscr
+
+all-borrowings
+  Lowest DSCR 1.31 on term loans, 1.22 on all borrowings ¦ With the working-capital interest counted as debt service too, the ratio falls below 1.25. Some banks calculate it this way. Does the bank test term loans alone, or every borrowing?
+
+average
+  Average DSCR 1.11 < 1.50 ¦ Over all the years of the loan the business has ₹16,01,250 to repay ₹14,45,000. The benchmark asks for 1.50 times that, ₹21,67,500, so it is ₹5,66,250 short. Can you choose a longer tenure or a smaller loan to raise the average?
+
+depreciation
+  DSCR 1.48 with depreciation, 0.00 without ¦ The business makes a loss of ₹88,542 after tax in 2026-27. It repays the loan only from the ₹5,00,000 set aside for depreciation, which is the money meant for replacing old machines. How will you pay for new machines when the old ones wear out?
+
+existing-debt
+  Lowest DSCR 1.60 on the new loan alone, 1.13 with existing loans ¦ The new loan alone meets the benchmark. The existing loans also need ₹1,75,000 in 2026-27, so the lowest DSCR falls to 1.13, below 1.25. Can you close an existing loan, or extend its tenure, before you take this one?
+  Average DSCR 2.08 on the new loan alone, 1.33 with existing loans ¦ The new loan alone meets the benchmark. The existing loans also need ₹1,75,000 in 2026-27, so the average DSCR falls to 1.33, below 1.50. Can you close an existing loan, or extend its tenure, before you take this one?
+
+missing
+  Loan amount, above zero
+  Number of instalments, a whole number, one or more
+  Projections for 2042-43: the loan is still running then
+
+moratorium
+  18 months’ moratorium > 6 ¦ The moratorium is 18 months; banks usually allow 6. You must still pay ₹1,80,000 of interest during it. Why does the project need this long, and from what money will you pay the interest?
+  18 months’ moratorium > 6 ¦ The moratorium is 18 months; banks usually allow 6. Why does the project need this long, and from what money will you pay the interest?
+
+no-drawings
+  Partners’ drawings ₹0 ¦ No partners’ drawings are deducted from the cash flow. Banks typically deduct living expenses from the cash before testing the DSCR. What do the partners take out each month?
+
+part-year
+  Average 1.58 over all years, 1.26 over full years ¦ 2026-27 and 2030-31 have only a few instalments but a whole year’s cash, so they raise the average. On the full years alone the average is 1.26, below 1.50. Can you choose a longer tenure or a smaller loan, so that the full years also reach the benchmark?
+
+thin-profit
+  Profit −5% → DSCR 1.23 in 2026-27 ¦ If the profit before interest, depreciation and tax falls by 5%, the DSCR in 2026-27 drops to 1.23, below 1.25. Which confirmed orders or contracts support this profit?
+
+thin-rate
+  Rate +1 point → DSCR 1.57 in 2026-27 ¦ If the interest rate rises by 1 percentage point, the DSCR in 2026-27 drops to 1.57, below 1.60. Is the interest rate fixed? If not, how will you pay a higher instalment?
+
+worst-year
+  DSCR 1.01 < 1.25 in 2026-27 ¦ In 2026-27 the business has ₹4,11,563 to repay ₹4,06,250. The benchmark asks for 1.25 times that, ₹5,07,813, so it is ₹96,250 short. Can you choose a longer tenure or a smaller loan, or earn more in that year?
+  DSCR −0.59 < 1.25 in 2026-27 ¦ In 2026-27 the business is ₹2,40,000 short of cash even before it can repay ₹4,06,250. The benchmark asks for 1.25 times that, ₹5,07,813, so it is ₹7,47,813 short. Can you choose a longer tenure or a smaller loan, or earn more in that year?
+  DSCR 0.00 < 1.25 in 2026-27 ¦ In 2026-27 the business has no cash to repay ₹1,38,750. The benchmark asks for 1.25 times that, ₹1,73,438, so it is ₹1,73,438 short. Can you choose a longer tenure or a smaller loan, or earn more in that year?
+
+## cma
+
+cash
+  Closing cash −₹7 lakh in 2027-28 ¦ Closing cash is negative, so the balance sheet cannot be drawn up. Which funds pay for this: more capital, a term loan or a larger limit?
+
+creditorDays
+  Creditors 16 days against 46 days in 2025-26 ¦ You pay suppliers in 16 days instead of 46 days, so you need ₹27.75 lakh more of your own or the bank’s money in 2027-28. Why will you pay suppliers sooner than in 2025-26?
+  Creditors 45 days against 31 days in 2025-26 ¦ You pay suppliers in 45 days instead of 31 days, so you need ₹11.63 lakh less of your own or the bank’s money in 2026-27. Why will suppliers wait longer for their money than in 2025-26?
+
+debtorDays
+  Debtors 30 days against 40 days in 2025-26 ¦ Customers pay in 30 days instead of 40 days, so ₹20.5 lakh less is stuck with them in 2027-28. Why will customers pay sooner than in 2025-26?
+  Debtors 77 days against 40 days in 2025-26 ¦ Customers pay in 77 days instead of 40 days, so ₹52.67 lakh more is stuck with them in 2027-28. Why will customers pay later than in 2025-26?
+
+drawings
+  Drawings ₹70 lakh > profit after tax ₹42 lakh ¦ Drawings in 2027-28 are ₹28 lakh more than the year’s profit, so they lower the net worth. Can the drawings be kept within the profit?
+
+dscr
+  DSCR 2.90 < 4 ¦ In 2026-27 the business has ₹23.2 lakh to pay ₹8 lakh due on the term loans. The benchmark asks for 4 times that, ₹32 lakh, so it is ₹8.8 lakh short. Can you repay the term loans over a longer tenure, or draw less from the business?
+  DSCR −1.78 < 1.25 ¦ In 2027-28 the business is ₹16 lakh short of cash even before it can pay ₹9 lakh due on the term loans. The benchmark asks for 1.25 times that, ₹11.25 lakh, so it is ₹27.25 lakh short. Can you repay the term loans over a longer tenure, or draw less from the business?
+  DSCR 0.00 < 1.25 ¦ In 2027-28 the business has no cash to pay ₹9 lakh due on the term loans. The benchmark asks for 1.25 times that, ₹11.25 lakh, so it is ₹11.25 lakh short. Can you repay the term loans over a longer tenure, or draw less from the business?
+
+fund
+  Long-term uses ₹1.11 crore > long-term sources ₹87 lakh ¦ Fixed assets, loan repayments and drawings in 2027-28 need ₹1.11 crore, and the profit, capital and term loans bring in ₹87 lakh. The other ₹24 lakh comes out of working capital, such as the cash credit. The largest part is new fixed assets, ₹85 lakh. Can a term loan or more capital pay this ₹24 lakh instead?
+  Long-term uses ₹1.25 crore > long-term sources ₹88.2 lakh ¦ Fixed assets, loan repayments and drawings in 2027-28 need ₹1.25 crore, and the profit, capital and term loans bring in ₹88.2 lakh. The other ₹36.8 lakh comes out of working capital, such as the cash credit. The largest part is drawings, ₹70 lakh. Can a term loan or more capital pay this ₹36.8 lakh instead?
+  Long-term uses ₹56.5 lakh > long-term sources ₹37.4 lakh ¦ Fixed assets, loan repayments and drawings in 2025-26 need ₹56.5 lakh, and the profit, capital and term loans bring in ₹37.4 lakh. The other ₹19.1 lakh comes out of working capital, such as the cash credit. The largest part is capital withdrawn, ₹22.5 lakh. Why did you use working capital for this in 2025-26, and have you put the money back?
+  Long-term uses ₹49 lakh > long-term sources ₹37.4 lakh ¦ Fixed assets, loan repayments and drawings in 2025-26 need ₹49 lakh, and the profit, capital and term loans bring in ₹37.4 lakh. The other ₹11.6 lakh comes out of working capital, such as the cash credit. The largest part is drawings, ₹18 lakh. Why did you use working capital for this in 2025-26, and have you put the money back?
+  Long-term uses ₹98 lakh > long-term sources ₹43.2 lakh ¦ Fixed assets, loan repayments and drawings in 2026-27 need ₹98 lakh, and the profit, capital and term loans bring in ₹43.2 lakh. The other ₹54.8 lakh comes out of working capital, such as the cash credit. The largest part is capital withdrawn, ₹60 lakh. Can a term loan or more capital pay this ₹54.8 lakh instead?
+  Long-term uses ₹68 lakh > long-term sources ₹43.2 lakh ¦ Fixed assets, loan repayments and drawings in 2026-27 need ₹68 lakh, and the profit, capital and term loans bring in ₹43.2 lakh. The other ₹24.8 lakh comes out of working capital, such as the cash credit. The largest part is repaying the promoters’ loans, ₹30 lakh. Can a term loan or more capital pay this ₹24.8 lakh instead?
+  Long-term uses ₹74 lakh > long-term sources ₹43.2 lakh ¦ Fixed assets, loan repayments and drawings in 2026-27 need ₹74 lakh, and the profit, capital and term loans bring in ₹43.2 lakh. The other ₹30.8 lakh comes out of working capital, such as the cash credit. The largest part is repaying the term loans, ₹42 lakh. Can a term loan or more capital pay this ₹30.8 lakh instead?
+
+growth
+  Sales growth 60% against 14% per year in the audited years ¦ Sales rise to ₹7.12 crore in 2027-28, with no addition to net fixed assets. Which orders, contracts or new capacity support this growth?
+  Sales growth 356.4% against −43% per year in the audited years ¦ Sales rise to ₹4.45 crore in 2026-27, with net fixed assets up by ₹2 lakh. Which orders, contracts or new capacity support this growth?
+
+iscr
+  ISCR 3.08 < 5.00 ¦ In 2027-28 the business has ₹37 lakh to pay ₹12 lakh of interest. The benchmark asks for 5 times the interest, ₹60 lakh, so it is ₹23 lakh short. Which costs, drawings or loans can you reduce?
+  ISCR −0.58 < 1.50 ¦ In 2027-28 the business is ₹7 lakh short of cash even before it can pay ₹12 lakh of interest. The benchmark asks for 1.5 times the interest, ₹18 lakh, so it is ₹25 lakh short. Which costs, drawings or loans can you reduce?
+
+margin
+  Gross margin 44% against 23.5% in the best audited year ¦ The best audited year is 2024-25. The margin in 2027-28 is 20.5 points higher, worth ₹1.46 crore. What lowers the costs or raises the prices by this much?
+  Operating margin (before interest, depreciation and tax) 20.2% against 13.9% in the best audited year ¦ The best audited year is 2024-25. The margin in 2026-27 is 6.3 points higher, worth ₹28.09 lakh. What lowers the costs or raises the prices by this much?
+
+missing
+  2027-28 (projection): Cash and bank balances as a figure of 0 or more
+  2025-26 (audited): Cash and bank balances as a figure of 0 or more
+  2025-26 (audited): the term loans due within 12 months are more than the term loans outstanding
+  2026-27 (estimate): Cash and bank balances as a figure of 0 or more
+  2026-27 (estimate): the term loans due within 12 months are more than the term loans outstanding
+  2027-28 (projection): the term loans due within 12 months are more than the term loans outstanding
+
+mpbf
+  Limit sought ₹1.25 crore > ₹1.04 crore assessed ¦ The turnover method allows a limit of ₹1.04 crore for 2027-28. You asked for ₹1.25 crore, which is ₹21 lakh more. The second method would give ₹73.6 lakh, but the turnover method is the one used for a limit up to ₹5 crore. Can you lower the limit to ₹1.04 crore? If not, what do you need the extra ₹21 lakh for?
+  Limit sought ₹95 lakh > ₹0 assessed ¦ The turnover method puts the working capital you need for 2027-28 at ₹1.78 crore. Your own long-term funds already pay for ₹2.62 crore of current assets, so it allows no bank limit. The second method would give ₹95 lakh, but the turnover method is the one used for a limit up to ₹5 crore. What do you need the ₹95 lakh limit for?
+  Limit sought ₹95 lakh > ₹0 assessed ¦ You show no sales for 2027-28, so the turnover method allows no bank limit. The second method would give ₹73.6 lakh, but the turnover method is the one used for a limit up to ₹5 crore. What do you need the ₹95 lakh limit for?
+
+nwc
+  Current ratio 1.14 < 1.33 ¦ Banks want long-term funds to pay for 25% of the current assets, which is ₹35.2 lakh of ₹1.41 crore in 2026-27. Long-term funds pay for ₹17.8 lakh of them now, so the business is ₹17.4 lakh short. Can you bring in ₹17.4 lakh as capital or a subordinated loan, and borrow that much less from the bank?
+  Current ratio 0.97 < 1.33 ¦ Banks want long-term funds to pay for 25% of the current assets, which is ₹45.2 lakh of ₹1.81 crore in 2027-28. The business has no long-term funds in them: its current liabilities are ₹6.2 lakh more than its current assets, so it is ₹51.4 lakh short. Can you bring in ₹51.4 lakh as capital or a subordinated loan, and borrow that much less from the bank?
+  Current ratio 1.14 < 1.33 ¦ Banks want long-term funds to pay for current assets worth at least 5% of the sales, which is ₹66.75 lakh in 2026-27. Long-term funds pay for ₹17.8 lakh of them now, so the business is ₹48.95 lakh short. Can you bring in ₹48.95 lakh as capital or a subordinated loan, and borrow that much less from the bank?
+
+quasi
+  Promoters’ loans ₹5 lakh < ₹15 lakh in 2026-27 ¦ Loans counted as quasi-equity fall by ₹10 lakh in 2027-28. A subordinated loan stays in the business until the bank is repaid. Will the promoters leave these loans in, by a letter of subordination?
+
+stockDays
+  Stock 91 days against 56 days in 2025-26 ¦ You hold stock for 91 days instead of 56 days, so ₹38.62 lakh more is tied up in stock in 2027-28. Why will you hold stock for longer than in 2025-26?
+  Stock 55 days against 365 days in 2025-26 ¦ You hold stock for 55 days instead of 365 days, so ₹3.39 crore less is tied up in stock in 2027-28. Why will the stock sell faster than in 2025-26?
+
+tolTnw
+  TOL/TNW 2.20 > 1 ¦ In 2027-28 the business owes ₹2.04 crore to others. The benchmark allows that only with a tangible net worth of ₹2.04 crore or more. The business has ₹92.8 lakh, so it is ₹1.11 crore short. Can the promoters’ loans of ₹15 lakh be subordinated to the bank, so that the bank counts them as net worth?
+  TOL/TNW 1.93 > 1 ¦ In 2027-28 the business owes ₹1.89 crore to others. The benchmark allows that only with a tangible net worth of ₹1.89 crore or more. The business has ₹97.8 lakh, so it is ₹91.2 lakh short. Can you bring in more capital, or borrow less?
+
+## report
+
+deficit
+  Sales ₹50 lakh − materials ₹35 lakh − fixed costs ₹20 lakh = −₹5 lakh ¦ In the first full year, sales do not cover the costs and drawings, even before any EMI. Which costs can be reduced, or how can sales be increased?
+
+limitAboveGap
+  Limit ₹20.77 lakh > ₹9.23 lakh, the working-capital gap in 2027-28 ¦ ₹11.54 lakh of the limit is above that gap, at ₹1.21 lakh per year in interest. What is the rest of the limit needed for?
+  Limit ₹20.77 lakh > ₹9.23 lakh, the working-capital gap in 2027-28 ¦ ₹11.54 lakh of the limit is above that gap. What is the rest of the limit needed for?
+
+loanShare
+  Loan 90.86% of the cost of project > 75% usual for a loan like this ¦ Banks usually lend up to 75% of the project cost. You asked for 90.86%, which is ₹8.31 lakh more. Can the promoters bring in this amount?
+
+margin
+  Margin in 2029-30 57.5% > 2 × usual 13.9 to 14.2% ¦ You expect to keep far more of your sales, before interest, depreciation and tax, than listed manufacturers do. Have you included every cost?
+  Margin in 2029-30 45.3% > 2 × usual 20 to 22.1% ¦ You expect to keep far more of your sales, before interest, depreciation and tax, than listed services companies do. Have you included every cost?
+
+moratoriumLong
+  Moratorium 13 months > 5 months to the first sales ¦ No principal is repaid for 8 months after sales begin. Why is a moratorium this long needed?
+  Moratorium 13 months > 1 month to the first sales ¦ No principal is repaid for 12 months after sales begin. Why is a moratorium this long needed?
+
+moratoriumShort
+  Moratorium 1 month < 5 months to the first sales ¦ EMIs would start before the business earns. Who pays the EMIs until sales start?
+  Moratorium 0 months < 5 months to the first sales ¦ EMIs would start before the business earns. Who pays the EMIs until sales start?
+
+netLoss
+  Loss after tax in 2027-28: ₹82,976 ¦ A full year of sales ends in a loss once interest and depreciation are paid for. What will make the year profitable?
+
+netMargin
+  Profit after tax in 2032-33 16.12% of sales > 14.2% ¦ Listed companies in this trade keep about 14.2% of their sales, and that is before paying interest and tax. You expect to keep more than that after paying both. Have you included every cost?
+
+securityCover
+  Security cover on what the loan buys < 1.20 ¦ The assets the loan buys are worth 1.04 times the loan, and the benchmark asks for 1.20 times. Property worth ₹9.33 lakh would cover the rest. Which property or deposit can you offer as security?
+
+tenure
+  Tenure 200 months > 180 months ¦ Banks usually give a small business a term loan of up to 180 months, and you asked for 200 months. Will the machinery last as long as the loan?
+
+## projections
+
+cannot
+  Lower drawings
+  Less bank borrowing
+  Fewer debtor days
+  Fewer stock days
+  More creditor days
+  More capital
+
+cash
+  2027-28
+
+cause
+  2026-27, the weakest year; TOL/TNW 9.61; Benchmark at most 6.00; More net worth needed ₹6,79,510 ¦ Net worth: capital and retained profit.
+  2029-30, the weakest year; Cash available for repayment −₹7,23,26,868; Loan repayments due ₹5,00,000; Cash available in 2026-27 −₹5,44,68,500; DSCR −144.65; Benchmark 1.25 or more; More cash needed ₹7,29,51,868 ¦ Cash available for repayment falls that year.
+  2029-30, the weakest year; Fixed-asset cover 0.78; Benchmark at least 1.20; More net fixed assets needed ₹3,38,586 ¦ 
+  2029-30, the weakest year; The bank’s limit then ₹35,53,121; Funding gap ₹2,87,496 ¦ The bank lends no more than its limit; the rest comes from the business.
+  2026-27, the weakest year; Cash available for repayment ₹11,85,307; Loan repayments due ₹13,80,000; DSCR 0.86; Benchmark 1.25 or more; More cash needed ₹5,39,693 ¦ 
+  over the years ahead; Average DSCR 1.48; Benchmark at least 1.50; More cash to pay the loan needed ₹42,170 ¦ 
+
+count
+  The business misses 2 of 8 benchmarks, and in 2 of the coming years it needs more than the bank will lend.
+  The business misses 2 of 8 benchmarks.
+  The business meets every benchmark, but in one of the coming years it needs more than the bank will lend.
+  The business meets every benchmark, but in 2 of the coming years it needs more than the bank will lend.
+  The business misses 1 of 8 benchmarks, and in one of the coming years it needs more than the bank will lend.
+
+fix
+  Bring in ₹6,79,510 of capital this year. The bank can then allow a limit of ₹48,40,000 for 2027-28.
+  Draw 53.4% of each year’s profit, not 128.82%. The bank can then allow a limit of ₹35,06,329 for 2027-28.
+  Pay creditors in 68 days, not 61.8. The bank can then allow a limit of ₹38,18,155 for 2027-28.
+  Collect from debtors in 62 days, not 65.7. The bank can then allow a limit of ₹38,18,892 for 2027-28.
+  Hold 76 days of stock, not 80.2. The bank can then allow a limit of ₹38,19,530 for 2027-28.
+  Keep your bank borrowing at ₹21,89,941 or less in every year, not ₹35,00,000. In 2027-28 you can borrow only ₹9,60,627, because that is the bank’s limit for that year.
+  Bring in ₹1,30,16,432 of capital this year. The business then needs no limit from the bank for 2027-28.
+  Hold 1 day of stock, not 80.3. The bank can then allow a limit of ₹48,40,000 for 2027-28.
+
+missing
+  Last year’s sales, above 0
+  2025-26 (audited): the balance sheet does not balance: the assets are ₹15,00,000 more than the liabilities
+  2025-26 (audited): the balance sheet does not balance: the assets are ₹7,50,000 less than the liabilities
+  2025-26 (audited): the term loans due within 12 months are more than the term loans outstanding, 2025-26 (audited): the balance sheet does not balance: the assets are ₹24,00,000 more than the liabilities
+  Term loan repayment: last year’s books show nothing due within 12 months against ₹24,00,000 outstanding; enter the amount due, or the monthly instalment under More options
+  This year’s expected sales, as a figure above 0, or left empty
+  2024-25 (unaudited): the balance sheet does not balance: the assets are ₹5,00,000 more than the liabilities
+  2024-25 (unaudited): the balance sheet does not balance: the assets are ₹2,50,000 less than the liabilities
+  2024-25 (unaudited): the term loans due within 12 months are more than the term loans outstanding, 2024-25 (unaudited): the balance sheet does not balance: the assets are ₹28,00,000 more than the liabilities
+
+plan
+  More capital: None → ₹6,79,510 ¦ ₹48,40,000, 1.73
+  Lower drawings: 128.82% → 53.4% ¦ ₹35,06,329, 1.35
+  More creditor days: 61.8 days → 68 days ¦ ₹38,18,155, 1.50
+  Fewer debtor days: 65.7 days → 62 days ¦ ₹38,18,892, 1.49
+  Fewer stock days: 80.2 days → 76 days ¦ ₹38,19,530, 1.49
+  Less bank borrowing: ₹35,00,000 → ₹21,89,941 ¦ ₹9,60,627, 1.38
+  More capital: None → ₹1,30,16,432 ¦ No limit, 3.80
+  Fewer stock days: 80.3 days → 1 day ¦ ₹48,40,000, 1.84
+
+rule
+  The year now running: From today's date. We assume your latest books end last March. If they end in another year, change it under More options.
+  Growth: The rate you gave. We apply your growth rate to sales and to every cost, stock and dues figure that changes with sales.
+  This year: Your expected sales, or your growth rate. Part of this year is already over, so if you give your expected sales, we use that figure. If not, we use your growth rate.
+  Fixed assets: No new purchase. We assume you buy no new assets. Depreciation continues at the rate in your books.
+  Term loans: Repaid as your books show. We take the repayments and the interest rate from your books. If you plan a new loan, add it.
+  Cash credit used: The full limit the bank allows. We assume you use the full limit the bank allows each year. If the business needs more, you must bring it in.
+  Tax: At a proprietor's slab rates. We use the tax rate for your type of business, because last year's tax may include a past loss or a one-time item.
+  A proprietor's tax: The new regime's slabs. The new tax regime applies unless you choose the old one. If you have other income, your tax rate may be higher.
+  Taxable profit: As per the books. Most businesses pay their dues on time and pay partners within the tax limits. If either is not true for you, the tax is higher.
+  Other income, against a loss: Not counted as business income. We do not set a past business loss against other income, so the tax shown may be a little high. If part of it is business income, such as scrap sales, your tax may be lower.
+  Drawings or dividend: The same share of profit as last year. We assume you draw the same share of profit as last year.
+  Capital and the rest: Same as last year. We assume no new capital or promoters' loans come in and none are taken out.
+  Tax: At the flat rate for a firm or LLP. We use the tax rate for your type of business, because last year's tax may include a past loss or a one-time item.
+
+verdict
+  Meets all 8 benchmarks.
+  Misses 2 of 8 benchmarks: Current ratio, TOL/TNW. In 2 of the coming years, the business needs more money than the bank will lend.
+  Misses 6 of 8 benchmarks: Current ratio, TOL/TNW, Debt-equity, Average DSCR, Lowest DSCR, Interest cover. In 4 of the coming years, the business needs more money than the bank will lend.
+  Meets 7 of 8 benchmarks; 1 not worked out yet.
+  Misses 5 of 8 benchmarks: Current ratio, TOL/TNW, Debt-equity, Average DSCR, Lowest DSCR. In 4 of the coming years, the business needs more money than the bank will lend.
+  Misses 4 of 8 benchmarks: Current ratio, TOL/TNW, Average DSCR, Lowest DSCR. In 4 of the coming years, the business needs more money than the bank will lend.
+  Misses 2 of 8 benchmarks: Average DSCR, Lowest DSCR.
+  Misses 1 of 8 benchmarks: Fixed-asset cover.
+  Misses 2 of 8 benchmarks: Average DSCR, Lowest DSCR. In 2 of the coming years, the business needs more money than the bank will lend.
+  Misses 1 of 8 benchmarks: Fixed-asset cover. In 3 of the coming years, the business needs more money than the bank will lend.
+  Meets all 8 benchmarks. In one of the coming years, the business needs more money than the bank will lend.
+  Misses 3 of 8 benchmarks: Average DSCR, Lowest DSCR, Interest cover.
+  Misses 1 of 8 benchmarks: Average DSCR.
+  Meets all 8 benchmarks. In 2 of the coming years, the business needs more money than the bank will lend.
+  Misses 1 of 8 benchmarks: TOL/TNW. In one of the coming years, the business needs more money than the bank will lend.
+  Misses 1 of 8 benchmarks: TOL/TNW. In 2 of the coming years, the business needs more money than the bank will lend.
+  Misses 1 of 8 benchmarks: TOL/TNW.
+  Misses 2 of 8 benchmarks: Current ratio, TOL/TNW. In one of the coming years, the business needs more money than the bank will lend.
+  Misses 2 of 8 benchmarks: TOL/TNW, Fixed-asset cover.
+  Misses 3 of 8 benchmarks: Current ratio, TOL/TNW, Average DSCR. In 3 of the coming years, the business needs more money than the bank will lend.
+  Misses 2 of 8 benchmarks: TOL/TNW, Fixed-asset cover. In 3 of the coming years, the business needs more money than the bank will lend.
+
+what
+  is enough to meet the benchmarks you miss now and to cover the money the bank will not lend
+  is enough to meet the benchmarks you miss now
+  is enough to cover the money the bank will not lend

@@ -1,6 +1,6 @@
 # Sentences for Rahul to judge (UX-115.4, 30-12-2026)
 
-Read finished, with their figures, by `npm run notes -- all` (one tool: `-- dscr`, `cma`, `report` or `projections`; it marks any over 45 words). **None is changed yet.** The suggestion is a start, not a decision. The cases are made up, so the figures only show how each sentence reads.
+Read finished, with their figures, by `npm run notes -- all` (one tool: `-- dscr`, `cma`, `report` or `projections`; it marks any over 45 words). **All are rewritten (30-12-2026, ledger UX-116)**; this is the record of what was wrong. The words now stand in `docs/copy/deck.txt`. The cases are made up, so the figures only show how each sentence reads.
 
 ## Fix first: these can mislead
 

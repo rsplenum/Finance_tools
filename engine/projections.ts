@@ -366,8 +366,8 @@ function flagsOf(p: FlagsIn, x: ProjInput, limit: number): Flag[] {
     flags.push({ id: 'tl-free', text: `Your books show no interest on the term loans of ${rs(L.termLoans)}: the years ahead charge none, as on an interest-free loan; give the rate under More options if one is charged` });
   flags.push(...marginFlags(p.turnover, rs));
   const short = ahead.filter((y) => p.gap[y.id as AheadId] > 0);
-  if (short.length <= 3) for (const y of short) flags.push({ id: `gap-${y.id}`, text: `${y.fy}: the business needs ${rs(p.gap[y.id as AheadId])} more than the bank lends: a funding gap, shown as cash below nil` });
-  else flags.push({ id: 'gap', text: `The business needs more than the bank lends, a funding gap shown as cash below nil: ${inYears(short.map((y) => [rs(p.gap[y.id as AheadId]), y.fy]))}` });
+  if (short.length <= 3) for (const y of short) flags.push({ id: `gap-${y.id}`, text: `${y.fy}: the business needs ${rs(p.gap[y.id as AheadId])} more than the bank will lend, so its cash goes below zero` });
+  else flags.push({ id: 'gap', text: `The business needs more than the bank will lend, so its cash goes below zero: ${inYears(short.map((y) => [rs(p.gap[y.id as AheadId]), y.fy]))}` });
   // TAX1: where a loss lowers a later year's tax, and any still to set off after the last year.
   for (const y of p.losses ?? []) if (y.setOff > 0)
     flags.push({ id: `loss-${y.fy}`, text: `${y.fy}: ${rs(y.setOff)} of loss carried forward is set off against the profit before it is taxed` });

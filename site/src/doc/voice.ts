@@ -91,7 +91,7 @@ export const VOICE: [RegExp, string][] = [
   [/: sales grow ([\d.]+%) per year, more than ([\d.]+%), last year’s$/, ': sales are projected to grow $1 per year, against $2 in the last year'],
   [/, so the limit is worked on the /, ', so the limit is assessed on the '],
   [/; short by (₹)/, '; shortfall of $1'],
-  [/: the business needs (₹[\d,]+) more than the bank lends: a funding gap, shown as cash below nil/, ': the requirement exceeds the bank finance by $1: a funding gap, shown as a negative cash balance'],
+  [/: the business needs (₹[\d,]+) more than the bank will lend, so its cash goes below zero/, ': the requirement exceeds the bank finance by $1: a funding gap, shown as a negative cash balance'],
   [/^Lowest DSCR$/, 'Minimum DSCR'],
   [/^Term loans repaid$/, 'Repayment of term loans'],
   [/^Bank borrowing in the (\S+) balance sheet$/, 'Bank borrowings as per the $1 balance sheet'],

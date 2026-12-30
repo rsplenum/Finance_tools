@@ -2456,7 +2456,7 @@ export interface WayRow {
   /** The one way worth asking a lender for: it adds the data's share or more to the one-EMI loan. */
   recommended?: boolean;
   repaid: number;
-  vs?: { loan: number; interest: number; repaid: number; months: number };
+  vs?: { loan: number; interest: number; repaid: number; months: number; /** Its first EMI less the one EMI's. */ first: number };
   beaten: string[];
 }
 export function wayRows(e: Eligibility): WayRow[] {
@@ -2477,7 +2477,7 @@ export function wayRows(e: Eligibility): WayRow[] {
     ...r,
     ...(r === best ? { recommended: true } : {}),
     main: !!main && r.id === e.main && (r.id !== 'tiered' || r.way.tiers.length === main.tiers.length),
-    ...(one && r.id !== 'emi' ? { vs: { loan: r.way.largest - one.largest, interest: r.way.interest - one.interest, repaid: r.repaid - (one.largest + one.interest), months: r.way.months - one.months } } : {}),
+    ...(one && r.id !== 'emi' ? { vs: { loan: r.way.largest - one.largest, interest: r.way.interest - one.interest, repaid: r.repaid - (one.largest + one.interest), months: r.way.months - one.months, first: r.way.first - one.first } } : {}),
     beaten: rows.filter((o) => o !== r && o.way.largest >= r.way.largest && o.way.interest <= r.way.interest
       && (o.way.largest > r.way.largest || o.way.interest < r.way.interest)).map((o) => o.key),
   }));

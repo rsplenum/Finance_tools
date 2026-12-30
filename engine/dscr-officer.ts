@@ -9,12 +9,13 @@ import { cashShort, type DscrCase } from './dscr-plan';
 import { LONGEST, SHORTEST, runSeat, seatRead, withDscrSeat, type DscrPress, type DscrRun, type DscrSeat, type DscrSeatId } from './dscr-seat';
 import { LENDER, allBorrowings, type Summary } from './lender';
 import { runningLoanTerms, type LoanTerms, type RepaymentStyle } from './loan';
+import { fallsShort } from './say';
 import { MOST } from './schedule';
 import { leastWhole, money, roomTone, rs, type RoomTone } from './util';
 
 const Q = DATA.queries, CAPS = DATA.caps, CAPS_TENURE = Math.max(...DATA.stances.map((d) => d.tenureMost)), Q_SHARE = DATA.diagnosis.sharePct;
 /** Two places, four where two would put it on its benchmark. */
-const x2 = (n: number, level?: number) => (level !== undefined && Math.abs(+n.toFixed(2) - level) < 1e-9 && Math.abs(n - level) > 1e-9 ? n.toFixed(4) : n.toFixed(2));
+const x2 = (n: number, level?: number) => (level !== undefined && Math.abs(+n.toFixed(2) - level) < 1e-9 && Math.abs(n - level) > 1e-9 ? n.toFixed(4) : n.toFixed(2)).replace('-', '−');
 const at = (n: number) => n.toFixed(2);
 
 // ---- The two averages ----
@@ -138,21 +139,21 @@ export function dscrOfficerQueries(x: Pick<DscrCase, 'target' | 'def'> & Partial
   if (t.minimum !== undefined && s.minimum && low && s.minimum.dscr < t.minimum) {
     const by = short.lowest?.amount;
     add({ id: 'worst-year', field: 'amount', tone: 'stop', eq: `DSCR ${x2(s.minimum.dscr, t.minimum)} < ${at(t.minimum)} in ${low.fy}`,
-      says: `${low.fy} has the lowest DSCR. Its cash for debt service is ${rs(low.available)} against ${rs(low.service)} due${by === undefined ? '.' : `, ${rs(Math.ceil(by))} short of the ${rs(Math.round(t.minimum * low.service))} needed.`}`,
-      question: 'What closes the gap in that year: a longer tenure, a smaller loan or more profit?', fy: low.fy, is: s.minimum.dscr, norm: t.minimum, ...(by === undefined ? {} : { by }), unit: 'times' });
+      says: fallsShort({ when: `In ${low.fy}`, has: low.available, due: low.service, times: t.minimum, pay: (d) => `repay ${d}`, show: rs, up: Math.ceil, level: at(t.minimum) }),
+      question: 'Can you choose a longer tenure or a smaller loan, or earn more in that year?', fy: low.fy, is: s.minimum.dscr, norm: t.minimum, ...(by === undefined ? {} : { by }), unit: 'times' });
   }
   if (t.average !== undefined && s.average !== undefined && s.average < t.average) {
     const by = short.average, total = s.total;
     add({ id: 'average', field: 'instalments', tone: 'stop', eq: `Average DSCR ${x2(s.average, t.average)} < ${at(t.average)}`,
-      says: by !== undefined && total ? `Over the loan’s years the cash for debt service is ${rs(total.available)} against ${rs(total.service)} due, ${rs(Math.ceil(by))} short of what the average benchmark needs.` : 'Over the loan’s years the cash for debt service falls short of what the average benchmark needs.',
-      question: 'Would a longer tenure or a smaller loan bring the average up?', is: s.average, norm: t.average, ...(by === undefined ? {} : { by }), unit: 'times' });
+      says: by !== undefined && total ? fallsShort({ when: 'Over all the years of the loan', has: total.available, due: total.service, times: t.average, pay: (d) => `repay ${d}`, show: rs, up: Math.ceil, level: at(t.average) }) : 'Over all the years of the loan, the business has less cash than the average benchmark asks for.',
+      question: 'Can you choose a longer tenure or a smaller loan to raise the average?', is: s.average, norm: t.average, ...(by === undefined ? {} : { by }), unit: 'times' });
   }
 
   // 2. An average that passes only on the part years in it.
   if (t.average !== undefined && s.average !== undefined && s.average >= t.average && full.parts.length && full.average !== undefined && full.average < t.average)
     add({ id: 'part-year', field: 'instalments', tone: tested !== undefined && tested < t.average ? 'stop' : 'ask', eq: `Average ${x2(s.average, t.average)} over all years, ${x2(full.average, t.average)} over full years`,
-      says: `${full.parts.join(' and ')} ${full.parts.length > 1 ? 'have' : 'has'} only part of a year’s instalments but a whole year’s cash, which makes the average look higher. Over the full operating years it is ${x2(full.average, t.average)}.`,
-      question: 'Is the average met on full operating years alone?', is: full.average, norm: t.average, by: Math.max(0, t.average * full.service - full.available), unit: 'times' });
+      says: `${full.parts.join(' and ')} ${full.parts.length > 1 ? 'have' : 'has'} only a few instalments but a whole year’s cash, so ${full.parts.length > 1 ? 'they raise' : 'it raises'} the average. On the full years alone the average is ${x2(full.average, t.average)}, below ${at(t.average)}.`,
+      question: 'Can you choose a longer tenure or a smaller loan, so that the full years also reach the benchmark?', is: full.average, norm: t.average, by: Math.max(0, t.average * full.service - full.available), unit: 'times' });
 
   if (!c) return out;
 
@@ -174,8 +175,8 @@ export function dscrOfficerQueries(x: Pick<DscrCase, 'target' | 'def'> & Partial
     });
     const worst = found.sort((a, b) => a.bare - b.bare)[0];
     if (worst) add({ id: 'depreciation', field: 'depreciation', tone: 'ask', eq: `DSCR ${x2(worst.dscr, t.minimum)} with depreciation, ${x2(worst.bare, t.minimum)} without`,
-      says: `Profit after tax in ${worst.fy} is ${worst.pat < 0 ? `−${rs(-worst.pat)}` : rs(worst.pat)}. Repayment that year uses ${rs(worst.wear)} of depreciation, so no profit is left to replace worn-out assets.`,
-      question: 'What will pay to replace the assets when they wear out?', fy: worst.fy, is: worst.bare, norm: t.minimum, by: worst.wear, unit: 'times' });
+      says: `The business makes ${worst.pat < 0 ? `a loss of ${rs(-worst.pat)}` : worst.pat < 1 ? 'no profit' : `only ${rs(worst.pat)} of profit`} after tax in ${worst.fy}. It repays the loan ${worst.pat < 1 ? 'only' : 'mainly'} from the ${rs(worst.wear)} set aside for depreciation, which is the money meant for replacing old machines.`,
+      question: 'How will you pay for new machines when the old ones wear out?', fy: worst.fy, is: worst.bare, norm: t.minimum, by: worst.wear, unit: 'times' });
   }
 
   // 5. Other debts beside the new loan.
@@ -184,8 +185,8 @@ export function dscrOfficerQueries(x: Pick<DscrCase, 'target' | 'def'> & Partial
     const { alone, terms, other } = debts, byMin = t.minimum !== undefined && terms.minimum!.dscr < t.minimum;
     const [a, b, n, what] = byMin ? [alone.minimum!.dscr, terms.minimum!.dscr, t.minimum as number, 'Lowest DSCR'] : [alone.average as number, terms.average as number, t.average as number, 'Average DSCR'];
     add({ id: 'existing-debt', field: 'running', tone: 'stop', eq: `${what} ${x2(a, n)} on the new loan alone, ${x2(b, n)} with existing loans`,
-      says: `The new loan alone meets the benchmark. The existing loans take the DSCR below ${at(n)}${other ? `: they need ${rs(Math.round(other.amount))} in ${other.fy}` : ''}.`,
-      question: 'Can an existing loan be closed, or its tenure extended, before this one is drawn?', ...(other ? { fy: other.fy, by: other.amount } : {}), is: b, norm: n, unit: 'times' });
+      says: `The new loan alone meets the benchmark. ${other ? `The existing loans also need ${rs(Math.round(other.amount))} in ${other.fy}, so` : 'With the existing loans added,'} the ${byMin ? 'lowest' : 'average'} DSCR falls to ${x2(b, n)}, below ${at(n)}.`,
+      question: 'Can you close an existing loan, or extend its tenure, before you take this one?', ...(other ? { fy: other.fy, by: other.amount } : {}), is: b, norm: n, unit: 'times' });
   }
   if (debts.all && meets(debts.terms) && !meets(debts.all) && debts.all.minimum && debts.terms.minimum) {
     const byMin = t.minimum !== undefined && debts.all.minimum.dscr < t.minimum;
@@ -199,20 +200,20 @@ export function dscrOfficerQueries(x: Pick<DscrCase, 'target' | 'def'> & Partial
   const held = [c.loan, ...(c.loan.alongside?.loans ?? [])].map(holidayBurden).filter((h): h is HolidayBurden => !!h && (h.months > Q.holidayMonths || (h.pct ?? 0) >= Q.addedPct)).sort((a, b) => (b.added ?? b.paid ?? 0) - (a.added ?? a.paid ?? 0))[0];
   if (held) add(held.added !== undefined
     ? { id: 'moratorium', field: 'moratoriumMonths', tone: 'ask', eq: `${held.months}-month moratorium: ${rs(Math.round(held.added))} of interest capitalised`,
-      says: `A ${held.months}-month moratorium adds ${rs(Math.round(held.added))} of capitalised interest to the loan and raises each instalment by ${rs(Math.round(held.adds as number))}.`,
-      question: 'Can the interest be paid as it falls due, or the moratorium be shorter?', is: held.months, norm: Q.holidayMonths, by: held.added, unit: 'months' }
+      says: `During the ${held.months}-month moratorium, ${rs(Math.round(held.added))} of interest is added to the loan. This raises each instalment by ${rs(Math.round(held.adds as number))}.`,
+      question: 'Can you pay the interest every month during the moratorium, or choose a shorter one?', is: held.months, norm: Q.holidayMonths, by: held.added, unit: 'months' }
     : { id: 'moratorium', field: 'moratoriumMonths', tone: 'ask', eq: `${held.months} months’ moratorium > ${Q.holidayMonths}`,
-      says: `${rs(Math.round(held.paid ?? 0))} of interest falls due in the moratorium, before any principal is repaid.`,
-      question: 'What pays that interest, and why does the project need this long?', is: held.months, norm: Q.holidayMonths, by: held.paid, unit: 'months' });
+      says: `The moratorium is ${held.months} months; banks usually allow ${Q.holidayMonths}.${Math.round(held.paid ?? 0) ? ` You must still pay ${rs(Math.round(held.paid ?? 0))} of interest during it.` : ''}`,
+      question: 'Why does the project need this long, and from what money will you pay the interest?', is: held.months, norm: Q.holidayMonths, by: held.paid, unit: 'months' });
 
   // 7. A case that passes with little in hand.
   if (t.minimum !== undefined && !shortfall(s, t)) {
     const thin = (press: DscrPress) => { const m = runSeat(c, {}, press)?.statement.minimum; return m && m.dscr < (t.minimum as number) ? m : undefined; };
     const rate = thin({ ratePoints: Q.ratePoints }), profit = thin({ profitPct: Q.profitPct });
     if (rate) add({ id: 'thin-rate', field: 'ratePct', tone: 'ask', eq: `Rate +${Q.ratePoints} point → DSCR ${x2(rate.dscr, t.minimum)} in ${rate.fy}`,
-      says: `With the interest rate ${Q.ratePoints} point higher, ${rate.fy} falls below ${at(t.minimum)}.`, question: 'Is the rate fixed? If it floats, what covers a rise?', fy: rate.fy, is: rate.dscr, norm: t.minimum, unit: 'times' });
+      says: `If the interest rate rises by ${Q.ratePoints} percentage point, the DSCR in ${rate.fy} drops to ${x2(rate.dscr, t.minimum)}, below ${at(t.minimum)}.`, question: 'Is the interest rate fixed? If not, how will you pay a higher instalment?', fy: rate.fy, is: rate.dscr, norm: t.minimum, unit: 'times' });
     if (profit) add({ id: 'thin-profit', field: 'pbdit', tone: 'ask', eq: `Profit −${Q.profitPct}% → DSCR ${x2(profit.dscr, t.minimum)} in ${profit.fy}`,
-      says: `With the profit before interest, depreciation and tax ${Q.profitPct}% lower, ${profit.fy} falls below ${at(t.minimum)}.`, question: 'Which orders or contracts make the profit certain?', fy: profit.fy, is: profit.dscr, norm: t.minimum, unit: 'times' });
+      says: `If the profit before interest, depreciation and tax falls by ${Q.profitPct}%, the DSCR in ${profit.fy} drops to ${x2(profit.dscr, t.minimum)}, below ${at(t.minimum)}.`, question: 'Which confirmed orders or contracts support this profit?', fy: profit.fy, is: profit.dscr, norm: t.minimum, unit: 'times' });
   }
   return out;
 }

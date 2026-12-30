@@ -217,7 +217,7 @@ describe('projections: the inputs that failed before PROJ1b', () => {
     const p = ok(CASE_Q);
     expect(p.bankAt).toEqual({ est: 5800000, p1: 4840000, p2: 5324000, p3: 5856400 });
     expect(p.gap).toEqual({ est: 0, p1: 653683, p2: 313769, p3: 0 });
-    expect(p.flags.find((f) => f.id === 'gap-p1')!.text).toBe('2027-28: the business needs ₹6,53,683 more than the bank lends: a funding gap, shown as cash below nil');
+    expect(p.flags.find((f) => f.id === 'gap-p1')!.text).toBe('2027-28: the business needs ₹6,53,683 more than the bank will lend, so its cash goes below zero');
     expect(projFixes(CASE_Q)!.missed).toContain('funds');
     // Asking for more bank borrowing than the limit lends nothing more.
     expect(yearOf(ok({ ...CASE_Q, bankWc: 9000000 }), 'p1').f.bankWc).toBe(4840000);

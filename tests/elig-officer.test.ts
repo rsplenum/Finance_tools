@@ -167,7 +167,7 @@ describe('why it falls short', () => {
     near(r.income, worth(54000, 8.5, 360)); near(r.eligible, worth(54000, 8.5, 186));
     expect(d.short).toBe(90 * L - r.eligible);
     expect(d.drivers).toEqual(['income', 'age']);
-    expect(d.says).toContain('your income supports at most ₹70.22 lakh, and the age');
+    expect(d.says).toContain('Your income supports at most ₹70.22 lakh. Your loan is also');
   });
   it('the age alone where it explains the whole of it', () => {
     const i = home(90000, { wanted: 60 * L, asset: { value: 200 * L, marginPct: 20 } });

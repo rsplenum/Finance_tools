@@ -31,6 +31,15 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-116 (30-12-2026), the sentences of all five tools, and why unclear ones keep coming back (row WORDS-TOOLS).**
+
+| # | In Rahul's words | Seen before | Answer | Skill | State |
+|---|---|---|---|---|---|
+| 1 | "Fix all the sentences in the list, misleading five first" | UX-115.4 (the list), UX-114 | Every sentence of `docs/rows/elig-one-loan/sentences.md` rewritten, with the ones like it: DSCR, CMA, project report, projections, eligibility. The five that misled now say every amount they compare | plain-finance-copy | Done |
+| 2 | "investigate and fix the root cause so that it is fixed once and for all time" | UX-50, UX-65, UX-114, O20, O21, O23 | **Cause**: a sentence was typed apart from its sum, left out an amount it compared, and nobody saw it finished on an extreme case; the bans catch phrases, not missing figures. **Fix**: officer notes built from facts (`engine/say.ts`); every finished sentence in one file, `docs/copy/deck.txt` (`npm run deck`), on ordinary and bent cases, whose test reads each sentence's own arithmetic; the `slop-reader` reads the deck as one named reader; rule 12a. The first run found 21 faults in 15,879 sentences that every review had passed, the reader 28 more | plain-finance-copy, money-maths-checks | Done; no check can promise tone, so Rahul reads the deck's diff in a PR |
+| 3 | "it is also affecting my other projects … maybe we can also help others by sharing our solution" | new | `plugins/finished-copy/`: the same skill, reader and script for any repo, with no finance in it | none | Built; Rahul chooses where it goes and its licence |
+| 4 | Found on the way | new | Equal principal said its loan was larger "because this way starts with a lower EMI" where its first EMI was higher (₹75,635 against ₹59,998). `WayRow.vs.first` now gives the reason its fact | money-maths-checks | Done |
+
 **UX-115 (30-12-2026), four faults on `/eligibility/`, on one worked case (salary ₹90,000, home ₹80 lakh, own money ₹15 lakh, four running loans).** "No new features, no engine formula changes, no site-wide word replacement."
 
 | # | In Rahul's words | Seen before | Answer | Skill | State |

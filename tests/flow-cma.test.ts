@@ -148,7 +148,7 @@ describe('CMA: no term loan, so the DSCR and FACR are not counted', () => {
     [y, { ...K.figures[y], termLoans: '0', tlDue12: '0', tlInterest: '0', capital: String(cap[y] * 100000) }])) as CmaState['figures'] };
   const lv = levelsOf(s)!;
 
-  it('the three show their reason, and the verdict counts only those that apply, none "not read yet"', () => {
+  it('the three show their reason, and the verdict counts only those that apply, none "not worked out yet"', () => {
     for (const id of ['dscrAverage', 'dscrLowest', 'facr']) expect(lv.checks!.find((c) => c.id === id)!.worst, id).toMatch(/^No term loan/);
     // DESK-CMA: the limit within the MPBF, the closing cash and the net long-term funds stand beside the eight ratios, with the ISCR.
     const out = lv.checks!.filter((c) => /^No term loan/.test(c.worst ?? '')).map((c) => c.id);
@@ -256,7 +256,7 @@ describe('Projections: no term loan, so the DSCR and FACR are not counted', () =
       expect(k.na, id).toMatch(/No term loan/);
     }
     expect(v.checks.some((c) => c.worst === '0.00')).toBe(false);
-    expect(v.verdict).not.toMatch(/not read yet/i);
+    expect(v.verdict).not.toMatch(/not worked out yet/i);
   });
 
   it('the papers say "Not applicable"', () => {

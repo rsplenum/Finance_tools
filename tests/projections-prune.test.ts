@@ -109,8 +109,8 @@ describe('each early choice rules out what does not apply to it (Rahul, 28-11-20
   it.each(['yes', 'no'] as Kind[])('other income: said as an assumption with its reason on the page, left out when the books show none, and never on a paper (audited %s; D-DOC-36)', async (a) => {
     const s = caseOf(a, 'firm', 'some', 'some');
     const said = rulesFor(s).find((r) => r.id === 'otherIncome');
-    expect(said?.brief).toBe('None of it the business\'s');
-    expect(said?.reason).toContain('the tax is overstated');
+    expect(said?.brief).toBe('Not counted as business income');
+    expect(said?.reason).toContain('the tax shown may be a little high');
     // None in any year typed: the same profit, the other income moved into sales, so the years still join.
     const moved = (y: Record<HeadId, string>) => ({ ...y, sales: String(Number(y.sales) + Number(y.otherIncome)), otherIncome: '0' });
     const none = { ...s, books: { before: a === 'no' ? moved(s.books.before) : s.books.before, last: moved(s.books.last) } };
