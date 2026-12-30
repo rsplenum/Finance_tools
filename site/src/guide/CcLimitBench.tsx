@@ -63,11 +63,11 @@ export default function CcLimitBench({ calc: c, who, rows, go }: { calc: C; who:
           : !l || !t || !m || !lead ? <p class="text-ink">Not calculated: the net working capital is more than the current assets, or the sales or current assets are nil. Check those figures.</p> : <>
           <Headline label={above ? 'Cash credit limit by the second method' : 'Cash credit limit by the turnover method'} value={whole(lead.limit)}
             tone={lead.short > 0 ? 'bad' : 'good'}
-            badge={lead.short > 0 ? `Net working capital ${whole(lead.short)} short of the ${leadMargin}% margin` : `Net working capital covers the ${leadMargin}% margin`} />
+            badge={lead.short > 0 ? lead.nwc > 0 ? `The ${leadMargin}% margin is ${whole(lead.margin)}, but net working capital is ${whole(lead.nwc)}: bring in ${whole(lead.short)} more` : `No net working capital: bring in the ${leadMargin}% margin of ${whole(lead.margin)}` : `Net working capital covers the ${leadMargin}% margin`} />
           <MethodBar title={`Turnover method: ${T.needPct}% of sales`} base={t.need} limit={t.limit} own={t.need - t.limit} nwc={t.nwc} short={t.short} scale={scale}
             note={above ? `Not used: the limit is above ${whole(T.maxLimit)}` : undefined} />
-          <MethodBar title="Second method: the working capital gap" base={m.gap} limit={m.limit} own={Math.max(0, m.gap) - m.limit} nwc={m.nwc} short={m.short} scale={scale} />
-          {above
+          <MethodBar title="Second method: the working capital gap" base={Math.max(0, m.gap)} limit={m.limit} own={Math.max(0, m.gap) - m.limit} nwc={m.nwc} short={Math.min(m.short, Math.max(0, m.gap))} scale={scale} />
+          {above && m.gap <= 0 ? <p class="mt-4 text-sm text-ink">The other current liabilities already pay for all the current assets, so there is no working capital gap for a cash credit to fund.</p> : above
             ? <Sum name="Limit" op="−" terms={[`gap ${whole(m.gap)}`, taken(m)]} result={whole(m.limit)} />
             : <Sum name="Limit" op="−" terms={[`need ${whole(t.need)}`, taken(t)]} result={whole(t.limit)} />}
           <Go href={changed ? cmaHref(sales) : cmaHref()} cta={changed ? 'Open the CMA data with these sales' : go.cta} />

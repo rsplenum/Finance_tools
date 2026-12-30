@@ -39,6 +39,7 @@ import {
 import type { Misfit } from '../../../engine/estimate-links';
 import { FloorGlyph, TierGlyph } from './glyphs';
 import { Sketch } from './sketch';
+import { groupedFlag } from './screen-words';
 import type { CompareCell, DrawerView, LineView, PlanPreview, PlanView, RoomView, RungView, SectionView, WhyView } from './plan-model';
 import { previewOf, useWork, WORKING, type Work } from './plan-work';
 import type { Bhk, ExtraKind, Level } from '../../../engine/architect';
@@ -584,7 +585,7 @@ export function Rooms({ s, v, update, simple }: { s: PlanState; v: PlanView; upd
  */
 /** The estimate's assumptions as rows read at a glance (NEW4): Simple's and Expert's alike. */
 export const assumedRows = (v: PlanView): AssumedRow[] => v.assumed.map((a, i) => ({
-  id: String(i), what: a.what, value: a.brief, full: a.shown, reason: a.reason, why: beyond(a.why, a.reason) || undefined, own: a.own,
+  id: String(i), what: a.what, value: groupedFlag(a.brief), full: groupedFlag(a.shown), reason: a.reason, why: beyond(a.why, a.reason) || undefined, own: a.own,
   sources: a.sources.map((x) => ({ what: x.what, ...(x.url ? { url: x.url } : {}) })),
 }));
 
@@ -645,8 +646,8 @@ export function HomeBoxes({ s, v, update, why }: { s: PlanState; v?: PlanView; u
       </label>
       
     </ProSlot></div>}
-    {s.kind === 'build' && rule && <div class="mt-8 max-w-xs"><TextField id="fld-steel" pro label="Steel, in kg a sq ft" inputMode="decimal" value={s.steel ?? ''} byDefault={rule.steel} keepBlank invalid={steelBad}
-      hint={`${why('Structure') ?? ''} ${rule.band} kg fits these floors.`.trim()} said={steelBad ? fault(`Type the steel in kg a sq ft, from 1 to 10, for example 4. Until then the estimate uses ${rule.steel} kg.`) : undefined}
+    {s.kind === 'build' && rule && <div class="mt-8 max-w-xs"><TextField id="fld-steel" pro label="Steel, in kg per sq ft" inputMode="decimal" value={s.steel ?? ''} byDefault={rule.steel} keepBlank invalid={steelBad}
+      hint={`${why('Structure') ?? ''} ${rule.band} kg fits these floors.`.trim()} said={steelBad ? fault(`Type the steel in kg per sq ft, from 1 to 10, for example 4. Until then the estimate uses ${rule.steel} kg.`) : undefined}
       onCommit={(t) => update((x) => withSteel(x, t))} /></div>}
     {s.kind === 'build' && <div class="mt-8"><ProSlot id="pl-sewer" mine={s.sewer} reason={why('Water')} onBack={() => update((x) => withSewer(x, false))}>
       <label for="fld-sewer" class="flex min-h-6 items-center gap-2 text-base text-ink">

@@ -108,7 +108,7 @@ export function CaseChecks({ view }: { view: CaseView }) {
  * figure open under it in a small table. Every figure is the engine's (industry-view.ts `caseView`); only a column's
  * height is worked here, its place on the scale. */
 export function CaseYears({ view, testid }: { view: CaseView; testid: string }) {
-  const n = (r: CaseView['years'][number]) => (r.ratio === undefined ? undefined : Number(r.ratio));
+  const n = (r: CaseView['years'][number]) => (r.ratio === undefined ? undefined : Number(r.ratio.replace('−', '-')));
   const top = Math.max(view.level ?? 0, ...view.years.map((r) => n(r) ?? 0)) * 1.18 || 1;
   const at = (x: number) => `${Math.min(100, Math.max(0, (x / top) * 100))}%`;
   const short = (fy: string) => fy.replace(/^\d\d(\d\d)-(\d\d)$/, '$1-$2');

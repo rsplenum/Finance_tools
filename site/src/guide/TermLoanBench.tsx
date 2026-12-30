@@ -45,7 +45,7 @@ export default function TermLoanBench({ start, who, rows, cta }: { start: Case<K
                 <tbody>{m.years.map((y, i) => <tr key={y.year} class="text-ink"><th scope="row" class="px-2 py-1.5 pl-3 text-left font-normal sm:px-4">{i + 1}</th>{[y.interest, y.principal, y.closing].map((v, k) => <td key={k} class="whitespace-nowrap px-2 py-1.5 text-right last:pr-3 sm:px-4">{inr(Math.round(v))}</td>)}</tr>)}</tbody>
               </table>
             </div>
-            {m.added > 0 && <p class="mt-3 text-sm text-ink-muted">{rs(m.added)} of interest is added to the loan before the first EMI, so the EMIs repay {rs(m.base)}.</p>}
+            {m.added > 0 && <p class="mt-3 text-sm text-ink-muted">During the moratorium, {rs(m.added)} of interest is added to the loan of {rs(amount!)}, so the EMIs repay {rs(m.base)}.</p>}
             <Go href={scheduleHref({ amount, rate, tenure: years * 12, holiday, treat })} cta={cta} />
           </>}
       </div>

@@ -14,7 +14,7 @@ export const WORKING = 'Calculating';
 export const LOAD_FAILED = 'The rates did not load: check the connection, then reload the page. Your answers are kept.';
 
 let work: Work | undefined, failed = false, loading: Promise<Work> | undefined;
-const load = () => (loading ??= import('./plan-model').then((m) => (work = m), (e) => { failed = true; throw e; }));
+export const load = () => (loading ??= import('./plan-model').then((m) => (work = m), (e) => { failed = true; throw e; }));
 // Fetched as the island's script runs, before it hydrates, so the download overlaps the first render.
 if (typeof window !== 'undefined') load().catch(() => {});
 

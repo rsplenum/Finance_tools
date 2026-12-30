@@ -477,3 +477,763 @@ what
   is enough to meet the benchmarks you miss now and to cover the money the bank will not lend
   is enough to meet the benchmarks you miss now
   is enough to cover the money the bank will not lend
+
+## home-loan
+
+home-sliders
+  Drag a slider, or tap a figure in the table to type the exact figure. To add several EMIs or salaries, type them with a plus sign between, as in 12000+8500. On a keyboard, press Tab to reach a slider, then move it with the arrow keys or the Page Up, Page Down, Home or End keys.
+
+home-sliders-note
+  Banks allow all your EMIs together up to 60% of your salary (FOIR), so your salary supports a loan of ₹39,19,000.
+  Add your date of birth to see your age at the last EMI. For salaried borrowers, 60 is the usual retirement age.
+  After your cash, you need ₹39,19,000, which is ₹13,06,000 more than your salary supports. Increase your down payment to ₹22,86,000, or add a co-applicant.
+  After your cash, you need ₹50,00,000, which is ₹19,07,000 more than your salary supports. Increase your down payment to ₹31,57,000, or take a longer tenure.
+  A bank may lend up to 80% of this home’s value, which is ₹39,19,000.
+  So pay at least ₹9,80,000 as down payment. Your salary supports a larger loan of ₹3,91,96,000, but a bank cannot lend more than this limit.
+  This home costs ₹48,99,000, which is ₹9,80,000 more than your salary supports. Pay the difference as down payment, or add a co-applicant.
+  After your cash, you need to borrow only ₹24,49,000. You could borrow more: your salary supports up to ₹39,19,000, and RBI allows up to ₹39,19,000 on this home.
+  Pay ₹20,00,000 more (a down payment of ₹25,00,000 in all). Your salary supports a larger loan of ₹3,91,96,000, but a bank cannot lend more than this limit.
+  This home costs ₹62,50,000, which is ₹31,57,000 more than your salary supports. Pay the difference as down payment, or take a longer tenure.
+
+home-sliders-result
+  Down payment needed, ₹13,06,000 more than the cash you have (G)
+
+home-walls
+  Salary & FOIR, sets the loan ₹39.19 L
+  RBI 80% cap, sets the loan ₹39.19 L
+  Home − cash, sets the loan ₹24.49 L
+
+## schedule
+
+(no id)
+  Example ₹25 L at 10.5% over 7 years with a 6-month moratorium, EMI. Reset
+  Step 5 of 5. All questions answered Print A4
+  Step 5 of 5. 1 question left
+  Total tenure 0 months Up to 600 months: type the months, or type 7 years.
+
+answer
+  The moratorium interest, ₹1,34,154, is added to the loan: the instalments repay ₹26,34,154.
+  The loan is repaid after 68 instalments, 10 before the tenure’s end.
+
+fld-rate-ask
+  31.5% per year is far above any bank's rate. If you meant 3.15%, type 3.15.
+
+fld-shares-hint
+  In order, adding up to 100: like 10, 20, 30, 40.
+
+fld-step-hint
+  Like 10; −5 for a falling instalment.
+
+sched-left-bar
+  Step 5 of 5: Your schedule · 78 instalments At a glance
+  Step 5 of 5: Your schedule 1 question left · View sheet
+
+sched-left-findings
+  Lump sum 1 ₹3 L with instalment 24
+  Rate change 1 11.5% from instalment 24
+  Total tenure 42 months, 3 years 6 months
+  Moratorium 18 months, 1 year 6 months
+
+sched-misfit-tenure
+  With one instalment every year, the time after the moratorium must be a whole number of years. After the moratorium of 6 months, 78 months are left. What fits: a total tenure of 78 months or 90 months, including the moratorium.
+
+sched-misfits-tenure
+  With one instalment every year, the time after the moratorium must be a whole number of years. After the moratorium of 6 months, 78 months are left. What fits: a total tenure of 78 months or 90 months, including the moratorium.
+
+sched-review-emi
+  The EMI ₹44,359 per month for 77 months
+  The instalment ₹1,33,880 per quarter for 25 quarters
+  The first instalment ₹53,927 and less every month after it
+  Interest only ₹21,875 per month for 77 months, then a last payment of ₹25,21,875
+  The instalment ₹39,862 per month for the first 77 months, then ₹5,39,801
+  The instalment ₹39,281 per month for the first 12 months, then the amount changes
+  The first instalment ₹42,708 and a different amount after it
+  The first instalment ₹1,61,779 and less every quarter after it
+  One payment ₹25,00,000 at the end of the tenure
+  Interest only ₹65,625 per quarter for 25 quarters, then a last payment of ₹25,65,625
+
+schedule-bar
+  The EMI: ₹44,359 per month for 77 months · total interest ₹10,91,148
+  The instalment: ₹1,33,880 per quarter for 25 quarters · total interest ₹11,12,124
+  The first instalment: ₹53,927 and less every month after it · total interest ₹9,95,295, ₹95,853 less than with EMIs
+  Interest only: ₹21,875 per month for 77 months, then a last payment of ₹25,21,875 · total interest ₹18,37,500, ₹7,46,352 more than with EMIs
+  The instalment: ₹39,862 per month for the first 77 months, then ₹5,39,801 · total interest ₹12,40,425, ₹1,49,277 more than with EMIs
+  The instalment: ₹39,281 per month for the first 12 months, then the amount changes · total interest ₹11,53,200, ₹62,052 more than with EMIs
+  The first instalment: ₹42,708 and a different amount after it · total interest ₹11,20,003, ₹28,855 more than with EMIs
+  The EMI: ₹32,052 per month for 77 months · no interest
+  The instalment: ₹96,154 per quarter for 25 quarters · no interest
+  The instalment: ₹32,052 per month for the first 77 months, then ₹31,996 · no interest
+  The first instalment: ₹1,61,779 and less every quarter after it · total interest ₹10,17,186, ₹94,938 less than with EMIs
+  One payment: ₹25,00,000 at the end of the tenure · no interest
+  Interest only: ₹65,625 per quarter for 25 quarters, then a last payment of ₹25,65,625 · total interest ₹18,37,500, ₹7,25,376 more than with EMIs
+
+schedule-hero-h
+  The EMI ₹44,359 per month for 77 months
+  The instalment ₹1,33,880 per quarter for 25 quarters
+  The first instalment ₹53,927 and less every month after it
+  Interest only ₹21,875 per month for 77 months, then a last payment of ₹25,21,875
+  The instalment ₹39,862 per month for the first 77 months, then ₹5,39,801
+  The instalment ₹39,281 per month for the first 12 months, then the amount changes
+  The first instalment ₹42,708 and a different amount after it
+  The first instalment ₹1,61,779 and less every quarter after it
+  One payment ₹25,00,000 at the end of the tenure
+  Interest only ₹65,625 per quarter for 25 quarters, then a last payment of ₹25,65,625
+
+schedule-saves
+  The lump sum saves ₹77,706 of interest.
+
+schedule-vs-emi
+  The total interest is ₹9,95,295, ₹95,853 less than the ₹10,91,148 an EMI on this loan would cost.
+  The total interest is ₹18,37,500, ₹7,46,352 more than the ₹10,91,148 an EMI on this loan would cost.
+
+## estimate
+
+est-cost
+  About ₹12.5 lakh ₹1,247 per sq ft of carpet area.
+  About ₹77.8 lakh ₹2,592 per sq ft of built-up area.
+
+est-drawn-height-facts
+  2 floors of 1,500 sq ft · 10 ft floor to floor
+  1 floor of 3,000 sq ft · 10 ft floor to floor
+
+est-drawn-plan-facts
+  2 bedrooms, living and dining, kitchen, 2 bathrooms, balcony
+  4 bedrooms, living and dining, kitchen, 4 bathrooms, sit-out
+  5 bedrooms, living and dining, kitchen, 5 bathrooms, pooja room, study, sit-out
+  1 bedroom, living and dining, kitchen, 1 bathroom, balcony
+  5 bedrooms, living and dining, kitchen, 5 bathrooms, pooja room, study, 3 open terraces
+  4 bedrooms, living and dining, kitchen, 4 bathrooms, 4 open terraces
+
+est-drawn-plan-rules
+  2 rules could not be kept with these rooms:
+
+est-drawn-plot-facts
+  58 × 41 ft, 2,392 sq ft · Wall, gate and paving
+
+est-drawn-plot-sketch read aloud
+  The plot from above, 58 ft by 41 ft: the house 43 ft by 35 ft in it; a wall 4.9 ft high round it with a 10 ft gate; the open ground paved.
+
+est-drawn-section read aloud
+  A cut through the living and dining: the ceiling 9.5 ft high, the Code minimum 9 ft; doors 6.9 ft high; windows from 2.5 ft up.
+  A cut through the house: 2 floors, 10 ft floor to floor with 9.5 ft ceilings; a 3.3 ft parapet and an 8.9 ft stair cabin on the terrace with a 1,000 litre tank; a 3,000 litre sump and a 9,000 litre septic tank.
+  A cut through the house: 5 floors, 10 ft floor to floor with 9.5 ft ceilings; a 3.3 ft parapet and an 8.9 ft stair and lift cabin on the terrace, the lift’s well from a 4.4 ft pit to 13.8 ft over the top floor, with a 1,000 litre tank; a 3,000 litre sump and a 9,000 litre septic tank.
+  A cut through the house: 1 floor, 10 ft floor to floor with 9.5 ft ceilings; a 3.3 ft parapet and an 8.9 ft stair cabin on the terrace with a 1,000 litre tank; a 3,000 litre sump and a 9,000 litre septic tank.
+
+est-drawn-tile-city
+  × 1 is the average labour cost of these cities. Labour costs less in a city below × 1, and more in a city above it.
+
+est-drawn-tile-structure
+  Rules of thumb; 5.25 kg of steel per sq ft
+
+est-early
+  This appears once the case can be calculated. It needs a larger built-up area or fewer floors: the outer walls and stairs of 5 floors take more than half of the area, so too little is left for the rooms.
+
+est-left-bar
+  A Standard renovation · ₹12.5 lakh At a glance
+  Premium interiors · ₹21 lakh At a glance
+  A Luxury renovation · ₹55.1 lakh At a glance
+  A Premium new house · ₹77.8 lakh At a glance
+  A Standard new house · ₹73.6 lakh At a glance
+  Step 6 of 6: Estimate Your estimate · At a glance
+  A Basic renovation · ₹8.4 lakh At a glance
+  Standard interiors · ₹12.5 lakh At a glance
+  A Basic new house · ₹61.9 lakh At a glance
+
+est-left-findings
+  Rooms 2 bedrooms, living and dining, kitchen, 2 bathrooms, balcony
+  Rooms 4 bedrooms, living and dining, kitchen, 4 bathrooms, sit-out
+  Rooms 5 bedrooms, living and dining, kitchen, 5 bathrooms, pooja room, study, sit-out
+  Bedroom 2 10.1 × 8.42 ft Below the Code's 9.5 sq m (102 sq ft) for this room.
+  Kitchen 7.87 × 6.3 ft Below the Code's 5 sq m (54 sq ft) for this room.
+  Bathroom 1 (attached) 6.07 × 3.79 ft Below the Code's 2.8 sq m (30 sq ft) for this room.
+  Bathroom 2 6.07 × 3.79 ft Below the Code's 2.8 sq m (30 sq ft) for this room.
+  Rooms 1 bedroom, living and dining, kitchen, 1 bathroom, balcony
+  Main bedroom 9.41 × 7.84 ft Below the Code's 9.5 sq m (102 sq ft) for this room.
+  Study 8.64 × 7.2 ft Below the Code's 9.5 sq m (102 sq ft) for this room.
+  Rooms 5 bedrooms, living and dining, kitchen, 5 bathrooms, pooja room, study, 3 open terraces
+  Rooms 4 bedrooms, living and dining, kitchen, 4 bathrooms, 4 open terraces
+
+est-plan-rules
+  2 rules could not be kept with these rooms:
+
+est-verdict
+  Estimated cost Not yet. It needs a larger built-up area or fewer floors: the outer walls and stairs of 5 floors take more than half of the area, so too little is left for the rooms.
+
+fld-carpet-said
+  Too small for 12 floors: the outer walls and stairs would take more than half. Type at least 5,204 sq ft, or choose fewer floors.
+
+pl-extent-essentials
+  13.4 (₹13,36,431): The kitchen, wardrobes, wiring and lights, and paint
+
+pl-extent-finished
+  77.8 (₹77,77,024): Every floor, wall, ceiling, bathroom, light and the kitchen finished
+
+pl-extent-fitted
+  19.9 (₹19,89,146): The full renovation, with wardrobes, appliances, a TV, fridge and computer, piped gas, smart controls, furniture and soft furnishings
+  15.8 (₹15,82,600): The essentials, with false ceilings, appliances and smart controls
+  98.0 (₹98,04,551): Ready to live, with wardrobes, appliances, a TV, fridge and computer, piped gas, a bore well and solar, smart controls, furniture and soft furnishings
+
+pl-extent-full
+  12.5 (₹12,47,185): Every finish and service renewed: floors, walls, ceilings, bathrooms, kitchen, doors and windows, wiring, lights and plumbing
+
+pl-extent-furnished
+  21.0 (₹20,95,798): Fitted, with furniture and soft furnishings: what a semi-finished flat from a builder needs
+
+pl-extent-services
+  52.7 (₹52,67,742): The shell with its doors, windows, wiring, plumbing and the works round the plot, ready for the finishes
+
+pl-extent-shell
+  39.8 (₹39,76,818): The structure, the terrace, the outside walls, the stairs and the water; nothing finished inside
+
+pl-extent-wet
+  8.0 (₹7,96,640): The refresh, with the kitchen, the bathrooms, their waterproofing, plumbing and wiring renewed
+
+pl-extent-whole
+  35.5 (₹35,52,017): Furnished, with the floors, bathrooms, doors and windows, plumbing, piped gas and a TV, fridge and computer: what a bare-shell flat from a builder needs
+
+pl-flag
+  A 2 BHK is usually 650–850 sq ft of carpet area; yours is 1,000.
+  A house of 5 floors is a high-rise by the Model Building Bye-Laws 2016 (above four storeys, or 15 m and more): your city's bye-laws decide whether it may be built on your plot, its lift and its fire safety, and a structural engineer must design its frame. This estimate counts one lift and more steel; it prices no fire safety works.
+  Kitchen works out at 4.61 sq m, below the Code's 5 sq m: is the carpet area right for 2 BHK?
+  Bathroom 1 (attached) works out at 2.14 sq m, below the Code's 2.8 sq m: is the carpet area right for 2 BHK?
+  Bathroom 2 works out at 2.14 sq m, below the Code's 2.8 sq m: is the carpet area right for 2 BHK?
+  Bedroom 2 works out at 7.90 sq m, below the Code's 9.5 sq m: is the carpet area right for 2 BHK?
+  Main bedroom works out at 6.85 sq m, below the Code's 9.5 sq m: is the carpet area right for 3 BHK?
+  This estimate comes to ₹2,101 per sq ft of built-up area; houses in Hyderabad built to a standard finish cost ₹1,500–1,970 per sq ft at prevailing prices.
+  This estimate comes to ₹2,581 per sq ft of built-up area; houses in Chennai built to a standard finish cost ₹1,580–2,080 per sq ft at prevailing prices.
+  Study works out at 5.77 sq m, below the Code's 9.5 sq m: is the carpet area right for 5 BHK?
+  No room is on the second floor: its 2,060 sq ft is priced as an open terrace (waterproofing, anti-skid tiles, a drain and a light), with a door from its passage. Add a room, or build fewer floors.
+  No room is on the third floor: its 2,060 sq ft is priced as an open terrace (waterproofing, anti-skid tiles, a drain and a light), with a door from its passage. Add a room, or build fewer floors.
+  No room is on the fourth floor: its 1,536 sq ft is priced as an open terrace (waterproofing, anti-skid tiles, a drain and a light), with a door from its passage. Add a room, or build fewer floors.
+  This estimate comes to ₹2,626 per sq ft of built-up area; houses in Delhi NCR built to a standard finish cost ₹1,720–2,260 per sq ft at prevailing prices.
+
+pl-note
+  At Premium this estimate comes to ₹2,592 per sq ft of built-up area; houses in Hyderabad built to a standard finish cost ₹1,500–1,970 per sq ft at prevailing prices. Premium is a dearer finish, so it costs more.
+  A 4 BHK is usually 1,300–1,700 sq ft of carpet area; yours is 2,527.
+  Each of the 2 floors has 1,264 sq ft of carpet area for its rooms and its passage (the built-up area less the outer walls and the stair). The shared rooms are on the ground floor, and the main bedroom is on the floor above.
+  The structure's materials and labour are rules of thumb for each sq ft of built-up area. A structural engineer's design and quantities replace them; more floors, poor soil or seismic zone IV or V usually need more steel. IS 456's lowest grade of reinforced concrete is M25 in the ground and the rain, and M30 in coastal air, as in Mumbai and Chennai.
+  The walls and ceilings to paint come to 3.96 times the carpet area, outside the usual 2.5–3.5: check the room sizes.
+  At Premium this estimate comes to ₹3,717 per sq ft of built-up area; houses in Delhi NCR built to a standard finish cost ₹1,720–2,260 per sq ft at prevailing prices. Premium is a dearer finish, so it costs more.
+  The lift is priced at prevailing prices for 6 to 8 passengers, not from a maker's quotation: ask lift makers to quote for your well, your floors and your power supply. Its yearly maintenance contract and its licence are not in this estimate.
+  Each of the 5 floors has 466 sq ft of carpet area for its rooms and its passage (the built-up area less the outer walls, the stair and the lift). The shared rooms are on the ground floor, and the main bedroom is on the floor above.
+  The rooms are planned as one home of 2,715 sq ft of carpet area, the built-up area less the outer walls and the stair.
+
+pl-room-terrace-2
+  Open terrace (second floor) 2,060 sq ft
+
+pl-room-terrace-3
+  Open terrace (third floor) 2,060 sq ft
+
+pl-room-terrace-4
+  Open terrace (fourth floor) 1,536 sq ft
+
+pl-strip-1
+  8.4 (₹8,40,271), floors like Double-charge vitrified tiles, 600 × 600 mm
+
+pl-strip-2
+  12.5 (₹12,47,185), floors like Glazed vitrified tiles, 800 × 800 mm
+
+pl-strip-3
+  18.3 (₹18,30,111), floors like Large vitrified slabs, 800 × 1600 mm
+
+pl-strip-4
+  28.4 (₹28,41,479), floors like Indian white marble (Ambaji)
+
+pl-strip-5
+  54.7 (₹54,71,441), floors like Italian marble (Statuario)
+
+report
+  Example 6 sample cases, each calculated in full: pick one to see its inputs and results Reset
+  Step 6 of 6. All questions answered Print A4
+  The house: 2 floors of 1,500 sq ft
+  Step 6 of 6. All questions answered
+  The house: 1 floor of 3,000 sq ft
+
+## dairy
+
+(no id)
+  2 buffaloes, DSCR 1.79 Meets all 8 bank benchmarks
+  Cycle follows NABARD’s dairy model; starting prices are illustrative 2026 figures. Change any figure to match your local rates and quotations.
+  A part-time helper (paid for 20% of a month); the buffaloes are all bought together
+  Project cost ₹3,86,664 = Term loan ₹2,94,950 + Margin money ₹91,714 (23.7%)
+  A part-time helper (paid for 50% of a month); the buffaloes are bought in two batches: 3 first, then 2 in month 7
+  1 worker; the buffaloes are bought in two batches: 5 first, then 5 in month 7
+  2 workers; the buffaloes are bought in two batches: 10 first, then 10 in month 7
+  2 buffaloes, DSCR −0.12 Misses 6 of 8 ↓
+  Misses 6 of 8 bank benchmarks, and cash runs short in 2027-28
+
+case-why
+  Lowest DSCR is −0.12, below the 1.25 banks ask for
+  Average DSCR is 0.07, below the 1.50 banks ask for
+  Current ratio: current assets turn negative in 2031-32, as the cash runs out
+  Net worth turns negative in 2028-29, so TOL/TNW and debt-equity cannot be calculated
+  Interest cover is −8.25, below the 1.50 banks ask for
+  Cash falls short by up to ₹3,54,817, first in 2027-28
+  Fixed-asset cover is 1.11, below the 1.20 banks ask for
+  Current ratio is 1.01, below the 1.10 banks ask for
+
+dairy-years
+  DSCR year by year Benchmark 1.25 ↓ 5 years fall short of the benchmark
+  DSCR year by year Benchmark 1.25 ↓ 1 year falls short of the benchmark
+
+herd-year
+  20 L/day while the herd is in milk, then 0 L/day for 5 months.
+  0 L/day · 5 dry months with EMI still due
+  2 batches (6 months apart) All 5 bought together
+  20 L/day, rising to 50 L/day in the months both batches are in milk.
+  Milk sales every month after Month 6
+
+herd-year read aloud
+  Both buffaloes: months 1 to 9 in milk, months 10 to 14 dry, months 15 to 23 in milk, month 24 dry.
+  Daily milk, month by month: month 1: 20 L/day, month 2: 20 L/day, month 3: 20 L/day, month 4: 20 L/day, month 5: 20 L/day, month 6: 20 L/day, month 7: 20 L/day, month 8: 20 L/day, month 9: 20 L/day, month 10: 0 L/day, month 11: 0 L/day, month 12: 0 L/day, month 13: 0 L/day, month 14: 0 L/day, month 15: 20 L/day, month 16: 20 L/day, month 17: 20 L/day, month 18: 20 L/day, month 19: 20 L/day, month 20: 20 L/day, month 21: 20 L/day, month 22: 20 L/day, month 23: 20 L/day, month 24: 0 L/day.
+  Batch 1 (3 buffaloes): months 1 to 9 in milk, months 10 to 14 dry, months 15 to 23 in milk, month 24 dry.
+  Batch 2 (2 buffaloes, bought M7): months 1 to 6 not yet bought, months 7 to 15 in milk, months 16 to 20 dry, months 21 to 24 in milk.
+
+yearbar-2027-28
+  2027-28: cash available ₹2,08,800, debt service ₹76,955, DSCR 2.71. 2.71
+  2027-28: cash available ₹19,800, debt service ₹76,955, DSCR 0.26, below the benchmark. 0.26
+
+## poultry
+
+(no id)
+  1,000 birds, DSCR 1.81 Meets all 8 bank benchmarks
+  Starting prices are illustrative 2026 figures. Change any figure to match your local rates and quotations.
+  A part-time helper (paid for 40% of a month); the next flock raised in its own shed
+  Monthly feed for the flock: 3,168 kg
+  Cost of raising a flock to its first egg: ₹2,75,000
+  Project cost ₹11,10,884 = Term loan ₹6,63,750 + Margin money ₹4,47,134 (40.3%). Cash credit limit ₹2,06,250 for working capital, outside the project cost
+  Sheds and cages last for years, so a term loan funds them and is repaid over years. A flock lasts 17 months, from chick to spent hen, and its egg sales pay for the next one. The farm therefore always has funds tied up in one flock, which a cash credit limit finances, not the term loan.
+  2 workers; the next flock raised in its own shed
+  1,000 birds, DSCR 1.27 Misses 1 of 8 ↓
+  A part-time helper (paid for 20% of a month); 6 batches per year
+  Chicks, feed and vaccines per batch: ₹1,92,120
+  Project cost ₹6,32,247 = Term loan ₹3,82,500 + Margin money ₹2,49,747 (39.5%)
+  Misses 6 of 8 bank benchmarks, and cash runs short in 2027-28
+
+case-why
+  Average DSCR is 1.27, below the 1.50 banks ask for
+  Lowest DSCR is −3.35, below the 1.25 banks ask for
+  Current ratio: current assets turn negative in 2033-34, as the cash runs out
+  Net worth turns negative in 2027-28, so TOL/TNW and debt-equity cannot be calculated
+  Interest cover is −14.85, below the 1.50 banks ask for
+  Cash falls short by up to ₹39,60,730, first in 2027-28
+  Fixed-asset cover is 1.07, below the 1.20 banks ask for
+  Current ratio is 0.92, below the 1.10 banks ask for
+
+flock-cycle
+  ₹2,75,000 spent in the 5 months before the first egg
+  ₹1,92,120 spent on each batch, ₹2,19,450 received at its sale, about six weeks after the chicks arrive
+
+flock-cycle read aloud
+  Grower shed: months 1 to 5 raising the next flock, months 6 to 13 empty, months 14 to 18 raising the next flock, months 19 to 24 empty.
+  Laying house: months 1 to 5 empty, months 6 to 17 laying, month 18 cleaned, hens sold, months 19 to 24 laying.
+  Net cash each month: month 1: minus ₹1,07,000, month 2: minus ₹42,000, month 3: minus ₹42,000, month 4: minus ₹42,000, month 5: minus ₹42,000, month 6: ₹45,936, month 7: ₹45,936, month 8: ₹45,936, month 9: ₹45,936, month 10: ₹45,936, month 11: ₹45,936, month 12: ₹45,936, month 13: ₹45,936, month 14: minus ₹61,064, month 15: ₹3,936, month 16: ₹3,936, month 17: ₹3,936, month 18: ₹50,000, month 19: ₹45,936, month 20: ₹45,936, month 21: ₹45,936, month 22: ₹45,936, month 23: ₹45,936, month 24: ₹45,936.
+  Broiler shed: months 1 to 2 a batch growing, months 3 to 4 a batch growing, months 5 to 6 a batch growing, months 7 to 8 a batch growing, months 9 to 10 a batch growing, months 11 to 12 a batch growing, months 13 to 14 a batch growing, months 15 to 16 a batch growing, months 17 to 18 a batch growing, months 19 to 20 a batch growing, months 21 to 22 a batch growing, months 23 to 24 a batch growing.
+  Net cash each month: month 1: minus ₹1,21,060, month 2: ₹1,48,390, month 3: minus ₹1,21,060, month 4: ₹1,48,390, month 5: minus ₹1,21,060, month 6: ₹1,48,390, month 7: minus ₹1,21,060, month 8: ₹1,48,390, month 9: minus ₹1,21,060, month 10: ₹1,48,390, month 11: minus ₹1,21,060, month 12: ₹1,48,390, month 13: minus ₹1,21,060, month 14: ₹1,48,390, month 15: minus ₹1,21,060, month 16: ₹1,48,390, month 17: minus ₹1,21,060, month 18: ₹1,48,390, month 19: minus ₹1,21,060, month 20: ₹1,48,390, month 21: minus ₹1,21,060, month 22: ₹1,48,390, month 23: minus ₹1,21,060, month 24: ₹1,48,390.
+  Net cash each month: month 1: minus ₹1,07,000, month 2: minus ₹42,000, month 3: minus ₹42,000, month 4: minus ₹42,000, month 5: minus ₹42,000, month 6: minus ₹15,264, month 7: minus ₹15,264, month 8: minus ₹15,264, month 9: minus ₹15,264, month 10: minus ₹15,264, month 11: minus ₹15,264, month 12: minus ₹15,264, month 13: minus ₹15,264, month 14: minus ₹1,22,264, month 15: minus ₹57,264, month 16: minus ₹57,264, month 17: minus ₹57,264, month 18: ₹50,000, month 19: minus ₹15,264, month 20: minus ₹15,264, month 21: minus ₹15,264, month 22: minus ₹15,264, month 23: minus ₹15,264, month 24: minus ₹15,264.
+  Net cash each month: month 1: minus ₹1,07,000, month 2: minus ₹42,000, month 3: minus ₹42,000, month 4: minus ₹42,000, month 5: minus ₹42,000, month 6: ₹1,31,616, month 7: ₹1,31,616, month 8: ₹1,31,616, month 9: ₹1,31,616, month 10: ₹1,31,616, month 11: ₹1,31,616, month 12: ₹1,31,616, month 13: ₹1,31,616, month 14: ₹24,616, month 15: ₹89,616, month 16: ₹89,616, month 17: ₹89,616, month 18: ₹50,000, month 19: ₹1,31,616, month 20: ₹1,31,616, month 21: ₹1,31,616, month 22: ₹1,31,616, month 23: ₹1,31,616, month 24: ₹1,31,616.
+  Net cash each month: month 1: minus ₹1,07,000, month 2: minus ₹42,000, month 3: minus ₹42,000, month 4: minus ₹42,000, month 5: minus ₹42,000, month 6: ₹21,744, month 7: ₹21,744, month 8: ₹21,744, month 9: ₹21,744, month 10: ₹21,744, month 11: ₹21,744, month 12: ₹21,744, month 13: ₹21,744, month 14: minus ₹85,256, month 15: minus ₹20,256, month 16: minus ₹20,256, month 17: minus ₹20,256, month 18: ₹50,000, month 19: ₹21,744, month 20: ₹21,744, month 21: ₹21,744, month 22: ₹21,744, month 23: ₹21,744, month 24: ₹21,744.
+
+poultry-years
+  DSCR year by year Benchmark 1.25 ↓ 7 years fall short of the benchmark
+
+yearbar-2027-28
+  2027-28: cash available ₹2,77,944, debt service ₹1,36,380, DSCR 2.04. 2.04
+  2027-28: cash available −₹4,56,456, debt service ₹1,36,380, DSCR −3.35, below the benchmark. −3.35
+
+## restaurant
+
+(no id)
+  20 seats, DSCR 0.83 Misses 3 of 8 ↓
+  Starting figures are illustrative for 2026. Change any figure to match the restaurant’s own rent, menu and quotations.
+  30 guests per day, 25.5 in the first year
+  Food takes ₹35 of each ₹100 of sales
+  Rent ₹40,000 per month, 12.7% of sales
+  Project cost ₹22,52,295 = Term loan ₹14,51,250 + Margin money ₹8,01,045 (35.6%)
+  Misses 3 of 8 bank benchmarks, and cash runs short in 2027-28
+  60 seats, DSCR 1.38 Meets all 8 bank benchmarks
+
+case-why
+  Lowest DSCR is 0.83, below the 1.25 banks ask for
+  Current ratio is 0.85, below the 1.10 banks ask for
+  Interest cover is 0.43, below the 1.50 banks ask for
+  Cash falls short by up to ₹63,104, first in 2027-28
+  Average DSCR is −2.22, below the 1.50 banks ask for
+  Current ratio: current assets turn negative in 2031-32, as the cash runs out
+  Net worth turns negative in 2027-28, so TOL/TNW and debt-equity cannot be calculated
+  TOL/TNW is 5.47, above the 5.00 banks allow
+  Debt-equity is 4.03, above the 4.00 banks allow
+  Fixed-asset cover is 1.13, below the 1.20 banks ask for
+
+guest-line
+  First year, 85% of the guests 25.5 per day
+  From the second year 30 per day
+  Covers the running costs: 21.2 guests per day
+  Covers the instalments too: 26.4 guests per day
+  Daily guests for 20 seats, before tax; the loan’s instalments are ₹3,78,648 per year.
+  Each ₹100 of sales, from the second year
+  Of every ₹100 of sales, the costs and the loan instalments take ₹194.9, which is ₹94.9 more than the sales bring in.
+
+guest-line read aloud
+  First year, 85% of the guests: 25.5 guests per day, short of the 26.4 that cover the instalments.
+  From the second year: 30 guests per day, enough for the 26.4 that cover the instalments.
+  Food ₹35, Gas and small costs ₹7, Staff ₹20.3, Rent ₹12.7, Power, water, licences ₹7.9, Loan instalments ₹10, Surplus after instalments ₹7.
+  First year, 85% of the guests: 51 guests per day, enough for the 49.2 that cover the instalments.
+  From the second year: 10 guests per day, short of the 26.4 that cover the instalments.
+  Food ₹35, Gas and small costs ₹7, Staff ₹61, Rent ₹38.1, Power, water, licences ₹23.8, Loan instalments ₹30.1; short by ₹94.9 of each ₹100.
+
+restaurant-years
+  DSCR year by year Benchmark 1.25 ↓ 1 year falls short of the benchmark
+  DSCR year by year Benchmark 1.25 ↓ 5 years fall short of the benchmark
+
+yearbar-2027-28
+  2027-28: cash available ₹3,15,540, debt service ₹3,78,644, DSCR 0.83, below the benchmark. 0.83
+
+yearbar-2028-29
+  2028-29: cash available ₹6,44,400, debt service ₹3,78,644, DSCR 1.70. 1.70
+
+## hotel
+
+(no id)
+  10 rooms, owned, DSCR 1.78 Misses 1 of 8 ↓
+  Starting figures are illustrative for 2026. Change any figure to match the hotel’s own tariffs, building and quotations.
+  Built on the owner’s land in about a year; loan repaid over 10 years
+  2,373 room nights per year, 2,017 in the first year
+  The restaurant adds ₹1,225 to each room night
+  Project cost ₹1,86,39,969 = Term loan ₹1,21,20,000 + Margin money ₹65,19,969 (35.0%)
+  15 rooms, owned, DSCR 1.99 Meets all 8 bank benchmarks
+  25 rooms, leased, DSCR 2.43 Meets all 8 bank benchmarks
+  Rent ₹12,000 per room per month; loan repaid over 7 years
+  Misses 6 of 8 bank benchmarks, and cash runs short in 2028-29
+  2 workers and a part-time helper (paid for 67% of a month); about 3,750 sq ft
+  25 rooms, leased, DSCR −1.04 Misses 6 of 8 ↓
+
+case-why
+  Interest cover is 1.29, below the 1.50 banks ask for
+  Lowest DSCR is −0.01, below the 1.25 banks ask for
+  Average DSCR is 0.23, below the 1.50 banks ask for
+  Current ratio: current assets turn negative in 2037-38, as the cash runs out
+  Net worth turns negative in 2030-31, so TOL/TNW and debt-equity cannot be calculated
+  Cash falls short by up to ₹1,51,02,457, first in 2028-29
+  Current ratio is 0.95, below the 1.10 banks ask for
+  Fixed-asset cover is 1.06, below the 1.20 banks ask for
+
+hotel-years
+  DSCR year by year Benchmark 1.25 ↓ 10 years fall short of the benchmark
+  DSCR year by year Benchmark 1.25 ↓ 1 year falls short of the benchmark
+
+season-chart
+  April: 52.5% of rooms sold, ₹1,00,988 left after the costs and the EMI. 52
+  May: 49.7% of rooms sold, ₹73,732 left after the costs and the EMI. 50
+  June: 44.2% of rooms sold, ₹19,220 left after the costs and the EMI. 44
+  July: 41.4% of rooms sold, the costs and the EMI are ₹8,036 more than the sales. 41
+  August: 41.4% of rooms sold, the costs and the EMI are ₹8,036 more than the sales. 41
+  September: 47% of rooms sold, ₹46,476 left after the costs and the EMI. 47
+  October: 58% of rooms sold, ₹1,55,500 left after the costs and the EMI. 58
+  November: 69.1% of rooms sold, ₹2,64,523 left after the costs and the EMI. 69
+  December: 71.8% of rooms sold, ₹2,91,779 left after the costs and the EMI. 72
+  January: 66.3% of rooms sold, ₹2,37,267 left after the costs and the EMI. 66
+  February: 63.5% of rooms sold, ₹2,10,011 left after the costs and the EMI. 64
+  March: 58% of rooms sold, ₹1,55,500 left after the costs and the EMI. 58
+  Break-even, covers the costs and the EMI: 42.3%
+  2 months fall below the break-even line, July and August. Together they leave ₹16,072 of the costs and the EMI unpaid, so the hotel must set aside that much cash from its busy months.
+  10 rooms, owned building, in the first year, at 85% of a full year’s rooms; before tax. Each month’s occupancy is the annual average multiplied by its seasonal factor.
+  July: 41.4% of rooms sold, ₹29,376 left after the costs and the EMI. 41
+  August: 41.4% of rooms sold, ₹29,376 left after the costs and the EMI. 41
+  No month falls short. The leanest, July, still leaves ₹29,376 after the costs and the EMI.
+  25 rooms, leased building, in the first year, at 85% of a full year’s rooms; before tax. Each month’s occupancy is the annual average multiplied by its seasonal factor.
+  April: 24.2% of rooms sold, the costs and the EMI are ₹1,77,862 more than the sales. 24
+  May: 23% of rooms sold, the costs and the EMI are ₹1,90,441 more than the sales. 23
+  June: 20.4% of rooms sold, the costs and the EMI are ₹2,15,601 more than the sales. 20
+  September: 21.7% of rooms sold, the costs and the EMI are ₹2,03,021 more than the sales. 22
+  October: 26.8% of rooms sold, the costs and the EMI are ₹1,52,702 more than the sales. 27
+  November: 31.9% of rooms sold, the costs and the EMI are ₹1,02,384 more than the sales. 32
+  December: 33.2% of rooms sold, the costs and the EMI are ₹89,804 more than the sales. 33
+  January: 30.6% of rooms sold, the costs and the EMI are ₹1,14,963 more than the sales. 31
+  February: 29.3% of rooms sold, the costs and the EMI are ₹1,27,543 more than the sales. 29
+  March: 26.8% of rooms sold, the costs and the EMI are ₹1,52,702 more than the sales. 27
+  Every month falls below the break-even line. Over the whole year the costs and the EMI are ₹19,83,384 more than the sales. The owner must bring in that much, fill more rooms or raise the tariff.
+  6 months fall below the break-even line, April to September. Together they leave ₹3,41,783 of the costs and the EMI unpaid, so the hotel must set aside that much cash from its busy months.
+  6 months fall below the break-even line, April to September. Over the whole year the costs and the EMI are ₹21,077 more than the sales, so the other months do not earn enough to cover them. The owner must bring in that much, fill more rooms or raise the tariff.
+  3 months fall below the break-even line, June to August. Together they leave ₹1,27,685 of the costs and the EMI unpaid, so the hotel must set aside that much cash from its busy months.
+  9 months fall below the break-even line, February to October. Over the whole year the costs and the EMI are ₹12,25,733 more than the sales, so the other months do not earn enough to cover them. The owner must bring in that much, fill more rooms or raise the tariff.
+  5 months fall below the break-even line, May to September. Together they leave ₹2,95,658 of the costs and the EMI unpaid, so the hotel must set aside that much cash from its busy months.
+  8 months fall below the break-even line, March to October. Over the whole year the costs and the EMI are ₹12,04,575 more than the sales, so the other months do not earn enough to cover them. The owner must bring in that much, fill more rooms or raise the tariff.
+  4 months fall below the break-even line, June to September. Together they leave ₹2,70,429 of the costs and the EMI unpaid, so the hotel must set aside that much cash from its busy months.
+
+yearbar-2028-29
+  2028-29: cash available ₹35,01,428, debt service ₹19,62,494, DSCR 1.78. 1.78
+  2028-29: cash available −₹20,879, debt service ₹19,62,494, DSCR −0.01, below the benchmark. −0.01
+
+## dscr-guides
+
+(no id)
+  Benchmarks: 1.50 average, 1.25 lowest year.
+  Profit after tax ₹16,54,013 + Depreciation ₹2,40,000 + Interest on the new term loan ₹2,02,129 + Interest on existing loans ₹15,864
+  Instalments on the new term loan (principal) ₹3,24,182 + Instalments on existing loans (principal) ₹2,88,487 + Interest on the new term loan ₹2,02,129 + Interest on existing loans ₹15,864
+  The lowest year, 2027-28, has a DSCR of 1.12, below the 1.25 banks ask for. The average is 1.38, below 1.50, and it falls to 1.29 without 2032-33, which pays only part of a year’s instalments and so raises the average.
+  Profit after tax ₹4,06,248 + Depreciation ₹1,50,000 + Interest on the new term loan ₹3,26,943
+  Instalments on the new term loan (principal) ₹4,61,774 + Interest on the new term loan ₹3,26,943
+  Profit after tax ₹3,47,807 + Interest on the new term loan ₹1,24,466
+
+bench-years
+  Cash available Debt service Cash needed for a DSCR of 1.25 Each year of the loan, in rupees 2026-27 and 2032-33 pay only part of a year’s instalments, so their DSCR comes out high.
+  Cash available Debt service Cash needed for a DSCR of 1.25 Each year of the loan, in rupees ↓ 4 years fall below 1.25 2026-27 and 2032-33 pay only part of a year’s instalments, so their DSCR comes out high.
+
+read aloud
+  DSCR, 2027-28: ₹21,12,006 divided by ₹8,30,662 equals 2.54
+
+yearbar-2026-27 read aloud
+  2026-27: cash available ₹19,61,017, debt service ₹5,23,647, DSCR 3.74, part year, 5 of 12 instalments.
+
+yearbar-2027-28 read aloud
+  2027-28: cash available ₹21,12,006, debt service ₹8,30,662, DSCR 2.54.
+  2027-28: cash available ₹8,83,191, debt service ₹7,88,717, DSCR 1.12, below 1.25.
+
+## average-or-lowest
+
+(no id)
+  The dashed line is 1.25, the minimum banks commonly ask for in any year.
+  Year 1 has the lowest DSCR. A DSCR of 1.25 needs ₹19,56,825 of cash, and the year has ₹25,00,000, so ₹5,43,175 is to spare.
+  Year 1 has ₹17,00,000 of cash, but a DSCR of 1.25 needs ₹19,56,825, so it is ₹2,56,825 short. Increase the year’s cash by that much, or reduce its debt service of ₹15,65,460 by 13.1%.
+  A spreadsheet’s =AVERAGE() gives 1.80, but the total cash divided by the total debt service gives 1.62. The two differ because =AVERAGE() gives a year with small instalments the same weight as a year with full ones.
+  Year 1 has no cash, but a DSCR of 1.25 needs ₹19,56,825, so it is ₹19,56,825 short. Increase the year’s cash by that much.
+  Year 1: no debt service, not counted
+
+## iscr
+
+(no id)
+  The principal repaid in the year, without the interest. Type 0 in an interest-only year.
+  Below the 1.25 banks commonly ask for
+
+more-options
+  31.2% is assumed: a firm’s tax of 30% and the 4% cess on it. Type your own rate if it differs.
+
+## net-dscr
+
+(no id)
+  Below the 1.25 banks commonly ask for
+  The dashed line is 1.25, the minimum banks commonly ask for in any year.
+
+## mudra
+
+(no id)
+  Cash cover before household drawings 2.68 times
+  Cash cover after household drawings 1.46 times
+  The EMI, the fee and the drawings take ₹27,303 per month out of the surplus of ₹32,941, so ₹5,638 is left.
+  The EMI, the fee and the drawings take ₹33,454 per month, but the surplus is ₹32,941, so the business is short by ₹513 every month. Borrow less, or take a longer tenure to lower the EMI.
+  Above ₹10,00,000 only a borrower who took a Tarun loan and repaid it can apply. A first loan stops at ₹10,00,000.
+  The EMI, the fee and the drawings take ₹27,303 per month, but the surplus is nil, so the business is short by the full ₹27,303 every month. It must earn more before it can pay an EMI.
+  The EMI, the fee and the drawings take ₹27,303 per month, but the surplus is ₹8,235, so the business is short by ₹19,068 every month. It must earn more before it can pay an EMI.
+  The EMI and the fee take ₹12,303 per month out of the surplus of ₹32,941, so ₹20,638 is left.
+  Mudra stops at ₹20,00,000. A larger loan can go under CGTMSE’s guarantee.
+
+## cgtmse
+
+(no id)
+  From ₹1,00,000 to ₹10,00,00,000, without collateral.
+  0.55% Standard rate ×90% Share you pay =0.50%
+  The first-year fee is ₹20,000 instead of ₹22,000. The rate is rounded to two decimals.
+  With the fee, the loan costs about 10.83% p.a. instead of 10.25%.
+  With the fee, the loan costs about 11.30% p.a. instead of 10.25%. At this loan size, a commercial bank or an NBFC can lend with this guarantee. A small finance, regional rural or co-operative bank cannot.
+  With the fee, the loan costs about 11.40% p.a. instead of 10.25%. At this loan size, a commercial bank can lend with this guarantee. An NBFC or a small finance, regional rural or co-operative bank cannot.
+  The first-year fee is ₹20,000 instead of ₹22,000. The rate is rounded to two decimals. The discount is for: SC or ST owner, person with a disability, transgender owner, ZED-certified, or in an aspirational district.
+  Still needed: the loan amount, such as 40 L or 40,00,000.
+  CGTMSE guarantees at most ₹10,00,00,000 for one borrower.
+
+read aloud
+  Fee for a woman or an Agniveer equals standard rate 0.55% times share you pay 90%, which is 0.50%
+  Fee after the discount equals standard rate 0.55% times share you pay 90%, which is 0.50%
+  Fee for the North-East, J&K or Ladakh equals standard rate 0.55% times share you pay 90%, which is 0.50%
+
+## pmegp
+
+(no id)
+  The bank keeps the subsidy as a deposit for 3 years, then adjusts it against the loan.
+  Still needed: the project cost, such as 15 L or 15,00,000.
+  The subsidy is calculated on at most ₹20,00,000 of project cost. The bank may finance the cost above that, with no subsidy on it. The bank keeps the subsidy as a deposit for 3 years, then adjusts it against the loan.
+
+## msme-loan
+
+(no id)
+  The guarantee replaces collateral, up to ₹10,00,00,000 at a commercial bank, for an annual fee.
+  For a micro enterprise outside farming, up to ₹20,00,000, with no collateral.
+  Up to ₹20,00,000 a bank may not take collateral from a micro or small enterprise.
+  Above ₹10,00,000 only after an earlier Tarun loan is repaid.
+  Above ₹10,00,00,000 a bank asks for collateral on the part no guarantee covers.
+
+## pmfme
+
+(no id)
+  Machinery, and a building of up to 30% of this cost. Leave out land and working capital.
+  35% of the cost is ₹12,00,000, but PMFME pays at most ₹10,00,000, so you get ₹2,00,000 less. The bank keeps the grant in a separate account for 3 years, then adjusts it against the loan.
+  The bank keeps the grant in a separate account for 3 years, then adjusts it against the loan.
+  The bank keeps the grant in a separate account for 3 years, then adjusts it against the loan. The project report calculates the grant for one food unit only. For a group facility, enter the project there without the grant.
+  Still needed: the eligible project cost, such as 20 L or 20,00,000.
+
+## term-loan-emi
+
+(no id)
+  During the moratorium, ₹1,34,154 of interest is added to the loan of ₹25,00,000, so the EMIs repay ₹26,34,154.
+  Still needed: the term loan, such as 25 L or 25,00,000.
+
+## business-loan-emi
+
+(no id)
+  Loan, interest and fee: ₹12,85,641 in total.
+  To close this loan after a year, you repay the balance of ₹7,18,017. A commercial bank cannot add a prepayment charge if you are a micro or small enterprise. For other banks, see the table of prepayment charges below.
+  To close this loan after a year, you repay the balance of ₹7,18,017. Each 1% of prepayment charge adds ₹7,180.
+  Still needed: the loan amount, such as 10 L or 10,00,000.
+
+## prepayment
+
+(no id)
+  Example: a ₹40 lakh home loan.
+  Paid with every 12th instalment; 0 for none. One extra EMI is ₹34,713.
+  Reducing the tenure saves ₹8,14,055 more than reducing the EMI, because the EMI stays at ₹34,713 and clears the balance faster.
+  Paid with every 12th instalment; 0 for none.
+  Still needed: the loan amount. Type an amount such as 5 L or 5,00,000.
+  The schedule opens with the one-time prepayment. To include the yearly prepayments, add ₹1 there as a further lump sum for each year.
+
+## by-salary
+
+(no id)
+  0 if you apply alone.
+  Out of ₹85,000 per month, ₹34,000 is kept for living costs and ₹8,000 goes to existing EMIs, so ₹43,000 is left for the new EMI.
+  The salary could support a loan of ₹77,20,000, but RBI’s limit on this property is ₹60,00,000, so the loan stops there.
+  Still needed: the net monthly salary. Type an amount such as 85,000 or 75 L.
+  Out of ₹85,000 per month, ₹34,000 is kept for living costs, so ₹51,000 is left for the new EMI.
+  Still needed: the property value. Type an amount such as 85,000 or 75 L.
+  No surplus for a new EMI: ₹5,000 is kept for living costs and ₹8,000 goes to existing EMIs, out of ₹12,500 per month. Closing an existing loan or adding a co-applicant leaves more for the new EMI.
+
+more-options
+  The living costs rule keeps 40% of income, up to ₹50,000 per month, for the household. Your bank’s own FOIR may differ.
+
+## loan-against-property
+
+(no id)
+  After income tax. For a business, the yearly profit after tax with depreciation added back, divided by 12.
+  Property’s limit, 60% of its value ₹72,00,000
+  Income limit, ₹86,500 per month for the new EMI ₹80,49,000
+  Not calculated: the value, the loan and the income must be above nil, and LTV and FOIR between 1% and 100%. Check those figures.
+
+more-options
+  60% is assumed, the lower end of what banks commonly finance.
+  60% is assumed. Each bank sets its own, by income.
+
+## break-even
+
+(no id)
+  Principal and interest; 0 with no loan.
+  Each unit leaves a contribution of ₹54, 30.00% of the price. Today’s sales leave ₹5,64,000 per year after the fixed cash costs, but the loan instalments are ₹9,50,088, so the business is short by ₹3,86,088. Tax and drawings are not counted.
+  Each unit leaves a contribution of ₹50, 76.92% of the price. Today’s sales leave ₹8,67,000 per year after the fixed cash costs. The loan instalments take ₹3,31,550, so ₹5,35,450 is left. Tax and drawings are not counted.
+  Still needed: the selling price. Type a figure such as 1.15 L or 1,15,000.
+  Still needed: the units sold. Type a figure such as 1.15 L or 1,15,000.
+  Each unit leaves a contribution of ₹54, 30.00% of the price. Today’s sales leave ₹4,86,000 per year after the variable costs, but the fixed cash costs are ₹13,80,000, so the business is ₹8,94,000 short, and the loan instalments of ₹9,50,088 are still to be paid. Tax and drawings are not counted.
+  Still needed: the full capacity. Type a figure such as 1.15 L or 1,15,000.
+  Each unit leaves a contribution of ₹54, 30.00% of the price. Today’s sales leave ₹5,64,000 per year after the fixed cash costs. There are no loan instalments. Tax and drawings are not counted.
+
+## working-capital
+
+(no id)
+  Second method (MPBF): stock and debtors, less creditors ₹45,36,986
+  Each current ratio is with the limit fully drawn. The second method is built to leave at least 1.33.
+  The turnover limit of ₹48,00,000 is ₹2,63,014 more than the working capital gap of ₹45,36,986, because 25% of sales assumes a cycle of about three months.
+  Stock waits 60 days and customers take 45 days to pay; suppliers allow 30 days to pay them. The business funds the other 75 days itself.
+  The business can draw ₹28,38,904 this month, because its drawing power is below the limit of ₹35,00,000. The other ₹6,61,096 stays unused until there is more paid-for stock or more debtors not older than 90 days.
+  Customers pay 2 days before suppliers are paid
+  Stock waits 20 days and customers take 3 days to pay; suppliers allow 25 days to pay them, so their credit covers all of those days.
+  Not calculated: the sales must be above nil, the cost of sales at most 100% and no number of days below nil. Check those figures.
+  The business can draw ₹35,00,000 this month: its drawing power is ₹43,18,357, but the bank’s limit is ₹35,00,000.
+  The debtor days are 0, so there are no debtors, but debtors past 90 days are entered. Correct one of the two to see the drawing power.
+  The business cannot draw anything this month, because suppliers’ credit covers all of its stock and it has no debtors within 90 days, so its drawing power is nil.
+  Stock waits 20 days and customers take 1 day to pay; suppliers allow 25 days to pay them, so their credit covers all of those days.
+
+more-options
+  Bills unpaid longer than this; the bank leaves them out of drawing power. Type 0 for none.
+
+read aloud
+  Cash tied up equals Stock ₹31,56,164 plus Debtors ₹29,58,904 minus Creditors ₹15,78,082, which is ₹45,36,986
+  Extra cash needed equals Tied up at sales of ₹2,88,00,000: ₹54,44,383 minus Tied up now ₹45,36,986, which is ₹9,07,397
+  Cash freed equals Creditors ₹3,49,315 minus Stock ₹2,79,452 minus Debtors ₹49,315, which is ₹20,548
+  Extra cash freed equals Freed at sales of ₹72,00,000 ₹24,658 minus Freed now ₹20,548, which is ₹4,110
+
+## cc-limit
+
+(no id)
+  The 5% margin is ₹26,00,000, but net working capital is ₹23,80,000: bring in ₹2,20,000 more
+  Bank finance ₹1,04,00,000 Margin money ₹26,00,000 ₹2,20,000 of it not covered by net working capital
+  Second method: the working capital gap ₹1,18,80,000
+  Net working capital covers the 5% margin
+  Bank finance ₹8,70,000 Margin money ₹23,80,000 covered by net working capital
+  Turnover method: 25% of sales Not used: the limit is above ₹5,00,00,000
+  No net working capital: bring in the 5% margin of ₹26,00,000
+  Bank finance ₹1,04,00,000 Margin money ₹26,00,000 none of it covered by net working capital
+
+more-options
+  Creditors, other dues and the term loan due in the next 12 months.
+
+read aloud
+  Limit equals need ₹1,30,00,000 minus margin ₹26,00,000, which is ₹1,04,00,000
+  Limit equals need ₹32,50,000 minus net working capital ₹23,80,000, which is ₹8,70,000
+  Limit equals gap ₹1,18,80,000 minus margin ₹45,20,000, which is ₹73,60,000
+  Limit equals gap ₹1,18,80,000 minus net working capital ₹71,40,000, which is ₹47,40,000
+
+## projected-balance-sheet
+
+(no id)
+  Sales grow by this rate each year after 2026-27, from the ₹2,16,00,000 expected for 2026-27.
+  Liabilities and assets, year by year. 2027-28: total ₹1,23,95,700; 2028-29: total ₹1,34,43,105; 2029-30: total ₹1,47,58,163.
+  Cash at the end of 2028-29 ₹1,14,340
+  Liabilities and assets, year by year. 2027-28: total ₹1,36,26,900; 2028-29: total ₹1,64,59,545; 2029-30: total ₹2,03,07,797, funding gap ₹74,552.
+  Liabilities and assets, year by year. 2027-28: total ₹1,23,95,700, funding gap ₹3,26,189; 2028-29: total ₹1,34,43,105, funding gap ₹4,03,050; 2029-30: total ₹1,47,58,163, funding gap ₹4,96,251.
+
+more-options
+  Days of the cost of sales held as stock in the years ahead. Blank: stock grows with sales, so its days stay as in 2025-26.
+  Days of sales customers take to pay in the years ahead. Blank: debtors grow with sales, so their days stay as in 2025-26.
+  Brought in by the owner in 2026-27. Blank: none.
+
+read aloud
+  Cash at the end of 2029-30 equals Cash at the end of 2028-29 ₹1,14,340 plus Profit after tax ₹28,82,577 plus Depreciation, no cash spent ₹3,13,204 minus Drawings ₹20,17,804 minus Increase in working capital ₹11,14,074 minus Term loan repaid ₹4,00,000 plus Increase in cash credit ₹2,93,248, which is ₹71,491
+  Cash at the end of 2029-30 equals Cash at the end of 2028-29 ₹2,25,040 plus Profit after tax ₹14,54,818 plus Depreciation, no cash spent ₹3,13,204 minus Drawings ₹10,18,373 plus Decrease in working capital ₹4,54,896 minus Term loan repaid ₹4,00,000 minus Cash credit repaid ₹7,87,049, which is ₹2,42,536
+  Cash at the end of 2029-30 equals Cash at the end of 2028-29 ₹1,84,000 plus Profit after tax ₹19,78,665 plus Depreciation, no cash spent ₹3,13,204 minus Drawings ₹13,85,066 minus Term loan repaid ₹4,00,000 minus Cash credit repaid ₹5,06,803, which is ₹1,84,000
+  Cash at the end of 2029-30 equals Cash at the end of 2028-29 ₹1,38,640 plus Profit after tax ₹25,55,462 plus Depreciation, no cash spent ₹3,13,204 minus Drawings ₹17,88,823 minus Increase in working capital ₹6,79,536 minus Term loan repaid ₹4,00,000 minus Cash credit repaid ₹26,443, which is ₹1,12,504
+  Cash at the end of 2029-30 equals Cash at the end of 2028-29 ₹1,56,725 plus Profit after tax ₹31,47,204 plus Depreciation, no cash spent ₹3,13,204 minus Drawings ₹22,03,043 minus Increase in working capital ₹5,77,581 minus Term loan repaid ₹4,00,000, which is ₹4,36,509
+  Cash at the end of 2029-30 equals Cash at the end of 2028-29 ₹4,06,745 plus Profit after tax ₹21,21,572 plus Depreciation, no cash spent ₹3,13,204 minus Drawings ₹14,85,100 plus Decrease in working capital ₹4,542 minus Term loan repaid ₹4,00,000, which is ₹9,60,963
+  Cash at the end of 2029-30 equals Cash at the end of 2028-29 ₹8,18,363 plus Profit after tax ₹21,21,572 plus Depreciation, no cash spent ₹3,13,204 minus Drawings ₹14,85,100 minus Term loan repaid ₹4,00,000, which is ₹13,68,039
+
+## odop
+
+(no id)
+  35% of the ₹10,00,000 eligible project cost
+  The owner brings 5.02% of PMFME's project cost, below the 10.00% the scheme asks for.
+
+more-options
+  4 months moratorium + 72 monthly EMIs
+
+read aloud
+  Eligible project cost equals machinery ₹8,00,000 plus building ₹2,00,000, which is ₹10,00,000
+  Grant equals 35% times ₹10,00,000, which is ₹3,50,000
+  Eligible project cost equals machinery ₹8,00,000 plus eligible building cost ₹3,42,857, which is ₹11,42,857
+
+## pmegp-list
+
+(no id)
+  Type an amount: 12 L, 1.2 Cr or 12,00,000.
+  The subsidy, which PMEGP calls margin money, is calculated on at most ₹20,00,000 of project cost in this sector.
+
+## what-the-cma-holds
+
+(no id)
+  Type an amount: 12 L, 1.2 Cr or 12,00,000.
+
+## emi-or-equal-principal
+
+(no id)
+  Type the loan as 12 L or 12,00,000, the rates as 10 and 5.5, and the tenure in years.
+
+## cost-per-sq-ft
+
+(no id)
+  Example: a 2BHK house. Change any figure.
+  Type the built-up area of all floors in sq ft, such as 1,200.

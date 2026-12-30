@@ -157,7 +157,7 @@ describe('the page’s address', () => {
 
   it('says the batches under the herd and the EMI beside the loan', () => {
     const v = dairyView({ ...DAIRY_START }, TODAY) as DairyView;
-    expect(v.under.herd).toBe('1 worker; bought in two batches: 5 first, then 5 in month 7');
+    expect(v.under.herd).toBe('1 worker; the buffaloes are bought in two batches: 5 first, then 5 in month 7');
     expect(v.emi).toBe('₹27,629');
   });
 });

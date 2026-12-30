@@ -10,7 +10,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { roomRows, hotelView, hotelChangeOf, queryOf, seasonOf, switchKind, type HotelView } from '../site/src/report/hotel-page';
-import { HOTEL_START, breakEvenOf, fixedOf, hotelStart, leanBufferOf, monthsOf, nightOf, pmegpFitOf, roomNightsOf, staffOf, type HotelMonth, type Premises } from '../engine/hotel';
+import { HOTEL_START, breakEvenOf, fixedOf, hotelCase, hotelStart, leanBufferOf, monthsOf, nightOf, pmegpFitOf, roomNightsOf, staffOf, type HotelMonth, type Premises } from '../engine/hotel';
 import { industryProblems } from '../engine/industries';
 import { HOTEL } from '../engine/data/industries/hotel';
 import { inr } from '../engine/util';
@@ -219,5 +219,16 @@ describe('the page', () => {
     expect([p.ceiling, p.plains, p.hills]).toEqual([2000000, 300000, 450000]);
     expect([p.withinCeiling, p.withinPlains, p.withinHills]).toEqual([false, false, false]);
     expect(roomRows(TODAY).every((r) => r.fit === 'A bank’s term loan')).toBe(true);
+  });
+});
+
+describe('a hotel with no restaurant (SAY-ALL)', () => {
+  it('is worked out: the slider goes to 0%, and a second product priced at nil stopped the whole report', () => {
+    const v = { ...hotelStart('owned'), fbPct: 0 }, c = hotelCase(v), full = c.years[1];
+    expect(c.walk.also).toBeUndefined();
+    expect(full.lines.variable.map((x) => x.line)).not.toContain('Food, drinks and gas for the restaurant');
+    // The room sales alone: rooms × 365 nights × the occupancy × the tariff.
+    expect(full.sales).toBeCloseTo((v.rooms * 365 * v.occupancyPct * v.adr) / 100, 2);
+    expect(hotelView(v, new Date(2026, 11, 30))).not.toHaveProperty('reason');
   });
 });

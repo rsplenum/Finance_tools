@@ -37,7 +37,7 @@ export default function PmfmeBench({ start, who, rows, base, holiday, cta }: Pro
               { name: 'Grant', value: x.grant, shown: whole(x.grant), tone: 'gift' },
               { name: 'Loan left after the grant', value: x.repaid, shown: whole(x.repaid), tone: 'loan' }]} />
             <Figures items={[['Bank loan sanctioned', whole(x.loan)], ['EMI after the grant', rs(x.emi)], ['EMI without it', rs(x.emiWithout)]]} />
-            <p class="mt-4 text-sm text-ink">{x.capped ? `${x.subsidyPct}% of the cost is ${whole(x.worked)}, but the grant is capped, so you get ${whole(x.worked - x.grant)} less. ` : ''}The bank keeps the grant in a separate account for {PMFME.lockInYears} years, then adjusts it against the loan.{group ? ' The project report calculates the grant for one food unit only. For a group facility, enter the project there without the grant.' : ''}</p>
+            <p class="mt-4 text-sm text-ink">{x.capped ? `${x.subsidyPct}% of the cost is ${whole(x.worked)}, but PMFME pays at most ${whole(x.ceiling)}, so you get ${whole(x.worked - x.grant)} less. ` : ''}The bank keeps the grant in a separate account for {PMFME.lockInYears} years, then adjusts it against the loan.{group ? ' The project report calculates the grant for one food unit only. For a group facility, enter the project there without the grant.' : ''}</p>
             <Go href={href} cta={group ? 'Open the project report' : cta} />
           </>}
       </div>

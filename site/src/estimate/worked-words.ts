@@ -43,7 +43,7 @@ export const E = {
   reading: (what: string, total: string) => <const>[`${what}: about `, total],
   /** Over the cost in At a glance (GLANCE2): the figure is rounded, so said as about. */
   about: 'About',
-  perSqft: (rate: string, per: string) => `₹${rate} a sq ft of ${per}.`,
+  perSqft: (rate: string, per: string) => `₹${rate} per sq ft of ${per}.`,
   /** The two ways to change the cost, beside it: how much work, how good. */
   extent: 'Extent of work',
   levels: 'Level of finish',

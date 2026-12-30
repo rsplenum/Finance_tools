@@ -44,10 +44,10 @@ function work(id: BenchId, o: Over): { exact: Report; printed: Report } | { need
   return { exact: r, printed: castReport(r) };
 }
 
-export default function SchemeBench({ id, who, rows, go }: { id: BenchId; who: string; rows: Snap[]; go: { cta: string } }) {
+export default function SchemeBench({ id, who, rows, go, open }: { /** Figures to open on in place of the page’s own (the copy deck). */ open?: Over; id: BenchId; who: string; rows: Snap[]; go: { cta: string } }) {
   const p = PAGE[id], keys = [...p.ask, ...p.more];
   const start = useMemo(() => overOf(CASES[id], keys), [id]);
-  const [o, setO] = useState<Over>(start);
+  const [o, setO] = useState<Over>({ ...start, ...open });
   const put = (k: FieldKey) => (v: string) => setO((x) => ({ ...x, [k]: v }));
   const query = queryOf(start, o), changed = query !== '';
   const r = useMemo(() => work(id, o), [id, query]);
@@ -101,11 +101,13 @@ export default function SchemeBench({ id, who, rows, go }: { id: BenchId; who: s
   );
 }
 
+/** The engine's note, which the report prints with a sign, in words for the page. */
+const inWords = (f: string) => f.replace(/ < ([\d.]+)%, the least the scheme asks\.$/, ', below the $1% the scheme asks for.');
 /** What the scheme's rule did to this case, from the engine's notes that the reader's figures brought in. */
 function Notes({ r, base }: { r: Report; base?: Report }) {
   const was = new Set(base?.scheme?.flags ?? []);
   const fresh = (r.scheme?.flags ?? []).filter((f) => !was.has(f) && !/is more than PMFME's most|more than the civil work/.test(f));
-  return fresh.length ? <ul class="mt-4 space-y-1.5 text-sm text-ink">{fresh.map((f) => <li key={f}>{f}</li>)}</ul> : null;
+  return fresh.length ? <ul class="mt-4 space-y-1.5 text-sm text-ink">{fresh.map((f) => <li key={f}>{inWords(f)}</li>)}</ul> : null;
 }
 
 function Answer({ id, r: { exact, printed }, base }: { id: BenchId; r: { exact: Report; printed: Report }; base?: Report }) {

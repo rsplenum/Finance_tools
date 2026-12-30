@@ -49,7 +49,7 @@ describe('the bench on each worked case', () => {
   it('gives the engine’s reason when a benchmark is missed, and the benchmarks when none is', () => {
     expect(whole('formula').why).toMatch(/^Benchmarks: 1\.50 average, 1\.25 lowest year/);
     expect(whole('benchmark').tone).toBe('bad');
-    expect(whole('benchmark').why).toMatch(/1\.12 < 1\.25/);
+    expect(whole('benchmark').why).toMatch(/^The lowest year, 20\d\d-\d\d, has a DSCR of 1\.12, below the 1\.25 banks ask for/);
   });
 });
 

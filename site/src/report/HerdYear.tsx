@@ -5,6 +5,7 @@
  * (`herdTimeline` over engine/businesses.ts `herdMonths`); the herd and the milk a day follow the working case above
  * (dairy-store.ts). Server-drawn at the starting figures, so the picture stands before any script runs.
  */
+import { monthsOf } from '../../../engine/say-guides';
 import { useEffect, useState } from 'preact/hooks';
 import { herdTimeline, DAIRY_CYCLE, TIMELINE_MONTHS, type Run } from './dairy-page';
 import type { HerdMode } from '../../../engine/businesses';
@@ -20,6 +21,7 @@ const LOOK: Record<Run['state'], string> = {
   dry: 'bg-ink/15',
   none: 'border border-dashed border-edge/60 bg-transparent',
 };
+const allOf = (n: number) => (n === 1 ? 'One' : n === 2 ? 'Both' : `All ${n}`);
 const SAID: Record<Run['state'], string> = { milk: 'in milk', dry: 'dry', none: 'not yet bought' };
 
 export default function HerdYear() {
@@ -44,7 +46,7 @@ export default function HerdYear() {
     {two && <div role="group" aria-label="Buying the herd" class="flex flex-col gap-1 rounded-2xl border border-line bg-surface p-1 sm:inline-flex sm:flex-row sm:rounded-full">
       {(['staggered', 'together'] as HerdMode[]).map((k) => <button key={k} type="button" aria-pressed={mode === k} onClick={() => setMode(k)}
         class={`min-h-11 rounded-xl px-4 text-left text-sm font-medium sm:rounded-full sm:text-center ${mode === k ? 'bg-ink text-canvas' : 'text-ink hover:bg-ink/6'}`}>
-        {k === 'staggered' ? `2 batches (${DAIRY_CYCLE.stagger} months apart)` : `All ${h.herd} bought together`}
+        {k === 'staggered' ? `2 batches (${DAIRY_CYCLE.stagger} months apart)` : `${allOf(h.herd)} bought together`}
       </button>)}
     </div>}
 
@@ -68,10 +70,10 @@ export default function HerdYear() {
 
         <ol class="relative space-y-3 py-2">
           {rows.map((b, k) => {
-            const name = t.staggered ? `Batch ${k + 1} (${b.animals} buffaloes${k === 1 ? `, bought M${b.from}` : ''})` : `All ${b.animals} buffaloes`;
+            const name = t.staggered ? `Batch ${k + 1} (${b.animals} buffaloes${k === 1 ? `, bought M${b.from}` : ''})` : `${allOf(b.animals)} buffaloes`;
             return <li key={k}>
               <p class="mb-1 text-sm font-medium text-ink">{name}</p>
-              <div class="grid h-6 gap-y-0" style={COLS} role="img" aria-label={`${name}: ${b.runs.map((r) => `months ${r.from} to ${r.to} ${SAID[r.state]}`).join(', ')}.`}>
+              <div class="grid h-6 gap-y-0" style={COLS} role="img" aria-label={`${name}: ${b.runs.map((r) => `${monthsOf(r)} ${SAID[r.state]}`).join(', ')}.`}>
                 {b.runs.map((r) => <span key={r.from} style={SPAN(r.from, r.to)} class={`mx-px rounded-sm ${LOOK[r.state]}`}>
                   {r.state === 'none' && <span class="hidden h-full items-center px-1.5 text-xs text-ink-muted sm:flex">Not yet bought</span>}
                 </span>)}
@@ -81,7 +83,7 @@ export default function HerdYear() {
 
           <li>
             <p class="mb-1 text-sm font-medium text-ink">Daily milk, whole herd</p>
-            <div class="grid h-12 items-end" style={COLS} role="img" aria-label={`Daily milk, month by month: ${t.litres.map((l, i) => `month ${i + 1} ${L(l)}`).join(', ')}.`}>
+            <div class="grid h-12 items-end" style={COLS} role="img" aria-label={`Daily milk, month by month: ${t.litres.map((l, i) => `month ${i + 1}: ${L(l)}`).join(', ')}.`}>
               {t.litres.map((l, i) => <span key={i} class={`mx-px rounded-t-sm ${l ? 'bg-marigold/60' : 'h-px bg-bad'}`} style={l ? { height: `${(l / t.high) * 100}%` } : undefined}></span>)}
             </div>
           </li>

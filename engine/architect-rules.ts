@@ -234,7 +234,7 @@ export function architectNeeds(input: ArchitectInput): string[] {
   if (build && floorsOk && areaOk && heightOk) {
     const sqm = input.areaUnit === 'sqm' ? (input.area as number) : (input.area as number) / SQFT_PER_SQM;
     const h = houseOf(sqm, input.floors as number, input.heightM ?? R.height.m, undefined, extend, { lift: input.lift, steel: input.steel });
-    if (h.carpetSqm < sqm / 2) needs.push(`A larger built-up area: the outer walls and stairs of ${h.floors} floor${h.floors > 1 ? 's' : ''} take more than half of it`);
+    if (h.carpetSqm < sqm / 2) needs.push(`A larger built-up area${h.floors > 1 ? ' or fewer floors' : ''}: the outer walls and stairs of ${h.floors} floor${h.floors > 1 ? 's' : ''} take more than half of the area, so too little is left for the rooms`);
   }
   return needs;
 }

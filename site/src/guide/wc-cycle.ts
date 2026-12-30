@@ -15,7 +15,7 @@ import { WORKED_ONCE } from './source-words';
 
 const rs = (n: number) => `₹${inr(Math.round(n))}`;
 /** Days as a person says them: whole, or to one decimal. */
-export const dayWords = (n: number) => `${dayFigure(n)} days`;
+export const dayWords = (n: number) => `${dayFigure(n)} ${dayFigure(n) === '1' ? 'day' : 'days'}`;
 /** The bare figure, for a table whose column head says "(days)" once. */
 export const dayFigure = (n: number) => { const r = Math.round(n * 10) / 10; return Number.isInteger(r) ? String(r) : r.toFixed(1); };
 /** The cash tied up, or freed when the balances come out below nil: never a negative "locked". */

@@ -52,7 +52,7 @@ export function dairyView(v: DairyInputs, today: Date): DairyView | { reason: st
   const herd = m.herd!;
   return {
     ...c,
-    under: { herd: `${staffWords(labourOfHerd(v.herd))}; ${herdMonths(v.herd, 1, 1).batches.length > 1 ? `bought in two batches: ${batchWords(v.herd)}` : 'all bought together'}`, feedLactation: `When dry: ₹${inr(herd.feed.dry, Number.isInteger(herd.feed.dry) ? 0 : 2)} per day`, marginPct: c.own },
+    under: { herd: `${staffWords(labourOfHerd(v.herd))}; ${herdMonths(v.herd, 1, 1).batches.length > 1 ? `the buffaloes are bought in two batches: ${batchWords(v.herd)}` : 'the buffaloes are all bought together'}`, feedLactation: `When dry: ₹${inr(herd.feed.dry, Number.isInteger(herd.feed.dry) ? 0 : 2)} per day`, marginPct: c.own },
     query: queryOf(v),
   };
 }

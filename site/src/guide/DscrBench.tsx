@@ -68,9 +68,9 @@ function Years({ r }: { r: BenchResult }) {
   );
 }
 
-function CaseBench({ id, who, cta, profitLabel }: { id: DscrGuideId; who: string; cta: string; profitLabel: string }) {
+function CaseBench({ id, who, cta, profitLabel, open }: { open?: DscrOver; id: DscrGuideId; who: string; cta: string; profitLabel: string }) {
   const start = useMemo(() => overOfGuide(id), [id]);
-  const [o, setO] = useState<DscrOver>(start);
+  const [o, setO] = useState<DscrOver>({ ...start, ...open });
   const put = (k: keyof DscrOver) => (v: string) => setO((x) => ({ ...x, [k]: v }));
   const query = dscrQuery(start, o), changed = query !== '' || Object.keys(o).some((k) => o[k as keyof DscrOver].trim() !== start[k as keyof DscrOver].trim());
   const r = useMemo(() => benchView(id, o), [id, o.amount, o.rate, o.years, o.profit, o.growth]);
@@ -99,6 +99,6 @@ function CaseBench({ id, who, cta, profitLabel }: { id: DscrGuideId; who: string
   );
 }
 
-export default function DscrBench(p: { id: DscrGuideId; who: string; cta: string; profitLabel?: string }) {
-  return <CaseBench id={p.id} who={p.who} cta={p.cta} profitLabel={p.profitLabel ?? 'Profit before tax'} />;
+export default function DscrBench(p: { id: DscrGuideId; who: string; cta: string; profitLabel?: string; /** Figures to open on in place of the page’s own (the copy deck). */ open?: DscrOver }) {
+  return <CaseBench open={p.open} id={p.id} who={p.who} cta={p.cta} profitLabel={p.profitLabel ?? 'Profit before tax'} />;
 }

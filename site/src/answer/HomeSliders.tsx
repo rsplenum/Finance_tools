@@ -184,7 +184,7 @@ export function HomeSliders({ presets, walk, id, how = true, address }: { preset
   };
   const more = a ? a.short : 0;
   /** The gap, and the whole down payment beside it when some cash is already typed (HLP1). */
-  const gap = a ? (at.down ? `Pay ${rs(more)} more as down payment (${rs(a.downNeeded)} total)` : `Pay ${rs(a.downNeeded)} as down payment`) : '';
+  const gap = a ? (at.down ? `Pay ${rs(more)} more (a down payment of ${rs(a.downNeeded)} in all)` : `Pay ${rs(a.downNeeded)} as down payment`) : '';
   const dobLine = typed && !okDob && typed.length === 10 ? 'Check the date of birth: type it as dd-mm-yyyy, like 15-06-1985.'
     : age === undefined || end === undefined ? `Add your date of birth to see your age at the last EMI. For salaried borrowers, ${EXIT_AGE} is the usual retirement age.`
     : !past ? `At ${age}, your last EMI falls at ${end}, before ${EXIT_AGE}, the usual retirement age for salaried borrowers.`
@@ -196,9 +196,9 @@ export function HomeSliders({ presets, walk, id, how = true, address }: { preset
     : !a ? ['No figure shown: the two checks of this loan disagree.']
     : why === 'cash' ? ['Your cash covers the property value.', 'Lower Cash (G) to see the loan.']
     : why === 'emis' ? ['Existing EMIs use up your FOIR limit.', 'Lower Other EMIs (E), raise Pay (A), or raise FOIR (D).']
-    : a.sets === 'salary' ? [`All your EMIs together may take ${at.foirPct}% of your salary (FOIR).`, more ? `${gap}, or raise salary, tenure or FOIR.` : dobLine]
-    : a.sets === 'rbi' ? [`A bank may lend up to ${a.rbiPct}% of this home’s value.`, more ? `${gap}; your salary alone would allow ${rs(a.bySalary)}.` : `So pay at least ${rs(a.downNeeded)} as down payment; your salary alone would allow ${rs(a.bySalary)}.`]
-    : a.sets === 'down' ? [`Your salary would allow up to ${rs(a.bySalary)}, RBI’s limit up to ${rs(a.byRbi)}.`, 'Lower Cash (G) to borrow more.']
+    : a.sets === 'salary' ? [`Banks allow all your EMIs together up to ${at.foirPct}% of your salary (FOIR), so your salary supports a loan of ${rs(a.bySalary)}.`, more ? `${at.down ? `After your cash, you need ${rs(at.value - at.down)}` : `This home costs ${rs(at.value)}`}, which is ${rs(more)} more than your salary supports. ${at.down ? `Increase your down payment to ${rs(a.downNeeded)}` : 'Pay the difference as down payment'}${at.years < HOME_MAX_YEARS ? ', or take a longer tenure' : ', or add a co-applicant'}.` : dobLine]
+    : a.sets === 'rbi' ? [`A bank may lend up to ${a.rbiPct}% of this home’s value, which is ${rs(a.byRbi)}.`, `${more ? gap : `So pay at least ${rs(a.downNeeded)} as down payment`}.${a.bySalary > a.byRbi ? ` Your salary supports a larger loan of ${rs(a.bySalary)}, but a bank cannot lend more than this limit.` : ''}`]
+    : a.sets === 'down' ? [`After your cash, you need to borrow only ${rs(a.byDown)}.${Math.min(a.bySalary, a.byRbi) > a.byDown ? ` You could borrow more: your salary supports up to ${rs(a.bySalary)}, and RBI allows up to ${rs(a.byRbi)} on this home.` : ''}`, 'Lower Cash (G) to borrow more.']
     : ['No loan to take.', ''];
   /** The three walls, each bar to scale against the tallest; the one holding the loan lit (HLP2). */
   const bind = a ? bindingWall(at, a) : undefined;

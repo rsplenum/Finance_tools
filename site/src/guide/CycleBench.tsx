@@ -141,7 +141,7 @@ export default function CycleBench({ calc: c, who, rows, go }: { calc: C; who: s
             <MethodBar title="Second method (MPBF): stock and debtors, less creditors" base={Math.max(0, w.second.gap)} limit={w.second.limit} own={Math.max(0, w.second.gap) - w.second.limit} nwc={w.second.nwc} short={nwc ? Math.min(w.second.short, Math.max(0, w.second.gap)) : 0} scale={Math.max(w.turnover.need, w.second.gap, 1)} />
             <Figures items={[['Margin money, second method', whole(w.second.margin)], ['Current ratio, turnover method', w.ratio.turnover === undefined ? 'No current liabilities' : ratio(w.ratio.turnover, CR)], ['Current ratio, second method', w.ratio.second === undefined ? 'No current liabilities' : ratio(w.ratio.second)]]} />
             <p class="mt-2 text-sm text-ink-muted">Each current ratio is with the limit fully drawn. The second method is built to leave at least {CR.toFixed(2)}.</p>
-            {!w.aboveLine && w.overGap > 0 && w.second.gap > 0 && <p class="mt-2 text-sm text-ink">The turnover limit is {whole(w.overGap)} more than the working capital gap, because {T.needPct}% of sales assumes a cycle of about three months.</p>}
+            {!w.aboveLine && w.overGap > 0 && w.second.gap > 0 && <p class="mt-2 text-sm text-ink">The turnover limit of {whole(w.turnover.limit)} is {whole(w.overGap)} more than the working capital gap of {whole(w.second.gap)}, because {T.needPct}% of sales assumes a cycle of about three months.</p>}
             <Go href={cmaHref(sales)} cta={changed ? 'Open the CMA data with these sales' : go.cta} />
           </>}
 
@@ -155,20 +155,20 @@ export default function CycleBench({ calc: c, who, rows, go }: { calc: C; who: s
             : <Sum name="Cash tied up" op="+" terms={[{ label: 'Stock', value: whole(cy.stock) }, { label: 'Debtors', value: whole(cy.debtors) }, { label: 'Creditors', value: whole(cy.creditors), op: '−' }]} result={whole(cy.tied)} />}
           {g && (frees
             ? <Sum name="Extra cash freed" op="−" terms={[{ label: `Freed at sales of ${whole(g.sales)}`, value: whole(-g.at.tied) }, { label: 'Freed now', value: whole(-cy.tied) }]} result={whole(-g.extra)} />
-            : <Sum name="Extra cash needed" op="−" terms={[{ label: `Tied up at sales of ${whole(g.sales)}`, value: whole(g.at.tied) }, { label: 'Tied up now', value: whole(cy.tied) }]} result={whole(g.extra)} />)}
+            : <Sum name="Extra cash needed" op="−" terms={[{ label: `Tied up at sales of ${whole(g.sales)}:`, value: whole(g.at.tied) }, { label: 'Tied up now', value: whole(cy.tied) }]} result={whole(g.extra)} />)}
 
           <div class="mt-6 border-t border-line pt-5">
             {dpNeeds.length ? <p class="text-sm text-ink">Drawing power needs {dpNeeds.join(' and ')}, under More options.</p>
-              : !dp ? <p class="text-sm text-ink">Drawing power not worked out: the debtors past {AGE} days are more than all the debtors ({whole(cy.debtors)}). Check that figure.</p> : <>
+              : !dp ? <p class="text-sm text-ink">{cy.debtors > 0 ? `The debtors past ${AGE} days cannot be more than all the debtors, which are ${whole(cy.debtors)}. Correct the debtors past ${AGE} days to see the drawing power.` : `The debtor days are 0, so there are no debtors, but debtors past ${AGE} days are entered. Correct one of the two to see the drawing power.`}</p> : <>
               <p class="flex flex-wrap items-baseline justify-between gap-x-4 text-sm">
                 <span><span class="text-ink-muted">Drawing power </span><span data-fig class="font-semibold text-ink tabular-nums">{whole(dp.power)}</span></span>
                 <span class="text-ink-muted tabular-nums">Limit {whole(dp.limit)}</span>
               </p>
               <DrawBar power={dp.power} limit={dp.limit} />
               <p class="mt-2 text-sm text-ink">
-                The business can draw <strong class="tabular-nums">{whole(dp.canDraw)}</strong>
-                {dp.binds === 'power' ? <span class="text-ink-muted"> this month; {whole(dp.belowLimit)} of the limit stays unused until there is more paid-for stock or more debtors not older than {AGE} days.</span>
-                  : <span class="text-ink-muted"> this month: the limit sets it.</span>}
+                {dp.canDraw > 0 ? <>The business can draw <strong class="tabular-nums">{whole(dp.canDraw)}</strong></> : 'The business cannot draw anything'}
+                {dp.canDraw <= 0 ? <span class="text-ink-muted"> this month, because {dp.limit > 0 ? `suppliers’ credit covers all of its stock and it has no debtors within ${AGE} days, so its drawing power is nil` : 'the bank has not sanctioned a limit'}.</span> : dp.binds === 'power' ? <span class="text-ink-muted"> this month, because its drawing power is below the limit of {whole(dp.limit)}. The other {whole(dp.belowLimit)} stays unused until there is more paid-for stock or more debtors not older than {AGE} days.</span>
+                  : <span class="text-ink-muted"> this month: its drawing power is {whole(dp.power)}, but the bank’s limit is {whole(dp.limit)}.</span>}
               </p>
             </>}
           </div>

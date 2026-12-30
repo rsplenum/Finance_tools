@@ -18,10 +18,10 @@ const SOURCE = 'Starting figures are illustrative for 2026. Change any figure to
 const same = (a: RestaurantInputs, b: RestaurantInputs) => (Object.keys(a) as (keyof RestaurantInputs)[]).every((k) => a[k] === b[k]);
 const seatsOf = (n: number) => `${n} seats`;
 
-export default function RestaurantCase(p: { month: string }) {
+export default function RestaurantCase(p: { month: string; open?: Partial<RestaurantInputs> }) {
   const [y, m] = p.month.split('-').map(Number);
   const today = useMemo(() => new Date(Date.UTC(y, m - 1, 1)), [p.month]);
-  const [v, setV] = useState<RestaurantInputs>({ ...RESTAURANT_START });
+  const [v, setV] = useState<RestaurantInputs>({ ...RESTAURANT_START, ...p.open });
   const read = useRef(false);
   const out = useMemo(() => restaurantView(v, today), [v, today]);
   const changed = !same(v, RESTAURANT_START);

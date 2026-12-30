@@ -6,12 +6,16 @@ import type { EligInput } from '../../engine/eligibility';
 import type { ReportInput } from '../../engine/report';
 import type { ProjState } from '../../site/src/projections/model';
 import { sweep } from '../../scripts/copy-deck.mjs';
+import { PAGES, pageBent, pageCases, ready } from './pages';
 import { finished, NOTE_CASES, saidOf } from './notes';
 import { CMA, cmaOf, DSCR, dscrOf, PROJ, projOf, REPORT, reportOf, TOOLS } from './tools';
 
 type Said = Record<string, string[]>;
+await ready();
+/** What this site's sentences may not hold, over what every deck checks. */
+export const options = { extra: [[/(?<![\d.,])\d{4,}(?:–\d+)? sq (?:ft|m)\b/, 'an area with no comma in its thousands']] as [RegExp, string][] };
 export const title = 'Every sentence the tools say, finished with its figures';
-export const cases = (): Record<string, Said> => ({ eligibility: finished(), ...Object.fromEntries(Object.entries(TOOLS).map(([k, f]) => [k, f()])) });
+export const cases = (): Record<string, Said> => ({ eligibility: finished(), ...Object.fromEntries(Object.entries(TOOLS).map(([k, f]) => [k, f()])), ...Object.fromEntries(Object.keys(PAGES).map((k) => [k, pageCases(k)])) });
 
 /** A bent balance sheet no longer ties, and an untied one says nothing: the cash takes the difference. */
 function tied(x: CmaInput): CmaInput {
@@ -38,5 +42,6 @@ export const parts: Record<string, () => Said> = {
   cma: () => bent<CmaInput>(pick(CMA, 'as given'), (x) => cmaOf(tied(x)), /startYear|figures\.a[12]/),
   report: () => bent<[ReportInput, unknown]>(REPORT as never, reportOf as never),
   projections: () => bent<ProjState>(PROJ, projOf, /startYear/),
+  ...Object.fromEntries(Object.keys(PAGES).map((k) => [k, () => pageBent(k)])),
 };
 export const swept = (): Record<string, Said> => Object.fromEntries(Object.entries(parts).map(([k, f]) => [k, f()]));

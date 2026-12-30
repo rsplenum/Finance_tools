@@ -62,7 +62,7 @@ Most bad sentences here were written as pieces of code (`${who} ${verb} the ${th
 1. **Run `npm run deck`.** It works every calculator on ordinary cases and on thousands of bent ones (a nil, a half, three times), prints each finished sentence into `docs/copy/deck.txt`, and stops on one whose own figures do not add up, that says ₹0, "undefined" or "1 days", or that leaves out an amount it compares. **Read the lines the diff shows.** Never judge a template with holes.
    - A sentence that compares amounts is made by a function that is given the facts (`engine/say.ts`), never typed a second time beside the sum.
    - A new kind of sentence needs a case in `tests/read/cases.ts` that raises it; the test names one that is missing.
-   - The deck covers the notes, reasons and verdicts of the five calculators. A page's own prose is not in it: read that on the page.
+   - The deck covers every calculator on the site: the five tools’ notes, reasons and verdicts (`tests/read/tools.ts`), and each other calculator read off the page it draws (`tests/read/pages.ts`; add a new one to `PAGES`). A guide’s own paragraphs are not in it: read those on the page.
 2. **Say it back in your own words**, as the borrower. If you had to work it out, or two meanings are possible, rewrite it.
 3. **Check it against the case.** One EMI ending at 60 must never sit beside "one of the incomes stops before the loan ends".
 4. Read three neighbours together: the same point is not made twice, and no sentence frame is repeated.

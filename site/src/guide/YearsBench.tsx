@@ -10,6 +10,7 @@ import { ratio } from '../worked/Mend';
 import { read, rs } from './calc-parts';
 import { Bench, Controls, Choice, Headline, Figures, Go, inFull, useSnap, useQuery } from './workbench';
 import { RatioBar } from './bars';
+import { lowestYear } from '../../../engine/say-guides';
 
 type Row = { key: string; name: string; set: Record<string, number | string> };
 const YEARS = [1, 2, 3, 4, 5], KEYS = YEARS.flatMap((y) => [`c${y}`, `d${y}`]);
@@ -53,14 +54,13 @@ export default function YearsBench({ rows, first, who, level, average, go }: { r
             <Headline label={`Lowest DSCR, year ${low}`} value={ratio(a.lowest, level)} tone={okLow ? 'good' : 'bad'}
               badge={okLow && okAverage ? 'Average and lowest both pass' : okAverage ? 'Average passes, lowest year does not' : okLow ? 'Lowest year passes, average does not' : 'Neither passes'} />
             <Figures items={[['Average DSCR', ratio(a.average, average)], ['Mean of yearly DSCRs', ratio(a.mean, average)], ['Total cash ÷ total debt service', `${whole(a.cash)} ÷ ${whole(a.due)}`]]} />
-            {Math.abs(a.mean - a.average) >= 0.005 && <p class="mt-4 text-sm text-ink">A spreadsheet’s =AVERAGE() gives {ratio(a.mean, average)}, {Math.abs(a.mean - a.average).toFixed(2)} {a.mean > a.average ? 'above' : 'below'} the average on totals, because it gives a year with small instalments the same weight as a year with full ones.</p>}
+            {Math.abs(a.mean - a.average) >= 0.005 && <p class="mt-4 text-sm text-ink">A spreadsheet’s =AVERAGE() gives {ratio(a.mean, average)}, but the total cash divided by the total debt service gives {ratio(a.average, average)}. The two differ because =AVERAGE() gives a year with small instalments the same weight as a year with full ones.</p>}
             <figure class="mt-6 max-w-xl space-y-3">
               <figcaption class="flex items-center gap-2 text-sm text-ink-muted"><span class="h-4 border-l-2 border-dashed border-ink/60" aria-hidden="true" />The dashed line is {level.toFixed(2)}, the minimum banks commonly ask for in any year.</figcaption>
               {a.years.map((x, i) => (x === undefined ? <p key={i} class="text-sm text-ink-muted">Year {i + 1}: no debt service, not counted</p>
                 : <RatioBar key={i} name={`Year ${i + 1}`} shown={ratio(x, level)} value={x} level={level} scale={scale} />))}
             </figure>
-            <p class="mt-5 text-sm text-ink">{okLow ? `Year ${low} has the lowest DSCR, and its cash is still ${whole(a.spare)} more than a DSCR of ${level.toFixed(2)} needs.`
-              : `To reach ${level.toFixed(2)}, year ${low} needs ${whole(a.moreCash)} more cash, or debt service ${a.cutPct.toFixed(1)}% lower.`}</p>
+            <p class="mt-5 text-sm text-ink">{lowestYear({ year: low, cash: read(s[`c${low}`])!, due: read(s[`d${low}`])!, level, show: whole })}</p>
             <Go href={go.href} cta={go.cta} />
           </>}
       </div>
