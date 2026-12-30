@@ -2,7 +2,7 @@
 /**
  * Each tool's notes as a borrower gets them: each sentence finished, with a made-up case's own figures in it
  * (`npm run notes`: the eligibility; `npm run notes -- dscr`, `cma`, `report`, `projections` or `all`; a word after it picks
- * the cases). Each line that runs past 45 words is marked with its count. A template with holes hides what is wrong with it: "banks size the EMIs after that" read well in the
+ * the cases). A template with holes hides what is wrong with it: "banks size the EMIs after that" read well in the
  * code and said nothing on the page (Rahul, 30-12-2026, UX-114). Read these aloud before a word of them ships.
  */
 import { createServer } from 'vite';
@@ -18,7 +18,7 @@ try {
     for (const [name, lines] of Object.entries(all[tool]())) {
       if (only && !name.includes(only)) continue;
       console.log(`\n${name}`);
-      for (const l of lines) { const n = l.replace(/^\[[^\]]*\] /, '').split(/\s+/).length; console.log(`  ${n > 45 ? `(${n} words) ` : ''}${l}`); }
+      for (const l of lines) console.log(`  ${l}`);
     }
   }
 } finally { await vite.close(); }

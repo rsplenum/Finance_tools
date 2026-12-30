@@ -25,14 +25,14 @@
       "what": "The year now running",
       "brief": "From today's date",
       "shown": "The year now running is the one today's date falls in, April to March: the estimate is for it, and the books entered are for the years before it. Change it under More options when the books end in another year",
-      "reason": "Your books end last March; a year that ends another time is yours to choose."
+      "reason": "We assume your latest books end last March. If they end in another year, change it under More options."
     },
     {
       "id": "growth",
       "what": "Growth",
-      "brief": "Your rate, across the board",
+      "brief": "The rate you gave",
       "shown": "Every line that moves with the business grows at the rate given each year: sales, other income, materials, wages and other direct costs, salaries, selling and admin costs, stock, debtors, creditors, and the other current assets and liabilities. With two unaudited years, a year growing faster than last year is flagged; audited books give one year, so there is no past growth to read the rate against",
-      "reason": "Your one rate, applied to every line that moves with sales, as asked; nothing else is guessed.",
+      "reason": "We apply your growth rate to sales and to every cost, stock and dues figure that changes with sales.",
       "cases": [
         {
           "when": {
@@ -51,23 +51,23 @@
     {
       "id": "estimate",
       "what": "This year",
-      "brief": "Your sales if given, else your rate",
+      "brief": "Your expected sales, or your growth rate",
       "shown": "The year now running grows from last year in proportion to the expected sales given; without them, at the growth rate given. Half of it is over, so a change made for it (lower drawings) acts on the half still ahead",
-      "reason": "Half the year is over: your own figure for it, when you have one, comes first."
+      "reason": "Part of this year is already over, so if you give your expected sales, we use that figure. If not, we use your growth rate."
     },
     {
       "id": "assets",
       "what": "Fixed assets",
       "brief": "No new purchase",
       "shown": "No new assets bought; depreciation at last year's rate on what is left of the block each year",
-      "reason": "A purchase is yours to state; wear follows your books."
+      "reason": "We assume you buy no new assets. Depreciation continues at the rate in your books."
     },
     {
       "id": "loans",
       "what": "Term loans",
-      "brief": "Repaid as your books say",
+      "brief": "Repaid as your books show",
       "shown": "Each year repays what last year's books show due within 12 months, never more than is owed. Interest is at the books' rate on the average owed over the year: last year's interest over what was owed at its end, or over the average of the two years when two are given. With one year's books the rate is read at the year's end but charged on the average, so it overstates where the loans fell over the year, as repaid loans do; give your rate under More options. A loan with nil interest in the books gives no rate, so it is asked for. With the monthly instalment under More options, the loans follow their own schedule month by month",
-      "reason": "From your own books' figures; a new loan is yours to add.",
+      "reason": "We take the repayments and the interest rate from your books. If you plan a new loan, add it.",
       "cases": [
         {
           "when": {
@@ -93,9 +93,9 @@
     {
       "id": "bank",
       "what": "Cash credit used",
-      "brief": "At the limit worked out",
+      "brief": "The full limit the bank allows",
       "shown": "This year borrows the existing limit when given, else last year's bank borrowing; each year after borrows the limit the turnover method gives for it, never more. Interest at last year's rate on the average borrowed over the year, so borrowing raised in a year pays interest in it; the rate is read as for the term loans, so with one year's books it is on the year's end, and nil interest on a balance asks for it; the limit and its own interest are worked together until they agree to the rupee. Cash takes what is left over; where the business needs more than the limit, the shortfall shows as a funding gap, never as more borrowing",
-      "reason": "A renewal is read on the limit it will get; a need beyond it is yours to fill.",
+      "reason": "We assume you use the full limit the bank allows each year. If the business needs more, you must bring it in.",
       "cases": [
         {
           "when": {
@@ -120,29 +120,29 @@
     {
       "id": "tax",
       "what": "Tax",
-      "brief": "As who runs the business pays",
+      "brief": "At the rate for your type of business",
       "shown": "Each year's profit before tax taxed as a proprietor, a firm or LLP, or a company pays it at the rates for the year, none in a year of loss. A year's loss, in the books entered or in a year ahead, is set off against the next years' profit before it is taxed, as the tax law allows: the part up to that year's depreciation against any income, with no time limit; the rest, a business loss, only against the business's profit, never its other income, for eight years. A loss from before the books entered is not known, so none is taken",
-      "reason": "Last year's tax may hold a past loss or a one-off; the rate follows who pays it.",
+      "reason": "We use the tax rate for your type of business, because last year's tax may include a past loss or a one-time item.",
       "cases": [
         {
           "when": {
             "borrower": "proprietor"
           },
-          "brief": "As a proprietor pays: slab rates",
+          "brief": "At a proprietor's slab rates",
           "shown": "Each year's profit before tax taxed as a proprietor pays it, at the slab rates for the year, none in a year of loss. A year's loss, in the books entered or in a year ahead, is set off against the next years' profit before it is taxed, as the tax law allows: the part up to that year's depreciation against any income, with no time limit; the rest, a business loss, only against the business's profit, never its other income, for eight years. A loss from before the books entered is not known, so none is taken"
         },
         {
           "when": {
             "borrower": "firm"
           },
-          "brief": "As a firm or LLP pays: its flat rate",
+          "brief": "At the flat rate for a firm or LLP",
           "shown": "Each year's profit before tax taxed as a partnership firm or LLP pays it, at its flat rate for the year, none in a year of loss. A year's loss, in the books entered or in a year ahead, is set off against the next years' profit before it is taxed, as the tax law allows: the part up to that year's depreciation against any income, with no time limit; the rest, a business loss, only against the business's profit, never its other income, for eight years. A loss from before the books entered is not known, so none is taken"
         },
         {
           "when": {
             "borrower": "company"
           },
-          "brief": "As a company pays: section 115BAA",
+          "brief": "At a company's rate, section 115BAA",
           "shown": "Each year's profit before tax taxed as a company on the concessional rate of section 115BAA pays it, none in a year of loss. A year's loss, in the books entered or in a year ahead, is set off against the next years' profit before it is taxed, as the tax law allows: the part up to that year's depreciation against any income, with no time limit; the rest, a business loss, only against the business's profit, never its other income, for eight years. A loss from before the books entered is not known, so none is taken"
         }
       ]
@@ -150,9 +150,9 @@
     {
       "id": "otherIncome",
       "what": "Other income, against a loss",
-      "brief": "None of it the business's",
+      "brief": "Not counted as business income",
       "shown": "All the other income, in the books and in each year ahead, is taken as not the business's, so a business loss brought forward is never set off against any of it",
-      "reason": "Other income often holds business receipts (scrap sold, export incentives, discounts); taking none of it as the business's sets off less of the loss, so the tax is overstated and the cash understated.",
+      "reason": "We do not set a past business loss against other income, so the tax shown may be a little high. If part of it is business income, such as scrap sales, your tax may be lower.",
       "cases": [
         {
           "when": {
@@ -166,16 +166,16 @@
     {
       "id": "drawings",
       "what": "Drawings or dividend",
-      "brief": "Last year's share of profit",
+      "brief": "The same share of profit as last year",
       "shown": "The same share of the year's profit after tax as last year; if last year had no profit, the same rupees",
-      "reason": "Your own books' habit."
+      "reason": "We assume you draw the same share of profit as last year."
     },
     {
       "id": "held",
       "what": "Capital and the rest",
-      "brief": "Held as last year",
+      "brief": "Same as last year",
       "shown": "Capital, promoters' loans, investments and other non-current assets, and any intangibles listed, held at last year's figures",
-      "reason": "Nothing new is assumed coming in or going out."
+      "reason": "We assume no new capital or promoters' loans come in and none are taken out."
     }
   ],
   "levers": {

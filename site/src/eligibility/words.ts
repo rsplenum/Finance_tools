@@ -79,7 +79,7 @@ export function bulletNotes(w: Way | undefined, e: Eligibility): string[] {
 }
 
 /** What tiers add to the interest over the loan, in words: "₹x more interest" or "₹x less interest". */
-export const interestWords = (n: number) => (n >= 0 ? `${rs(n)} more interest` : `${rs(-n)} less interest`);
+export const interestWords = (n: number) => (Math.round(n) === 0 ? 'the same interest' : n > 0 ? `${rs(n)} more interest` : `${rs(-n)} less interest`);
 
 const COMMUTE_YEARS = COMMUTATION.restoreYears;
 
@@ -111,21 +111,29 @@ export function span(n: number): string {
 /** The loan asked's plans by name (EL-21), on the page and the paper alike. */
 /** A sum in lakh or crore to two places, as short as a line needs: ₹22.71 L. */
 export const shortRs = (n: number) => inScale(Math.abs(n), scaleOf(Math.abs(n))).replace(/ lakh$/, ' L').replace(/ crore$/, ' Cr');
+const longRs = (n: number) => inScale(Math.abs(n), scaleOf(Math.abs(n)));
 /** What a way that starts above or below one EMI gives and costs against it, with the reason the loan moves. */
 function against(r: WayRow, first: string): string {
   const v = r.vs, big = (n: number) => Math.abs(n) >= 1000;
   if (!v) return '';
-  const interest = big(v.interest) ? (v.interest < 0 ? `Saves ${shortRs(v.interest)} in total interest` : `Adds ${shortRs(v.interest)} to the total interest`) : '';
-  const loan = big(v.loan) ? (v.loan < 0 ? `reduces the eligible loan by ${shortRs(v.loan)}, because the FOIR limit applies to the EMI in ${first}, which is the highest` : `increases the eligible loan by ${shortRs(v.loan)}, because the EMI in ${first} is lower`) : '';
-  const both = interest && loan ? `${interest} ${(v.interest < 0) === (v.loan < 0) ? 'but' : 'and'} ${loan}` : interest || loan.replace(/^./, (c) => c.toUpperCase());
-  return both ? ` ${both}.` : '';
+  // More or less time, where it is what moves the interest: a longer loan costs more, whatever way it is repaid.
+  const longer = v.months > 0 && v.interest > 0 ? ` because you repay for ${span(v.months)} longer` : v.months < 0 && v.interest < 0 ? ` because you repay ${span(-v.months)} sooner` : '';
+  // Why it lends more, from the facts and never assumed: an EMI that starts higher lends more only because it falls later.
+  const why = v.first >= 0 ? 'because the EMI falls over time, so it is within your repayment capacity even in later years, when less income is counted'
+    : v.months > 0 ? 'because you have more time to repay it' : `because this way starts with a lower EMI in ${first}`;
+  const interest = big(v.interest) ? `you pay ${longRs(v.interest)} ${v.interest < 0 ? 'less' : 'more'} interest in total${longer}` : '';
+  const loan = big(v.loan) ? (v.loan < 0 ? `your eligible loan is ${longRs(v.loan)} smaller, because the highest EMI, in ${first}, must be within your repayment capacity` : `your eligible loan is ${longRs(v.loan)} larger, ${why}`) : '';
+  const both = interest && loan ? `${interest}, ${(v.interest < 0) === (v.loan < 0) ? 'but' : 'and'} ${loan}` : interest || loan;
+  return both ? ` Compared with the same EMI every month, ${both}.` : '';
 }
 /** Equal principal in a borrower's words (ELIG-BOOST point 6; never "₹39,101 → ₹13,808/mo"). */
 export const principalSays = (r: WayRow, hold = 0) =>
-  `The EMI starts at ${rs(r.way.first)}/mo in ${hold ? 'the first month of repayment' : 'Month 1'} and drops every month to ${rs(r.way.last)}/mo in the final month: the principal part stays the same and the interest part reduces.${against(r, hold ? 'that first month' : 'Month 1')}`;
+  Math.round(r.way.first) === Math.round(r.way.last) ? `Your EMI is ${rs(r.way.first)} every month until the loan is repaid.` : `Your EMI is ${rs(r.way.first)} in ${hold ? 'the first month of repayment' : 'Month 1'} and falls every month to ${rs(r.way.last)} in the last month, because the interest falls as you repay.${against(r, hold ? 'that first month' : 'Month 1')}`;
 /** An EMI that rises or falls by `p`% every year, against one EMI. */
 export const stepSays = (r: WayRow, p: number) =>
-  `The EMI starts at ${rs(r.way.first)}/mo and ${r.id === 'step' ? 'rises' : 'falls'} ${p}% every year.${against(r, 'Year 1')}${r.id === 'step' ? ` It assumes your income also rises ${p}% every year.` : ''}`;
+  `Your EMI starts at ${rs(r.way.first)} per month and ${r.id === 'step' ? 'rises' : 'falls'} ${p}% every year.${against(r, 'Year 1')}${r.id === 'step' ? ` It assumes your income also rises ${p}% every year.` : ''}`;
+/** The plan's lines under a way, whole, as the page shows them and as the deck reads them. */
+export const planSaid = (p: PlanStep, n: number) => `${p.from === p.to ? `Month ${p.from}` : `Months ${p.from} to ${p.to}`}: ${p.kind === 'lump' ? `${p.pay}. ${p.note}` : `${n > 2 ? `${p.pay}, ` : ''}${p.brief}`}`;
 export const PLAN_NAME: Record<AskedPlan['key'], string> = { ...WAY_NAME, leastInterest: 'Tiers, repaid early', firstLow: 'Tiers, lowest first EMI' };
 /** A plan with no tiers to list (ELIG15b), in a line: one EMI, a falling or rising one, a sum with the last or at the end. */
 export function planLine(x: AskedPlan): string {
@@ -158,7 +166,7 @@ export function whose(who: number[], applicants: number, v: Voice = 'paper'): st
 export const loanName = (k?: Parameters<typeof loanRule>[0]) => (k ? loanRule(k).label.toLowerCase() : 'loan');
 
 /** The take-home floor in words, from the data. */
-export const KEEP_RULE = `The applicants together keep ${TAKE_HOME.pct}% of the income counted for living expenses if it is up to ${lakhCrore(TAKE_HOME.upToYear, { about: false })} per year, and ${rs(TAKE_HOME.aboveMonth)} per month if it is higher. The rest is available for running EMIs and the new EMI.`;
+export const keepRule = (many: number) => `${many > 1 ? 'The applicants together keep' : 'The applicant keeps'} ${TAKE_HOME.pct}% of the counted income for living expenses where that income is up to ${lakhCrore(TAKE_HOME.upToYear, { about: false })} per year, and ${rs(TAKE_HOME.aboveMonth)} per month where that income is higher. The rest is available for running EMIs and the new EMI.`;
 
 /** Why the loan can run no longer: the loan's longest, the tenure asked, or the last applicant's exit. */
 export function horizonWhy(e: Eligibility, loan: string): string {
@@ -257,7 +265,7 @@ const INCOME_SHORT: Partial<Record<CountedLine['kind'], string>> = { salary: 'sa
 /** The incomes counted in month m, named: "the applicant’s salary and this home’s rent"; past three, whose income it is. */
 function paidFrom(e: Eligibility, m: number, who: number[], many: number, v: Voice): string {
   const ls = e.lines.filter((l) => l.counted > 0 && l.kind !== 'addback' && l.from <= m && (l.to === undefined || l.to >= m));
-  const names = [...new Set(ls.map((l) => (l.kind === 'future' ? 'this home’s rent'
+  const names = [...new Set(ls.map((l) => (l.kind === 'future' ? 'this home’s rent' : l.kind === 'rent' && many <= 1 && v !== 'paper' ? 'the rent you receive'
     : `${many > 1 ? `applicant ${l.who}’s` : yours(v)} ${INCOME_SHORT[l.kind] ?? l.label.toLowerCase()}`)))];
   if (!names.length || names.length > 3) return many > 1 ? `the income of ${whose(who, many, v)}` : `${yours(v)} income`;
   return names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
@@ -299,7 +307,7 @@ export function repayPlan(w: Way, e: Eligibility, many: number, v: Voice = 'pape
       const allows = Math.abs(first - t.room) < 1 ? `This is the highest EMI ${yours(v)} income allows` : `${yours(v).replace(/^./, (c) => c.toUpperCase())} income allows an EMI of up to ${rs(t.room)}`;
       const lastWords = flat && last !== undefined && Math.abs(last - first) >= 0.5 ? ` The last EMI is ${rs(last)}.` : '';
       const by = paidFrom(e, from, t.who, many, v);
-      out.push({ kind: 'emi', from, to, tier: k, amount: first, brief: ended ? (gone!.length ? ended : 'running loan ended') : t.running > 0 ? (still.length ? `${andList(still.map((l) => `${l.name} (${rs(l.counted!)}/mo)`))} ${still.length > 1 ? 'continue' : 'continues'}` : `running EMI of ${rs(t.running)} continues`) : `from ${by}`,
+      out.push({ kind: 'emi', from, to, tier: k, amount: first, brief: ended ? `after ${gone!.length ? andList(gone!) : 'the running loan'} ${gone!.length > 1 ? 'end' : 'ends'}` : t.running > 0 ? (still.length ? `while ${andList(still.map((l) => `${l.name} (${rs(l.counted!)}/mo)`))} ${still.length > 1 ? 'continue' : 'continues'}` : `while the running EMI of ${rs(t.running)} continues`) : `from ${by}`,
         pay: flat || last === undefined ? `${rs(first)} per month` : `${rs(first)} per month, ${last < first ? 'falling' : 'rising'} to ${rs(last)}`,
         note: `${span(to - from + 1)}, from ${by}${ended ? `; ${ended}` : ''}. ${allows}.${lastWords}` });
       for (const l of lumps.filter((l) => l.month === to)) out.push({ kind: 'lump', from: l.month, to: l.month, amount: l.amount, pay: `${rs(l.amount)} at once`, note: l.note });
@@ -317,21 +325,24 @@ export function endsLine(e: Eligibility): string | undefined {
   return `If the EMI increases when a running loan ends, the maximum loan is ${rs(en.largest)}, which is ${rs(x.more)} (${pct(x.morePct)}) more than with ${x.against === 'tiered' ? 'tiers by exit age' : 'one EMI'}, with ${interestWords(x.moreInterest)}.${freed} ${x.recommended ? `The increase is ${TIERS.endsFromPct}% or more, so it is recommended: ask the bank for an EMI that increases when the running loan ends` : `The increase is under ${TIERS.endsFromPct}%, so it is not recommended`}.`;
 }
 
-/** Every working line, the page's and the paper's alike: each figure the engine's, worded. */
+/** The tiers behind the working's lines, a row a tier: a sentence of four tiers cannot be read (UX-115.4). */
+export const tierRows = (e: Eligibility) => (['tiered', 'ends'] as const).flatMap((id) => { const w = e.ways[id]; return w ? [{ name: WAY_NAME[id], rows: w.tiers.map((x, k) => ({ tier: k + 1, from: x.from, to: x.to, room: x.room, value: x.value })) }] : []; });
+
+/** Every working line of the paper: each figure the engine's, worded. */
 export function working(i: EligInput, e: Eligibility, loan: string): string[] {
-  const out: string[] = [e.pension ? pensionKeepWords(e.pension) : KEEP_RULE];
+  const out: string[] = [e.pension ? pensionKeepWords(e.pension) : keepRule(i.applicants.length)];
   const one = e.ways.emi, tiers = e.ways.tiered, eq = e.ways.principal, step = e.ways.step, main = e.main ? e.ways[e.main] : undefined;
   const at = `${i.ratePct}% p.a.`, most = e.cap?.amount, limited = (w: Way) => most !== undefined && w.worth >= most - 1;
   const down = (w: Way) => (rs(w.worth) === rs(w.largest) && !w.lowered ? '' : `, rounded down to ${rs(w.largest)}${w.lowered ? ' so that the EMI, rounded up to the rupee, is within the limit' : ''}`);
-  if (e.room !== undefined) out.push(`Repayment capacity for the new EMI in the first month of repayment: ${rs(e.counted)} income counted − ${rs(e.keep)} kept for living expenses − ${e.running === undefined ? 'running EMIs (not added yet)' : `${rs(e.running)} running EMIs`} = ${rs(e.room)}.`);
+  if (e.room !== undefined) out.push(`Repayment capacity for the new EMI in the first month of repayment: ${rs(e.counted)} income counted − ${rs(e.keep)} kept for living expenses ${e.running === undefined ? '− running EMIs (not added yet) ' : e.running ? `− ${rs(e.running)} running EMIs ` : ''}= ${rs(e.room)}.`);
   // ELIG21 (ChatGPT's batch 1, elig-12 and elig-19): a tenure asked longer than the loan may run is said with the one it runs.
   if (e.horizon) out.push(`${e.horizon.asked !== undefined && e.horizon.asked > e.horizon.months ? `The tenure asked for is ${span(e.horizon.asked)}, but the` : 'The'} maximum tenure is ${span(e.horizon.months)}: ${horizonWhy(e, loan)}.`);
   if (e.hold > 0) out.push(`Moratorium: no EMI is paid for the ${e.hold} months up to possession; the interest is ${i.build?.interest === 'added' ? 'added to the loan' : 'paid every month'}.`);
   else if (buildsOn(i) && i.build?.moratorium === false) { const m = holdOf(i); out.push(`No moratorium: the EMIs start in the month after the loan${m ? `, ${m} months before possession` : ''}.`); }
   if (one) out.push(`One EMI: the lowest repayment capacity in any month is ${rs(one.room)}. At ${at} over ${one.months - e.hold} EMIs, ${limited(one) ? `that repays more than the property allows, so the loan is ${rs(one.worth)}` : `that repays a loan of ${rs(one.worth)}`}${one.atPossession ? ` (${rs(one.atPossession)} at possession, less the interest added up to then)` : ''}${down(one)}. The EMI is ${rs(one.first)}.`);
-  const tierWork = (t: Way, head: string) => `${head} Each tier’s EMI is the lowest repayment capacity in its months: ${t.tiers.map((x, k) => `tier ${k + 1} pays up to ${rs(x.room)} in months ${x.from} to ${x.to} and repays ${rs(x.value)}`).join('; ')}. Together they repay ${rs(t.worth)}${t.atPossession ? ` (${rs(t.atPossession)} at possession)` : ''}${down(t)}. The EMI of the last tier is then ${rs(t.tiers[t.tiers.length - 1].first)}.`;
+  const tierWork = (t: Way, head: string) => `${head} Each tier’s EMI is the lowest repayment capacity in its months, shown in the table that follows. Together the ${t.tiers.length} tiers repay ${rs(t.worth)}${t.atPossession ? ` (${rs(t.atPossession)} at possession)` : ''}${down(t)}. The EMI of the last tier is then ${rs(t.tiers[t.tiers.length - 1].first)}.`;
   if (tiers) out.push(tierWork(tiers, 'Tiers by exit age: the EMI changes only when an applicant’s income stops.'));
-  if (e.ways.ends) out.push(tierWork(e.ways.ends, 'EMI rises when a loan ends: the EMI also changes when a running loan ends.'));
+  if (e.ways.ends) out.push(tierWork(e.ways.ends, 'EMI rises when a loan ends: each time a running loan ends, its EMI is added to the repayment capacity.'));
   const cap = one?.paidCap ?? tiers?.paidCap;
   if (cap !== undefined) out.push(`The interest paid up to possession must be within the repayment capacity of each month, which limits the loan to ${rs(cap)}.`);
   const rt = e.ways.retire;
@@ -341,7 +352,7 @@ export function working(i: EligInput, e: Eligibility, loan: string): string[] {
   }
   if (eq) out.push(`Equal principal over ${eq.instalments} months: every instalment repays the same principal plus the interest on the balance, so the first instalment is the highest and must be within the repayment capacity. The loan is ${rs(eq.largest)}, the first instalment ${rs(eq.first)} and the last ${rs(eq.last)}.`);
   if (step) out.push(`Step-up EMI of ${i.stepPct}% per year over ${step.instalments} months, assuming the income increases at the same rate: the loan is ${rs(step.largest)} and the EMI rises from ${rs(step.first)} to ${rs(step.last)}.`);
-  if (e.more !== undefined) out.push(`Tiers by exit age increase the loan by ${rs(e.more)} (${pct(e.morePct!)}) over one EMI, with ${interestWords(e.moreInterest!)}. ${e.main === 'retire' ? 'Part repayment at retirement gives a higher loan than both, so it is recommended' : e.chosen ? `The repayment option selected is ${pickedName(e)}` : e.main === 'tiered' ? `The increase is ${TIERS.mainFromPct}% or more, so tiers are recommended` : `The increase is under ${TIERS.mainFromPct}%, so one EMI is recommended`}.`);
+  if (e.more !== undefined) out.push(`Tiers by exit age increase the loan by ${rs(e.more)} (${pct(e.morePct!)}) compared with one EMI for the whole tenure, with ${interestWords(e.moreInterest!)}. ${e.main === 'retire' ? 'Part repayment at retirement gives a higher loan than both, so it is recommended' : e.chosen ? `The repayment option selected is ${pickedName(e)}` : e.main === 'tiered' ? `The increase is ${TIERS.mainFromPct}% or more, so tiers are recommended` : `The increase is under ${TIERS.mainFromPct}%, so one EMI is recommended`}.`);
   // Fewer tiers than the most (EL-13): each count's loan, so the borrower sees what each tier adds.
   if (e.counts && e.counts.length > 2) out.push(`Loan by the number of tiers: ${e.counts.map((c) => `${c.count === 1 ? 'one EMI' : `${c.count} tiers`} ${rs(c.largest)}`).join(', ')}. An extra tier increases the loan only when an applicant’s income stops during the loan.`);
   // The tiers at a running loan’s end: in the working only when picked (EL-13); the page says them as an option beside it.
@@ -351,7 +362,7 @@ export function working(i: EligInput, e: Eligibility, loan: string): string[] {
   if (e.wanted) {
     const w = e.wanted, by = w.more > 0 ? `, which is ${rs(w.more)} more than the ${rs(w.income)} ${e.pension ? 'received' : 'counted'}` : `, within the ${rs(w.income)} ${e.pension ? 'received' : 'counted'}`;
     out.push(`The loan asked for, ${rs(w.amount)} over ${w.months - e.hold} months at ${at}, has an EMI of ${rs(w.emi)}${w.fits ? `. It is within ${rs(main!.largest)}, the most ${e.limit === 'property' ? 'the property allows' : 'the income supports'}`
-      : `. ${w.running ? `With running EMIs of ${rs(w.running)} in the month with the lowest repayment capacity, the total is ${rs(w.need)}. ` : ''}The ${e.pension ? 'pension before tax' : 'income'} needed to service it is ${rs(w.incomeNeeded)} per month${by}${w.overCap && e.cap ? `. The loan is also above ${rs(e.cap.amount)}, the most the property allows` : ''}`}.`);
+      : `. ${w.running ? `With running EMIs of ${rs(w.running)} in the month with the lowest repayment capacity, the total is ${rs(w.need)}. ` : ''}The ${e.pension ? 'pension before tax' : 'income'} needed to service it is ${rs(w.incomeNeeded)} per month${by}${w.overCap && e.cap ? `. ${w.more > 0 ? 'The loan is also' : 'But the loan is'} above ${rs(e.cap.amount)}, the most the property allows` : ''}`}.`);
   }
   return out;
 }

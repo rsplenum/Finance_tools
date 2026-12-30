@@ -5,7 +5,7 @@ import { wayRows } from '../../engine/eligibility';
 import { bridgesOf, closureRows, eligDiagnosisOf, eligOfficerQueries, eligRead, runEligSeat } from '../../engine/elig-officer';
 import { runElig, seatOf } from '../../engine/elig-seat';
 import { closingLead, closureSaid, soonSaid } from '../../site/src/eligibility/Deck';
-import { loanName, working, principalSays, repayPlan, stepSays, whyNone } from '../../site/src/eligibility/words';
+import { loanName, working, planSaid, principalSays, repayPlan, stepSays, whyNone } from '../../site/src/eligibility/words';
 import { ELIG_CASES } from '../elig-cases';
 
 const L = 100000, TODAY = '2026-11-28';
@@ -46,7 +46,7 @@ export function saidOf(i: EligInput): string[] {
   for (const c of rows) add('close', closureSaid(c) && `${c.name}: ${closureSaid(c)}`);
   if (rows.some((c) => c.soon)) add('close', soonSaid(rows.filter((c) => c.soon).map((c) => c.name)));
   for (const b of bridgesOf(i, e)?.list ?? []) add('bridge', `${b.name}: ${b.does}`);
-  for (const w of wayRows(e)) for (const p of repayPlan(w.way, e, i.applicants.length, 'page')) add(w.key, `${p.pay} ${p.note}`);
+  for (const w of wayRows(e)) for (const p of repayPlan(w.way, e, i.applicants.length, 'page')) add(w.key, planSaid(p, repayPlan(w.way, e, i.applicants.length, 'page').length));
   for (const w of wayRows(e)) if (w.vs) add(w.key, w.id === 'principal' ? principalSays(w, e.hold) : w.id === 'step' ? stepSays(w, i.stepPct ?? 5) : undefined);
   for (const s of working(i, e, loanName(i.loan))) add('working', s);
   return out;

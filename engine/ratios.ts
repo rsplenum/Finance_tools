@@ -39,6 +39,8 @@ export interface RatioCheck {
   meets?: boolean;
   /** The security cover read on the project's own assets, no collateral typed: shown only when that alone meets (UX5b). */
   own?: boolean;
+  /** The security cover before any collateral is typed: what the loan’s own assets are worth against the loans, in the lowest year. */
+  alone?: { v: number; fy: string };
   /** Why it fails without a figure: tangible net worth at or below nil. */
   why?: string;
   /** Why it is not read at all, on the CMA (MV4): no term loan to repay, or no interest to pay. */
@@ -195,7 +197,7 @@ export function diagnose(r: Report, x: ReportInput, c: Case = 'fresh', lv?: Leve
       // No collateral typed: the project's own assets may meet the level alone (then typing collateral only adds to it);
       // short of it, the cover waits for the collateral's value. collateralNeeded() is its second computation (0 when it meets).
       const w = worstOf(judged, (y) => (y.secured > 0 ? y.security / y.secured : undefined), at);
-      push(w && w.v >= level - EPS ? { ...base, ...partOf(d.id), worst: w.v, fy: w.fy, meets: true, own: true } : base);
+      push(w && w.v >= level - EPS ? { ...base, ...partOf(d.id), worst: w.v, fy: w.fy, meets: true, own: true } : { ...base, ...(w ? { alone: { v: w.v, fy: w.fy } } : {}) });
       continue;
     }
     const w = worstOf(judged, (y) => y[d.id as 'currentRatio' | 'tolTnw' | 'debtEquity' | 'interestCover' | 'facr' | 'securityCover'], at);

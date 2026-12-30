@@ -220,7 +220,7 @@ function readOf(i: EligInput, e: Eligibility): EligRead | undefined {
 
 // ---- The questions ----
 
-export type EligQueryId = 'foirCap' | 'ltvCap' | 'ageCap' | 'gap' | 'ownCap' | 'emis' | 'rateRise' | 'variable' | 'rent' | 'selfIncome' | 'selfAge' | 'retire';
+export type EligQueryId = 'foirCap' | 'ltvCap' | 'ageCap' | 'gap' | 'emis' | 'rateRise' | 'variable' | 'rent' | 'selfIncome' | 'selfAge' | 'retire';
 export interface EligQuery {
   id: EligQueryId;
   /** The question of the walk it is about (`QuestionId`), with the applicant (from 1) where one is meant. */
@@ -251,7 +251,7 @@ export function eligOfficerQueries(i: EligInput, e: Eligibility): EligQuery[] {
     says: `${i.loan === 'lrd' ? `Banks allow an EMI of up to ${p1(r.norm)} of the net rent` : i.loan === 'pension' ? `Banks allow an EMI of up to ${p1(r.norm)} of the pension` : `Banks allow all your EMIs together up to ${p1(r.norm)} of the income they count (the FOIR limit)`}, so your eligible loan is ${big(r.aged)}. Borrowing ${big(r.loan)} would take ${i.loan === 'lrd' || i.loan === 'pension' ? 'it' : 'them'} to ${p1(r.foir)}.`,
     question: `Will you ${anyOf([...(longer ? [`repay over ${span(longer)}`] : []), ...(closeUp ? ['close a running loan'] : []), ...(room && !(longer && closeUp) ? ['add a co-applicant'] : []), 'borrow less'])}?` });
   if (ltv !== undefined && r.loan > ltv && e.cap && !inGap(r.loan - ltv)) add({ id: 'ltvCap', field: e.cap.sets === 'rbi' ? 'value' : 'margin', tone: 'stop', is: r.loan, norm: ltv, by: r.loan - ltv, unit: 'rupees',
-    says: `${e.cap.sets === 'rbi' ? `RBI caps a home loan of this size at ${p1(e.cap.rbi!.pct)} of the property’s value` : `The bank’s margin is ${p1(e.cap.marginPct)}, so it lends at most ${p1(100 - e.cap.marginPct)} of the ${f ? 'price' : 'property’s value'}`}, which is ${big(ltv)} here. ${loan(r.loan)} is ${big(r.loan - ltv)} above that.`,
+    says: `${e.cap.sets === 'rbi' ? `RBI caps a home loan of this size at ${p1(e.cap.rbi!.pct)} of the property’s value` : `You must pay ${p1(e.cap.marginPct)} yourself (the bank’s margin), so the bank lends at most ${p1(100 - e.cap.marginPct)} of the ${f ? 'price' : 'property’s value'}`}, which is ${big(ltv)} here. ${loan(r.loan)} is ${big(r.loan - ltv)} above that.`,
     question: f ? 'Will you pay the difference or choose a lower price?' : 'Will you borrow less or offer another property?' });
   if (ages(i) && ageBy > 0 && ageBy >= (r.income * Q.agePct) / 100) {
     const many = i.applicants.length > 1, full = Math.max(e.horizon?.asked ?? 0, e.horizon?.byLoan ?? 0);
@@ -280,16 +280,15 @@ export function eligOfficerQueries(i: EligInput, e: Eligibility): EligQuery[] {
   if (f && f.gap > 0) {
     const fixed = r.binds === 'property', ways = [...(!fixed && closeUp ? ['close loans'] : []), ...(!fixed && room ? ['add a co-applicant'] : []), ...(fixed ? ['add savings'] : []), 'choose a lower price'];
     add({ id: 'gap', field: 'own', tone: 'stop', is: f.gap, norm: 0, by: f.gap, unit: 'rupees',
-      says: `Of the ${big(f.cost)} ${f.charges === undefined ? 'price' : 'price and charges'}, the bank lends ${big(f.loan)}${f.loan === ltv && e.cap ? ` (${e.cap.sets === 'rbi' ? 'RBI’s' : 'its'} ${p1(e.cap.sets === 'rbi' ? e.cap.rbi!.pct : 100 - e.cap.marginPct)} limit)` : ''} and your savings cover ${big(f.own)}. Before the loan is released, you must arrange the other ${big(f.gap)}${f.charges === undefined ? ', plus stamp duty and registration' : ''}.`,
+      says: `Of the ${big(f.cost)} ${f.charges === undefined ? 'price' : 'price and charges'}, the bank lends ${big(f.loan)}${f.loan === ltv && e.cap ? ` (${e.cap.sets === 'rbi' ? 'RBI’s' : 'its'} ${p1(e.cap.sets === 'rbi' ? e.cap.rbi!.pct : 100 - e.cap.marginPct)} limit)` : ''}${f.own > 0 ? ` and your savings cover ${big(f.own)}` : ''}. Before the loan is released, you must arrange the ${f.own > 0 ? 'other' : 'remaining'} ${big(f.gap)}${f.charges === undefined ? ', plus stamp duty and registration' : ''}.`,
       question: `Will you ${anyOf(ways)}?` });
-  } else if (r.ownCap !== undefined && f && f.spare === 0 && r.ownCap < f.loan) add({ id: 'ownCap', field: 'own', tone: 'ask', is: r.ownCap, norm: f.loan, by: f.loan - r.ownCap, unit: 'rupees',
-    says: `Banks release the loan only after you pay your share of the price (the margin). After the charges, your savings of ${big(f.own)} are enough for a loan of ${big(r.ownCap)}, not ${big(f.loan)}.`, question: 'Can more savings or a family gift cover the difference?' });
+  }
   if (r.closeAll && r.closeAll.unlocks > 0 && r.closeAll.unlocks >= (r.eligible * Q.emiPct) / 100) {
     const c = r.closeAll, n = r.closures.length, them = n === 1 ? 'it' : 'them', net = c.balance === undefined ? undefined : c.unlocks - c.balance, blank = r.closures.filter((x) => x.balance === undefined);
     add({ id: 'emis', field: 'emis', tone: 'ask', is: c.emi, by: c.unlocks, unit: 'rupees',
       // The loans are named, and each is offered, in the checklist alone (UX-115.3).
-      says: `Banks deduct your running EMI${n === 1 ? '' : 's'} (${rs(c.emi)} per month) from your repayment capacity, so closing ${them} increases your eligible loan by ${big(c.unlocks)}${c.property ? ', the most the property allows' : ''}. ${net === undefined ? `Enter the balance of ${blank.length === 1 ? loanName(i.loans, blank[0].k) : 'each loan'} to see what you gain.` : net > 0 ? `You need ${big(c.balance!)} to close ${them}, so you gain ${big(net)}.` : `You need ${big(c.balance!)} to close ${them}, which is ${net === 0 ? 'the same as' : 'more than'} the increase.`}`,
-      question: `Can you close ${n === 1 ? 'it' : 'any'} before applying?` });
+      says: `Banks deduct your running EMI${n === 1 ? '' : 's'} (${rs(c.emi)} per month) from your repayment capacity, so closing ${them} increases your eligible loan by ${big(c.unlocks)}${c.property ? '. It cannot increase further, because the property’s value then limits the loan' : ''}. ${net === undefined ? `Enter the balance of ${blank.length === 1 ? loanName(i.loans, blank[0].k) : 'each loan'} to see what you gain.` : !c.balance ? `Nothing is left to repay on ${them}, so ask the bank for a closure letter.` : net > 0 ? `You need ${big(c.balance!)} to close ${them}, so you gain ${big(net)}.` : `You need ${big(c.balance!)} to close ${them}, which is ${net === 0 ? 'the same as' : 'more than'} the increase, so closing ${them} does not help you.`}`,
+      question: net !== undefined && !c.balance ? `Do you have the closure letter${n === 1 ? '' : 's'}?` : net !== undefined && net <= 0 ? `Can you show the bank that you have paid ${n === 1 ? 'this EMI' : 'these EMIs'} on time?` : `Can you close ${n === 1 ? 'it' : 'any'} before applying?` });
   }
   // Only the first rise, and only when it leaves the loan unserviceable (UX-104.1): at the longest tenure the age allows, any
   // loan outlasts it if the EMI is held, so that alone is no query; At a glance carries it.
@@ -306,8 +305,8 @@ export function eligOfficerQueries(i: EligInput, e: Eligibility): EligQuery[] {
     const rent = e.lines.find((l) => l.who === w + 1 && (l.kind === 'rent' || l.kind === 'future') && l.counted > 0);
     if (rent) add({ id: 'rent', field: rent.kind === 'future' ? 'letRent' : 'amount', ...who, tone: 'ask', is: rent.counted, norm: rent.monthly, unit: 'rupees',
       says: rent.kind === 'future' ? `Banks typically count ${p1((rent.counted / rent.monthly) * 100)} of expected rent (${rs(rent.counted)} per month out of ${rs(rent.monthly)} per month) to allow for vacancy and upkeep, and may ask for a signed lease before sanction.`
-        : rent.counted < rent.monthly ? `Banks count rent after deducting the taxes and upkeep on it: ${rs(rent.counted)} per month out of ${rs(rent.monthly)} per month here. They will ask for a registered lease and 12 months of bank statements.`
-        : `${whose} rent of ${rs(rent.monthly)} per month is counted in full because you entered no tax or upkeep. Many banks count only a part, and ask for a registered lease and bank statements.`,
+        : rs(rent.counted) !== rs(rent.monthly) ? `Banks count rent after deducting the taxes and upkeep on it: ${rs(rent.counted)} per month out of ${rs(rent.monthly)} per month here. They will ask for a registered lease and 12 months of bank statements.`
+        : `${many ? `The rent applicant ${w + 1} receives` : 'The rent you receive'}, ${rs(rent.monthly)} per month, is counted in full because you entered no tax or upkeep. Many banks count only a part, and ask for a registered lease and bank statements.`,
       question: rent.kind === 'future' ? 'Do you have a tenant who will sign a lease?' : 'Do your lease and bank statements show this rent?' });
     const own = a.incomes.find((l) => SELF.includes(l.kind) && ok(l.amount) && l.amount > 0);
     if (own) add({ id: 'selfIncome', field: own.kind === 'business' ? 'profit' : 'amount', ...who, tone: 'ask', is: own.amount!, unit: 'rupees',
@@ -362,15 +361,23 @@ export function eligDiagnosisOf(i: EligInput, e: Eligibility): EligDiagnosis | u
   const drivers = [...(base !== 'income' || thin ? [base] : []), ...causes.map(([d]) => d)].slice(0, 2);
   if (!drivers.length) drivers.push('income');
   const gain = Object.fromEntries(gains) as Record<EligDriver, number>;
+  const most = drivers.includes('age') ? r.income : r.aged;
+  // The income's line names the running EMIs only where it stands first, so the next one says "them".
+  const ends = drivers[0] === 'income' && drivers[1] === 'emis' && most === r.eligible;
   const say: Record<EligDriver, string> = {
-    emis: `closing your running EMI${r.closures.length === 1 ? '' : 's'} of ${rs(r.closeAll?.emi)} per month would add ${big(gain.emis)}`,
-    age: `the age up to which your income is counted reduces your loan by ${big(gain.age)}`,
-    tenure: `the tenure you asked for is shorter than the ${span(r.longest ?? r.months)} allowed, which reduces your loan by ${big(gain.tenure)}`,
-    property: `the bank can lend at most ${big(r.property!)} against the property`,
-    own: `your savings of ${big(f?.own ?? 0)} do not cover your share of the price and charges`,
-    income: `your income supports at most ${big(drivers.includes('age') ? r.income : r.aged)}`,
+    emis: `if you close ${ends ? (r.closures.length === 1 ? 'it' : 'them') : `your running EMI${r.closures.length === 1 ? '' : 's'}`} (${rs(r.closeAll?.emi)} per month), you can borrow ${big(gain.emis)} more`,
+    age: `your loan is ${drivers.indexOf('age') > 0 ? 'also ' : ''}${big(gain.age)} smaller because banks count your income only up to a certain age`,
+    tenure: `if you repay over ${span(r.longest ?? r.months)}, the longest tenure allowed, you can borrow ${big(gain.tenure)} more`,
+    property: r.property === r.eligible ? 'that is the most the bank can lend against the property' : `the bank can lend at most ${big(r.property!)} against the property`,
+    own: '',
+    income: most === r.eligible ? `your income supports no more than this${ends ? ` while you pay your running EMI${r.closures.length === 1 ? '' : 's'}` : drivers.includes('tenure') ? ' over the tenure you asked for' : ''}` : `your income supports at most ${big(most as number)}`,
   };
-  return { short, drivers, says: `${r.loan > r.eligible ? 'The loan' : 'The money for the purchase'} is ${big(short)} short: ${drivers.map((d) => say[d]).join(', and ')}.` };
+  // Both amounts the shortfall lies between are said, so the reader can see where it comes from.
+  const head = f && f.gap > r.loan - r.eligible ? `The purchase costs ${big(f.cost)} and your loan is ${big(f.loan)}, so your share is ${big(f.cost - f.loan)}. Your savings are ${big(f.own)}, which is ${big(short)} short.`
+    : `You need a loan of ${big(r.loan)}, but your eligible loan is ${big(r.eligible)}, so it is ${big(short)} short.`;
+  // One cause a sentence: joined by "and", the second reads as part of the first one's "if" (UX-116).
+  const why = drivers.map((d) => say[d]).filter(Boolean).map((s) => ` ${s[0].toUpperCase()}${s.slice(1)}.`).join('');
+  return { short, drivers, says: `${head}${why}` };
 }
 
 // ---- Three postures (ELIG-BOOST) ----
@@ -526,7 +533,7 @@ export function bridgesOf(i: EligInput, e: Eligibility): { short: number; list: 
   if (!property) {
     if (e.longest !== undefined && e.longest > base.months) { const gain = mostOf({ ...clear, years: undefined }) - r.eligible; if (gain > 0) list.push({ id: 'months', name: `Extend the tenure to ${span(e.longest)}`, does: Cap(up(gain)), gain, seat: { months: e.longest }, enough: enough(gain) }); }
     for (const c of r.closures) if (c.unlocks > 0) list.push({ id: 'close', k: c.k, name: `Close ${loanName(i.loans, c.k)}`, gain: c.unlocks, seat: { close: maskOf([...closedOf(base.close), c.k]) }, enough: enough(c.net ?? c.unlocks),
-      does: `${Cap(up(c.unlocks))}${c.balance === undefined ? '. Enter its balance to see how much you need to close it' : c.net! > 0 ? `. You need ${big(c.balance)} to close it, so you gain ${big(c.net!)}` : `, but you need ${big(c.balance)} to close it, which is ${c.net! <= -1 ? 'more than' : 'the same as'} the increase`}` });
+      does: `${Cap(up(c.unlocks))}${c.balance === undefined ? '. Enter its balance to see how much you need to close it' : !c.balance ? '' : c.net! > 0 ? `. You need ${big(c.balance)} to close it, so you gain ${big(c.net!)}` : `, but you need ${big(c.balance)} to close it, which is ${c.net! <= -1 ? 'more than' : 'the same as'} the increase`}` });
     // An income or an add-back not entered yet: what each lakh a year of it would add, the whole case run again.
     const LAKH = 100000, each = (of: string, n: number) => (n > 0 ? `Each ₹1 lakh of ${of} ${up(n)}` : undefined);
     const tried = (w: number, f: (a: EligInput['applicants'][number]) => EligInput['applicants'][number]) => mostOf({ ...clear, applicants: i.applicants.map((a, k) => (k === w ? f(a) : a)) }) - r.eligible;
@@ -549,6 +556,6 @@ export function bridgesOf(i: EligInput, e: Eligibility): { short: number; list: 
   }
   // Property the limit, or money still to find: only the borrower's own money or the price moves it.
   if (property || (r.funding?.gap ?? 0) > 0) list.push({ id: 'own', field: 'own', name: 'Pay more from your savings', does: `Add ${big(short)} from savings or family to cover the shortfall` });
-  if (priceOf(i) !== undefined && buysOn(i)) list.push({ id: 'price', field: 'value', name: 'Choose a lower price', does: property ? 'A lower price needs a smaller loan and a smaller down payment' : 'A lower price needs a smaller loan' });
+  if (priceOf(i) !== undefined && buysOn(i)) list.push({ id: 'price', field: 'value', name: 'Choose a lower price', does: property ? 'You then need a smaller loan and a smaller down payment' : 'You then need a smaller loan' });
   return { short, list };
 }

@@ -178,22 +178,25 @@ const against = (n: number, level: number, at: 'least' | 'most') => {
 const share = (n: number) => String(Number(n.toFixed(2)));
 /** Days as they stand, to a tenth: 80.4. */
 const days = (n: number) => String(Number(n.toFixed(1)));
+const daysOf = (n: number) => `${days(n)} day${days(n) === '1' ? '' : 's'}`;
 export const LEVER_WORDS: Record<LeverId, { fix: (n: number, now: number) => string; used: (n: number) => string; kind: 'rs' | 'pct' | 'days' }> = {
   capitalIn: { fix: (n) => `Bring in ${rs(n)} of capital this year`, used: (n) => `Capital brought in this year: ${rs(n)}`, kind: 'rs' },
   drawingsPct: { fix: (n, now) => `Draw ${share(n)}% of each year’s profit, not ${share(now)}%`, used: (n) => `Drawings: ${share(n)}% of each year’s profit`, kind: 'pct' },
-  bankWc: { fix: (n, now) => `Use ${rs(n)} of bank borrowing, not ${rs(now)}`, used: (n) => `Bank borrowing used: ${rs(n)}`, kind: 'rs' },
-  debtorDays: { fix: (n, now) => `Collect from debtors in ${n} days, not ${days(now)}`, used: (n) => `Debtors: ${days(n)} days of sales`, kind: 'days' },
-  stockDays: { fix: (n, now) => `Hold ${n} days of stock, not ${days(now)}`, used: (n) => `Stock: ${days(n)} days of the cost of sales`, kind: 'days' },
-  creditorDays: { fix: (n, now) => `Pay creditors in ${n} days, not ${days(now)}`, used: (n) => `Creditors: ${days(n)} days of materials`, kind: 'days' },
+  bankWc: { fix: (n, now) => `Keep your bank borrowing at ${rs(n)} or less in every year, not ${rs(now)}`, used: (n) => `Bank borrowing used: ${rs(n)}`, kind: 'rs' },
+  debtorDays: { fix: (n, now) => `Collect from debtors in ${daysOf(n)}, not ${days(now)}`, used: (n) => `Debtors: ${daysOf(n)} of sales`, kind: 'days' },
+  stockDays: { fix: (n, now) => `Hold ${daysOf(n)} of stock, not ${days(now)}`, used: (n) => `Stock: ${daysOf(n)} of the cost of sales`, kind: 'days' },
+  creditorDays: { fix: (n, now) => `Pay creditors in ${daysOf(n)}, not ${days(now)}`, used: (n) => `Creditors: ${daysOf(n)} of materials`, kind: 'days' },
 };
 export const LEVER_NAMES: Record<LeverId, string> = {
   capitalIn: 'More capital', drawingsPct: 'Lower drawings', bankWc: 'Less bank borrowing', debtorDays: 'Fewer debtor days', stockDays: 'Fewer stock days', creditorDays: 'More creditor days',
 };
 /** A lever's figure as it reads in a plan and on the case rail: none, rupees, a share or days. */
-export const leverText = (id: LeverId, n: number) => (LEVER_WORDS[id].kind === 'rs' ? (n ? rs(n) : 'None') : LEVER_WORDS[id].kind === 'pct' ? `${share(n)}%` : `${days(n)} days`);
+export const leverText = (id: LeverId, n: number) => (LEVER_WORDS[id].kind === 'rs' ? (n ? rs(n) : 'None') : LEVER_WORDS[id].kind === 'pct' ? `${share(n)}%` : daysOf(n));
 /** A lever as typed, read back on the case rail. */
-export const leverTyped = (id: LeverId, t: string) => (LEVER_WORDS[id].kind === 'rs' ? `₹${t}` : LEVER_WORDS[id].kind === 'pct' ? `${t}%` : `${t} days`);
+export const leverTyped = (id: LeverId, t: string) => (LEVER_WORDS[id].kind === 'rs' ? `₹${t}` : LEVER_WORDS[id].kind === 'pct' ? `${t}%` : `${t} ${t === '1' ? 'day' : 'days'}`);
 const up = (n: number) => `₹${upRupees(n)}`;
+/** A figure below zero with a true minus, as a sentence writes it. */
+const signed = (t: string) => t.replace(/^-/, '−');
 /** The cause as a ledger (UX-41.1), every figure the engine's (engine/mend-proj.ts, worked twice there). */
 export function causeWords(c: ProjCause, labels: Map<string, string>): CauseView {
   const M = P.mend;
@@ -207,10 +210,10 @@ export function causeWords(c: ProjCause, labels: Map<string, string>): CauseView
       short: { label: M.more(noun), value: up(c.short) }, ...(what ? { note: `${noun.charAt(0).toUpperCase() + noun.slice(1)}: ${what.replace(/\)$/, '')}.` } : {}) };
   }
   return { head: M.head(c.fy), rows: [
-    { label: M.cash, value: rs(c.available) }, { label: M.service, value: rs(c.service) },
+    { label: M.cash, value: signed(rs(c.available)) }, { label: M.service, value: rs(c.service) },
     ...(c.kind === 'heavy' ? [{ label: M.average, value: rs(c.serviceAverage) }] : []),
-    ...(c.kind === 'falls' && c.before ? [{ label: M.before(c.before.fy), value: rs(c.before.available) }] : []),
-    { label: M.times, value: ratio(c.dscr, c.level), bad: true }, { label: M.level, value: `${two(c.level)} or more` }],
+    ...(c.kind === 'falls' && c.before ? [{ label: M.before(c.before.fy), value: signed(rs(c.before.available)) }] : []),
+    { label: M.times, value: signed(ratio(c.dscr, c.level)), bad: true }, { label: M.level, value: `${two(c.level)} or more` }],
     short: { label: M.short, value: up(c.short) }, ...(c.kind === 'heavy' ? { why: M.heavy } : c.kind === 'falls' && c.before ? { why: M.falls } : {}) };
 }
 export const valueText = (id: LeverId, n: number) => (LEVER_WORDS[id].kind === 'rs' ? inr(n) : String(n));
@@ -251,7 +254,7 @@ function viewOfProj(p: Projection, x: ProjInput): ProjView {
   // Funds to find beyond what the bank lends (D-UX-46): never borrowed in, said with the benchmarks, and a reason to fix.
   const gap = AHEAD_IDS.filter((id) => p.gap[id] > 0).map((id) => { const y = p.years.find((t) => t.id === id) as Projection['years'][number]; return { fy: y.fy, n: p.gap[id], text: rs(p.gap[id]) }; });
   const verdict = `${verdictWords('benchmark', counted.length, misses, wait)}${missed.length ? `: ${missed.join(', ')}` : ''}.${gap.length
-    ? ` The business needs more than the bank lends in ${gap.length === 1 ? 'one year' : `${gap.length} years`} ahead: a funding gap.` : ''}`;
+    ? ` In ${gap.length === 1 ? 'one' : gap.length} of the coming years, the business needs more money than the bank will lend.` : ''}`;
   // The check (MEND1d): one run of every plan, read for the plans, the levers not enough alone and the fixes the paper lists.
   const m = projMendOf(x, p), labels = new Map(checks.map((k) => [k.id, k.label]));
   const f: Pick<ProjFixes, 'fixes' | 'cannot'> | undefined = m && (m.plans.length || m.cannot.length)
@@ -262,11 +265,11 @@ function viewOfProj(p: Projection, x: ProjInput): ProjView {
     head: { count: P.mend.count(m.misses.filter((id) => id !== 'funds').length, m.read, m.funds.length),
       bars: m.misses.some((id) => id === 'dscrLowest' || id === 'dscrAverage') ? m.bars : [], level: m.level, ...(m.cause ? { cause: causeWords(m.cause, labels) } : {}) },
     plans: m.plans.map((o) => ({ id: o.id, title: LEVER_NAMES[o.id], now: leverText(o.id, o.now), becomes: leverText(o.id, o.needed), value: valueText(o.id, o.needed),
-      limit: rs(o.limit), limitMoves: Math.abs(o.limit - p.limit) >= 1, ...(o.lowest !== undefined ? { lowest: ratio(o.lowest, m.level) } : {}), ...(dscrCause && o.bars.length ? { bars: o.bars } : {}) })),
+      limit: o.limit >= 1 ? rs(o.limit) : 'No limit', limitMoves: Math.abs(o.limit - p.limit) >= 1, ...(o.lowest !== undefined ? { lowest: ratio(o.lowest, m.level) } : {}), ...(dscrCause && o.bars.length ? { bars: o.bars } : {}) })),
     what: P.fixWhat(benchmarks, gap.length > 0), dscrCause,
   };
   const sc = d.checks.find((k) => k.id === 'securityCover'), need = sc && sc.meets === false ? projCollateralNeeded(x) : undefined;
-  const fixes: FixView[] = (f?.fixes ?? []).map((k) => ({ id: k.id, text: LEVER_WORDS[k.id].fix(k.needed, k.now), then: `Limit then ${rs(k.projection.limit)}`, value: valueText(k.id, k.needed) }));
+  const fixes: FixView[] = (f?.fixes ?? []).map((k) => ({ id: k.id, text: LEVER_WORDS[k.id].fix(k.needed, k.now), then: k.id === 'bankWc' && k.projection.limit >= 1 && k.projection.limit < k.needed ? `In ${p.limitFy} you can borrow only ${rs(k.projection.limit)}, because that is the bank’s limit for that year.` : k.projection.limit >= 1 ? `The bank can then allow a limit of ${rs(k.projection.limit)} for ${p.limitFy}.` : `The business then needs no limit from the bank for ${p.limitFy}.`, value: valueText(k.id, k.needed) }));
   const used = LEVER_ORDER.filter((id) => x[id] !== undefined).map((id) => ({ id, text: LEVER_WORDS[id].used(x[id] as number) }));
   return {
     ...v, tables, years: v.years.map(rename), funding: v.funding.map((y) => ({ ...y, year: rename(y.year) })),

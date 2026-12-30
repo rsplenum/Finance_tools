@@ -51,8 +51,8 @@ const paperVerdict = (t: string) => t
   .replace(/^Meets (?:the|both|all \d+) benchmarks?\./, 'Each ratio meets its benchmark in the projected years.')
   .replace(/^Misses (?:the benchmark|1 of \d+ benchmarks)/, 'Benchmark not met')
   .replace(/^Misses \d+ of \d+ benchmarks/, 'Benchmarks not met')
-  .replace(/^Meets \d+ of \d+ benchmarks; (\d+) not read yet/, 'Ratios not yet computed: $1')
-  .replace(/The business needs more than the bank lends in (one year|\d+ years) ahead: a funding gap\./, 'The requirement exceeds the bank finance in $1 of the projection: a funding gap.');
+  .replace(/^Meets \d+ of \d+ benchmarks; (\d+) not worked out yet/, 'Ratios not yet computed: $1')
+  .replace(/In (one|\d+) of the coming years, the business needs more money than the bank will lend\./, (_, n) => `The requirement exceeds the bank finance in ${n === 'one' ? 'one year' : `${n} years`} of the projection: a funding gap.`);
 
 function projDocWhole(s: ProjState, p: ProjPreview, today: string): Doc | undefined {
   const v = p.view;

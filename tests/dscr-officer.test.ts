@@ -78,7 +78,7 @@ describe('the officer’s other questions', () => {
     const c: DscrCase = { ...HAND, proj: years({ pbdit: 5_00_000, depreciation: 5_00_000, taxPct: 0 }), loan: { ...LOAN, amount: 10_00_000 } };
     const q = one(c, 'depreciation');
     expect(q).toMatchObject({ fy: '2026-27', eq: 'DSCR 1.48 with depreciation, 0.00 without' });
-    expect(q.says).toContain('−₹88,542');
+    expect(q.says).toContain('a loss of ₹88,542');
     expect(ids(HAND)).not.toContain('depreciation');
   });
   it('existing loans that crowd out the new one', () => {
@@ -127,7 +127,7 @@ describe('the officer’s other questions', () => {
     const added = 1e6 * (1.01 ** 12 - 1), adds = (added * 0.01) / (1 - 1.01 ** -48), b = holidayBurden(loan)!;
     expect(b.added).toBeCloseTo(added, 2); expect(b.adds).toBeCloseTo(adds, 2);
     const q = one({ ...HAND, loan }, 'moratorium');
-    expect(q.says).toBe('A 12-month moratorium adds ₹1,26,825 of capitalised interest to the loan and raises each instalment by ₹3,340.');
+    expect(q.says).toBe('During the 12-month moratorium, ₹1,26,825 of interest is added to the loan. This raises each instalment by ₹3,340.');
     // Paid as it falls due: 12 × 10,000.
     expect(one({ ...HAND, loan: { ...loan, holidayInterest: 'paid' } }, 'moratorium').by).toBeCloseTo(120000, 2);
     expect(ids({ ...HAND, loan: { ...loan, moratoriumMonths: 3, holidayInterest: 'paid' } })).not.toContain('moratorium');

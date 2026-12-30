@@ -5,7 +5,7 @@ description: Mandatory for every word a reader of ArthaGanit, Arthametic or any 
 
 # Plain finance copy
 
-You are explaining a loan to a salaried person or a shop owner sitting across the desk. They know rupees and percentages. They do not know a bank's shorthand, and they will not work a sentence out. If a sentence needs a second reading, it has failed.
+You are explaining a loan to one person sitting across the desk: a **salaried person** on the eligibility and the home-loan pages, a **shop owner** everywhere else. They know rupees and percentages. They do not know a bank's shorthand, and they will not work a sentence out. If a sentence needs a second reading, it has failed.
 
 This skill was cut from four pages of rules to this one on 30-12-2026 (UX-114). The rules listed what not to write, so each banned phrase came back as a new clever one: "lenders size the EMI", "carry the EMI", "the EMI comes off". **So write from the voice below, not around a ban list.**
 
@@ -29,7 +29,8 @@ What they share: **a person or a bank does something**; the reason follows with 
 4. **Name the thing.** "Your salary stops at 60", not "one of the incomes stops". "Personal loan 1", not "a loan".
 5. **Say only what is true of this case.** Do not mention a loan, an income or a limit the reader does not have. Two causes: say both, or say the one that decides.
 6. **Longer and clear beats short and clever.** Never drop "because", "so", "your" or "the" to save a line. If space is short, say one thing less.
-7. **A label is a plain noun** the reader could say on the phone to a bank: "Outstanding balance", "Last EMI in", "EMI per month".
+7. **One relation a sentence.** What there is, what is needed, the gap: say each amount, in that order. No word limit; a second relation is a second sentence.
+8. **A label is a plain noun** the reader could say on the phone to a bank: "Outstanding balance", "Last EMI in", "EMI per month".
 
 ## 3. The words
 
@@ -56,16 +57,19 @@ The phrases Rahul has corrected are held by a check: `scripts/plain-words.mjs`, 
 
 ## 4. Read it finished, with its figures
 
-Most bad sentences here were written as pieces of code (`${who} ${verb} the ${thing}`) that no one read whole. So before it ships:
+Most bad sentences here were written as pieces of code (`${who} ${verb} the ${thing}`) that no one read whole. Some were untrue once the figures went in: "₹37 lakh against interest of ₹12 lakh: ₹23 lakh short" leaves out the ₹60 lakh the benchmark asks for. No list of words catches that. So before it ships:
 
-1. **Print the finished sentence.** For the eligibility: `npm run -s notes`. For another tool, open the page or call the function on a real case. Never judge a template with holes.
+1. **Run `npm run deck`.** It works every calculator on ordinary cases and on thousands of bent ones (a nil, a half, three times), prints each finished sentence into `docs/copy/deck.txt`, and stops on one whose own figures do not add up, that says ₹0, "undefined" or "1 days", or that leaves out an amount it compares. **Read the lines the diff shows.** Never judge a template with holes.
+   - A sentence that compares amounts is made by a function that is given the facts (`engine/say.ts`), never typed a second time beside the sum.
+   - A new kind of sentence needs a case in `tests/read/cases.ts` that raises it; the test names one that is missing.
+   - The deck covers the notes, reasons and verdicts of the five calculators. A page's own prose is not in it: read that on the page.
 2. **Say it back in your own words**, as the borrower. If you had to work it out, or two meanings are possible, rewrite it.
 3. **Check it against the case.** One EMI ending at 60 must never sit beside "one of the incomes stops before the loan ends".
 4. Read three neighbours together: the same point is not made twice, and no sentence frame is repeated.
 
 ## 5. When Rahul corrects a phrase
 
-It is a class. Fix it everywhere it stands (`npm run find -- "<words>"`, screens and papers), add the pair to `scripts/plain-words.mjs` and to `PAIRS` in `tests/plain-words.test.ts`, and put Rahul's sentence in section 1 if it is better than one there. Do not add a rule here.
+It is a class. Fix it everywhere it stands (`npm run find -- "<words>"`, screens and papers), add the pair to `scripts/plain-words.mjs` and to `PAIRS` in `tests/plain-words.test.ts`, and put Rahul's sentence in section 1 if it is better than one there. If the sentence was untrue or left out a figure, teach `faults` in `scripts/copy-deck.mjs` to catch it, with the bad sentence and its cure in `tests/copy-deck.test.ts`. Do not add a rule here.
 
 ## 6. Fixed points
 

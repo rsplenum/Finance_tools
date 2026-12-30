@@ -10,7 +10,7 @@ import { rs } from '../../../engine/util';
 import { inScale, scaleOf as unitOf } from '../money';
 const lakh = (n: number) => inScale(Math.abs(n), unitOf(Math.abs(n)));
 import type { AskedPlan, Matters, Way, WayRow } from '../../../engine/eligibility';
-import { PLAN_NAME, principalSays, shortRs as short, planLine, growsShort, bulletShort, rowName, span, vsEmiWords, type PlanStep } from './words';
+import { PLAN_NAME, planSaid, principalSays, shortRs as short, planLine, growsShort, bulletShort, rowName, span, vsEmiWords, type PlanStep } from './words';
 
 /** The scale every shape shares: months across, rupees a month up (the room's top, so a balloon's last month is cut). */
 export function scaleOf(rows: WayRow[]) {
@@ -146,7 +146,7 @@ export function WayList({ rows, onPick, plan, hold }: { rows: WayRow[]; onPick: 
         <span class="cock-pay num"><span class="sr-only">, maximum loan </span>{short(r.way.largest)}{vs && Math.abs(vs.loan) >= 1000 && <span class="way-vs"> ({signed(vs.loan)})</span>}</span>
         {r.id === 'principal' ? <span data-testid="elig-way-says" class="way-note way-says">{principalSays(r, hold)}</span> : <><Pay r={r} one={one} />
         <span data-testid="elig-way-cost" class="cock-int">{!vs ? r.id === 'emi' && rows.length > 1 ? 'same EMI throughout' : '' : Math.abs(vs.interest) < 1000 ? 'same interest' : <><span class="num">{signed(vs.interest)}</span> interest</>}</span></>}
-        {r.main && plan.length > 1 && plan.some((p) => p.pay !== plan[0].pay) && <span data-testid="elig-tiers" class="way-note">{plan.map((p, k) => <span key={k} data-kind={p.kind} class="block">{p.from === p.to ? `Month ${p.from}` : `Months ${p.from} to ${p.to}`}: {p.kind === 'lump' ? `${p.pay}. ${p.note}` : `${plan.length > 2 ? `${p.pay}, ` : ''}${p.brief}`}</span>)}</span>}
+        {r.main && plan.length > 1 && plan.some((p) => p.pay !== plan[0].pay) && <span data-testid="elig-tiers" class="way-note">{plan.map((p, k) => <span key={k} data-kind={p.kind} class="block">{planSaid(p, plan.length)}</span>)}</span>}
         {notes.map((t) => <span key={t} data-testid={r.way.bullets?.length ? 'elig-way-bullets' : undefined} class="way-note">{t}</span>)}
         {warn.map((t) => <span key={t} data-testid={r.way.grows ? 'elig-way-grows' : undefined} class="way-note text-bad">{t}</span>)}
       </button></li>; })}

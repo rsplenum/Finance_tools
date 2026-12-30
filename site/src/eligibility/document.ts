@@ -21,7 +21,7 @@ import { eligRead, eligibleRead, type EligRead } from '../../../engine/elig-offi
 import { ELIG_DATA, WAYS, WAY_RULES, askedPlans, loanRule, questions, wayRows, purposeRule, type EligInput, type Eligibility, type Question, type Way } from '../../../engine/eligibility';
 import { D, applicantsOf, shown, stepName } from './ask';
 import { CHARGES, GAP, OWN, SPARE, amount, eligGlance, emiName, fundedBy, loanWord, mostWord, priceName, rateOf, rateText, ratioName, share } from './glance';
-import { loanFacts, PLAN_NAME, planLine, growsShort, growsWords, vsEmiWords, bulletNotes, repayPlan, missingWord, NO_INCOME_LINE, nothingLine, PER, booksYear, interestWords, WAY_NAME, lineWhy, noRoomLine, noTenureLine, pct, span, whose, working, endsLine, tierWhere, costColumns, emiWords, mapLine, rowName } from './words';
+import { tierRows, loanFacts, PLAN_NAME, planLine, growsShort, growsWords, vsEmiWords, bulletNotes, repayPlan, missingWord, NO_INCOME_LINE, nothingLine, PER, booksYear, interestWords, WAY_NAME, lineWhy, noRoomLine, noTenureLine, pct, span, whose, working, endsLine, tierWhere, costColumns, emiWords, mapLine, rowName } from './words';
 
 /** The fact each way asks, from the data. */
 const ASKS = Object.fromEntries(WAY_RULES.map((w) => [w.id, w.asks ?? undefined])) as Partial<Record<string, keyof EligInput>>;
@@ -249,7 +249,11 @@ function eligibilityDocWhole(i: EligInput, e: Eligibility, today: string, on: El
       rows: e.stretches.map((x) => ({ cells: [{ text: `${Math.max(x.from, e.hold + 1)} to ${x.to}` }, money(x.income), money(x.keep), ...(owes ? [money(x.running)] : []), money(x.room), ...(many > 1 ? [{ text: whose(x.who, many) }] : [])] })),
     } }] : []),
     { kind: 'heading', text: 'Basis of computation' },
-    { kind: 'list', items: working(i, e, name).map((t) => t.replace(/ − ₹0 running EMIs/g, '')) },
+    { kind: 'list', items: working(i, e, name) },
+    ...tierRows(e).flatMap((w) => [{ kind: 'heading' as const, text: `${w.name}: working by tier` }, { kind: 'table' as const, table: {
+      columns: [{ label: 'Tier' }, { label: 'Months' }, { label: 'Repayment capacity' }, { label: 'Loan repaid by the tier' }],
+      rows: w.rows.map((x) => ({ cells: [{ text: `Tier ${x.tier}` }, { text: `${x.from} to ${x.to}` }, money(x.room), x.value === undefined ? { text: 'Not assessed' } : money(x.value)] })),
+    } }]),
     ...(i.ratePct !== undefined ? [{ kind: 'text' as const, small: true, text: `Interest at ${i.ratePct}% p.a. on the reducing balance, computed monthly and rounded to the rupee; each EMI rounded up to the rupee, the last adjusted to close the loan.` }] : []),
     { kind: 'text', small: true, text: `Norms as on ${dmy(ELIG_DATA.date)}.` },
   ] };

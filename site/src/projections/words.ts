@@ -95,8 +95,8 @@ export const P = {
     title: 'Ways to meet the benchmark',
     /** How many missed, never their names: the answer above marks each once (UX-41.2). */
     count: (missed: number, read: number, funds: number) => {
-      const years = funds === 1 ? 'one year ahead' : `${funds} years ahead`;
-      return missed ? `${missed} of ${read} benchmarks missed${funds ? `, and a funding gap in ${years}` : ''}.` : `Every benchmark met, but a funding gap in ${years}.`;
+      const years = funds === 1 ? 'one of the coming years' : `${funds} of the coming years`;
+      return missed ? `The business misses ${missed} of ${read} benchmarks${funds ? `, and in ${years} it needs more than the bank will lend` : ''}.` : `The business meets every benchmark, but in ${years} it needs more than the bank will lend.`;
     },
     /** The cause as a ledger (UX-41.1): its head in words, each figure on its own row, the short under a rule. */
     head: (fy: string | undefined) => (fy ? `${fy}, the weakest year` : 'over the years ahead'),
@@ -116,7 +116,7 @@ export const P = {
   },
   fixTitle: 'Make it work',
   fixLede: (what: string) => `Each change below, alone, ${what}. Pick one; nothing changes until you do.`,
-  fixWhat: (benchmarks: boolean, funds: boolean) => [benchmarks && 'meets every benchmark missed', funds && 'covers the shortfall in funds'].filter(Boolean).join(' and '),
+  fixWhat: (benchmarks: boolean, funds: boolean) => [benchmarks && 'is enough to meet the benchmarks you miss now', funds && `${benchmarks ? '' : 'is enough '}to cover the money the bank will not lend`].filter(Boolean).join(' and '),
   use: 'Use this',
   cannot: (what: string) => `Not enough alone: ${what}.`,
   usedTitle: 'Changes in use',

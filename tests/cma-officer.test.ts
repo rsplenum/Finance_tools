@@ -58,7 +58,7 @@ describe('the two assessments', () => {
     // Five times K: a need of 6.5 crore less the 1.3 crore margin, a limit of 5.2 crore. The second limit 5 × 73.6 = 368 lakh against 475 sought.
     expect(a.by).toBe('second');
     expect(a.over).toBeCloseTo((475 - 368) * L, 0);
-    expect(ask(big, 'mpbf')?.says).toContain('a limit above ₹5 crore');
+    expect(ask(big, 'mpbf')?.says).toContain('yours works out higher by it, so it is not used');
     // Four times K: a need of 5.2 crore but a limit of 4.16 crore, so the turnover method still governs (D-POL-95).
     expect(assessed(run(make({}, {}, 4e5)))).toMatchObject({ by: 'turnover', limit: 416 * L });
   });
@@ -111,9 +111,9 @@ describe('the years ahead against the audited years', () => {
     const slow = make({ debtors: 110, cash: 0.8 }), q = ask(slow, 'debtorDays');
     expect(q?.is).toBeCloseTo((110 * 365) / 520, 6);
     expect(q?.by).toBeCloseTo((110 * 365) / 520 - (43 * 365) / 390, 6);
-    expect(q?.says).toContain('adds ₹52.67 lakh');
+    expect(q?.says).toContain('₹52.67 lakh more is stuck with them');
     const fast = make({ debtors: 7, cash: 103.8 });
-    expect(ask(fast, 'debtorDays')?.says).toContain('releases');
+    expect(ask(fast, 'debtorDays')?.says).toContain('less is stuck with them');
     for (const id of ['stockDays', 'debtorDays', 'creditorDays'] as const) expect(ask(K, id)).toBeUndefined();
   });
 });

@@ -18,13 +18,14 @@ import { fyLabels, overLimit, secondLimit, TURNOVER, type Cma, type CmaInput, ty
 import { cmaDiagnose, monthsRoom } from './cma-plan';
 import { grossPctOf, isCma, lastOf, seatRead, seatRun, type CmaPress, type CmaRun, type CmaSeat, type SeatId } from './cma-seat';
 import { levelFor, type Case, type Levels, type RatioId } from './ratios';
+import { fallsShort } from './say';
 import { lakhCrore, leastWhole, roomTone, type RoomTone } from './util';
 
 const EPS = 1e-9, DAYS = 365, H = DATA.history, CAPS = DATA.caps;
-const rs = (n: number) => lakhCrore(Math.round(n), { about: false });
-const p1 = (n: number) => `${+n.toFixed(1)}%`, d0 = (n: number) => `${Math.round(n)} days`;
+const rs = (n: number) => lakhCrore(Math.round(n), { about: false }).replace('-', '−');
+const p1 = (n: number) => `${+n.toFixed(1)}%`.replace('-', '−'), d0 = (n: number) => `${Math.round(n)} days`;
 /** A ratio beside its level: two places, four where two would read as the level itself. */
-const x2 = (n: number, level: number) => (Math.abs(+n.toFixed(2) - level) < EPS && Math.abs(n - level) > EPS ? n.toFixed(4) : n.toFixed(2));
+const x2 = (n: number, level: number) => (Math.abs(+n.toFixed(2) - level) < EPS && Math.abs(n - level) > EPS ? n.toFixed(4) : n.toFixed(2)).replace('-', '−');
 const planYears = (r: Cma) => r.years.filter((y) => y.kind !== 'audited');
 const lastAudited = (r: Cma) => r.years.filter((y) => y.kind === 'audited').at(-1);
 
@@ -139,6 +140,14 @@ function cashBelow(x: CmaInput, fy: (id: YearId) => string): CmaQuery[] {
   return [];
 }
 
+/** What more or fewer holding days do to the working capital, in the words of who pays whom. */
+function daysSay(id: 'stockDays' | 'debtorDays' | 'creditorDays', now: number, was: number, more: boolean, worth: string, fy: string): string {
+  const [n, w] = [d0(now), d0(was)];
+  return id === 'debtorDays' ? `Customers pay in ${n} instead of ${w}, so ${worth} ${more ? 'more' : 'less'} is stuck with them in ${fy}.`
+    : id === 'stockDays' ? `You hold stock for ${n} instead of ${w}, so ${worth} ${more ? 'more' : 'less'} is tied up in stock in ${fy}.`
+    : `You pay suppliers in ${n} instead of ${w}, so you need ${worth} ${more ? 'more' : 'less'} of your own or the bank’s money in ${fy}.`;
+}
+
 export interface QueryAsk { case?: Case; levels?: CmaLevels; /** The rest of the closing cash an arrangement lacks at its limit. */ short?: number }
 /** The questions a credit officer would raise on these figures, the ones that stop the case first. */
 export function cmaOfficerQueries(x: CmaInput, r: Cma | undefined, ask: QueryAsk = {}): CmaQuery[] {
@@ -148,24 +157,31 @@ export function cmaOfficerQueries(x: CmaInput, r: Cma | undefined, ask: QueryAsk
   // 1. The limit sought above the assessed one.
   if (a.over > 1) {
     const [own, other, theirs] = a.by === 'turnover' ? ['turnover method', 'second method', a.second] as const : ['second method', 'turnover method', a.turnover] as const;
-    add({ id: 'mpbf', field: 'proj.bankWc', tone: 'stop', eq: `Limit sought ${rs(a.sought)} > ${rs(a.limit)} assessed`, says: `The ${own} supports ${rs(a.limit)} for ${a.fy}, ${rs(a.over)} less than the limit sought. ${a.by === 'turnover' ? `The ${other} gives ${rs(theirs)}.` : `The ${other} gives a limit above ₹5 crore, its ceiling, so it does not apply.`}`,
-      question: `What supports the extra ${rs(a.over)}, or can the limit come down to ${rs(a.limit)}?`, fy: a.fy, is: a.sought, norm: a.limit, by: a.over, unit: 'rupees' });
+    // A limit of nil is said with its reason, never as a figure to come down to (UX-116).
+    const none = a.limit > 0 ? undefined : a.by === 'turnover'
+      ? !(r.turnover.at(-1) as Cma['turnover'][number]).need ? `You show no sales for ${a.fy}, so the turnover method allows no bank limit.`
+        : `The turnover method puts the working capital you need for ${a.fy} at ${rs((r.turnover.at(-1) as Cma['turnover'][number]).need)}. Your own long-term funds already pay for ${rs(a.nwc)} of current assets, so it allows no bank limit.`
+      : `Credit from suppliers, other current liabilities and your margin already cover all the current assets in ${a.fy}, so the second method allows no bank limit.`;
+    add({ id: 'mpbf', field: 'proj.bankWc', tone: 'stop', eq: `Limit sought ${rs(a.sought)} > ${rs(a.limit)} assessed`, says: `${none ?? `The ${own} allows a limit of ${rs(a.limit)} for ${a.fy}. You asked for ${rs(a.sought)}, which is ${rs(a.over)} more.`} ${a.by === 'turnover' ? `The ${other} ${theirs > 0 ? `would give ${rs(theirs)}, but the turnover method is the one used for a limit up to ₹5 crore` : 'gives no limit either'}.` : `The ${other} is only for limits up to ₹5 crore, and yours works out higher by it, so it is not used.`}`,
+      question: none ? `What do you need the ${rs(a.sought)} limit for?` : `Can you lower the limit to ${rs(a.limit)}? If not, what do you need the extra ${rs(a.over)} for?`, fy: a.fy, is: a.sought, norm: a.limit, by: a.over, unit: 'rupees' });
   }
   // 2. The margin from long-term funds.
   const crLevel = levels.currentRatio as number, low = ys.filter((v) => v.currentRatio !== undefined && (v.currentRatio as number) < crLevel - EPS);
   if (low.length || a.turnoverShort > 1) {
     const v = low.length ? low.reduce((m, q) => ((q.currentRatio as number) < (m.currentRatio as number) ? q : m)) : y, s = secondLimit(v.currentAssets, v.currentLiabilities - v.f.bankWc, v.nwc), gap = Math.max(0, s.margin - v.nwc);
-    const five = (v.f.sales * TURNOVER.marginPct) / 100, lacks = Math.max(0, five - v.nwc), need = gap > 1 ? gap : lacks;
+    const five = (v.f.sales * TURNOVER.marginPct) / 100, lacks = Math.max(0, five - v.nwc);
+    // Each method has its own margin. The larger shortfall is asked for, so that both are met; past ₹5 crore only the second method applies.
+    const byFive = lacks > gap && !(r.aboveLine && gap > 1), need = byFive ? lacks : gap;
     if (need > 1) add({ id: 'nwc', field: `${v.id}.capital`, tone: v.nwc <= 0 || (r.aboveLine ? gap : lacks) > 1 ? 'stop' : 'ask', eq: v.currentRatio !== undefined && low.length ? `Current ratio ${x2(v.currentRatio, crLevel)} < ${crLevel}` : `Net working capital ${rs(v.nwc)} < ${rs(five)}`,
-      says: `Net working capital in ${v.fy} is ${v.nwc < 0 ? '−' : ''}${rs(Math.abs(v.nwc))}. A 25% margin on current assets of ${rs(v.currentAssets)} needs ${rs(s.margin)}; 5% of the sales needs ${rs(five)}.`,
-      question: `Can ${rs(need)} come in as capital or subordinated loans, with the bank borrowing lower by the same amount?`, fy: v.fy, is: v.nwc, norm: gap > 1 ? s.margin : five, by: need, unit: 'rupees' });
+      says: `Banks want long-term funds to pay for ${byFive ? `current assets worth at least 5% of the sales, which is ${rs(five)}` : `25% of the current assets, which is ${rs(s.margin)} of ${rs(v.currentAssets)}`} in ${v.fy}. ${v.nwc < 0 ? `The business has no long-term funds in them: its current liabilities are ${rs(-v.nwc)} more than its current assets, so it is ${rs(need)} short.` : `Long-term funds pay for ${rs(v.nwc)} of them now, so the business is ${rs(need)} short.`}`,
+      question: `Can you bring in ${rs(need)} as capital or a subordinated loan, and borrow that much less from the bank?`, fy: v.fy, is: v.nwc, norm: byFive ? five : s.margin, by: need, unit: 'rupees' });
   }
   // 3. Long-term uses paid from the working-capital limit.
   for (const t of tieOut(r).filter((v) => under(v.longTerm) && (v.kind !== 'audited' || v.id === old?.id))) {
-    const f = r.flow.find((v) => v.fy === t.fy) as Cma['flow'][number], spent = ([['capital expenditure', f.capex, 'netBlock'], ['drawings', f.drawings, 'drawings'], ['term loan repayment', f.termDown, 'termLoans'], ['other non-current assets', f.nonCurrentUp, 'nonCurrent'], ['capital withdrawn', f.capitalOut, 'capital'], ['loans from promoters repaid', f.promoterDown, 'promoterLoans']] as const).reduce((m, v) => (v[1] > m[1] ? v : m));
+    const f = r.flow.find((v) => v.fy === t.fy) as Cma['flow'][number], spent = ([['new fixed assets', f.capex, 'netBlock'], ['drawings', f.drawings, 'drawings'], ['repaying the term loans', f.termDown, 'termLoans'], ['other non-current assets', f.nonCurrentUp, 'nonCurrent'], ['capital withdrawn', f.capitalOut, 'capital'], ['repaying the promoters’ loans', f.promoterDown, 'promoterLoans']] as const).reduce((m, v) => (v[1] > m[1] ? v : m));
     add({ id: 'fund', field: `${t.id}.${spent[2]}`, tone: t.kind === 'audited' ? 'ask' : 'stop', eq: `Long-term uses ${rs(t.uses)} > long-term sources ${rs(t.sources)}`,
-      says: `${rs(-t.longTerm)} of long-term use in ${t.fy} is paid out of working-capital funds. The largest use is ${spent[0]}, ${rs(spent[1])}.`,
-      question: t.kind === 'audited' ? `Why did short-term funds pay for this in ${t.fy}, and has it been made good?` : `Which long-term funds pay the ${rs(-t.longTerm)}: a term loan, or capital?`, fy: t.fy, is: t.uses, norm: t.sources, by: -t.longTerm, unit: 'rupees' });
+      says: `Fixed assets, loan repayments and drawings in ${t.fy} need ${rs(t.uses)}, and the profit, capital and term loans bring in ${rs(t.sources)}. The other ${rs(-t.longTerm)} comes out of working capital, such as the cash credit. The largest part is ${spent[0]}, ${rs(spent[1])}.`,
+      question: t.kind === 'audited' ? `Why did you use working capital for this in ${t.fy}, and have you put the money back?` : `Can a term loan or more capital pay this ${rs(-t.longTerm)} instead?`, fy: t.fy, is: t.uses, norm: t.sources, by: -t.longTerm, unit: 'rupees' });
   }
   // 4. The years ahead against the audited years.
   const past = pastGrowth(r);
@@ -194,8 +210,8 @@ export function cmaOfficerQueries(x: CmaInput, r: Cma | undefined, ask: QueryAsk
     const far = ys.filter((v) => v[id] !== undefined).map((v) => ({ v, d: (v[id] as number) - was })).filter((q) => Math.abs(q.d) >= H.daysLeast && Math.abs(q.d) > (was * H.daysPct) / 100);
     if (!far.length) continue;
     const { v, d } = far.reduce((m, q) => (Math.abs(q.d) > Math.abs(m.d) ? q : m)), worth = (Math.abs(d) * base(v)) / DAYS, more = id === 'creditorDays' ? d < 0 : d > 0;
-    add({ id, field: `${v.id}.${head}`, tone: 'ask', eq: `${name} ${d0(v[id] as number)} against ${d0(was)} in ${old.fy}`, says: more ? `The change adds ${rs(worth)} to the working-capital gap in ${v.fy}, and so to the limit it supports.` : `The change releases ${rs(worth)} of cash in ${v.fy} that the audited years did not.`,
-      question: more ? `Why are ${id === 'stockDays' ? 'stocks held longer' : id === 'debtorDays' ? 'customers paying later' : 'suppliers paid sooner'} than in ${old.fy}?` : `What makes ${id === 'stockDays' ? 'stock move faster' : id === 'debtorDays' ? 'customers pay sooner' : 'suppliers wait longer'} than in ${old.fy}?`, fy: v.fy, is: v[id] as number, norm: was, by: Math.abs(d), unit: 'days' });
+    add({ id, field: `${v.id}.${head}`, tone: 'ask', eq: `${name} ${d0(v[id] as number)} against ${d0(was)} in ${old.fy}`, says: daysSay(id, v[id] as number, was, more, rs(worth), v.fy),
+      question: more ? `Why will ${id === 'stockDays' ? 'you hold stock for longer' : id === 'debtorDays' ? 'customers pay later' : 'you pay suppliers sooner'} than in ${old.fy}?` : `Why will ${id === 'stockDays' ? 'the stock sell faster' : id === 'debtorDays' ? 'customers pay sooner' : 'suppliers wait longer for their money'} than in ${old.fy}?`, fy: v.fy, is: v[id] as number, norm: was, by: Math.abs(d), unit: 'days' });
   }
   // 6. Subordinated loans, solvency, coverage, cash and drawings.
   if (x.quasiEquity) for (const v of ys) {
@@ -205,18 +221,18 @@ export function cmaOfficerQueries(x: CmaInput, r: Cma | undefined, ask: QueryAsk
   const sunk = ys.find((v) => v.books.tangibleWorth <= 0), tol = levelFor('tolTnw', c, levels), high = ys.filter((v) => v.tolTnw !== undefined && (v.tolTnw as number) > tol + EPS);
   if (sunk || high.length) {
     const v = sunk ?? high.reduce((m, q) => ((q.tolTnw as number) > (m.tolTnw as number) ? q : m)), loans = v.f.promoterLoans, worth = v.books.tangibleWorth, lacks = v.outside / tol - worth;
-    add({ id: 'tolTnw', field: x.quasiEquity || loans <= 0 ? `${v.id}.capital` : 'quasi', tone: 'stop', eq: sunk ? `Tangible net worth ${worth < 0 ? '−' : ''}${rs(Math.abs(worth))}` : `TOL/TNW ${x2(v.tolTnw as number, tol)} > ${tol}`, says: `Outside liabilities in ${v.fy} are ${rs(v.outside)} on a tangible net worth of ${worth < 0 ? '−' : ''}${rs(Math.abs(worth))}. The net worth is ${rs(lacks)} short of what the benchmark needs.`,
-      question: !x.quasiEquity && loans > 0 ? `Can the promoters’ loans of ${rs(loans)} be subordinated to the bank and counted as quasi-equity?` : 'Can more capital come in, or the borrowing come down?', fy: v.fy, is: sunk ? worth : (v.tolTnw as number), norm: tol, unit: 'times' });
+    add({ id: 'tolTnw', field: x.quasiEquity || loans <= 0 ? `${v.id}.capital` : 'quasi', tone: 'stop', eq: sunk ? `Tangible net worth ${worth < 0 ? '−' : ''}${rs(Math.abs(worth))}` : `TOL/TNW ${x2(v.tolTnw as number, tol)} > ${tol}`, says: `In ${v.fy} the business owes ${rs(v.outside)} to others. The benchmark allows that only with a tangible net worth of ${rs(v.outside / tol)} or more. The business has ${rs(worth)}, so it is ${rs(lacks)} short.`,
+      question: !x.quasiEquity && loans > 0 ? `Can the promoters’ loans of ${rs(loans)} be subordinated to the bank, so that the bank counts them as net worth?` : 'Can you bring in more capital, or borrow less?', fy: v.fy, is: sunk ? worth : (v.tolTnw as number), norm: tol, unit: 'times' });
   }
   const least = levels.iscr as number, thin = ys.filter((v) => v.iscr !== undefined && (v.iscr as number) < least - EPS);
   if (thin.length) {
     const v = thin.reduce((m, q) => ((q.iscr as number) < (m.iscr as number) ? q : m)), by = (least - (v.iscr as number)) * v.interest;
-    add({ id: 'iscr', field: `${v.id}.wcInterest`, tone: 'stop', eq: `ISCR ${x2(v.iscr as number, least)} < ${least.toFixed(2)}`, says: `Cash before interest in ${v.fy} is ${rs((v.iscr as number) * v.interest)} against interest of ${rs(v.interest)}: ${rs(by)} short.`, question: 'Can costs, drawings or the borrowing come down by this much?', fy: v.fy, is: v.iscr as number, norm: least, by, unit: 'times' });
+    add({ id: 'iscr', field: `${v.id}.wcInterest`, tone: 'stop', eq: `ISCR ${x2(v.iscr as number, least)} < ${least.toFixed(2)}`, says: fallsShort({ when: `In ${v.fy}`, has: (v.iscr as number) * v.interest, due: v.interest, times: least, pay: (d) => `pay ${d} of interest`, of: 'the interest', show: rs }), question: 'Which costs, drawings or loans can you reduce?', fy: v.fy, is: v.iscr as number, norm: least, by, unit: 'times' });
   }
   const cover = levelFor('dscrLowest', c, levels), weak = ys.filter((v) => v.dscr !== undefined && (v.dscr as number) < cover - EPS);
   if (weak.length) {
     const v = weak.reduce((m, q) => ((q.dscr as number) < (m.dscr as number) ? q : m)), by = cover * (v.service as number) - v.available;
-    add({ id: 'dscr', field: `${v.id}.termLoans`, tone: 'stop', eq: `DSCR ${x2(v.dscr as number, cover)} < ${cover}`, says: `Cash for debt service in ${v.fy} is ${v.available < 0 ? '−' : ''}${rs(Math.abs(v.available))} against ${rs(v.service as number)} due on the term loans: ${rs(by)} short.`, question: 'Can the term loans be repaid over longer, or the drawings come down?', fy: v.fy, is: v.dscr as number, norm: cover, by, unit: 'times' });
+    add({ id: 'dscr', field: `${v.id}.termLoans`, tone: 'stop', eq: `DSCR ${x2(v.dscr as number, cover)} < ${cover}`, says: fallsShort({ when: `In ${v.fy}`, has: v.available, due: v.service as number, times: cover, pay: (d) => `pay ${d} due on the term loans`, show: rs }), question: 'Can you repay the term loans over a longer tenure, or draw less from the business?', fy: v.fy, is: v.dscr as number, norm: cover, by, unit: 'times' });
   }
   if ((ask.short ?? 0) > 1) add({ id: 'cash', field: 'proj.cash', tone: 'stop', eq: `Closing cash −${rs(ask.short as number)} in ${y.fy}`, says: `At a limit of ${rs(a.sought)} the year closes ${rs(ask.short as number)} short of cash.`, question: 'Which funds pay for this: more capital, a term loan or a larger limit?', fy: y.fy, is: -(ask.short as number), norm: 0, by: ask.short, unit: 'rupees' });
   for (const v of ys) if (v.f.drawings > Math.max(0, v.netProfit) + 1) {

@@ -42,12 +42,12 @@
       "why": "Other income would put the profit in higher slabs, and the old regime (with deductions) is not offered: type a rate if either applies",
       "paper": "The new regime’s slabs, on the business’s profit alone: other income would put the profit in higher slabs",
       "brief": "The new regime's slabs",
-      "reason": "The new regime is the default; other income would raise the rate.",
+      "reason": "The new tax regime applies unless you choose the old one. If you have other income, your tax rate may be higher.",
       "page": "dscr; report, cma, projections as noRate",
       "decided": "D-POL-08 (02-10-2026): listed as an assumption; printed on the report, the CMA and the projections from SIM22b (05-12-2026), where a reader found it missing",
       "noRate": {
         "why": "Other income would put the profit in higher slabs and raise the tax, and the old regime, with its deductions, is not offered",
-        "reason": "Other income would raise the rate; the new regime is the default."
+        "reason": "The new tax regime applies unless you choose the old one. If you have other income, your tax rate may be higher."
       }
     },
     {
@@ -57,7 +57,7 @@
       "shown": "The concessional regime of section 200 of the Income-tax Act, 2025 (section 115BAA of the 1961 Act)",
       "why": "No regime was given, so the concessional one is taken, the rate a company may choose under section 200. The regular rates are higher, so on them the DSCR would be lower: the borrower's CA confirms the regime",
       "brief": "The concessional regime, section 200",
-      "reason": "The concessional rate is taken until the company's regime is given; the regular rates are higher.",
+      "reason": "We use the concessional rate until you tell us which tax regime the company has chosen. The regular rates are higher.",
       "decided": "D-POL-30 (29-11-2026): the stated assumption on the DSCR; said on the report, the CMA and the projections, each with the regular rate to pick, from DSCR8f (13-12-2026)"
     },
     {
@@ -67,7 +67,7 @@
       "shown": "As this year: profit before interest, depreciation and tax grows with sales",
       "why": "The only growth asked for is in sales",
       "brief": "As this year",
-      "reason": "Only the growth in sales is asked, so profit keeps this year's share of sales."
+      "reason": "You gave only the growth in sales, so we keep the profit at this year's share of sales."
     },
     {
       "id": "asset",
@@ -112,7 +112,7 @@
       "value": 0,
       "shown": "None",
       "why": "Change it if EMIs are paid on other loans, vehicle, equipment, unsecured or related-party loans too: all of a proprietor's, business and personal; a firm's, LLP's or company's own loans only. Cash credit and overdraft are not term loans: their interest is a cost on its own line",
-      "reason": "None entered; add any loan with an EMI you are already paying."
+      "reason": "You have not entered any. Add every loan for which you are already paying an EMI."
     },
     {
       "id": "nonCash",
@@ -163,7 +163,7 @@
       "why": "Accounts often show one finance cost. Taken as term-loan interest, it is added back and also counted in the debt service: that lowers a DSCR above 1 and never turns a year that falls short into one that passes. Type the term-loan part of each year to count it exactly",
       "paper": "Accounts often show one finance cost. Taken as term-loan interest, it is added back and also counted in the debt service: that lowers a DSCR above 1 and never turns a year that falls short into one that passes",
       "brief": "All as term-loan interest",
-      "reason": "Accounts often show one finance cost; read this way, the DSCR is conservative.",
+      "reason": "Accounts often show interest as one figure. We count all of it as term-loan interest, so the actual DSCR may be a little higher.",
       "decided": "Claude, for DSCR row B (21-11-2026): the reading that is conservative, as the money rules ask; the owner may overrule"
     },
     {
@@ -238,7 +238,7 @@
       "why": "A proprietor or a partner lives on what the business makes, and money taken home cannot repay a loan; it comes off the cash available on its own line, never off the profit or the tax. None is taken unless you type it under More options",
       "paper": "A proprietor or a partner lives on what the business makes, and money taken home cannot repay a loan; it comes off the cash available on its own line, never off the profit or the tax. None was given",
       "brief": "No drawings",
-      "reason": "Most proprietors and partners take drawings from the business, which lowers the cash for the loan; type it if you do.",
+      "reason": "Most proprietors and partners take money from the business for household expenses, which leaves less cash to repay the loan. Enter it if you do.",
       "decided": "Rahul, D-POL-52 (asked of the user) and D-POL-54 (out of cash, never the profit); DRAW2, 05-12-2026"
     },
     {
@@ -250,7 +250,7 @@
       "why": "No rise is assumed, as on the project report (report.json drawingsFlat, DRAW): what an owner takes may grow with prices and the family, and more taken lowers the cash and the DSCR in the later years; type the figure you expect to need. The whole of a part first year counts, as its income does (D-POL-05)",
       "paper": "No rise is assumed: what an owner takes may grow with prices and the family, and more taken lowers the cash and the DSCR in the later years. The whole of a part first year counts, as its income does",
       "brief": "Flat, as entered",
-      "reason": "Kept flat: if you will take more later, those years’ DSCR is lower.",
+      "reason": "We keep your drawings the same every year. If you will take more later, the DSCR in those years will be lower.",
       "decided": "Claude for DRAW2 (05-12-2026), the report’s drawingsFlat carried to the DSCR"
     },
     {
@@ -261,17 +261,17 @@
       "shown": "The profit as the books give it: taxes, duties and the employer’s provident fund and gratuity dues paid by the return’s due date, and a firm’s partners’ interest and pay within the Act’s limits",
       "why": "A due still unpaid at the return’s date is deducted only in the year it is paid (Income-tax Act, 2025, section 37(2); the 1961 Act’s section 43B), and a firm deducts a partner’s interest only up to 12% simple and working partners’ pay only up to 90% of the first ₹6,00,000 of book profit (at least ₹3,00,000) and 60% of the rest (section 35(e); the 1961 Act’s section 40(b)). Either one unmet raises the tax, and lowers the cash left, from what is shown here",
       "brief": "As per the books",
-      "reason": "Most businesses pay their dues on time and pay partners within the limits; either one unmet raises the tax.",
+      "reason": "Most businesses pay their dues on time and pay partners within the tax limits. If either is not true for you, the tax is higher.",
       "decided": "Claude, for LAW1 (29-11-2026): T6 and T13 of docs/LAWS-DRAFT.md, said where no tool asks them yet; the 2025 Act's sections from the Bill as passed by the Lok Sabha (S1), the 1961 Act's to confirm",
       "partnersGiven": {
         "shown": "The profit as the books give it, with the firm’s partners’ pay and interest as given: ₹{added} over the years above the Act’s limits, added back for the tax; taxes, duties and the employer’s provident fund and gratuity dues paid by the return’s due date",
         "brief": "Partners as given",
-        "reason": "The partners’ figures are yours; most businesses pay their dues on time, and a due unpaid at the return’s date raises the tax."
+        "reason": "We use the partners’ pay and interest you entered. We assume you pay your dues on time; if any are unpaid when you file the return, the tax is higher."
       },
       "duesGiven": {
         "shown": "The profit as the books give it, with the dues unpaid at the return’s date as given: ₹{dues} for {owed}, deducted for the tax {paid}; a firm’s partners’ interest and pay within the Act’s limits",
         "brief": "Dues as given",
-        "reason": "The dues are yours; the tax deducts them only in the year they are paid.",
+        "reason": "We use the unpaid dues you entered. You can deduct them for tax only in the year you pay them.",
         "later": "after the years shown",
         "in": "in {fy}",
         "decided": "Claude, for LAW1c (13-12-2026): T6 asked as one sum, the year it is for and the year paid, under More options in every tool, on Rahul’s ruling of 13-12-2026 to take the recommended choice"
@@ -279,7 +279,7 @@
       "bothGiven": {
         "shown": "The profit as the books give it, with the firm’s partners’ pay and interest as given (₹{added} over the years above the Act’s limits, added back for the tax) and the dues unpaid at the return’s date as given: ₹{dues} for {owed}, deducted for the tax {paid}",
         "brief": "Partners and dues as given",
-        "reason": "The partners’ figures and the dues are yours; the tax deducts the dues only in the year they are paid."
+        "reason": "We use the partners’ pay and interest and the unpaid dues you entered. You can deduct the dues for tax only in the year you pay them."
       }
     },
     {
