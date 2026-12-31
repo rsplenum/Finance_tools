@@ -46,6 +46,7 @@ A film ships as a silent loop: MP4 (H.264) and WebM, `autoplay muted loop playsi
 ## 6. The lines that do not bend
 
 - Every figure on film is the engine's, for a fictional worked case with its test (rules 12 and 15); the render stops if one differs from the test or the paper.
+- The voiceover Rahul gives is used as spoken: no word is re-voiced, dubbed or swapped, the name least of all (UX-121).
 - Never the word "architect" (rule 21), in the film, its words or a paper it shows. No PAN, no GSTIN, nothing from Rahul's bank.
 
 ## 7. Before Rahul sees it

@@ -31,20 +31,26 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
-**UX-121 (31-12-2026), Rahul’s decisions on the parity audit, and the Schedule’s makeover (row DESK-SCHED).** “PR sequence (confirmed): Schedule → Estimate → Projections → DSCR + CMA + Reference Parity Polish.” “Do **NOT** touch `/estimate/`, `/projections/`, `/dscr/`, `/cma/`, `/project-report/`, or `/eligibility/` screens in this PR (other than adding shared reusable modules).” “Stop for Rahul's review — do NOT merge or start `/estimate/` yet.”
+**UX-123 (31-12-2026), Rahul’s decisions on the parity audit, and the Schedule’s makeover (row DESK-SCHED).** “PR sequence (confirmed): Schedule → Estimate → Projections → DSCR + CMA + Reference Parity Polish.” “Do **NOT** touch `/estimate/`, `/projections/`, `/dscr/`, `/cma/`, `/project-report/`, or `/eligibility/` screens in this PR (other than adding shared reusable modules).” “Stop for Rahul's review — do NOT merge or start `/estimate/` yet.”
 
 | # | In Rahul's words | Seen before | Answer | Skill | State |
 |---|---|---|---|---|---|
 | 1 | "Permanent 71-Paper Byte-Identical Verification Script … closing the 53-vs-71 blind spot permanently" | UX-107.7, UX-109 7 | `npm run check-papers`. The bank’s papers are now 73 (219 files): the 71, and the two eligibility cases ELIG-PAPER6 added. The 18 a shorter list missed are the two lists of `tests/report-cases.ts`. Also compared: 8 other schedule shapes and the 4 served samples, 255 files in all | lender-documents | done |
-| 2 | "Canonical Field Label Registry (Use on Schedule Now; Roll Out to Other Tools in PRs #2–#4)" | UX-109 (rates and labels) | open | plain-finance-copy | open |
-| 3 | "Zero fictional names on empty/default open screens, example pickers, headers, or UI chrome"; the sample borrower only inside a loaded example’s `Report` and the sample papers | UX-107, UX-108 | open | plain-finance-copy | open |
-| 4 | "Migrate `/repayment-schedule/` off the legacy … frame onto the exact **Officer's Notes desk kit**", four tabs | UX-104 (the eligibility’s) | open | walk-and-space, smooth-flow | open |
-| 5 | "Add a real visual picture of the loan": yearly principal and interest bars and the falling balance in At a glance and the live answer | the DSCR’s and the report’s schedule | open | show-dont-tell | open |
-| 6 | "Replace the tiny unreadable thumbnail" with the full-size report preview | UX-100 | open | show-dont-tell | open |
-| 7 | "Eliminate 3× EMI repetition" | **again** (EL-28 point 6, "Say it once") | open | walk-and-space | open |
-| 8 | "Fix premature & stale states": `Frequency: month` before it is answered; "Your schedule so far" after the last answer | **again** (smooth-flow 2; EL-28 point 7) | open | smooth-flow | open |
-| 9 | "Fix desktop & mobile spacing": the touching "answers are saved" line at 1440 px, about 100 px of dead space over the EMI at 390 px | UX-35 | open | walk-and-space | open |
-| 10 | "Prototype a calm First-Open Notes Pane (on Schedule only for approval)" | O1 | open | show-dont-tell | open |
+| 2 | "Canonical Field Label Registry (Use on Schedule Now; Roll Out to Other Tools in PRs #2–#4)" | UX-109 (rates and labels) | `site/src/labels.ts`, one name for each fact, used on the form, the case notes, the chips of what is left and the in-place change; the Schedule only, the rest in their own PRs | plain-finance-copy | done |
+| 3 | "Zero fictional names on empty/default open screens, example pickers, headers, or UI chrome"; the sample borrower only inside a loaded example’s `Report` and the sample papers | UX-107, UX-108 | the open page, the picker (“₹25 L term loan”) and the notes pane carry no name; the sample borrower stands only in a loaded example’s `Report` and on its papers | plain-finance-copy | done |
+| 4 | "Migrate `/repayment-schedule/` off the legacy … frame onto the exact **Officer's Notes desk kit**", four tabs | UX-104 (the eligibility’s) | the page runs on `useDesk`, `ModuleShell`, `DeskFoot` and the notepad: `site/src/schedule/desk.tsx` is its adapter. A figure that does not fit has a way to change it on the answer page too | walk-and-space, smooth-flow | done |
+| 5 | "Add a real visual picture of the loan": yearly principal and interest bars and the falling balance in At a glance and the live answer | the DSCR’s and the report’s schedule | `Schedule` in `dscr/Schedule.tsx` takes `yearly`: a bar a year, principal under interest, under the falling balance; `scheduleChart` in At a glance | show-dont-tell | done |
+| 6 | "Replace the tiny unreadable thumbnail" with the full-size report preview | UX-100 | the `Report` tab draws the paper’s own pages (`useSchedulePaper`), full size, in the page’s theme | show-dont-tell | done |
+| 7 | "Eliminate 3× EMI repetition" | **again** (EL-28 point 6, "Say it once") | the EMI is the answer’s heading and stands nowhere else on the step; the notes bar says only the count and the state | walk-and-space | done |
+| 8 | "Fix premature & stale states": `Frequency: month` before it is answered; "Your schedule so far" after the last answer | **again** (smooth-flow 2; EL-28 point 7) | an unanswered line is not listed until asked for; the step is “Your schedule” | smooth-flow | done |
+| 9 | "Fix desktop & mobile spacing": the touching "answers are saved" line at 1440 px, about 100 px of dead space over the EMI at 390 px | UX-35 | both gone with the old frame. Found on the walk: after Continue the notes stood half off the screen at 1440 px, and a heading stood under the pinned bar at 390 px. Cured here; the other desks have both (row DESK-PARITY) | walk-and-space | done |
+| 10 | "Prototype a calm First-Open Notes Pane (on Schedule only for approval)" | O1 | `FirstOpen`: the picture of an example loan, one line naming it, and “Try worked example”; gone at the first answer. For Rahul to judge before any other tool takes it | show-dont-tell | for Rahul |
+
+**UX-121 (31-12-2026), the name in the home film’s voiceover.** "the voiceover pronunciation of arthaganit towards the beginning and end is overlaid with another voice speaking arthaganit, let's just keep the pronunciation as it is in the voiceover. Fix it merge it."
+
+| # | In Rahul's words | Seen before | Answer | Skill | State |
+|---|---|---|---|---|---|
+| 1 | "keep the pronunciation as it is in the voiceover" | | The film on home (V5) had another recording dubbed over the name, at 0:00.8 to 0:01.6 and 1:02.1 to 1:03.3; every other line was the voiceover’s own. The voiceover’s words are back in both files (`site/public/film/arthaganit.mp4`, `arthaganit-small.mp4`), over the same music and the same chime; the picture is copied bit for bit. The voiceover is never re-voiced, not even one word. V5’s source is in neither repo, so the sound was mended in the finished film; `video/` (V4.2) was always clean | film-craft | done, merged on Rahul’s word |
 
 **UX-120 (31-12-2026), the same standard, held to its own words (row CREDIT-LANG2).** Rahul sent the reference again: “we have gone far and beyond the skill and created a plugin. So use the attached file and the prompt to make it even better.”
 
