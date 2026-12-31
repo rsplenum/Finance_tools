@@ -106,7 +106,7 @@ export function Schedule({ sch, yearly }: { sch: ScheduleView; yearly?: true }) 
           <span>{W.life.borrow} <span data-life="loan" class="figure text-xl text-ink num">₹{sch.loan}</span></span>
           <span>{W.life.interestAll} <span data-life="interest" class="figure text-xl text-ink num">₹{sch.interest}</span></span>
         </p>
-        <p class={`mt-1.5 text-sm ${MUTED}`}>{W.life.count(sch.count)}</p>
+        {!yearly && <p class={`mt-1.5 text-sm ${MUTED}`}>{W.life.count(sch.count)}</p>}
       </div>
       {/* The month the line rests on. */}
       <div data-testid="life-reading" aria-live="polite" class={`rounded-card border border-line bg-field px-4 py-3 ${yearly ? 'mt-4' : 'mt-6 lg:mt-0'}`}>
@@ -137,7 +137,7 @@ export function Schedule({ sch, yearly }: { sch: ScheduleView; yearly?: true }) 
       onPointerDown={(e) => { drag.current = true; fromX(e.clientX); }}
       onPointerMove={(e) => { if (drag.current || e.pointerType === 'mouse') fromX(e.clientX); }}
       onPointerUp={() => { drag.current = false; }} onPointerCancel={() => { drag.current = false; }} onPointerLeave={() => { drag.current = false; }}
-      class="life relative mt-6 h-56 cursor-ew-resize touch-pan-y rounded-card outline-offset-4 select-none lg:h-80">
+      class={`life relative h-56 cursor-ew-resize touch-pan-y rounded-card outline-offset-4 select-none ${yearly ? 'mt-4' : 'mt-6 lg:h-80'}`}>
       {/* The two bands' names, on a little of the page's own ground so the moving line never cuts through them. */}
       <span aria-hidden="true" class={`absolute top-0 right-0 z-10 rounded bg-canvas/85 px-1 text-xs ${MUTED}`}>{W.life.owed}</span>
       <span aria-hidden="true" class={`absolute right-0 z-10 rounded bg-canvas/85 px-1 text-xs ${MUTED}`} style={{ top: `${UP + 1}%` }}>{yearly ? W.life.eachYear : W.life.each}</span>
