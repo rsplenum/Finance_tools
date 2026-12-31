@@ -46,6 +46,13 @@ Every point of every review, one line each, so none is lost and none need be sai
 | 9 | "Fix desktop & mobile spacing": the touching "answers are saved" line at 1440 px, about 100 px of dead space over the EMI at 390 px | UX-35 | both gone with the old frame. Found on the walk: after Continue the notes stood half off the screen at 1440 px, and a heading stood under the pinned bar at 390 px. Cured here; the other desks have both (row DESK-PARITY) | walk-and-space | done |
 | 10 | "Prototype a calm First-Open Notes Pane (on Schedule only for approval)" | O1 | `FirstOpen`: the picture of an example loan, one line naming it, and “Try worked example”; gone at the first answer. For Rahul to judge before any other tool takes it | show-dont-tell | for Rahul |
 
+**UX-122 (31-12-2026), the home film’s pictures, made again from nothing.** "Can you reimagine the visual cinematography? Grounds up. Keep the voiceover, the script, and the music as it is … Can you give me a radically different view? I give you complete freedom."
+
+| # | In Rahul's words | Seen before | Answer | Skill | State |
+|---|---|---|---|---|---|
+| 1 | "the cinematography, the visuals, the animations, the design, the transitions, the drawings" | | One day at an observatory, first light to night, built and lit in 3D (`video/src/sun/`). A ratio is the shadow a ledge throws on a wall; the bank’s minimum is a brass line across it. Nothing of V5’s pictures is used; the voice, words and music are V5’s, untouched | film-craft | done, merged on Rahul’s word |
+| 2 | "merge it but keep the previous video as well mark them as versions" | | Each film has its own numbered folder in `site/public/film/` (v5, v6), listed in `video/VERSIONS.md`; one word in `Explainer.astro` says which one home shows | film-craft | done |
+
 **UX-121 (31-12-2026), the name in the home film’s voiceover.** "the voiceover pronunciation of arthaganit towards the beginning and end is overlaid with another voice speaking arthaganit, let's just keep the pronunciation as it is in the voiceover. Fix it merge it."
 
 | # | In Rahul's words | Seen before | Answer | Skill | State |
