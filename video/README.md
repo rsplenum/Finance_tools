@@ -2,6 +2,13 @@
 
 Every film home has had, and which one it shows: `VERSIONS.md`.
 
+**Version 7 of the home’s film** is `src/dot/`: one dot, in flat colour. A dot is an amount: a ratio is a disc and the bank’s minimum a ring round it, so a figure passes when its disc fills the ring, and areas, never widths, carry the sizes. Each scene opens out of a dot of the one before. `kit.ts` holds the drawing helpers, `film.ts` the ten scenes, on a plain 2D canvas. Each frame is worked out from its own time and averaged over the shutter, but a running figure is read once a frame, so its digits never ghost. The figures are read from `src/kiran.json`, never typed.
+
+```
+node scripts/dot-look.mjs <new folder> 5.1,33.0 --w 800 --passes 8       # single moments, in seconds, while working
+node scripts/dot-film.mjs                                                 # the whole film into site/public/film/v7/, 60 frames a second (30 for phones)
+```
+
 **Version 6 of the home’s film** is `src/sun/`: one day, from first light to night, at an observatory built of the reports. A ratio is the shadow a ledge throws on a wall, and the bank’s minimum is a brass line across it, so a figure passes when its shadow crosses the line. Every ledge is cut to its own figure ÷ its own minimum, so one line serves them all. `engine.ts` is the light and the camera, `kit.ts` the parts, `sets.ts` the eleven places, `film.ts` the cut. Each frame is worked out from its own time. The figures are read from `src/kiran.json`, never typed.
 
 ```

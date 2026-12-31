@@ -31,6 +31,14 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-123 (31-12-2026), a fresh home film from a clean slate.** "And then start fresh with a clean slate (voiceover and music and script remains the same) produce a fresh, modern artistic and unique approach video that is the best fit for our website."
+
+| # | In Rahul's words | Seen before | Answer | Skill | State |
+|---|---|---|---|---|---|
+| 1 | "a fresh, modern artistic and unique approach" | UX-122 | “The dot” (`video/src/dot/`): one dot in flat colour writes the name, becomes every figure the voice names, and ends as the point in arthaganit.com. A ratio is a disc and the bank’s minimum a ring round it. Nothing of v5’s or v6’s pictures is used | film-craft | draft PR, waits for Rahul |
+| 2 | "voiceover and music and script remains the same" | UX-122 | The sound is v6’s own, copied bit for bit into both files | film-craft | done |
+| 3 | "the best fit for our website" | | The site’s own letters (Inter, Anek), every word large enough for a phone, sharp flat shapes at 60 frames a second, and a file of 7.1 MB against v6’s 12.1 MB | film-craft | draft PR, waits for Rahul |
+
 **UX-122 (31-12-2026), the home film’s pictures, made again from nothing.** "Can you reimagine the visual cinematography? Grounds up. Keep the voiceover, the script, and the music as it is … Can you give me a radically different view? I give you complete freedom."
 
 | # | In Rahul's words | Seen before | Answer | Skill | State |
