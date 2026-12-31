@@ -99,6 +99,7 @@ Ask only for facts the page does not already have (such as the borrower's name a
 
 ## Tests: text, not screenshots
 
+- **`npm run check-papers` before and after any change that a paper’s words, figures or layout could feel** (Rahul, 31-12-2026): every issued paper’s PDF, Word and Excel file against `main`, byte for byte, in under a minute. A paper meant to change is named in the PR. A new list of papers joins `tests/prove/issue-papers.run.test.ts`.
 - Read files back with readers written by others (`scripts/read-doc.mjs`): pdf.js for the PDF, read-excel-file for the workbook, mammoth for the Word copy's body and JSZip for its header and footer. Assert lines and cells, and compare the figures with hand-worked cases.
 - The papers' tests (vitest) build each file and read it back (`scripts/read-doc.mjs`); no browser check downloads them since D-TECH-141.
 - A page count is measured, never forecast (22-12-2026: a memo promised 10 and 11 pages before anything was laid out; the build measured 12 and 13). Quote pages and fill only from a built file, and until one exists call the number an estimate.

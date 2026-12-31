@@ -31,6 +31,21 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-121 (31-12-2026), Rahul’s decisions on the parity audit, and the Schedule’s makeover (row DESK-SCHED).** “PR sequence (confirmed): Schedule → Estimate → Projections → DSCR + CMA + Reference Parity Polish.” “Do **NOT** touch `/estimate/`, `/projections/`, `/dscr/`, `/cma/`, `/project-report/`, or `/eligibility/` screens in this PR (other than adding shared reusable modules).” “Stop for Rahul's review — do NOT merge or start `/estimate/` yet.”
+
+| # | In Rahul's words | Seen before | Answer | Skill | State |
+|---|---|---|---|---|---|
+| 1 | "Permanent 71-Paper Byte-Identical Verification Script … closing the 53-vs-71 blind spot permanently" | UX-107.7, UX-109 7 | `npm run check-papers`. The bank’s papers are now 73 (219 files): the 71, and the two eligibility cases ELIG-PAPER6 added. The 18 a shorter list missed are the two lists of `tests/report-cases.ts`. Also compared: 8 other schedule shapes and the 4 served samples, 255 files in all | lender-documents | done |
+| 2 | "Canonical Field Label Registry (Use on Schedule Now; Roll Out to Other Tools in PRs #2–#4)" | UX-109 (rates and labels) | open | plain-finance-copy | open |
+| 3 | "Zero fictional names on empty/default open screens, example pickers, headers, or UI chrome"; the sample borrower only inside a loaded example’s `Report` and the sample papers | UX-107, UX-108 | open | plain-finance-copy | open |
+| 4 | "Migrate `/repayment-schedule/` off the legacy … frame onto the exact **Officer's Notes desk kit**", four tabs | UX-104 (the eligibility’s) | open | walk-and-space, smooth-flow | open |
+| 5 | "Add a real visual picture of the loan": yearly principal and interest bars and the falling balance in At a glance and the live answer | the DSCR’s and the report’s schedule | open | show-dont-tell | open |
+| 6 | "Replace the tiny unreadable thumbnail" with the full-size report preview | UX-100 | open | show-dont-tell | open |
+| 7 | "Eliminate 3× EMI repetition" | **again** (EL-28 point 6, "Say it once") | open | walk-and-space | open |
+| 8 | "Fix premature & stale states": `Frequency: month` before it is answered; "Your schedule so far" after the last answer | **again** (smooth-flow 2; EL-28 point 7) | open | smooth-flow | open |
+| 9 | "Fix desktop & mobile spacing": the touching "answers are saved" line at 1440 px, about 100 px of dead space over the EMI at 390 px | UX-35 | open | walk-and-space | open |
+| 10 | "Prototype a calm First-Open Notes Pane (on Schedule only for approval)" | O1 | open | show-dont-tell | open |
+
 **UX-120 (31-12-2026), the same standard, held to its own words (row CREDIT-LANG2).** Rahul sent the reference again: “we have gone far and beyond the skill and created a plugin. So use the attached file and the prompt to make it even better.”
 
 | # | In Rahul's words | Seen before | Answer | Skill | State |
