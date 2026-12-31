@@ -31,6 +31,14 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-120 (31-12-2026), the same standard, held to its own words (row CREDIT-LANG2).** Rahul sent the reference again: “we have gone far and beyond the skill and created a plugin. So use the attached file and the prompt to make it even better.”
+
+| # | In Rahul's words | Seen before | Answer | Skill | State |
+|---|---|---|---|---|---|
+| 1 | "`Rule → User's Numbers → Practical Action`"; the reference’s section 1: “State the rule (the *why*)” | UX-119.3 | 18 of 54 notes passed with no reason, as any mention of a bank counted as the rule. The check now asks for the reason as a part of its own, on ordinary and bent cases, for every note an officer can raise | plain-finance-copy | done, waits for Rahul’s eye |
+| 2 | "rewriting cryptic callouts" | UX-119.3 | 37 kinds of sentence rewritten (`docs/rows/credit-lang/before-after-2.md`). A loan below what is needed names the limit that decides it and the one that does not | plain-finance-copy | done, waits for Rahul’s eye |
+| 3 | "the 12 Before/After Calibration Pairs" | new | The retirement pair was out: 22 years instead of 30 lowers ₹61.42 lakh to ₹56.29 lakh, not ₹47.14 lakh. Corrected in the reference, the skill and the plugin (1.2.0), and a test works the pairs again | money-maths-checks | done |
+
 **UX-119 (30-12-2026), the Indian credit language standard (row CREDIT-LANG).** Rahul attached the reference and asked to “solve our copy problem on entire website and reports once and for all time to come”.
 
 | # | In Rahul's words | Seen before | Answer | Skill | State |

@@ -127,7 +127,7 @@ describe('the officer’s other questions', () => {
     const added = 1e6 * (1.01 ** 12 - 1), adds = (added * 0.01) / (1 - 1.01 ** -48), b = holidayBurden(loan)!;
     expect(b.added).toBeCloseTo(added, 2); expect(b.adds).toBeCloseTo(adds, 2);
     const q = one({ ...HAND, loan }, 'moratorium');
-    expect(q.says).toBe('During the 12-month moratorium, ₹1,26,825 of interest is added to the loan. This raises each instalment by ₹3,340.');
+    expect(q.says).toBe('Interest continues during a moratorium, so banks add it to the loan if you do not pay it every month. In 12 months that adds ₹1,26,825, which raises each instalment by ₹3,340.');
     // Paid as it falls due: 12 × 10,000.
     expect(one({ ...HAND, loan: { ...loan, holidayInterest: 'paid' } }, 'moratorium').by).toBeCloseTo(120000, 2);
     expect(ids({ ...HAND, loan: { ...loan, moratoriumMonths: 3, holidayInterest: 'paid' } })).not.toContain('moratorium');

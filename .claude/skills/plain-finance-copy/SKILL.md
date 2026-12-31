@@ -25,7 +25,7 @@ Read these before writing. Match them.
 
 > Banks deduct your running EMIs and other statutory deductions and mandatory take-home pay to arrive at your repayment capacity for the new loan. So reducing your deductions, like closing one or more running EMIs, directly increases your repayment capacity and thus directly increases your eligible loan amount.
 
-> Because your loan must end by retirement at age 60 (22 years left instead of 30), your maximum eligible loan drops by ₹14.28 lakh (from ₹61.42 lakh to ₹47.14 lakh). Adding a younger earning co-applicant can extend the tenure.
+> Because your loan must end by retirement at age 60 (22 years left instead of 30), your maximum eligible loan drops by ₹5.13 lakh (from ₹61.42 lakh to ₹56.29 lakh). Adding a younger earning co-applicant can extend the tenure.
 
 > Banks typically count 60% of expected rent (₹40,000 per month out of ₹66,667 per month) to allow for vacancy and upkeep, and may require a signed lease before sanction.
 
@@ -35,13 +35,50 @@ What they share: **a person or a bank does something**; the reason follows with 
 
 A note, warning, shortfall, haircut or bank check says:
 
-1. **The rule**: what banks check, and why.
+1. **The rule, and its reason**: what banks check, and why they check it. The reason is the part that goes missing (see the table below).
 2. **The reader's own figures** put into it.
 3. **What they can do** about it: an action, or the question the bank will ask.
 
-> *(rule)* Banks set a working-capital limit to fund stock and debtors, so they do not lend above the working-capital gap. *(figures)* ₹11.54 lakh of your limit is above it. *(action)* Can the limit be lower, or what is the rest of it needed for?
+> *(rule)* You must pay 40% yourself (the bank's margin), *(reason)* so that the property still covers the loan if prices fall. *(figures)* The bank then lends at most 60% of the property's value, which is ₹36 lakh here. The ₹45 lakh you asked for is ₹9 lakh above that. *(action)* Will you borrow less or offer another property?
 
-`tests/copy-hygiene.test.ts` reads every note the tools can raise, with its figures in, and fails on one with a part missing (`calloutGaps`). Where a button or a list right under the callout is the action, the two are read as one: do not say it twice. A label, a table's caption or a schedule line is not a callout.
+**A result is not a reason.** "You must pay 40% yourself, so the bank lends at most 60%" says the same thing twice and still leaves the reader asking why. The reason is what goes wrong for the bank or the borrower without the rule.
+
+`tests/copy-deck.test.ts` reads every note the tools can raise, on the ordinary cases and the bent ones, and fails on one with the rule, the reason, the figures or the action missing (`calloutGaps`). Where a button or a list right under the callout is the action, the two are read as one: do not say it twice. A label, a table's caption or a schedule line is not a callout. An eligibility note is 60 words at most, its question included: shorten the sentence, never drop the reason.
+
+### Why each bank rule exists
+
+Take the reason from here, in the words that fit the sentence. The rule's own numbers come from `engine/data/`. A rule that is not in this table needs its reason found (the reference, section 3) before it is written about; never guess one.
+
+| The rule | Its reason |
+|---|---|
+| FOIR, the share of income allowed for all EMIs | so that the rest is left for living expenses |
+| Running EMIs are deducted | your income already pays them |
+| An EMI ending within 12 months is not deducted | it stops soon after the new loan starts |
+| Margin (down payment); RBI's LTV limit | so that the property still covers the loan if prices fall |
+| The full price is arranged before the loan is released | so that the sale is completed |
+| An income is counted only up to retirement or exit age | the EMI is paid from income, so an income counts only while it lasts |
+| Only a part of bonus or variable pay | it can change every year |
+| Only a part of expected rent | to allow for vacancy and upkeep |
+| Business income as the filed ITRs show it, over 2 to 3 years | it changes from year to year |
+| Depreciation is added back | it is not paid out in cash |
+| Interest in the accounts is added back | the full EMI is deducted too, so it would be counted twice |
+| Equal principal gives a smaller loan | the first instalment is the highest, and it must be within your repayment capacity |
+| A floating rate is tested 1 point higher | the rate can rise during the loan |
+| DSCR above 1 | it leaves a cushion for a bad year |
+| Existing loans are counted in the DSCR | the cash that repays the new loan pays them too |
+| Drawings are deducted before the DSCR | living expenses are paid from the same cash |
+| A short moratorium | so that repayment starts soon after the project begins to earn |
+| A working-capital limit is worked out from sales (turnover method) | the stock and debtors a business needs grow with its sales |
+| … or from current assets (second method) | so that it pays only for stock and debtors |
+| Long-term funds pay for a part of the current assets | so that the business does not run only on short-term borrowing |
+| Promoters' loans count as capital only if they stay | money the promoters can take back is still a debt |
+| Security worth more than the loan | assets sell for less when sold in a hurry |
+
+### Always say which limit decides the loan
+
+Every secured loan is the lowest of three amounts: what the income supports, what the bank can lend against the property, and what the buyer needs. Say which one decides it here, **and give the one that does not**, because the two have different cures. More savings cannot raise a loan the income limits. More income cannot raise a loan the property limits.
+
+> Your income limits the loan, not the property: the bank could lend up to ₹64 lakh against it. If you close your running loans, you can borrow ₹29.39 lakh more.
 
 ## 2. How to write one
 
@@ -101,7 +138,7 @@ The phrases Rahul has corrected are held by a check: `scripts/plain-words.mjs`, 
 | About | Not this | This |
 |---|---|---|
 | Expected rent | Expected rent a month is counted at ₹40,000 of ₹66,667 a month. | Banks typically count 60% of expected rent (₹40,000 per month out of ₹66,667 per month) to allow for vacancy and upkeep, subject to a valuer's rent estimate. |
-| Retirement | ₹61,42,000 − ₹47,14,000 = ₹14,28,000 less. | Because the loan must end by retirement at age 60 (22 years left instead of 30), your maximum eligible loan drops by ₹14.28 lakh (from ₹61.42 lakh to ₹47.14 lakh). Adding a younger earning co-applicant can extend the tenure. |
+| Retirement | ₹61,42,000 − ₹56,29,000 = ₹5,13,000 less. | Because the loan must end by retirement at age 60 (22 years left instead of 30), your maximum eligible loan drops by ₹5.13 lakh (from ₹61.42 lakh to ₹56.29 lakh). Adding a younger earning co-applicant can extend the tenure. |
 | Running EMIs | Loan 1: ₹10,956 a month. Closing it adds ₹52,86,000. | If you close Personal loan 1 (₹10,956 per month) and Vehicle loan 1 (₹11,152 per month), banks no longer deduct ₹22,108 per month from your repayment capacity, so your home loan can be up to ₹25.56 lakh larger, subject to the property's LTV limit. |
 | Closing a loan | Loan closure net benefit positive. | If you pay ₹7 lakh to close Personal loan 1, its EMI is no longer deducted and your home loan can be ₹17.35 lakh larger over 20 years. After paying the ₹7 lakh, you have ₹10.35 lakh more for the purchase. |
 | An EMI about to end | Loan 2 ends in 9 months. | Vehicle loan 1 (₹8,500 per month) has only 9 EMIs left. Most banks do not deduct an EMI that ends within 12 months, so you may not need to close it before applying. |

@@ -56,7 +56,7 @@ describe('two incomes that stop at different ages', () => {
   // Applicant 1 is 50 and stops at 60, 10 years on; applicant 2 is 40 and is counted to 68, 28 years on: 28 is the loan's.
   it('names both, so the 28 years are never put down to the salary that stops in 10', () => {
     const i = NOTE_CASES['salary stops, business goes on'], says = eligOfficerQueries(i, checkedEligibility(i)).find((q) => q.id === 'ageCap')!.says;
-    expect(says).toContain('applicant 1’s salary up to age 60 and applicant 2’s business income up to age 68, so the loan must end in 28 years, not 30');
+    expect(says).toContain('Applicant 1’s salary is counted up to age 60 and applicant 2’s business income up to age 68, so the loan must end in 28 years, not 30');
   });
 });
 describe('every case', () => {

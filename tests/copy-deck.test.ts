@@ -3,6 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { closes, amountsOf, deckOf, faults, faultsIn, partsOf, shapeOf, sweep } from '../scripts/copy-deck.mjs';
+import { calloutGaps } from '../scripts/copy-rules.mjs';
 import { cases, options, swept, title } from './read/cases';
 
 const said = cases(), bent = swept(), deck = deckOf(said, bent, title);
@@ -11,11 +12,23 @@ it('is the same script in the shared plugin', () => { expect(readFileSync('plugi
 describe('the deck', () => {
   it('is the one committed: run `npm run deck` and read the changed lines aloud', () => { expect(deck).toBe(readFileSync('docs/copy/deck.txt', 'utf8')); });
   it('holds no sentence at fault, on the ordinary cases or the bent ones', () => { expect([...faultsIn(said, options), ...faultsIn(bent, options)].map((f) => `${f.part}, ${f.case}: ${f.fault}: ${f.line}`)).toEqual([]); });
+  // Read from each engine's own union of ids: read from its calls, a note whose id is a variable (the holding days) was missed.
+  const kinds = new Set(['cma-officer', 'dscr-officer', 'elig-officer', 'officer'].flatMap((f) => [...readFileSync(`engine/${f}.ts`, 'utf8').match(/export type \w*QueryId = ([^;]+);/)![1].matchAll(/'([\w-]+)'/g)].map((m) => m[1])));
   it('raises every note the officers can ask', () => {
     const ids = new Set(Object.values({ a: said, b: bent }).flatMap((all) => Object.values(all).flatMap((c) => Object.values(c).flat().map((l) => partsOf(l).id))));
-    const kinds = ['cma-officer', 'dscr-officer', 'elig-officer', 'officer'].flatMap((f) => [...readFileSync(`engine/${f}.ts`, 'utf8').matchAll(/(?:add\(|out\.push\(|[?:] )\{ id: '([\w-]+)', field: /g)].map((m) => m[1]));
-    expect(kinds.length).toBeGreaterThan(25);
-    expect([...new Set(kinds)].filter((k) => !ids.has(k))).toEqual([]);
+    expect(kinds.size).toBeGreaterThan(40);
+    expect([...kinds].filter((k) => !ids.has(k))).toEqual([]);
+  });
+  // The rule, its reason, the reader's figures, the action (docs/copy/indian-credit-language-reference.md, section 1), on the
+  // bent cases too: a note that only a halved or tripled figure raises was read by nobody.
+  it('gives the rule, the reason, the figures and the action in every note', () => {
+    const notes = new Map<string, string>();
+    for (const all of [said, bent]) for (const [part, each] of Object.entries(all)) if (part !== 'eligibility-paper' && part !== 'projections') for (const l of Object.values(each).flat()) {
+      const id = partsOf(l).id as string, text = l.replace(/^\[[^\]]+\] /, ''), key = `${part} ${id}: ${shapeOf(l)}`;
+      if (kinds.has(id) && !notes.has(key)) notes.set(key, `${part}, ${id}: ${text}`);
+    }
+    expect(notes.size).toBeGreaterThan(60);
+    expect([...notes.values()].flatMap((n) => calloutGaps(n).map((g) => `no ${g}: ${n}`))).toEqual([]);
   });
 });
 

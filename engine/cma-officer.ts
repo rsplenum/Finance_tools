@@ -135,7 +135,7 @@ const ebitdaPct = (y: CmaYear) => (y.f.sales > 0 ? (y.pbdit / y.f.sales) * 100 :
 function cashBelow(x: CmaInput, fy: (id: YearId) => string): CmaQuery[] {
   for (const id of ['est', 'proj'] as const) {
     const v = x.figures[id]?.cash;
-    if (v !== undefined && v < 0) return [{ id: 'cash', field: `${id}.cash`, tone: 'stop', eq: `Closing cash −${rs(-v)} in ${fy(id)}`, says: `Your figures pay out ${rs(-v)} more cash than the business has in ${fy(id)}, which cannot happen. The balance sheet can be completed only when you show where that ${rs(-v)} comes from.`, question: 'Which funds pay for this: more capital, a term loan or a larger limit?', fy: fy(id), is: v, norm: 0, by: -v, unit: 'rupees' }];
+    if (v !== undefined && v < 0) return [{ id: 'cash', field: `${id}.cash`, tone: 'stop', eq: `Closing cash −${rs(-v)} in ${fy(id)}`, says: `A business cannot pay out cash it does not have, so banks expect the closing cash to be zero or more in every year. On your figures, the business pays out ${rs(-v)} more than it has in ${fy(id)}. The balance sheet can be completed only when you show where that ${rs(-v)} comes from.`, question: 'Which funds pay for this: more capital, a term loan or a larger limit?', fy: fy(id), is: v, norm: 0, by: -v, unit: 'rupees' }];
   }
   return [];
 }
@@ -143,9 +143,9 @@ function cashBelow(x: CmaInput, fy: (id: YearId) => string): CmaQuery[] {
 /** What more or fewer holding days do to the working capital, in the words of who pays whom. */
 function daysSay(id: 'stockDays' | 'debtorDays' | 'creditorDays', now: number, was: number, more: boolean, worth: string, fy: string): string {
   const [n, w] = [d0(now), d0(was)];
-  return id === 'debtorDays' ? `Customers pay in ${n} instead of ${w}, so ${worth} ${more ? 'more' : 'less'} is stuck with them in ${fy}.`
-    : id === 'stockDays' ? `You hold stock for ${n} instead of ${w}, so ${worth} ${more ? 'more' : 'less'} is tied up in stock in ${fy}.`
-    : `You pay suppliers in ${n} instead of ${w}, so you need ${worth} ${more ? 'more' : 'less'} of your own or the bank’s money in ${fy}.`;
+  return id === 'debtorDays' ? `Banks compare your debtor days with the audited years, because the limit pays for what customers owe you. Customers pay in ${n} instead of ${w}, so ${worth} ${more ? 'more' : 'less'} is stuck with them in ${fy}.`
+    : id === 'stockDays' ? `Banks compare your stock days with the audited years, because the limit pays for the stock you hold. You hold stock for ${n} instead of ${w}, so ${worth} ${more ? 'more' : 'less'} is tied up in stock in ${fy}.`
+    : `Banks compare your creditor days with the audited years, because credit from suppliers reduces the limit you need. You pay suppliers in ${n} instead of ${w}, so you need ${worth} ${more ? 'more' : 'less'} of your own or the bank’s money in ${fy}.`;
 }
 
 export interface QueryAsk { case?: Case; levels?: CmaLevels; /** The rest of the closing cash an arrangement lacks at its limit. */ short?: number }
@@ -160,9 +160,9 @@ export function cmaOfficerQueries(x: CmaInput, r: Cma | undefined, ask: QueryAsk
     // A limit of nil is said with its reason, never as a figure to come down to (UX-116).
     const none = a.limit > 0 ? undefined : a.by === 'turnover'
       ? !(r.turnover.at(-1) as Cma['turnover'][number]).need ? `You show no sales for ${a.fy}, so the turnover method allows no bank limit.`
-        : `The turnover method puts the working capital you need for ${a.fy} at ${rs((r.turnover.at(-1) as Cma['turnover'][number]).need)}. Your own long-term funds already pay for ${rs(a.nwc)} of current assets, so it allows no bank limit.`
+        : `The turnover method puts the working capital you need for ${a.fy} at ${rs((r.turnover.at(-1) as Cma['turnover'][number]).need)}. It allows no bank limit, because your own long-term funds already pay for ${rs(a.nwc)} of current assets.`
       : `Credit from suppliers, other current liabilities and your margin already cover all the current assets in ${a.fy}, so the second method allows no bank limit.`;
-    add({ id: 'mpbf', field: 'proj.bankWc', tone: 'stop', eq: `Limit sought ${rs(a.sought)} > ${rs(a.limit)} assessed`, says: `${none ?? `The ${own} allows a limit of ${rs(a.limit)} for ${a.fy}. You asked for ${rs(a.sought)}, which is ${rs(a.over)} more.`}${a.by === 'turnover' ? (theirs > 0 ? '' : ` The ${other} gives no limit either.`) : ` The ${other} is only for limits up to ₹5 crore, and yours works out higher by it, so it is not used.`}`,
+    add({ id: 'mpbf', field: 'proj.bankWc', tone: 'stop', eq: `Limit sought ${rs(a.sought)} > ${rs(a.limit)} assessed`, says: `${none ?? `${a.by === 'turnover' ? `Banks work out the limit from your sales (the ${own}), because the stock and debtors a business needs grow with its sales` : `Banks work out the limit from your current assets (the ${own}), so that it pays only for stock and debtors`}. That allows ${rs(a.limit)} for ${a.fy}. You asked for ${rs(a.sought)}, which is ${rs(a.over)} more.`}${a.by === 'turnover' ? (theirs > 0 ? '' : ` The ${other} gives no limit either.`) : ` The ${other} is only for limits up to ₹5 crore, and yours works out higher by it, so it is not used.`}`,
       question: none ? `What do you need the ${rs(a.sought)} limit for?` : `Can you lower the limit to ${rs(a.limit)}? If not, what do you need the extra ${rs(a.over)} for?`, fy: a.fy, is: a.sought, norm: a.limit, by: a.over, unit: 'rupees' });
   }
   // 2. The margin from long-term funds.
@@ -216,7 +216,7 @@ export function cmaOfficerQueries(x: CmaInput, r: Cma | undefined, ask: QueryAsk
   // 6. Subordinated loans, solvency, coverage, cash and drawings.
   if (x.quasiEquity) for (const v of ys) {
     const was = r.years[r.years.indexOf(v) - 1], fall = was.f.promoterLoans - v.f.promoterLoans;
-    if (fall > 1) { add({ id: 'quasi', field: `${v.id}.promoterLoans`, tone: 'stop', eq: `Promoters’ loans ${rs(v.f.promoterLoans)} < ${rs(was.f.promoterLoans)} in ${was.fy}`, says: `Banks count the promoters’ loans as the owners’ own capital only if they stay in the business until the bank is repaid. These loans fall by ${rs(fall)} in ${v.fy}.`, question: 'Will the promoters leave these loans in, by a letter of subordination?', fy: v.fy, is: v.f.promoterLoans, norm: was.f.promoterLoans, by: fall, unit: 'rupees' }); break; }
+    if (fall > 1) { add({ id: 'quasi', field: `${v.id}.promoterLoans`, tone: 'stop', eq: `Promoters’ loans ${rs(v.f.promoterLoans)} < ${rs(was.f.promoterLoans)} in ${was.fy}`, says: `Banks count the promoters’ loans as the owners’ own capital only if the loans stay in the business until the bank is repaid, because money the promoters can take back is still a debt. These loans fall by ${rs(fall)} in ${v.fy}.`, question: 'Will the promoters leave these loans in, by a letter of subordination?', fy: v.fy, is: v.f.promoterLoans, norm: was.f.promoterLoans, by: fall, unit: 'rupees' }); break; }
   }
   const sunk = ys.find((v) => v.books.tangibleWorth <= 0), tol = levelFor('tolTnw', c, levels), high = ys.filter((v) => v.tolTnw !== undefined && (v.tolTnw as number) > tol + EPS);
   if (sunk || high.length) {
@@ -234,7 +234,7 @@ export function cmaOfficerQueries(x: CmaInput, r: Cma | undefined, ask: QueryAsk
     const v = weak.reduce((m, q) => ((q.dscr as number) < (m.dscr as number) ? q : m)), by = cover * (v.service as number) - v.available;
     add({ id: 'dscr', field: `${v.id}.termLoans`, tone: 'stop', eq: `DSCR ${x2(v.dscr as number, cover)} < ${cover}`, says: fallsShort({ when: `In ${v.fy}`, has: v.available, due: v.service as number, times: cover, pay: (d) => `pay ${d} due on the term loans`, show: rs }), question: 'Can you repay the term loans over a longer tenure, or draw less from the business?', fy: v.fy, is: v.dscr as number, norm: cover, by, unit: 'times' });
   }
-  if ((ask.short ?? 0) > 1) add({ id: 'cash', field: 'proj.cash', tone: 'stop', eq: `Closing cash −${rs(ask.short as number)} in ${y.fy}`, says: `A business cannot pay out cash it does not have. ${a.sought >= 1 ? `Even with the bank limit of ${rs(a.sought)} that you ask for` : 'With no bank limit'}, the business is ${rs(ask.short as number)} short of cash in ${y.fy}.`, question: 'Which funds pay for this: more capital, a term loan or a larger limit?', fy: y.fy, is: -(ask.short as number), norm: 0, by: ask.short, unit: 'rupees' });
+  if ((ask.short ?? 0) > 1) add({ id: 'cash', field: 'proj.cash', tone: 'stop', eq: `Closing cash −${rs(ask.short as number)} in ${y.fy}`, says: `A business cannot pay out cash it does not have, so banks expect the closing cash to be zero or more in every year. ${a.sought >= 1 ? `Even with the bank limit of ${rs(a.sought)} that you ask for` : 'With no bank limit'}, the business is ${rs(ask.short as number)} short of cash in ${y.fy}.`, question: 'Which funds pay for this: more capital, a term loan or a larger limit?', fy: y.fy, is: -(ask.short as number), norm: 0, by: ask.short, unit: 'rupees' });
   for (const v of ys) if (v.f.drawings > Math.max(0, v.netProfit) + 1) {
     const by = v.f.drawings - v.netProfit;
     add({ id: 'drawings', field: `${v.id}.drawings`, tone: 'ask', eq: `Drawings ${rs(v.f.drawings)} > profit after tax ${v.netProfit < 0 ? '−' : ''}${rs(Math.abs(v.netProfit))}`, says: `Banks expect drawings to stay within the profit, because anything above it is taken from the capital. ${v.netProfit <= -1 ? `In ${v.fy} the business makes a loss of ${rs(-v.netProfit)} and the drawings are ${rs(v.f.drawings)}` : `Drawings in ${v.fy} are ${rs(by)} more than the year’s profit`}, so the net worth falls.`, question: v.netProfit <= -1 ? 'Can the drawings be stopped or reduced until the business makes a profit?' : 'Can the drawings be kept within the profit?', fy: v.fy, is: v.f.drawings, norm: v.netProfit, by, unit: 'rupees' });
