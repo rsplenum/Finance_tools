@@ -31,6 +31,12 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-121 (31-12-2026), the name in the home film’s voiceover.** "the voiceover pronunciation of arthaganit towards the beginning and end is overlaid with another voice speaking arthaganit, let's just keep the pronunciation as it is in the voiceover. Fix it merge it."
+
+| # | In Rahul's words | Seen before | Answer | Skill | State |
+|---|---|---|---|---|---|
+| 1 | "keep the pronunciation as it is in the voiceover" | | The film on home (V5) had another recording dubbed over the name, at 0:00.8 to 0:01.6 and 1:02.1 to 1:03.3; every other line was the voiceover’s own. The voiceover’s words are back in both files (`site/public/film/arthaganit.mp4`, `arthaganit-small.mp4`), over the same music and the same chime; the picture is copied bit for bit. The voiceover is never re-voiced, not even one word. V5’s source is in neither repo, so the sound was mended in the finished film; `video/` (V4.2) was always clean | film-craft | done, merged on Rahul’s word |
+
 **UX-120 (31-12-2026), the same standard, held to its own words (row CREDIT-LANG2).** Rahul sent the reference again: “we have gone far and beyond the skill and created a plugin. So use the attached file and the prompt to make it even better.”
 
 | # | In Rahul's words | Seen before | Answer | Skill | State |
