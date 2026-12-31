@@ -88,7 +88,7 @@ describe('existing EMIs', () => {
     expect(r.closeAll).toMatchObject({ emi: 18000, balance: 6 * L, property: false });
     const tight = read(withLoan(home(90000), 18000));
     expect(tight.closeAll).toMatchObject({ eligible: 48 * L, unlocks: 48 * L - tight.eligible, property: true });
-    expect(ask(withLoan(home(90000), 18000)).find((q) => q.id === 'emis')!.says).toContain('Enter the balance of car loan 1 to see what you gain');
+    expect(ask(withLoan(home(90000), 18000)).find((q) => q.id === 'emis')!.says).toContain('Enter the balance of car loan 1 to see how much more you would have in hand');
   });
   it('are never named where none is given', () => {
     const q = ask(home(60000, { own: 12 * L }));

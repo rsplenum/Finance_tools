@@ -31,6 +31,14 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-119 (30-12-2026), the Indian credit language standard (row CREDIT-LANG).** Rahul attached the reference and asked to “solve our copy problem on entire website and reports once and for all time to come”.
+
+| # | In Rahul's words | Seen before | Answer | Skill | State |
+|---|---|---|---|---|---|
+| 1 | "embed the 3-Voice Rule … Rule → User's Numbers → Practical Action … Lexicon, and the 12 Before/After Calibration Pairs" | UX-114, UX-116 | Skill `plain-finance-copy` and plugin `finished-copy` 1.1.0 carry them; the reference is in `docs/copy/` | plain-finance-copy | done |
+| 2 | "Add the automated CI copy-hygiene check" | D-UX-464 | `npm run hygiene` in CI: source, deck, built pages, reports, skills. The bank scheme names are kept as hashes, because the repo is public | no-slop | done |
+| 3 | "Sweep … for every existing violation … rewriting cryptic callouts" | UX-114 to UX-118 | The words had few faults left (11, none in a report). The real fault was notes with no reason or no action: every note of the five tools rewritten, and `calloutGaps` stops a new one | plain-finance-copy | done, waits for Rahul’s eye |
+
 **UX-118 (30-12-2026), the Loan Eligibility Report in the bank’s appraisal order, and the cover (row ELIG-PAPER6).** Rahul’s brief was written before the finished-copy plugin and its readers: "keep that in mind and act accordingly", so the paper’s sentences go through the copy deck and a reader too.
 
 | # | In Rahul's words | Seen before | Answer | Skill | State |

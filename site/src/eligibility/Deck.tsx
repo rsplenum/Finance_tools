@@ -172,7 +172,7 @@ export function closureSaid(c: ClosureRow): string {
   if (c.extra < 1) return c.capped ? 'Closing it does not increase your new loan, because the property’s value limits the new loan, not your income.' : 'Closing it does not increase your eligible loan.';
   const cap = c.capped ? ' The increase stops at the property’s LTV limit, because banks lend only a part of the property’s value.' : '';
   if (c.balance === undefined || c.net! >= 1) return cap.trim();
-  if (c.net! > -1) return `The extra loan only equals what you pay to close it, so you gain nothing.${cap}`;
+  if (c.net! > -1) return `The extra loan only equals what you pay to close it, so you have no more in hand than before.${cap}`;
   return `Closing it costs more than the extra loan you get, so it is better to keep it running.${cap}`;
 }
 

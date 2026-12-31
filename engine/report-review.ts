@@ -32,7 +32,7 @@ export function reportLimits(x: ReportInput): Limit[] {
   const l = x.loan;
   if (isNum(l.amount) && l.amount <= 0) out.push({ field: 'loan.amount', text: 'The loan amount must be above 0. Type the amount you are applying for.' });
   if (isNum(l.ratePct) && l.ratePct < 0) out.push({ field: 'loan.ratePct', text: 'A rate cannot be below 0. Type the rate per year, like 10.5.' });
-  else if (isNum(l.ratePct) && l.ratePct > MOST.ratePct) out.push({ field: 'loan.ratePct', text: `${MOST.ratePct}% per year at most. Type the rate per year, like 10.5; a rate a month is about a twelfth of it.` });
+  else if (isNum(l.ratePct) && l.ratePct > MOST.ratePct) out.push({ field: 'loan.ratePct', text: `${MOST.ratePct}% per year at most. Type the rate per year, like 10.5; a monthly rate is about a twelfth of it.` });
   if (isNum(l.moratoriumMonths) && l.moratoriumMonths < 0) out.push({ field: 'loan.moratoriumMonths', text: 'A moratorium cannot be below 0 months. Type 0 if repayment starts at once.' });
   // PR-02: the total tenure in whole months, the moratorium inside it and a year of instalments after it. The usual slip
   // is the tenure typed in years ("9"): said with the months it most likely meant.

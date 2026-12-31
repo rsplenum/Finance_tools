@@ -356,7 +356,7 @@ export const N = {
     whoseLong: { yours: 'yours', assumed: 'assumed', needed: 'still needed' },
     add: 'Add', change: 'Change', done: 'Done', print: 'Print your case', mine: 'Set by you', aMonth: (x: string) => `${x} per month`, none: 'None',
     sheet: (what: string) => `Change: ${what}`,
-    years: 'The audited years', yearHead: 'Line', loans: 'Existing loans', loanHead: (i: number) => `Loan ${i}`,
+    years: 'The audited years', yearHead: 'Line', loans: 'Existing loans', loanHead: (i: number) => `Existing loan ${i}`,
     loan: { amount: 'Original amount', rate: 'Rate', taken: 'Disbursed in', tenure: 'Tenure' },
     noLoans: 'None running.',
     set: (x: string, g: string) => `${x} in the first year, then growing ${g} per year`,
@@ -479,7 +479,7 @@ export const N = {
   },
   /** Each loan already running, on its own card (Rahul, 21-11-2026, points 9 and 14; 22-11-2026, point 13: only the minimum). */
   loans: {
-    card: (i: number) => `Loan ${i}`, month: 'Month', year: 'Year', add: 'Add a loan', addAnother: 'Add another loan', remove: 'Remove', none: 'No existing loans',
+    card: (i: number) => `Existing loan ${i}`, month: 'Month', year: 'Year', add: 'Add a loan', addAnother: 'Add another loan', remove: 'Remove', none: 'No existing loans',
     amount: 'Original loan amount', rate: 'Interest rate (% p.a.)', taken: 'Disbursed in', tenure: 'Tenure', holiday: 'Moratorium', months: 'months',
     repayment: 'Repaid by', assumed: 'Repaid by EMI every month, as most are.', other: 'Repaid another way',
     ways: { emi: 'EMI', monthly: 'Equal principal, monthly', quarterly: 'Equal principal, quarterly' } as Record<'emi' | 'monthly' | 'quarterly', string>,

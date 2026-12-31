@@ -59,6 +59,9 @@ jobs:
       - run: npm run typecheck
       - run: npm run build
       - run: npm run slop
+      # The Indian credit language standard (docs/copy/indian-credit-language-reference.md, section 5): "per month", loans
+      # named by kind, no circular English, no bank named, in the source, the deck, the built pages and the skills.
+      - run: npm run hygiene
       - run: npm run thin
       # The search, trust and privacy guard (GUARD1, D-TECH-150): the credential on /about/ alone, no real firm, bank or address
       # on a page, each page canonical with a static h1 and linked from its hub, sitemap.xml equal to the page register.

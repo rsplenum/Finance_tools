@@ -89,7 +89,7 @@ export const P = {
   notCounted: 'Not counted',
   above: (limit: string) => `The turnover method’s limit, ${limit}, is over ${LINE}, above which banks set the limit by the working-capital gap method.`,
   gapTitle: 'Funding gap, beyond the bank’s limit',
-  gapLede: 'Cash turns negative in these years: the bank lends no more than its limit.',
+  gapLede: 'The business needs more money in these years than the bank’s limit allows, so its cash turns negative.',
   /** The check that makes it work (MEND1d; the DSCR's, the report's and the eligibility's carried). */
   mend: {
     title: 'Ways to meet the benchmark',
@@ -102,9 +102,9 @@ export const P = {
     head: (fy: string | undefined) => (fy ? `${fy}, the weakest year` : 'over the years ahead'),
     cash: 'Cash available for repayment', service: 'Loan repayments due', times: 'DSCR', level: 'Benchmark', short: 'More cash needed',
     average: 'Repayments in an average year', before: (fy: string) => `Cash available in ${fy}`,
-    heavy: 'Repayments that year are well above an average year’s.', falls: 'Cash available for repayment falls that year.',
+    heavy: 'The repayments due that year are well above an average year’s, so the DSCR is lower that year.', falls: 'Less cash is available for repayment than in the year before, so the DSCR is lower that year.',
     bank: 'The bank’s limit then', funds: 'Funding gap',
-    fundsWhy: 'The bank lends no more than its limit; the rest comes from the business.',
+    fundsWhy: 'The bank cannot lend more than its limit, so bring in the difference yourself, hold less stock or collect from customers sooner.',
     worst: (fy: string | undefined) => (fy ? 'That year' : 'Over the years ahead'), more: (noun: string) => `More ${noun} needed`,
     at: { least: 'at least', most: 'at most' },
     plans: (n: number, what: string) => (n === 1 ? `This one ${what}.` : `Each of these, alone, ${what}: the least change first.`),

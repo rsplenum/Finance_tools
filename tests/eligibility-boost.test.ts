@@ -148,10 +148,10 @@ describe('closing a running loan: the extra loan, the cash and what is left', ()
   it('a closure that adds as much as it takes, or less, says what it is compared with', () => {
     const of = (balance: number) => ({ ...case1(20000000, [{ type: 'Personal', emi: 15000, balance }]), wanted: 6000000 }), says = (i: EligInput) => bridgesOf(i, runElig(i))!.list.find((b) => b.id === 'close')!.does;
     const adds = eligRead(of(700000), runElig(of(700000)))!.closures[0].unlocks;
-    expect(says(of(adds))).toMatch(/so you gain nothing$/);
+    expect(says(of(adds))).toMatch(/so you have no more in hand than before$/);
     expect(says(of(adds + 100000))).toMatch(/, so it is better to keep it running$/);
     const row = { k: 0, name: 'Personal loan 1', emi: 15000, soon: false, closed: false, capped: false, extra: adds } as unknown as Parameters<typeof closureSaid>[0];
-    expect(closureSaid({ ...row, balance: adds, net: 0 })).toMatch(/^The extra loan only equals what you pay to close it, so you gain nothing\.$/);
+    expect(closureSaid({ ...row, balance: adds, net: 0 })).toMatch(/^The extra loan only equals what you pay to close it, so you have no more in hand than before\.$/);
     expect(closureSaid({ ...row, balance: adds + 100000, net: -100000 })).toMatch(/^Closing it costs more than the extra loan you get, so it is better to keep it running\.$/);
   });
   it('the ways to meet a shortfall come from what was entered', () => {
@@ -160,7 +160,7 @@ describe('closing a running loan: the extra loan, the cash and what is left', ()
     const biz = { ...home({ profile: 'business', itr: { tax: 0 }, incomes: [{ kind: 'business', amount: 1200000 }] }, { loans: [{ emi: 15000 }] }), wanted: 9000000 }, w = bridgesOf(biz, runElig(biz))!;
     expect(w.list.map((x) => x.id)).toEqual(expect.arrayContaining(['depreciation', 'plInterest', 'other', 'close', 'partner'])); expect(w.list.some((x) => x.id === 'bonus')).toBe(false);
     // Depreciation of ₹1 lakh per year: 60% of 8,333 is ₹5,000 more EMI.
-    expect(w.list.find((x) => x.id === 'depreciation')!.does).toMatch(/^Each ₹1 lakh of annual depreciation increases the loan by ₹\d/);
+    expect(w.list.find((x) => x.id === 'depreciation')!.does).toMatch(/^Banks add depreciation back to your profit because it is not paid out in cash, so each ₹1 lakh of annual depreciation increases the loan by ₹\d/);
     const capped = { ...case1(6000000, undefined), wanted: 5500000 }, c = bridgesOf(capped, runElig(capped))!;
     expect(c.list.map((x) => x.id)).toEqual(['own', 'price']);
   });

@@ -10,7 +10,7 @@ Read each sentence once, at reading speed, before you look at any code or at why
 
 1. **Say it back** in your own words.
 2. **Check that against the figures in it.** If you had to supply an amount or a step yourself, it is a finding.
-3. Is it plain who does what, and why, and what you can do about it?
+3. A note or a warning has three parts: the rule and why it exists, your own figures, what you can do. Which one is missing?
 4. Does it name something this case does not have, or contradict the line beside it?
 
 Report only where you misread, stopped or read twice; never a matter of taste. Most misleading first, one a line:

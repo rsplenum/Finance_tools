@@ -72,7 +72,7 @@ export function officerQueries(x: ReportInput, a: OfficerAsk): OfficerQuery[] {
   if (op?.state === 'deficit') {
     const less = [`materials ${rs(op.variable)}`, `fixed costs ${rs(op.fixed)}`, ...(op.drawings > 0 ? [`drawings ${rs(op.drawings)}`] : [])].join(' − ');
     out.push({ id: 'deficit', field: 'fixedCosts', tone: 'stop', is: op.left, norm: 0, by: op.short, unit: 'rupees',
-      eq: `Sales ${rs(op.sales)} − ${less} = −${rs(op.short)}`, says: 'In the first full year, sales do not cover the costs and drawings, even before any EMI.', question: 'Which costs can be reduced, or how can sales be increased?' });
+      eq: `Sales ${rs(op.sales)} − ${less} = −${rs(op.short)}`, says: `Banks expect the EMI to be paid from what sales leave after the ${op.drawings > 0 ? 'costs and drawings' : 'costs'}. In the first full year, sales are ${rs(op.short)} less than the ${op.drawings > 0 ? 'costs and drawings' : 'costs'}, so nothing is left for an EMI.`, question: 'Which costs can be reduced, or how can sales be increased?' });
   }
 
   // 2. The loan's share of the cost of project against the scheme's or the usual one (PR-10).
@@ -86,14 +86,14 @@ export function officerQueries(x: ReportInput, a: OfficerAsk): OfficerQuery[] {
       cut = Math.floor(((x.loan.amount ?? 0) - v.over / (1 + base.perLoan.lent - (v.to / 100) * base.perLoan.cost)) / 1000) * 1000;
     out.push({ id: 'loanShare', field: 'loan.amount', tone: 'ask', is: v.pct, norm: v.to, by: v.over, unit: 'percent', ...(cut > 0 ? { mend: cut } : {}),
       eq: `Loan ${is}% of the cost of project > ${norm}% ${a.of === 'msme' && !a.scheme || a.of === 'farm' || a.of === 'trading' ? 'usual' : 'most'} for ${whose}`,
-      says: `${a.marginPct !== undefined ? `With your bank’s margin, the loan can be up to ${norm}% of the project cost` : whose === 'a loan like this' ? `Banks usually lend up to ${norm}% of the project cost` : `${whose} allows a loan of up to ${norm}% of the project cost`}. You asked for ${is}%, which is ${rs(v.over)} more.`, question: 'Can the promoters bring in this amount?' });
+      says: `${a.marginPct !== undefined ? `With your bank’s margin, the loan can be up to ${norm}% of the project cost` : whose === 'a loan like this' ? `Banks usually lend up to ${norm}% of the project cost and expect the rest from your own funds` : `${whose} allows a loan of up to ${norm}% of the project cost`}. You asked for ${is}%, which is ${rs(v.over)} more.`, question: 'Can the promoters bring in this amount?' });
   }
 
   // 3. A working-capital limit far above the year's gap (SIM22d).
   const above = report && limitAboveGap(report, x);
   if (above) out.push({ id: 'limitAboveGap', field: 'wcLimit', tone: 'ask', is: above.limit, norm: Math.max(0, above.gap), by: above.unused, unit: 'rupees', mend: Math.ceil(Math.max(0, above.gap) / 1000) * 1000,
     eq: `Limit ${rs(above.limit)} > ${rs(Math.max(0, above.gap))}, the working-capital gap in ${above.fy}`,
-    says: `${rs(above.unused)} of the limit is above that gap${above.interest ? `, at ${rs(above.interest)} per year in interest` : ''}.`, question: 'What is the rest of the limit needed for?' });
+    says: `A working-capital limit pays for stock and debtors, less what you owe suppliers (the working-capital gap), so banks do not lend more than that. ${rs(above.unused)} of your limit is above it${above.interest ? ` and costs ${rs(above.interest)} per year in interest` : ''}.`, question: `Can you ask for a lower limit? If not, what do you need the extra ${rs(above.unused)} for?` });
 
   // 4. Margins out of line with the trade: before interest, depreciation and tax as RANGE1 asks it, then after tax. No
   // published norm for the margin after tax is in our data, so it is set against the trade's margin before them: above
@@ -103,9 +103,9 @@ export function officerQueries(x: ReportInput, a: OfficerAsk): OfficerQuery[] {
   if (report) {
     const net = netOf(report), row = BANDS.bands.find((b) => b.id === 'margin' && a.kind !== undefined && b.kinds.includes(a.kind));
     if (net.loss && op?.state !== 'deficit') out.push({ id: 'netLoss', field: 'fixedCosts', tone: 'stop', is: -net.loss.amount, norm: 0, by: net.loss.amount, unit: 'rupees',
-      eq: `Loss after tax in ${net.loss.fy}: ${rs(net.loss.amount)}`, says: 'A full year of sales ends in a loss once interest and depreciation are paid for.', question: 'What will make the year profitable?' });
+      eq: `Loss after tax in ${net.loss.fy}: ${rs(net.loss.amount)}`, says: `Banks look for a profit in every full year, because a loss reduces the promoters’ own funds in the business. After interest and depreciation, ${net.loss.fy} ends in a loss of ${rs(net.loss.amount)}.`, question: 'Which costs can be reduced, or how can sales be increased?' });
     if (row && !band && net.best && net.best.pct > row.usual[1]) out.push({ id: 'netMargin', field: 'variablePct', tone: 'ask', is: net.best.pct, norm: row.usual[1], by: net.best.pct - row.usual[1], unit: 'percent',
-      eq: `Profit after tax in ${net.best.fy} ${two(net.best.pct)} of sales > ${two(row.usual[1])}`, says: `Listed companies in this trade keep about ${two(row.usual[1])} of their sales, and that is before paying interest and tax. You expect to keep more than that after paying both.`, question: 'Have you included every cost?', source: BANDS.sources.find((s) => s.id === row.source)?.what });
+      eq: `Profit after tax in ${net.best.fy} ${two(net.best.pct)} of sales > ${two(row.usual[1])}`, says: `Banks compare your margin with the trade’s, because a high margin often means a cost is left out. Listed companies in this trade keep about ${two(row.usual[1])} of their sales before interest, depreciation and tax. You expect to keep ${two(net.best.pct)} even after all three.`, question: 'Have you included every cost?', source: BANDS.sources.find((s) => s.id === row.source)?.what });
 
     // 5. The security cover short of its level, with no guarantee standing in for the collateral.
     const cover = diagnose(report, x, 'fresh', a.levels).checks.find((c) => c.id === 'securityCover'), need = report.guarantee ? undefined : collateralNeeded(report, x, 'fresh', a.levels);
@@ -113,8 +113,8 @@ export function officerQueries(x: ReportInput, a: OfficerAsk): OfficerQuery[] {
       const seen = cover.worst !== undefined ? { v: cover.worst, fy: cover.fy } : cover.alone, [is, level] = seen ? apart(seen.v, cover.level) : ['', String(cover.level)];
       out.push({ id: 'securityCover', field: 'collateral', tone: 'ask', is: cover.worst ?? 0, norm: cover.level, by: Math.max(0, need - (x.collateral ?? 0)), unit: 'times', mend: need,
         eq: cover.worst !== undefined ? `Security cover ${is} < ${level}${cover.fy ? ` in ${cover.fy}` : ''}` : `Security cover on what the loan buys < ${level}`,
-        says: (x.collateral ?? 0) > 0 ? `The security is worth ${is} times the loans it covers, and the benchmark asks for ${level} times. You have offered property worth ${rs(x.collateral as number)}; it needs to be worth ${rs(need)}.`
-          : `${seen ? `The assets the loan buys are worth ${is} times the loan, and the benchmark asks for ${level} times.` : 'The assets the loan buys are not enough security.'} Property worth ${rs(need)} would cover the rest.`, question: 'Which property or deposit can you offer as security?' });
+        says: `${cover.level > 1 ? 'Banks want security worth more than the loan, because assets sell for less when sold in a hurry.' : 'Banks want security for the loan, so that it can be recovered if the business cannot repay.'} ` + ((x.collateral ?? 0) > 0 ? `The security is worth ${is} times the loans it covers, and the benchmark asks for ${level} times. You have offered property worth ${rs(x.collateral as number)}; it needs to be worth ${rs(need)}.`
+          : `${seen ? `The assets the loan buys are worth ${is} times the loan, and the benchmark asks for ${level} times.` : 'The assets the loan buys are not enough security.'} Property worth ${rs(need)} would cover the rest.`), question: 'Which property or deposit can you offer as security?' });
     }
   }
 
@@ -123,13 +123,13 @@ export function officerQueries(x: ReportInput, a: OfficerAsk): OfficerQuery[] {
   if (isNum(h) && isNum(emisOf(l))) {
     const term = termMonths(x);
     if (term > longest) out.push({ id: 'tenure', field: 'loan.tenureMonths', tone: 'ask', is: term, norm: longest, by: term - longest, unit: 'months', mend: longest,
-      eq: `Tenure ${months(term)} > ${months(longest)}`, says: `Banks usually give a small business a term loan of up to ${months(longest)}, and you asked for ${months(term)}.`, question: 'Will the machinery last as long as the loan?' });
+      eq: `Tenure ${months(term)} > ${months(longest)}`, says: `Banks usually give a small business a term loan of up to ${months(longest)}, so that it is repaid while the machinery still works. You asked for ${months(term)}.`, question: 'Will the machinery last as long as the loan?' });
   }
   if (isNum(h) && isNum(start)) {
     if (h < start) out.push({ id: 'moratoriumShort', field: 'loan.moratoriumMonths', tone: 'stop', is: h, norm: start, by: start - h, unit: 'months', mend: start,
-      eq: `Moratorium ${months(h)} < ${months(start)} to the first sales`, says: 'EMIs would start before the business earns.', question: 'Who pays the EMIs until sales start?' });
+      eq: `Moratorium ${months(h)} < ${months(start)} to the first sales`, says: `A moratorium should last until sales start, so that the business can pay the EMI from its own sales. ${h ? `Yours ends ${months(start - h)} before that` : `You have none, and sales start after ${months(start)}`}.`, question: 'Can the moratorium be longer? If not, who pays the EMIs until sales start?' });
     else if (h > start + past) out.push({ id: 'moratoriumLong', field: 'loan.moratoriumMonths', tone: 'ask', is: h, norm: start, by: h - start, unit: 'months', mend: start,
-      eq: `Moratorium ${months(h)} > ${months(start)} to the first sales`, says: `No principal is repaid for ${months(h - start)} after sales begin.`, question: 'Why is a moratorium this long needed?' });
+      eq: `Moratorium ${months(h)} > ${months(start)} to the first sales`, says: `Banks give a moratorium until the business starts earning, because it can repay after that. Yours continues for ${months(h - start)} after sales start.`, question: 'Can the moratorium be shorter? If not, why is it needed for this long?' });
   }
   return [...out.filter((q) => q.tone === 'stop'), ...out.filter((q) => q.tone === 'ask')];
 }

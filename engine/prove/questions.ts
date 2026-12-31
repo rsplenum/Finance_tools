@@ -198,6 +198,6 @@ export function ask(p: Paper, r: Rules = RULES): Question[] {
   }
   // 14. A proprietor's drawings (DRAW, D-POL-52): the owner lives on the business, so a paper that neither types what
   // the owner takes nor names drawings at all leaves every rupee of profit in the cash for the loan and in the net worth.
-  if (p.proprietor && p.proprietor.drawingsMonth === undefined && !/drawings/i.test(p.text)) raise('drawings', 'The borrower is a proprietor whose living comes from the business; the paper neither types what the owner takes a month nor says that none is taken, so the cash for the loan and the net worth keep it all.');
+  if (p.proprietor && p.proprietor.drawingsMonth === undefined && !/drawings/i.test(p.text)) raise('drawings', 'The borrower is a proprietor whose living comes from the business. The report does not say what the owner draws per month, or that nothing is drawn, so the cash for the loan and the net worth are shown before drawings.');
   return out;
 }

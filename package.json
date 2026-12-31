@@ -18,6 +18,7 @@
     "paper-design": "PAPER_DESIGN=1 vitest run design/papers",
     "clip": "node scripts/table-clip.mjs",
     "slop": "node scripts/slop.mjs",
+    "hygiene": "node scripts/copy-hygiene.mjs",
     "thin": "node scripts/thin.mjs",
     "indexnow": "node scripts/indexnow-ping.mjs",
     "seo-guard": "node scripts/seo-guard.mjs",
