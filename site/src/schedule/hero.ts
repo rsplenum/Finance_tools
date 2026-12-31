@@ -1,0 +1,23 @@
+/** The schedule's first figure and its interest against an EMI's, in the screen's words. Every amount is the engine's. */
+import { shown, type Answer } from './model';
+
+/** The first figure in the screen's words: a bullet loan pays interest until its end, and an instalment paid once is not "per month for 1 month". */
+export const heroOf = (a: Answer) => {
+  const x = a.largest === undefined && a.kind !== 'emi' && a.kind !== 'tiered' ? a.s.stretches[0] : undefined, once = x && x.to === x.from && a.s.stretches.length > 1;
+  const bullet = a.kind === 'bullet' && a.s.stretches.length > 1, many = x && !once && !bullet && a.s.stretches.length > 1;
+  const next = (i: number) => shown(a.s.stretches[i].amount, Boolean(a.plan.exact));
+  // At 0% there is no interest to pay: the schedule is one payment of the loan, with the last instalment.
+  if (bullet && !(x!.amount > 0)) return { label: 'One payment', short: 'One payment', figure: next(a.s.stretches.length - 1), per: 'at the end of the tenure' };
+  const label = bullet ? 'Interest only' : a.kind === 'emi' && a.every !== 'month' ? 'The instalment' : a.hero.label;
+  return { label: many ? 'The instalment' : label, short: many ? a.hero.label : label, figure: a.hero.figure,
+    per: bullet ? `${a.hero.per}, then ${a.s.stretches.length === 2 ? `a last payment of ${next(1)}` : 'the loan is repaid'}` : once ? (a.kind === 'equal-principal' && a.s.last < a.s.first ? `and less every ${a.every} after it` : 'and a different amount after it') : many ? `${a.hero.per.replace(' for ', ' for the first ')}, then ${a.s.stretches.length === 2 ? (a.s.stretches[1].to > a.s.stretches[1].from ? `${next(1)} per ${a.every}` : `one payment of ${next(1)}`) : 'the amount changes'}` : a.hero.per };
+};
+/** What to do about a figure that does not fit: the figure that will, or its removal where none can. */
+export const fitsSaid = (fits: string) => (fits.startsWith('none') ? 'Remove the lump sum, because this loan has only one instalment.' : `This will work: ${fits}.`);
+/** The interest against an EMI's, all three amounts said. */
+export const vsEmiSaid = (a: Answer) => {
+  const exact = Boolean(a.plan.exact), own = a.s.interest, emi = a.vsEmi!.interest, d = own - emi, same = a.plan.prepay?.length || a.plan.rates?.length ? ' with the same lump sums and rate changes' : '';
+  return Math.abs(d) < 0.5 ? a.vsEmi!.text : `The total interest is ${shown(own, exact)}, ${shown(Math.abs(d), exact)} ${d < 0 ? 'less' : 'more'} than the ${shown(emi, exact)} an EMI on this loan${same} would cost.`;
+};
+/** ", ₹x less than with EMIs" from the engine's difference, or nothing. */
+export const vsShort = (a: Answer) => { const e = a.s.interest - (a.vsEmi?.interest ?? a.s.interest); return Math.abs(e) < 0.5 ? ', the same as with EMIs' : `, ${shown(Math.abs(e), Boolean(a.plan.exact))} ${e < 0 ? 'less' : 'more'} than with EMIs`; };

@@ -157,7 +157,7 @@ export const W = {
   openMonths: 'Tap a year for its months.',
   life: {
     borrow: 'You borrow', interestAll: 'Total interest', count: (n: number) => `${n} instalments`,
-    owed: 'Outstanding', each: 'Each month: principal and interest', paid: 'Paid', loanPart: 'principal', interestPart: 'interest', and: 'and',
+    owed: 'Outstanding', each: 'Each month: principal and interest', eachYear: 'Each year: principal and interest', yearly: 'The loan year by year', paid: 'Paid', loanPart: 'principal', interestPart: 'interest', and: 'and',
     instalment: (k: number, n: number) => `instalment ${k} of ${n}`, holiday: 'moratorium', between: 'interest only this month', interestPaid: 'Interest paid', interestAdded: 'Interest added to the loan', interestOwed: 'Interest owed, paid in a lump sum at the moratorium’s end',
     label: 'The loan month by month', drag: 'Drag along the loan to read any month.', move: 'Move along the loan to read any month, or use the arrow keys.',
     marks: { first: 'First instalment', cross: 'Principal overtakes interest', half: 'Half repaid', last: 'Last instalment' } as Record<'first' | 'cross' | 'half' | 'last', string>,

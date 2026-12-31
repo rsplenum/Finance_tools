@@ -60,7 +60,7 @@ function Blanks({ list, editing, edit, leave }: { list: NoteBlank[]; editing: st
   </div>;
 }
 
-function CaseNotes({ parts, answered, of, queries, stuck, step, lit, onLit, leave }: Pick<NotepadProps, 'lit' | 'onLit'> & { parts: NotePart[]; answered: number; of: number; queries: number; stuck?: string; step: string; leave: (go: () => void) => void }) {
+function CaseNotes({ parts, answered, of, queries, stuck, step, lit, onLit, leave, first }: Pick<NotepadProps, 'lit' | 'onLit'> & Pick<OfficerAdapter, 'first'> & { parts: NotePart[]; answered: number; of: number; queries: number; stuck?: string; step: string; leave: (go: () => void) => void }) {
   const [editing, edit] = useState<string | null>(null), [empty, setEmpty] = useState(false);
   const shown = parts.filter((p) => p.lines.length || p.loose.length || (empty && p.blanks.length)), box = useRef<HTMLDivElement>(null);
   // The part the question in hand belongs to is brought into view inside the page, never the window.
@@ -83,9 +83,9 @@ function CaseNotes({ parts, answered, of, queries, stuck, step, lit, onLit, leav
   return <LitId.Provider value={lit?.id}><div ref={box} data-testid="pad-notes">
     <div class="pad-top">
       <p data-testid="pad-count"><strong class="num">{SAY.answered(answered, of)}</strong>{answered > 0 && <> · <span data-tone={queries || stuck ? 'ask' : 'good'}>{queries ? SAY.queries(queries) : stuck ? SAY.stuck : SAY.consistent}</span></>}</p>
-      <button type="button" class="pad-quiet-button" aria-pressed={empty} data-testid="pad-empty" onClick={() => setEmpty(!empty)}>{SAY.empty(empty)}</button>
+      {(answered > 0 || !first) && <button type="button" class="pad-quiet-button" aria-pressed={empty} data-testid="pad-empty" onClick={() => setEmpty(!empty)}>{SAY.empty(empty)}</button>}
     </div>
-    {!shown.length && <p class="pad-lead">{SAY.noAnswers}</p>}
+    {!shown.length && (answered === 0 && first ? first(leave) : <p class="pad-lead">{SAY.noAnswers}</p>)}
     {shown.map((p) => <section key={p.id} data-part-id={p.id} class="pad-part" aria-labelledby={`pad-${p.id}-h`}>
       <h3 id={`pad-${p.id}-h`} class="pad-head"><span>{p.name}</span></h3>
       {(p.lines.length > 0 || p.added.length > 0 || p.total) && <ul class="pad-rows">
@@ -289,7 +289,7 @@ export function Notepad(p: NotepadProps) {
   const trying = p.officer.preview && (p.tab === 'glance' || p.tab === 'notes'), shown = p.tab === 'glance' ? p.officer.preview?.glance ?? glance : glance;
   const glancePage = shown && doc ? <div class="pad-glance"><PartSheet doc={{ ...doc, parts: [shown] }} part={shown.name} testid="pad-glance" under={under} /></div> : undefined;
   const waiting = <Waiting left={left} stuck={stuck} kpis={known.kpis} sides={known.sides} under={under} onNext={() => leave(p.officer.toNext)} />;
-  const body = p.tab === 'notes' ? <CaseNotes parts={parts} answered={p.answered} of={p.of} queries={queries.length} stuck={stuck} step={p.step} lit={p.lit} onLit={p.onLit} leave={leave} />
+  const body = p.tab === 'notes' ? <CaseNotes parts={parts} answered={p.answered} of={p.of} queries={queries.length} stuck={stuck} step={p.step} lit={p.lit} onLit={p.onLit} leave={leave} first={p.officer.first} />
     : p.tab === 'glance' ? (glancePage ?? waiting)
     : p.tab === 'assumed' && assumed ? <Assumed {...assumed} leave={leave} />
     : !now || !doc || !report ? waiting

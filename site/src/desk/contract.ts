@@ -107,6 +107,8 @@ export interface OfficerAdapter {
   /** The document, once the figures are ready: the PDF's own pages (doc/sheets.ts), the ways into them, and the row with the download. `glance` is its
    * one-page summary when it is not laid out as the project report's (`glancePart`). */
   paper?: { doc: Doc; report: Report; marks: PadMark[]; files?: ComponentChildren; glance?: Part };
+  /** What the case notes show while nothing is answered, in place of their one line; `leave` closes the pad on a phone first. */
+  first?: (leave: (go: () => void) => void) => ComponentChildren;
   /** The drawings the document's cover can wear; left out, the cover is its typeset page. */
   cover?: { picked?: CoverPicked; guess: Trade; /** What is typed onto the cover, over the choice of covers. */ details?: ComponentChildren; onPick: (c: CoverPicked | undefined) => void };
 }

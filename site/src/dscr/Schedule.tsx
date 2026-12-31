@@ -24,7 +24,40 @@ const UP = 62, GAP = 6, LOW = 100 - UP - GAP; // the chart's two bands, as share
 /** The year rows' columns, shared by their header so each figure sits under its word, at 390 px and on a desktop. */
 const YEAR_COLS = 'grid-cols-[4.6rem_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.25fr)] sm:grid-cols-[8rem_1fr_1fr_1fr]';
 
-export function Schedule({ sch }: { sch: ScheduleView }) {
+type LifeMonth = ScheduleView['years'][number]['months'][number];
+/** The balance's height in the chart, against its highest. */
+const balanceAt = (months: LifeMonth[]) => { const top = Math.max(1, ...months.map((x) => Math.max(x.n.opening, x.n.closing))); return (v: number) => UP - (Math.max(0, v) / top) * (UP - 4); };
+/**
+ * The loan's life drawn: the balance falling, and under it what is paid, loan repaid and interest. A bar a month, or with
+ * `yearly` a bar a year in light washes, as wide as its months. It fills the box it is put in.
+ */
+export function LifeBands({ sch, months, at, yearly }: { sch: ScheduleView; months: LifeMonth[]; at?: number; yearly?: true }) {
+  const N = Math.max(1, months.length), yBal = balanceAt(months);
+  const line = useMemo(() => months.length ? `M0 ${yBal(months[0].n.opening)}${months.map((x, k) => ` L${k + 1} ${yBal(x.n.closing)}`).join('')}` : '', [months]);
+  // Each payment against the largest, on the lower band.
+  let from = 0;
+  const bars = yearly ? sch.years.map((y) => { const x = from, wide = y.months.length; from += wide; return { id: y.fy, x, wide, n: y.n, on: at !== undefined && at >= x && at < x + wide }; })
+    : months.map((m, k) => ({ id: m.ym, x: k, wide: 1, n: m.n, on: k === at }));
+  const most = Math.max(1, ...bars.map((b) => Math.max(0, b.n.principal) + Math.max(0, b.n.interest)));
+  return <svg aria-hidden="true" viewBox={`0 0 ${N} 100`} preserveAspectRatio="none" class="absolute inset-0 size-full overflow-visible">
+    <g class="life-land">
+      <path d={line && `${line.replace('M0', `M0 ${UP} L0`)} L${N} ${UP} Z`} class="fill-ink/10" />
+      <path d={line} fill="none" class="stroke-ink" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round" />
+    </g>
+    <g class="life-pay">
+      {bars.map((b) => {
+        const h = LOW - 2, p = (Math.max(0, b.n.principal) / most) * h, q = (Math.max(0, b.n.interest) / most) * h, w = yearly ? b.wide - Math.min(2.4, b.wide * 0.3) : N > 120 ? 1 : 0.72, x = b.x + (b.wide - w) / 2;
+        return <g key={b.id} opacity={b.on ? 1 : 0.85}>
+          <rect x={x} y={100 - p} width={w} height={p} class={yearly ? 'fill-ink/35' : 'fill-ink'} />
+          <rect x={x} y={100 - p - q} width={w} height={q} class="fill-marigold" />
+        </g>;
+      })}
+    </g>
+  </svg>;
+}
+
+/** `yearly`: under a headline that already gives the instalment (the schedule tool's), a bar a year, and the instalment not said again. */
+export function Schedule({ sch, yearly }: { sch: ScheduleView; yearly?: true }) {
   const months = useMemo(() => sch.years.flatMap((y) => y.months.map((m) => ({ ...m, fy: y.fy }))), [sch]);
   const N = Math.max(1, months.length);
   const startAt = Math.max(0, months.findIndex((m) => m.ym === sch.marks[0]?.ym));
@@ -35,18 +68,8 @@ export function Schedule({ sch }: { sch: ScheduleView }) {
   const off = m && !m.instalment ? (m.holiday ? W.life.holiday : W.life.between) : '';
   const area = useRef<HTMLDivElement>(null), drag = useRef(false), fy = useRef(m?.fy);
 
-  // The scales: the balance against its highest (a loan whose holiday interest is added grows before it falls), each
-  // month's payment against the largest.
-  const top = Math.max(1, ...months.map((x) => Math.max(x.n.opening, x.n.closing)));
-  const payTop = Math.max(1, ...months.map((x) => Math.max(0, x.n.principal) + Math.max(0, x.n.interest)));
-  const yBal = (v: number) => UP - (Math.max(0, v) / top) * (UP - 4);
-  const balPath = useMemo(() => {
-    if (!months.length) return '';
-    let d = `M0 ${UP} L0 ${yBal(months[0].n.opening)}`;
-    months.forEach((x, k) => { d += ` L${k + 1} ${yBal(x.n.closing)}`; });
-    return `${d} L${N} ${UP} Z`;
-  }, [months]);
-  const balLine = useMemo(() => months.length ? `M0 ${yBal(months[0].n.opening)}${months.map((x, k) => ` L${k + 1} ${yBal(x.n.closing)}`).join('')}` : '', [months]);
+  // The balance against its highest: a loan whose holiday interest is added grows before it falls.
+  const yBal = balanceAt(months);
 
   const go = (k: number) => {
     const n = Math.max(0, Math.min(N - 1, k));
@@ -72,29 +95,29 @@ export function Schedule({ sch }: { sch: ScheduleView }) {
   const pct = (k: number) => `${(k / N) * 100}%`;
   const step = Math.max(1, Math.ceil(sch.years.length / 6));
 
-  return <div data-testid="schedule" class="mt-10">
-    <h3 class="font-semibold text-ink">{W.schedule}</h3>
-    <p data-testid="schedule-level" class={HINT}>{sch.level}</p>
+  return <div data-testid="schedule" class={yearly ? 'mt-8' : 'mt-10'}>
+    <h3 class="font-semibold text-ink">{yearly ? W.life.yearly : W.schedule}</h3>
+    {!yearly && <p data-testid="schedule-level" class={HINT}>{sch.level}</p>}
 
-    <div class="mt-6 lg:grid lg:grid-cols-2 lg:items-end lg:gap-10">
+    <div class={yearly ? 'mt-3' : 'mt-6 lg:grid lg:grid-cols-2 lg:items-end lg:gap-10'}>
       {/* What it costs: the loan and the whole interest, one bar. */}
       <div data-testid="life-cost" data-settle data-grow>
-        <p class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm text-ink-muted">
+        <p class={`flex flex-wrap items-baseline gap-x-6 gap-y-1 text-sm text-ink-muted ${yearly ? '' : 'justify-between'}`}>
           <span>{W.life.borrow} <span data-life="loan" class="figure text-xl text-ink num">₹{sch.loan}</span></span>
           <span>{W.life.interestAll} <span data-life="interest" class="figure text-xl text-ink num">₹{sch.interest}</span></span>
         </p>
         <p class={`mt-1.5 text-sm ${MUTED}`}>{W.life.count(sch.count)}</p>
       </div>
       {/* The month the line rests on. */}
-      <div data-testid="life-reading" aria-live="polite" class="mt-6 rounded-card border border-line bg-field px-4 py-3 lg:mt-0">
+      <div data-testid="life-reading" aria-live="polite" class={`rounded-card border border-line bg-field px-4 py-3 ${yearly ? 'mt-4' : 'mt-6 lg:mt-0'}`}>
         <p class="flex flex-col gap-0.5 text-sm text-ink-muted sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
           <span><span data-life="month" class="font-semibold text-ink">{m.month}</span>{m.instalment ? ` · ${W.life.instalment(m.instalment, sch.count)}` : ` · ${off}`}</span>
           <span>{W.life.owed} <span data-life="owed" class="figure text-lg text-ink num">₹{m.closing}</span></span>
         </p>
         <p class="mt-1 flex flex-wrap items-baseline gap-x-4 text-sm text-ink-muted num">
           {m.instalment ? <>
-            <span>{W.life.paid} <span data-life="paid" class="text-ink">₹{m.paid}</span></span>
-            <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="inline-block size-2.5 rounded-sm bg-ink" /><span data-life="principal" class="text-ink">₹{m.principal}</span> {W.life.loanPart}</span>
+            {!yearly && <span>{W.life.paid} <span data-life="paid" class="text-ink">₹{m.paid}</span></span>}
+            <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class={`inline-block size-2.5 rounded-sm ${yearly ? 'bg-ink/35' : 'bg-ink'}`} /><span data-life="principal" class="text-ink">₹{m.principal}</span> {W.life.loanPart}</span>
             <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="inline-block size-2.5 rounded-sm bg-marigold" /><span data-life="interest-m" class="text-ink">₹{m.interest}</span> {W.life.interestPart}</span>
           </> : <span>{m.n.paid > 0 ? W.life.interestPaid : (sch.lump ? W.life.interestOwed : W.life.interestAdded)} <span class="text-ink">₹{m.n.paid > 0 ? m.paid : m.interest}</span></span>}
         </p>
@@ -117,22 +140,8 @@ export function Schedule({ sch }: { sch: ScheduleView }) {
       class="life relative mt-6 h-56 cursor-ew-resize touch-pan-y rounded-card outline-offset-4 select-none lg:h-80">
       {/* The two bands' names, on a little of the page's own ground so the moving line never cuts through them. */}
       <span aria-hidden="true" class={`absolute top-0 right-0 z-10 rounded bg-canvas/85 px-1 text-xs ${MUTED}`}>{W.life.owed}</span>
-      <span aria-hidden="true" class={`absolute right-0 z-10 rounded bg-canvas/85 px-1 text-xs ${MUTED}`} style={{ top: `${UP + 1}%` }}>{W.life.each}</span>
-      <svg aria-hidden="true" viewBox={`0 0 ${N} 100`} preserveAspectRatio="none" class="absolute inset-0 size-full overflow-visible">
-        <g class="life-land">
-          <path d={balPath} class="fill-ink/10" />
-          <path d={balLine} fill="none" class="stroke-ink" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round" />
-        </g>
-        <g class="life-pay">
-          {months.map((x, k) => {
-            const h = LOW - 2, p = (Math.max(0, x.n.principal) / payTop) * h, q = (Math.max(0, x.n.interest) / payTop) * h, w = N > 120 ? 1 : 0.72;
-            return <g key={x.ym} opacity={k === i ? 1 : 0.85}>
-              <rect x={k + (1 - w) / 2} y={100 - p} width={w} height={p} class="fill-ink" />
-              <rect x={k + (1 - w) / 2} y={100 - p - q} width={w} height={q} class="fill-marigold" />
-            </g>;
-          })}
-        </g>
-      </svg>
+      <span aria-hidden="true" class={`absolute right-0 z-10 rounded bg-canvas/85 px-1 text-xs ${MUTED}`} style={{ top: `${UP + 1}%` }}>{yearly ? W.life.eachYear : W.life.each}</span>
+      <LifeBands sch={sch} months={months} at={i} yearly={yearly} />
       {sch.marks.map((k, j) => {
         const n = months.findIndex((x) => x.ym === k.ym);
         return <span key={k.kind} aria-hidden="true" data-mark class="absolute size-2 -translate-x-1/2 -translate-y-1/2 rotate-45 rounded-[2px] bg-marigold ring-2 ring-canvas"
@@ -169,7 +178,7 @@ export function Schedule({ sch }: { sch: ScheduleView }) {
     <div role="presentation" aria-hidden="true" class={`mt-3 grid ${YEAR_COLS} items-end gap-x-3 border-b border-line px-2 pb-1.5 text-xs font-medium ${MUTED}`}>
       <span class="col-span-full text-right font-normal">{IN_RUPEES}</span>
       <span>{W.sched.year}</span>
-      <span class="inline-flex items-center justify-end gap-1.5"><span class="inline-block size-2.5 rounded-sm bg-ink" />{W.sched.repaidShort}</span>
+      <span class="inline-flex items-center justify-end gap-1.5"><span class={`inline-block size-2.5 rounded-sm ${yearly ? 'bg-ink/35' : 'bg-ink'}`} />{W.sched.repaidShort}</span>
       <span class="inline-flex items-center justify-end gap-1.5"><span class="inline-block size-2.5 rounded-sm bg-marigold" />{W.sched.interestShort}</span>
       <span class="text-right">{W.sched.left}</span>
     </div>

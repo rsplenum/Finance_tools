@@ -891,12 +891,6 @@ home-walls
 
 ## schedule
 
-(no id)
-  Example ₹25 L at 10.5% over 7 years with a 6-month moratorium, EMI. Reset
-  Step 5 of 5. All questions answered Print A4
-  Step 5 of 5. 1 question left
-  Total tenure 0 months Up to 600 months: type the months, or type 7 years.
-
 answer
   The moratorium interest, ₹1,34,154, is added to the loan: the instalments repay ₹26,34,154.
   The loan is repaid after 68 instalments, 10 before the tenure’s end.
@@ -910,63 +904,64 @@ fld-shares-hint
 fld-step-hint
   Like 10; −5 for a falling instalment.
 
-sched-left-bar
-  Step 5 of 5: Your schedule · 78 instalments At a glance
-  Step 5 of 5: Your schedule 1 question left · View sheet
+life-reading
+  Month 7 · instalment 1 of 78 Outstanding ₹24,77,516
 
-sched-left-findings
-  Lump sum 1 ₹3 L with instalment 24
-  Rate change 1 11.5% from instalment 24
-  Total tenure 42 months, 3 years 6 months
-  Moratorium 18 months, 1 year 6 months
+pad
+  Officer's notes · 7/7 answered · Consistent Close the notepad
+  Officer's notes · 7/7 answered · No figure yet Close the notepad
+
+pad-ask-misfit-tenure
+  With one instalment every year, the time after the moratorium must be a whole number of years. After the moratorium of 6 months, 78 months are left. This will work: a total tenure of 78 months or 90 months, including the moratorium.
+
+pad-notes
+  Loan tenure 0 months Type a tenure from 1 to 600 months, or type 7 years.
 
 sched-misfit-tenure
-  With one instalment every year, the time after the moratorium must be a whole number of years. After the moratorium of 6 months, 78 months are left. What fits: a total tenure of 78 months or 90 months, including the moratorium.
+  With one instalment every year, the time after the moratorium must be a whole number of years. After the moratorium of 6 months, 78 months are left. This will work: a total tenure of 78 months or 90 months, including the moratorium.
 
 sched-misfits-tenure
-  With one instalment every year, the time after the moratorium must be a whole number of years. After the moratorium of 6 months, 78 months are left. What fits: a total tenure of 78 months or 90 months, including the moratorium.
+  With one instalment every year, the time after the moratorium must be a whole number of years. After the moratorium of 6 months, 78 months are left. This will work: a total tenure of 78 months or 90 months, including the moratorium.
 
-sched-review-emi
-  The EMI ₹44,359 per month for 77 months
-  The instalment ₹1,33,880 per quarter for 25 quarters
-  The first instalment ₹53,927 and less every month after it
-  Interest only ₹21,875 per month for 77 months, then a last payment of ₹25,21,875
-  The instalment ₹39,862 per month for the first 77 months, then ₹5,39,801
-  The instalment ₹39,281 per month for the first 12 months, then the amount changes
-  The first instalment ₹42,708 and a different amount after it
-  The first instalment ₹1,61,779 and less every quarter after it
-  One payment ₹25,00,000 at the end of the tenure
-  Interest only ₹65,625 per quarter for 25 quarters, then a last payment of ₹25,65,625
+schedule
+  First instalment Month 7 Half repaid Month 52 Last instalment Month 84
+  First instalment Month 1 Principal overtakes interest Month 6 Half repaid Month 50 Last instalment Month 84
+  First instalment Month 7 Half repaid Month 45 Principal overtakes interest Month 47 Last instalment Month 84
 
-schedule-bar
+schedule-Year 1
+  ›Year 1 Repaid 1,37,889 Interest 2,59,515 Balance at end 23,62,111
+
+schedule-per
+  Per month for 77 months, then a last payment of ₹25,21,875
+  Per month for the first 77 months, then one payment of ₹5,39,801
+  Per month for the first 12 months, then the amount changes
+  Per quarter for 25 quarters, then a last payment of ₹25,65,625
+
+schedule-saves
+  The lump sum saves ₹77,706 of interest.
+
+schedule-spoken
   The EMI: ₹44,359 per month for 77 months · total interest ₹10,91,148
   The instalment: ₹1,33,880 per quarter for 25 quarters · total interest ₹11,12,124
   The first instalment: ₹53,927 and less every month after it · total interest ₹9,95,295, ₹95,853 less than with EMIs
   Interest only: ₹21,875 per month for 77 months, then a last payment of ₹25,21,875 · total interest ₹18,37,500, ₹7,46,352 more than with EMIs
-  The instalment: ₹39,862 per month for the first 77 months, then ₹5,39,801 · total interest ₹12,40,425, ₹1,49,277 more than with EMIs
+  The instalment: ₹39,862 per month for the first 77 months, then one payment of ₹5,39,801 · total interest ₹12,40,425, ₹1,49,277 more than with EMIs
   The instalment: ₹39,281 per month for the first 12 months, then the amount changes · total interest ₹11,53,200, ₹62,052 more than with EMIs
   The first instalment: ₹42,708 and a different amount after it · total interest ₹11,20,003, ₹28,855 more than with EMIs
   The EMI: ₹32,052 per month for 77 months · no interest
   The instalment: ₹96,154 per quarter for 25 quarters · no interest
-  The instalment: ₹32,052 per month for the first 77 months, then ₹31,996 · no interest
+  The instalment: ₹32,052 per month for the first 77 months, then one payment of ₹31,996 · no interest
   The first instalment: ₹1,61,779 and less every quarter after it · total interest ₹10,17,186, ₹94,938 less than with EMIs
   One payment: ₹25,00,000 at the end of the tenure · no interest
   Interest only: ₹65,625 per quarter for 25 quarters, then a last payment of ₹25,65,625 · total interest ₹18,37,500, ₹7,25,376 more than with EMIs
 
-schedule-hero-h
-  The EMI ₹44,359 per month for 77 months
-  The instalment ₹1,33,880 per quarter for 25 quarters
-  The first instalment ₹53,927 and less every month after it
-  Interest only ₹21,875 per month for 77 months, then a last payment of ₹25,21,875
-  The instalment ₹39,862 per month for the first 77 months, then ₹5,39,801
-  The instalment ₹39,281 per month for the first 12 months, then the amount changes
-  The first instalment ₹42,708 and a different amount after it
-  The first instalment ₹1,61,779 and less every quarter after it
-  One payment ₹25,00,000 at the end of the tenure
-  Interest only ₹65,625 per quarter for 25 quarters, then a last payment of ₹25,65,625
+schedule-tool
+  Example ₹25 L at 10.5% over 7 years with a 6-month moratorium, EMI. Reset
+  Officer's notes · 7/7 answered · Consistent Open the notepad
+  Officer's notes · 7/7 answered · No figure yet Open the notepad
 
-schedule-saves
-  The lump sum saves ₹77,706 of interest.
+schedule-total
+  Over the loan Repaid 25,00,000 Interest 10,91,148
 
 schedule-vs-emi
   The total interest is ₹9,95,295, ₹95,853 less than the ₹10,91,148 an EMI on this loan would cost.

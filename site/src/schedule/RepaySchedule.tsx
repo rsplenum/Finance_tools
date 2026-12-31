@@ -6,23 +6,24 @@
  * rounded as a lender rounds, interest with each instalment). Professional walks the same steps and shows each assumption
  * on its step, filled and tagged, with the month drawn, lump sums and rate changes. A figure a later answer left behind is
  * flagged on its step with what fits (engine/schedule-links.ts).
+ * It stands on the Officer's Notes desk (site/src/desk, UX-123), as the project report and the eligibility do.
  * Nothing shows before it is true: until the facts are in, a count and chips of what is left. Figures: the engine's
  * (engine/schedule.ts), each worked a second time (engine/schedule-check.ts) and withheld if the two disagree.
  */
 import { rangeFill } from '../range';
 import { TellUs } from '../worked/Stop';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { Downloads } from '../Downloads';
 import { ExampleLink, ExampleScope, useExample, type ExampleCase } from '../LoadExample';
 import { isoDate } from '../download';
-import { Stack as PreviewStack } from '../worked/Stack';
-import { afterDraw, AnswerBar, BUTTON, Choice, FILLED, goTo, HINT, How, LABEL, Ledger, LINK_BUTTON, STEP_HEAD, ToolTitle, SelectField, TextField, useHeld, useKept, useStart } from '../fields';
-import { Stack, Total, type ReviewChapter, type ReviewLine } from '../worked/Review';
+import { afterDraw, BUTTON, Choice, goTo, HINT, KeptLine, LABEL, LINK_BUTTON, RequiredBox, STEP_HEAD, ToolTitle, SelectField, TextField, useHeld, useKept, useStart } from '../fields';
+import type { ReviewLine } from '../worked/Review';
 import { InlineBool, InlineChoice, InlineText } from '../worked/InlineEdit';
 import { ModuleShell } from '../worked/ModuleShell';
-import type { SheetFindings, SheetKpi } from '../worked/LiveSheet';
-import { Empties, GO } from '../worked/go';
-import { fault, misread, SHARED } from '../words';
+import type { SheetKpi } from '../worked/LiveSheet';
+import { DeskFoot, reportPages, useDesk } from '../desk';
+import { Schedule } from '../dscr/Schedule';
+import { LABELS } from '../labels';
+import { fault, misread } from '../words';
 import { MoreLine, ProSlot, countMore, keepPlace, moreOf, type More } from '../worked/Assumed';
 import { ModeRow, ModeSwitch } from '../worked/ModeSwitch';
 import { StartRow } from '../worked/StartRow';
@@ -36,9 +37,10 @@ import type { ScheduleMisfit } from '../../../engine/schedule-links';
 import { amountTyped, answerOf, ASSUMED, blank, EVERY_OPTIONS, example, KIND_WORDS, shown, slideTier, monthsOf, needWords, misfitsOf, takeMisfit, MISFIT_NEED, PRESET_WORDS, presetFacts, surplusesIn, TIER_SET_WORDS, tierDrawingOf, type Answer, type Facts, type Pair, type Preset, type TierPair } from './model';
 import { Asked } from '../worked/answer/parts';
 import { TierBlocks } from '../worked/TierBlocks';
-import { Outline } from '../worked/Outline';
 import { fileName, scheduleDoc } from './document';
 import { carriedOf } from './carry';
+import { askedOf, FirstOpen, notePart, ScheduleFiles, scheduleGlance, useSchedulePaper } from './desk';
+import { fitsSaid, heroOf, vsEmiSaid, vsShort } from './hero';
 import { termWords } from '../term';
 
 /** Each way of repaying drawn from the engine on one stock loan, so its shape is seen before it is chosen: bars only, no figure. */
@@ -214,24 +216,6 @@ function LiveStrip({ a, onLoan }: { a: Answer; onLoan: () => void }) {
     {a.vsEmi && <p class="mt-2 text-base text-ink">Interest <span class="font-semibold num">{shown(a.s.interest, exact)}</span>{vsShort(a)}</p>}
   </div>;
 }
-/** The first figure in the screen's words: a bullet loan pays interest until its end, and an instalment paid once is not "per month for 1 month". */
-const heroOf = (a: Answer) => {
-  const x = a.largest === undefined && a.kind !== 'emi' && a.kind !== 'tiered' ? a.s.stretches[0] : undefined, once = x && x.to === x.from && a.s.stretches.length > 1;
-  const bullet = a.kind === 'bullet' && a.s.stretches.length > 1, many = x && !once && !bullet && a.s.stretches.length > 1;
-  const next = (i: number) => shown(a.s.stretches[i].amount, Boolean(a.plan.exact));
-  // At 0% there is no interest to pay: the schedule is one payment of the loan, with the last instalment.
-  if (bullet && !(x!.amount > 0)) return { label: 'One payment', short: 'One payment', figure: next(a.s.stretches.length - 1), per: 'at the end of the tenure' };
-  const label = bullet ? 'Interest only' : a.kind === 'emi' && a.every !== 'month' ? 'The instalment' : a.hero.label;
-  return { label: many ? 'The instalment' : label, short: many ? a.hero.label : label, figure: a.hero.figure,
-    per: bullet ? `${a.hero.per}, then ${a.s.stretches.length === 2 ? `a last payment of ${next(1)}` : 'the loan is repaid'}` : once ? (a.kind === 'equal-principal' && a.s.last < a.s.first ? `and less every ${a.every} after it` : 'and a different amount after it') : many ? `${a.hero.per.replace(' for ', ' for the first ')}, then ${a.s.stretches.length === 2 ? next(1) : 'the amount changes'}` : a.hero.per };
-};
-/** The interest against an EMI's, all three amounts said. */
-const vsEmiSaid = (a: Answer) => {
-  const exact = Boolean(a.plan.exact), own = a.s.interest, emi = a.vsEmi!.interest, d = own - emi, same = a.plan.prepay?.length || a.plan.rates?.length ? ' with the same lump sums and rate changes' : '';
-  return Math.abs(d) < 0.5 ? a.vsEmi!.text : `The total interest is ${shown(own, exact)}, ${shown(Math.abs(d), exact)} ${d < 0 ? 'less' : 'more'} than the ${shown(emi, exact)} an EMI on this loan${same} would cost.`;
-};
-/** ", ₹x less than with EMIs" from the engine's difference, or nothing. */
-const vsShort = (a: Answer) => { const e = a.s.interest - (a.vsEmi?.interest ?? a.s.interest); return Math.abs(e) < 0.5 ? ', the same as with EMIs' : `, ${shown(Math.abs(e), Boolean(a.plan.exact))} ${e < 0 ? 'less' : 'more'} than with EMIs`; };
 /** A part of a whole as a bar: drawn only, the figures said beside it. */
 function Bar({ part, whole, tone = 'bg-ink' }: { part: number; whole: number; tone?: string }) {
   const w = whole > 0 ? Math.max(0, Math.min(100, (part / whole) * 100)) : 0;
@@ -289,12 +273,12 @@ type StepId = (typeof ALL)[number];
 type AskId = Exclude<StepId, 'answer'>;
 const OWN_KINDS: Kind[] = ['step', 'balloon', 'staggered', 'tiered', 'negotiated'];
 /** Each step's name on the rail, and its question with the line of why under it. */
-const NAMES: Record<AskId, string> = { kind: 'Repayment', loan: 'The loan', long: 'Tenure', instalments: 'Instalments', own: 'Its own terms' };
+const NAMES: Record<AskId, string> = { kind: 'Repayment', loan: 'Amount and rate', long: LABELS.tenure, instalments: 'Instalments', own: 'Its own terms' };
 const OWN_NAMES: Partial<Record<Kind, string>> = { step: 'The step', balloon: 'The last payment', staggered: 'Each year’s share', tiered: 'The tiers', negotiated: 'The agreed runs' };
 const ASKS: Record<Exclude<AskId, 'own'>, [string, string]> = {
-  kind: ['Repayment method', 'It decides what else is asked.'],
-  loan: ['Amount and rate', 'The amount disbursed and its annual rate of interest.'],
-  long: ['Tenure', 'The total tenure, including any moratorium.'],
+  kind: [LABELS.repayment, 'Your choice decides what else we ask.'],
+  loan: ['Loan amount and interest rate', 'Enter how much the bank will disburse and the interest rate it will charge.'],
+  long: ['Tenure, including any moratorium', 'Count every month from disbursement to the last instalment.'],
   instalments: ['Instalments', 'How often, how the figures are rounded, and anything paid or changed along the way.'],
 };
 const OWN_ASKS: Partial<Record<Kind, string>> = {
@@ -308,7 +292,7 @@ const MISFIT_STEP: Record<ScheduleMisfit['field'], AskId> = { tenure: 'long', sh
  * empty amount box (COPY2, P0-07: empty is not misread). */
 const TYPED_FIX: Partial<Record<Need, string>> = {
   amount: amountFix(), rate: `A rate up to ${MOST.ratePct}% p.a.: type 9.5 for 9.5%.`,
-  tenure: `Up to ${MOST.tenureMonths} months: type the months, or type 7 years.`, holiday: 'The months before the first instalment: type 6, or 0 for none.',
+  tenure: `Type a tenure from 1 to ${MOST.tenureMonths} months, or type 7 years.`, holiday: 'The months before the first instalment: type 6, or 0 for none.',
 };
 /** The step a box is asked on, by its id. */
 const headOf = (id: string): AskId => (id === 'fld-kind' ? 'kind' : /^fld-(amount|rate)$/.test(id) ? 'loan' : /^fld-(tenure|holiday|holidayInterest)$/.test(id) ? 'long'
@@ -327,12 +311,12 @@ function caseOf(f: Facts, needs: [string, string][], box: (id: string) => () => 
   const pairs = (xs: TierPair[], name: string, pre: string) => xs.flatMap((x, k) => e(`${pre}-${k}`, `${name} ${k + 1}`,
     [x.count.trim() && `${x.count.trim()} instalments`, rs(x.amount), (x.surplus ?? '').trim() && `surplus ${rs(x.surplus!)}`].filter(Boolean).join(', '), `fld-${pre}-${k}-count`));
   return {
-    kind: f.kind ? e('kind', 'Repayment method', KIND_WORDS[f.kind].label) : [],
-    loan: [...e('amount', 'Loan amount', rs(f.amount)), ...e('rate', 'Rate of interest', pc(f.rate))],
-    long: [...e('tenure', 'Total tenure', f.tenure.trim() && (months(f.tenure) ?? f.tenure.trim())),
-      ...e('holiday', 'Moratorium', f.holiday.trim() && (months(f.holiday) ?? f.holiday.trim())),
-      ...e('holidayInterest', 'The moratorium interest', f.holidayInterest && (f.holidayInterest === 'paid' ? 'Paid each month' : 'Added to the loan'))],
-    instalments: [...e('every', 'An instalment every', f.every && EVERY_OPTIONS.find((o) => o.value === f.every)?.label), ...e('start', 'Disbursed in', f.start.trim()),
+    kind: f.kind ? e('kind', LABELS.repayment, KIND_WORDS[f.kind].label) : [],
+    loan: [...e('amount', LABELS.loanAmount, rs(f.amount)), ...e('rate', LABELS.interestRate, pc(f.rate))],
+    long: [...e('tenure', LABELS.tenure, f.tenure.trim() && (months(f.tenure) ?? f.tenure.trim())),
+      ...e('holiday', LABELS.moratorium, f.holiday.trim() && (months(f.holiday) ?? f.holiday.trim())),
+      ...e('holidayInterest', LABELS.moratoriumInterest, f.holidayInterest && (f.holidayInterest === 'paid' ? 'Paid each month' : 'Added to the loan'))],
+    instalments: [...e('every', LABELS.frequency, f.every && EVERY_OPTIONS.find((o) => o.value === f.every)?.label), ...e('start', LABELS.disbursed, f.start.trim()),
       ...e('interestMonthly', 'Interest', f.interestMonthly && 'Paid every month'),
       ...f.prepay.flatMap((x, k) => e(`prepay-${k}`, `Lump sum ${k + 1}`, [rs(x.amount), x.at.trim() && `with instalment ${x.at.trim()}`].filter(Boolean).join(' '), `fld-prepay-${k}-at`)),
       ...f.rates.flatMap((x, k) => e(`rate-${k}`, `Rate change ${k + 1}`, [pc(x.rate), x.at.trim() && `from instalment ${x.at.trim()}`].filter(Boolean).join(' '), `fld-rate-${k}-at`)),
@@ -345,26 +329,26 @@ function caseOf(f: Facts, needs: [string, string][], box: (id: string) => () => 
 
 /** A figure a later answer left behind (D-UX-435), under the question it belongs to: why it no longer fits, what would,
  * and one tap that puts a fitting figure in where there is one. Never enforced: the schedule waits for a figure that fits. */
-function MisfitNote({ m, take, pre = "sched-misfit" }: { m: ScheduleMisfit; take: (m: ScheduleMisfit) => void; pre?: string }) {
+function MisfitNote({ m, take, onGo, pre = "sched-misfit" }: { m: ScheduleMisfit; take: (m: ScheduleMisfit) => void; onGo?: (to: string) => void; pre?: string }) {
   return <div role="status" data-testid={`${pre}-${m.field}`} class="mt-4 max-w-prose border-l-2 border-warn pl-3 text-sm">
-    <p class="font-medium text-ink">{m.what} no longer fits</p>
-    <p class="mt-1 text-pretty text-ink-muted">{m.why} What fits: {m.fits}.</p>
+    <p class="font-medium text-ink">{m.what} does not fit your other answers</p>
+    <p class="mt-1 text-pretty text-ink-muted">{m.why} {fitsSaid(m.fits)}</p>
     {m.take && <button type="button" data-testid={`${pre}-${m.field}-take`} class={`mt-2 ${LINK_BUTTON}`} onClick={() => take(m)}>{m.takeText}</button>}
+    {!m.take && onGo && <button type="button" data-testid={`${pre}-${m.field}-change`} class={`mt-2 ${LINK_BUTTON}`} onClick={() => onGo(askedOf(m, '').box)}>Change<span class="sr-only"> {m.what}</span></button>}
   </div>;
 }
 /** Every misfit on the answer page, with one tap for every fix there is. */
-function Misfits({ ms, take, all }: { ms: ScheduleMisfit[]; take: (m: ScheduleMisfit) => void; all: () => void }) {
+function Misfits({ ms, take, onGo, all }: { ms: ScheduleMisfit[]; take: (m: ScheduleMisfit) => void; onGo: (to: string) => void; all: () => void }) {
   if (!ms.length) return null;
   const n = ms.length, fixes = ms.filter((m) => m.take).length;
-  return <div data-testid="sched-misfits" class="mt-8 max-w-[44rem]">
-    <h3 class="text-base font-semibold text-ink">{n === 1 ? 'One of your figures no longer fits the rest' : `${n} of your figures no longer fit the rest`}</h3>
-    {ms.map((m) => <MisfitNote key={m.field} m={m} take={take} pre="sched-misfits" />)}
+  return <div data-testid="sched-misfits" data-stop class="mt-8 max-w-[44rem]">
+    <h3 class="text-base font-semibold text-ink">{n === 1 ? 'Please correct this figure' : `Please correct these ${n} figures`}</h3>
+    {ms.map((m) => <MisfitNote key={m.field} m={m} take={take} onGo={onGo} pre="sched-misfits" />)}
     {fixes > 1 && <button type="button" data-testid="sched-misfits-all" class={`mt-4 ${LINK_BUTTON}`} onClick={all}>Take all {fixes}</button>}
   </div>;
 }
 
 const WAYS = [['simple', 'Simple'], ['pro', 'Expert']] as const;
-const NEXT = FILLED.replace('sm:min-h-0', '');
 const SCHED_CASE: ExampleCase = { id: 'repay-example', name: '₹25 L term loan', line: '₹25 L at 10.5% over 7 years with a 6-month moratorium, EMI.', hints: {} };
 /** What a kept draft was, in a line or two, for its Carry on card. */
 const resumeLines = (f: Facts) => [
@@ -377,19 +361,18 @@ export function RepaySchedule(p: { open?: Facts }) {
   // Kept answers wait on their card, Carry on or Start fresh (MODE2, smooth-flow 1).
   const held = useHeld(), kept = held.value<Facts>('schedule');
   useKept('schedule', own, setOwn, blank(), undefined, held);
-  const [step, setStep] = useState<StepId>(p.open ? 'answer' : 'kind');
   const ex = useExample<Facts, StepId>(own, setOwn, {
     // The term loan guide's button opens the sample with the reader's own loan in it (carry.ts).
     make: () => ({ ...example(), ...carriedOf(location.search) }),
-    snap: () => step,
-    restore: (st) => setStep(st),
-    enter: () => setStep('answer'),
+    snap: () => desk.step,
+    restore: (st) => desk.flip(st),
+    enter: () => desk.flip('answer'),
     blank: (x) => JSON.stringify(x) === JSON.stringify(blank()),
-    home: () => setStep('kind'),
+    home: () => desk.flip('kind'),
   });
   useEffect(() => { if (carriedOf(location.search)) ex.load('repay-example'); }, []);
   // Reset (UX-60): the form and any sample emptied, back to the first step, with Undo until the next change.
-  const c = useStart('schedule', own, setOwn, blank, () => setStep('kind'), { ex });
+  const c = useStart('schedule', own, setOwn, blank, () => desk.flip('kind'), { ex });
   const f = ex.s, setF = ex.set;
   const put = (p: Partial<Facts>) => setF((x) => ({ ...x, ...p }));
   const a = useMemo(() => answerOf(f), [f]);
@@ -405,13 +388,13 @@ export function RepaySchedule(p: { open?: Facts }) {
     undo: () => { const g = gone; if (!g) return; setGone(undefined);
       setF((x) => { const xs = [...(x[g.list] as unknown[])]; xs.splice(Math.min(g.at, xs.length), 0, g.item); return { ...x, [g.list]: xs, ...(g.list === 'tiers' ? { aim: '' } : {}) } as Facts; });
       // Focus lands on the row put back, in its first box.
-      requestAnimationFrame(() => (root.current?.querySelectorAll(`[data-testid="${ROW_TID[g.list]}"]`)[g.at]?.querySelector('input, select, button') as HTMLElement | null)?.focus()); },
+      requestAnimationFrame(() => (desk.root.current?.querySelectorAll(`[data-testid="${ROW_TID[g.list]}"]`)[g.at]?.querySelector('input, select, button') as HTMLElement | null)?.focus()); },
   };
   // One walk, two ways (D-UX-435): Simple asks what no one can assume; Professional walks the same steps and shows on each
   // the assumptions that belong to it, filled and tagged. The way is never written into the answers, and turning it never
   // moves the reader.
-  const [pro, setPro] = useProWay('schedule'), root = useRef<HTMLDivElement>(null);
-  const toWay = (on: boolean) => keepPlace(root.current, () => setPro(on));
+  const [pro, setPro] = useProWay('schedule');
+  const toWay = (on: boolean) => keepPlace(desk.root.current, () => setPro(on));
   const turn = () => toWay(!pro);
   const holiday = monthsOf(f.holiday) ?? 0, kind = f.kind || undefined;
   // Once a way is chosen it stands alone, the others one tap away (POL7, UX-32 §6).
@@ -434,16 +417,8 @@ export function RepaySchedule(p: { open?: Facts }) {
   const leftsOf = (id: StepId) => (id === 'answer' ? [] : said.filter(([, to]) => headOf(to) === id).map(([what, to]) => ({ what, to })));
   const misfitsOn = (id: StepId) => misfits.filter((m) => MISFIT_STEP[m.field] === id);
 
-  const goStep = (id: StepId) => {
-    setStep(id); setWarned(undefined);
-    afterDraw(() => {
-      const el = document.querySelector<HTMLElement>(`[data-step="${id}"]`);
-      if (el) el.scrollIntoView({ block: 'start', behavior: 'instant' });
-      el?.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
-    });
-  };
   const box = (id: string) => () => {
-    setStep(headOf(id)); setWarned(undefined);
+    desk.flip(headOf(id));
     const now = document.getElementById(id);
     if (!now) setPro(true);
     afterDraw(() => goTo(id)(new Event('go')), now ? 1 : 2);
@@ -455,20 +430,35 @@ export function RepaySchedule(p: { open?: Facts }) {
   const order = ALL.filter((id) => (id === 'instalments' ? instalmentsOn : id === 'own' ? ownOn : true));
   const railIds = order.filter((id): id is AskId => id !== 'answer');
   const nameOf = (id: StepId) => (id === 'answer' ? 'Your schedule' : id === 'own' ? (kind && OWN_NAMES[kind]) || NAMES.own : NAMES[id]);
-  // Kept answers that already make a schedule open on it (as before FLOW3).
+  const steps: StepId[] = [...railIds, 'answer'];
+  const desk: ReturnType<typeof useDesk<StepId>> = useDesk<StepId>({ pre: 'sched', steps: ALL, start: p.open ? 'answer' : 'kind', answer: 'answer', pages: ['notes', 'glance', 'assumed', 'report'] }, {
+    next: () => order.find((id) => ALL.indexOf(id) > ALL.indexOf(desk.step)),
+    // Only a box the step shows, and only an empty one: a figure that does not read says what to type under itself.
+    empty: () => leftsOf(desk.step).filter((l) => { const el = desk.root.current?.querySelector(`[data-step="${desk.step}"] #${CSS.escape(l.to)}`); return !!el && !(el instanceof HTMLInputElement && el.value.trim()); }).map((l) => ({ label: l.what, to: l.to })),
+  });
+  const step = desk.step, last = step === 'answer', at = Math.max(0, steps.indexOf(step)), pos = ALL.indexOf(step);
+  // A short step after a long one: the page comes back until the notes stand whole beside it, never half under the site's bar.
   useEffect(() => {
-    if (ok && step === 'kind') setStep('answer');
-  }, []);
+    afterDraw(() => {
+      const root = desk.root.current, wide = matchMedia('(min-width: 64rem)').matches, bar = root?.querySelector('[data-testid="officer-bar"]');
+      // On a phone the step's heading clears the pinned notes bar, never under it.
+      const y = wide ? (root?.querySelector('.pad')?.getBoundingClientRect().top ?? PAD_TOP) - PAD_TOP
+        : bar ? (document.getElementById(`step-${step}-h`)?.getBoundingClientRect().top ?? 1e4) - bar.getBoundingClientRect().bottom - 14 : 0;
+      if (y < 0 && scrollY > 0) scrollBy(0, y);
+    }, 2);
+  }, [step]);
+  // Kept answers that already make a schedule open on it (as before FLOW3).
+  useEffect(() => { if (ok && step === 'kind') desk.flip('answer'); }, []);
 
   const schedInline = (key: string): ((done: () => void) => preact.ComponentChildren) | undefined => {
-    if (key === 'amount') return (done) => <InlineText box="fld-amount" label="Loan amount" unit="₹" inputMode="decimal" value={f.amount} onCommit={(t) => put(amountTyped(f, t))} done={done} />;
-    if (key === 'rate') return (done) => <InlineText box="fld-rate" label="Rate of interest (% p.a.)" unit="%" inputMode="decimal" value={f.rate} onCommit={(rate) => put({ rate })} done={done} />;
-    if (key === 'tenure') return (done) => <InlineText box="fld-tenure" label="Total tenure" value={f.tenure} hint="In months, or type 7 years" onCommit={(tenure) => put({ tenure })} done={done} />;
-    if (key === 'holiday') return (done) => <InlineText box="fld-holiday" label="Moratorium before first instalment" unit="months" inputMode="numeric" value={f.holiday} onCommit={(holiday) => put({ holiday })} done={done} />;
-    if (key === 'holidayInterest') return (done) => <InlineChoice label="The moratorium interest" value={f.holidayInterest || undefined} options={[{ value: 'paid', label: 'Paid each month' }, { value: 'added', label: 'Added to the loan' }]} onPick={(v) => put({ holidayInterest: v as Facts['holidayInterest'] })} done={done} />;
-    if (key === 'every') return (done) => <InlineChoice label="An instalment every" value={f.every || String(ASSUMED.every.value)} options={EVERY_OPTIONS} onPick={(v) => put({ every: v as Facts['every'] })} done={done} />;
-    if (key === 'start') return (done) => <InlineText label="Month of disbursement (YYYY-MM)" value={f.start} onCommit={(start) => put({ start })} done={done} />;
-    if (key === 'kind') return (done) => <InlineChoice label="Repayment method" value={f.kind || undefined} options={KINDS.map((k) => ({ value: k, label: KIND_WORDS[k].label }))} onPick={(v) => put({ kind: v as Facts['kind'] })} done={done} />;
+    if (key === 'amount') return (done) => <InlineText box="fld-amount" label={LABELS.loanAmount} unit="₹" inputMode="decimal" value={f.amount} onCommit={(t) => put(amountTyped(f, t))} done={done} />;
+    if (key === 'rate') return (done) => <InlineText box="fld-rate" label={LABELS.interestRate} unit="%" inputMode="decimal" value={f.rate} onCommit={(rate) => put({ rate })} done={done} />;
+    if (key === 'tenure') return (done) => <InlineText box="fld-tenure" label={LABELS.tenure} value={f.tenure} hint="In months, or type 7 years" onCommit={(tenure) => put({ tenure })} done={done} />;
+    if (key === 'holiday') return (done) => <InlineText box="fld-holiday" label={LABELS.moratorium} unit="months" inputMode="numeric" value={f.holiday} onCommit={(holiday) => put({ holiday })} done={done} />;
+    if (key === 'holidayInterest') return (done) => <InlineChoice label={LABELS.moratoriumInterest} value={f.holidayInterest || undefined} options={[{ value: 'paid', label: 'Paid each month' }, { value: 'added', label: 'Added to the loan' }]} onPick={(v) => put({ holidayInterest: v as Facts['holidayInterest'] })} done={done} />;
+    if (key === 'every') return (done) => <InlineChoice label={LABELS.frequency} value={f.every || String(ASSUMED.every.value)} options={EVERY_OPTIONS} onPick={(v) => put({ every: v as Facts['every'] })} done={done} />;
+    if (key === 'start') return (done) => <InlineText label={`${LABELS.disbursed} (YYYY-MM)`} value={f.start} onCommit={(start) => put({ start })} done={done} />;
+    if (key === 'kind') return (done) => <InlineChoice label={LABELS.repayment} value={f.kind || undefined} options={KINDS.map((k) => ({ value: k, label: KIND_WORDS[k].label }))} onPick={(v) => put({ kind: v as Facts['kind'] })} done={done} />;
     if (key === 'step') return (done) => <InlineText label="Step each year" unit="%" inputMode="decimal" value={f.step} onCommit={(step) => put({ step })} done={done} />;
     if (key === 'balloon') return (done) => <InlineText label="Balloon" unit="₹" inputMode="decimal" value={f.balloon} onCommit={(balloon) => put({ balloon })} done={done} />;
     if (key === 'shares') return (done) => <InlineText label="Each year’s share (%)" value={f.shares} onCommit={(shares) => put({ shares })} done={done} />;
@@ -485,54 +475,31 @@ export function RepaySchedule(p: { open?: Facts }) {
     ...(monthly && !f.interestMonthly ? [{ id: 'interestMonthly', step: 'instalments' as AskId, a: ASSUMED.interestWith, to: 'fld-interestMonthly' }] : []),
     ...(!f.exact ? [{ id: 'exact', step: 'instalments' as AskId, a: ASSUMED.rounding, to: 'fld-exact' }] : []),
   ];
-  // On the rail, an assumption whose step Simple does not walk sits under the tenure, the last step every loan has.
-  const railOf = (s: AskId): AskId => (railIds.includes(s) ? s : 'long');
-  const chapters: ReviewChapter[] = [...railIds.map((id): ReviewChapter => { const left = leftsOf(id).length + misfitsOn(id).length;
-    const lines = entries[id].map((l) => { const inl = schedInline(l.key); return inl ? { ...l, inline: inl } : l; });
-    const assumed = stands.filter((x) => railOf(x.step) === id).map((x) => ({ id: x.id, what: x.a.what, shown: x.a.shown, go: toBox(x.to) }));
-    return { id, name: nameOf(id), left, lines, done: !left && lines.length > 0,
-      ...(assumed.length ? { assumed } : {}),
-      ...(id === 'long' && ok ? { sums: <Total label={heroOf(a).label} value={heroOf(a).figure} note={heroOf(a).per} testid="sched-review-emi" /> } : {}) }; }),
-    { id: 'answer', name: 'Your schedule', left: 0, done: ok, lines: [], stop: true, key: ok ? `${a.view.count} instalments` : undefined,
-      sums: ok && <Stack title={a.view.level} testid="sched-review-loan" parts={[{ label: 'Loan repaid', n: a.view.n.loan, text: `₹${a.view.loan}` }, { label: a.s.added ? 'Interest, including the moratorium interest' : 'Interest', n: a.view.n.interest, text: `₹${a.view.interest}` }]} /> }];
-  const steps = [...railIds, 'answer'] as StepId[];
-  const at = Math.max(0, steps.indexOf(step));
-
-  const schedKpis: SheetKpi[] = [
-    { id: 'loan', label: 'Loan', value: say(f.amount) },
-    { id: 'rate', label: 'Rate', value: f.rate.trim() ? `${f.rate.replace(/%/g, '').trim()}%` : undefined },
-    { id: 'tenure', label: 'Tenure', value: f.tenure.trim() ? (monthsOf(f.tenure) !== undefined ? termWords(monthsOf(f.tenure)!) : undefined) : undefined },
-    { id: 'every', label: 'Frequency', value: EVERY_OPTIONS.find((o) => o.value === (f.every || String(ASSUMED.every.value)))?.label.replace(/^Every /, '') },
+  // The officer's desk (UX-123): the case notes, the summary, what is assumed and the paper, one pad for every tool.
+  const parts = railIds.map((id) => notePart({ id, name: nameOf(id), lines: entries[id], wanted: leftsOf(id), misfits: misfitsOn(id), go: box, inline: schedInline }));
+  const blanks = parts.reduce((n, x) => n + x.blanks.length, 0), misreads = rest.length - blanks;
+  const good = ok && !('needs' in a) ? a : undefined;
+  const kpis: SheetKpi[] = [
+    { id: 'loan', label: LABELS.loanAmount, value: say(f.amount) },
+    { id: 'rate', label: LABELS.interestRate, value: f.rate.trim() ? `${f.rate.replace(/%/g, '').trim()}%` : undefined },
+    { id: 'tenure', label: LABELS.tenure, value: monthsOf(f.tenure) !== undefined ? termWords(monthsOf(f.tenure)!) : undefined },
+    // Said only once it is typed: an assumed month is on Assumptions, never among the reader's own facts.
+    { id: 'every', label: LABELS.frequency, value: f.every ? EVERY_OPTIONS.find((o) => o.value === f.every)?.label : undefined },
   ];
-  // WS2: the rail ends with the schedule's pages, the download's own.
-  const schedAtEnd = step === 'answer' && ok && !('needs' in a);
-  const schedPaper = useMemo(() => (schedAtEnd && !('needs' in a) ? scheduleDoc(a, isoDate(new Date())) : undefined), [schedAtEnd, a]);
-  const schedFindings: SheetFindings | undefined = step === 'answer' && ok ? {
-    kpis: [
-      { id: 'inst', label: heroOf(a).short, value: heroOf(a).figure, tone: 'good' },
-      { id: 'interest', label: 'Total interest', value: `₹${a.view.interest}` },
-      { id: 'paid', label: 'Total paid', value: `₹${a.view.paid ?? ""}` },
-      { id: 'count', label: 'Instalments', value: String(a.view.count) },
-    ],
-    // UXR1 B8: the paper is shown once, in the preview at the end (opening on its At a glance), never again in the rail.
-  } : undefined;
-
-  // Back and Continue (FLOW3; walk-and-space, repeat 2): the step's empty boxes named first, one tap to each; a second press
-  // carries on, the last step's too. Back keeps every answer. From a step off the walk, the nearest.
-  const pos = ALL.indexOf(step);
-  const nextId = order.find((id) => ALL.indexOf(id) > pos), prevId = [...order].reverse().find((id) => ALL.indexOf(id) < pos);
-  const [push, setPush] = useState(0), [warned, setWarned] = useState<StepId>();
-  const pageEmpty = () => leftsOf(step).filter((l) => !!root.current?.querySelector(`[data-step="${step}"] #${CSS.escape(l.to)}`)).map((l) => ({ label: l.what, to: l.to }));
-  const empties = warned === step ? pageEmpty() : [];
-  useEffect(() => {
-    if (!push || step === 'answer') return;
-    const wrong = !!root.current?.querySelector(`[data-step="${step}"] [aria-invalid="true"]`);
-    if ((pageEmpty().length || wrong) && warned !== step) { setWarned(step); return; }
-    if (nextId) goStep(nextId);
-  }, [push]);
+  const made = useSchedulePaper(() => (good ? scheduleDoc(good, isoDate(new Date())) : undefined), [a], { ready: !!good, example: ex.on, wait: last ? 120 : 600 });
+  const pages = useMemo(() => (made ? reportPages(made.doc, true) : undefined), [made]), glance = useMemo(() => (good ? scheduleGlance(good) : undefined), [good]);
+  const pane = desk.pane({
+    queries: misfits.map((m) => askedOf(m, MISFIT_STEP[m.field])), parts, left: blanks, figures: !!good,
+    stuck: misreads > 0 || misfits.length ? 'The schedule cannot be shown yet. Please correct what is marked under Case notes.' : 'needs' in a || ok ? undefined : 'We work out every schedule twice. The two results did not match, so it is not shown. Please write to us from the Contact page.',
+    toNext: () => { const w = said[0]?.[1]; if (w) box(w)(); else desk.go('answer'); },
+    known: { kpis },
+    assumed: { lines: [], rows: stands.map((x) => ({ id: x.id, what: x.id === 'exact' ? 'Rounding' : x.a.what, shown: x.a.shown, brief: x.a.reason, reason: x.a.reason, why: x.a.reason, to: x.to, go: toBox(x.to) })), editLine: () => undefined, editRow: (r) => schedInline(r.id) },
+    ...(good && made && pages ? { paper: { doc: made.doc, ...pages, ...(glance ? { glance } : {}), files: <ScheduleFiles doc={(today) => scheduleDoc(good, today)} name={(k) => fileName(good, k)} total={made.pages.total} /> } } : {}),
+    first: (leave) => <FirstOpen onTry={() => leave(() => ex.load('repay-example'))} />,
+  });
 
   const section = (id: AskId, head: string, why: string | undefined, body: preact.ComponentChildren) => order.includes(id) || step === id
-    ? <section key={id} data-step={id} hidden={step !== id} aria-labelledby={`step-${id}-h`} class="@container max-w-3xl">
+    ? <section key={id} data-step={id} hidden={step !== id} aria-labelledby={`step-${id}-h`} class="@container max-w-[40rem]">
       <h2 id={`step-${id}-h`} tabIndex={-1} class={STEP_HEAD}>{head}</h2>
       {why && <p class="mt-1 max-w-prose text-base text-ink-muted text-pretty">{why}</p>}
       {more[id] && <MoreLine pre={`head-${id}`} more={more[id]!} pro={pro} onTurn={turn} />}
@@ -540,42 +507,24 @@ export function RepaySchedule(p: { open?: Facts }) {
       {misfitsOn(id).map((m) => <MisfitNote key={m.field} m={m} take={take} />)}
     </section> : null;
 
-  return <ExampleScope c={SCHED_CASE} on={ex.on}><div ref={root} data-mode={pro ? 'pro' : 'simple'} data-step-now={step}>
-    <ModuleShell
-      wide={step === 'answer'}
-      steps={steps.map((id, idx) => ({ id, name: nameOf(id), done: !!chapters[idx]?.done }))}
-      at={at}
-      onGo={(i) => { const id = steps[i]; if (id) goStep(id); }}
-      barLabel="Steps of the repayment schedule"
-      barTid={(id) => `sched-bar-${id}`}
-      sheet={{
-        chapters,
-        title: say(f.amount) && `A loan of ${say(f.amount)}`,
-        untitled: 'Your case',
-        subtitle: kind ? `${KIND_WORDS[kind].label}${f.rate.trim() ? ` · ${f.rate.replace(/%/g, '').trim()}%` : ''}` : undefined,
-        label: 'Parts of the schedule',
-        tid: (id) => `sched-head-${id}`,
-        counted: true,
-        left: rest.length + misfits.length,
-        leftTid: 'sched-left',
-        sheet: 'Your schedule so far',
-        endWord: 'Your schedule',
-        all: step === 'answer',
-        kpis: schedKpis,
-        findings: schedFindings,
-        paper: schedPaper && { doc: schedPaper, what: 'the schedule', head: "The schedule's pages", tid: 'sched-sheet-pages' },
-      }}
+  return <ExampleScope c={SCHED_CASE} on={ex.on}><div ref={desk.root} data-testid="schedule-tool" data-across data-example={ex.on || undefined} class="sm:pb-6" onKeyDown={desk.onEnter}>
+    <ModuleShell kept={<KeptLine />} wide={last} at={at} barLabel="Steps of the repayment schedule" barTid={(id) => `sched-bar-${id}`}
+      steps={steps.map((id) => ({ id, name: nameOf(id), full: nameOf(id), done: id !== 'answer' && entries[id].length > 0 && !leftsOf(id).length && !misfitsOn(id).length }))}
+      onGo={(i) => { const id = steps[i]; if (id) desk.go(id); }}
+      sheet={{ chapters: [], title: say(f.amount) && `A loan of ${say(f.amount)}`, untitled: 'Repayment schedule', subtitle: kind && KIND_WORDS[kind].label, label: 'Your answers', tid: (id) => `sched-head-${id}`,
+        left: rest.length + misfits.length, leftTid: 'sched-left', sheet: good ? 'Your schedule' : 'Your schedule so far', endWord: 'Answer', counted: true, all: last }}
+      phoneBar={pane.phoneBar} rail={pane.rail}
       head={<>
-    <ToolTitle tool="schedule" />
-    <ModeRow actions={<StartRow c={c} example={<ExampleLink c={SCHED_CASE} onLoad={ex.load} row />} />}><ModeSwitch ways={WAYS} at={pro ? 'pro' : 'simple'} extraCount={countMore(more[step])} onPick={(m) => toWay(m === 'pro')} /></ModeRow>
-    <Resume held={held} lines={kept && resumeLines(kept)} done={kept && !('needs' in answerOf(kept))} />
-      </>}
-    >
-      <form onSubmit={(e) => e.preventDefault()} class="min-w-0 max-lg:mt-4">
+        <ToolTitle tool="schedule" />
+        <ModeRow actions={<StartRow c={c} example={<ExampleLink c={SCHED_CASE} onLoad={ex.load} row />} />}><ModeSwitch ways={WAYS} at={pro ? 'pro' : 'simple'} extraCount={countMore(more[step])} onPick={(m) => toWay(m === 'pro')} /></ModeRow>
+        {!ex.on && <Resume held={held} lines={kept && resumeLines(kept)} done={kept && !('needs' in answerOf(kept))} />}
+      </>}>
+      <RequiredBox.Provider value={desk.needed}>
+      <form onSubmit={(e) => e.preventDefault()} class="mt-3 min-w-0 sm:mt-6 lg:mt-8">
         {section('kind', ASKS.kind[0], ASKS.kind[1], !kind || choosing
-          ? <Choice name="fld-kind" legend="Repayment method" quiet value={kind} onChange={(v) => { put({ kind: v }); setChoosing(false); }} columns
+          ? <Choice name="fld-kind" legend={LABELS.repayment} quiet value={kind} onChange={(v) => { put({ kind: v }); setChoosing(false); }} columns
             options={KINDS.map((k) => ({ value: k, label: KIND_WORDS[k].label, hint: KIND_WORDS[k].hint, aside: <KindShape kind={k} /> }))} />
-          : <fieldset id="fld-kind" data-testid="kind-chosen" class="mt-4 min-w-0"><legend class="sr-only">Repayment method</legend>
+          : <fieldset id="fld-kind" data-testid="kind-chosen" class="mt-4 min-w-0"><legend class="sr-only">{LABELS.repayment}</legend>
             <div class="flex max-w-[40rem] flex-wrap items-start justify-between gap-3 rounded-card border border-line bg-field px-4 py-3">
               <span class="min-w-0 max-w-sm"><span class="flex items-center gap-3"><span class="text-ink">{KIND_WORDS[kind].label}</span><KindShape kind={kind} /></span>
                 <span class="mt-0.5 block text-sm text-ink-muted">{KIND_WORDS[kind].hint}</span></span>
@@ -584,23 +533,23 @@ export function RepaySchedule(p: { open?: Facts }) {
         {section('loan', ASKS.loan[0], ASKS.loan[1], <>
           {/* The amount and the rate on one row where they fit, each box as wide as its figure (SCHED3, EL-17 point 8). */}
           <div data-testid="loan-row" class="mt-4 @container"><div class="grid grid-cols-[minmax(0,12rem)_7rem] gap-x-3 gap-y-6">
-            <TextField id="fld-amount" class="w-[12rem] max-w-full" label={kind === 'tiered' ? 'Loan amount (optional)' : 'Loan amount'} value={f.amount} onCommit={(t) => put(amountTyped(f, t))} inputMode="decimal" unit="₹" said={say(f.amount) ?? (f.amount.trim() && parseAmount(f.amount) === undefined ? amountFix(kind) : undefined)}
+            <TextField id="fld-amount" class="w-[12rem] max-w-full" label={kind === 'tiered' ? `${LABELS.loanAmount} (optional)` : LABELS.loanAmount} value={f.amount} onCommit={(t) => put(amountTyped(f, t))} inputMode="decimal" unit="₹" said={say(f.amount) ?? (f.amount.trim() && parseAmount(f.amount) === undefined ? amountFix(kind) : undefined)}
               hint={kind === 'tiered' ? 'Leave it empty for the maximum loan the tiers’ surplus repays.' : 'For example, 25 L or 1.2 Cr.'} />
-            <TextField id="fld-rate" label="Interest rate p.a." value={f.rate} onCommit={(t) => put({ rate: t })} inputMode="decimal" unit="%" />
+            <TextField id="fld-rate" label={LABELS.interestRate} value={f.rate} onCommit={(t) => put({ rate: t })} inputMode="decimal" unit="%" />
           </div></div>
         </>)}
         {section('long', ASKS.long[0], ASKS.long[1], <>
-          <div class="mt-4 max-w-[12rem]"><TextField id="fld-tenure" label={pro ? 'Tenure, including moratorium' : 'Total tenure'} value={f.tenure} onCommit={(t) => put({ tenure: t })} said={other(f.tenure)} hint="Months, or type 7 years." /></div>
-          {pro && <div class="mt-6"><TextField id="fld-holiday" pro byDefault={String(ASSUMED.holiday.value)} keepBlank label="Moratorium before the first instalment" value={f.holiday} onCommit={(t) => put({ holiday: t })}
+          <div class="mt-4 max-w-[12rem]"><TextField id="fld-tenure" label={LABELS.tenure} value={f.tenure} onCommit={(t) => put({ tenure: t })} said={other(f.tenure)} hint="Months, or type 7 years." /></div>
+          {pro && <div class="mt-6"><TextField id="fld-holiday" pro byDefault={String(ASSUMED.holiday.value)} keepBlank label={LABELS.moratorium} value={f.holiday} onCommit={(t) => put({ holiday: t })}
             said={f.holiday.trim() ? months(f.holiday) : undefined} hint={ASSUMED.holiday.reason} inputMode="numeric" unit="months" /></div>}
           {/* A holiday raises its own question, in both ways: its interest paid as it falls or added to the loan. */}
-          {holiday > 0 && <Choice name="fld-holidayInterest" legend="The moratorium interest" value={f.holidayInterest || undefined} onChange={(v) => put({ holidayInterest: v })}
+          {holiday > 0 && <Choice name="fld-holidayInterest" legend={LABELS.moratoriumInterest} value={f.holidayInterest || undefined} onChange={(v) => put({ holidayInterest: v })}
             options={[{ value: 'paid', label: 'Paid each month' }, { value: 'added', label: 'Added to the loan' }]} />}
         </>)}
         {section('instalments', ASKS.instalments[0], ASKS.instalments[1], <>
           {/* Simple walks this step only for the reader's own entries here (the example's, a kept case's): only those show, each with Put it back (D-UX-435). */}
           {(pro || !!f.every) && <div class="mt-4"><ProSlot id="fld-every" mine={!!f.every} reason={ASSUMED.every.reason} onBack={() => put({ every: '' })}>
-            <SelectField id="fld-every" label="An instalment every" value={f.every || String(ASSUMED.every.value)} options={EVERY_OPTIONS} onChange={(v) => put({ every: v as Facts['every'] })} />
+            <SelectField id="fld-every" label={LABELS.frequency} value={f.every || String(ASSUMED.every.value)} options={EVERY_OPTIONS} onChange={(v) => put({ every: v as Facts['every'] })} />
           </ProSlot></div>}
           {monthly && (pro || f.interestMonthly) && <div class="mt-6"><ProSlot id="fld-interestMonthly" mine={f.interestMonthly} reason={ASSUMED.interestWith.reason} onBack={() => put({ interestMonthly: false })}>
             <label class="flex items-start gap-3"><input id="fld-interestMonthly" type="checkbox" class="mt-1 size-5" checked={f.interestMonthly} onChange={(e) => put({ interestMonthly: e.currentTarget.checked })} />
@@ -610,7 +559,7 @@ export function RepaySchedule(p: { open?: Facts }) {
             <label class="flex items-start gap-3"><input id="fld-exact" type="checkbox" class="mt-1 size-5" checked={f.exact} onChange={(e) => put({ exact: e.currentTarget.checked })} />
               <span>Figures to the paisa, unrounded</span></label>
           </ProSlot></div>}
-          {(pro || !!f.start) && <div class="mt-6 max-w-[14rem]"><TextField id="fld-start" type="month" label="Month of disbursement (optional)" value={f.start} onCommit={(t) => put({ start: t })} hint="Names the months and the financial years; without it, Month 1, Year 1." /></div>}
+          {(pro || !!f.start) && <div class="mt-6 max-w-[14rem]"><TextField id="fld-start" type="month" label={`${LABELS.disbursed} (optional)`} value={f.start} onCommit={(t) => put({ start: t })} hint="Names the months and the financial years; without it, Month 1, Year 1." /></div>}
           {(pro || f.prepay.length > 0) && <fieldset data-testid="lumps" class="pro-slot mt-6 min-w-0"><legend class={LABEL}>Lump sums during the loan (bullet payments)</legend>
             <p class={HINT}>Optional, with any repayment method: a lump sum paid with an instalment, then a shorter tenure or a smaller instalment.</p>
             {f.prepay.map((x, k) => <div key={k} data-testid="lump-row" class="mt-3 grid grid-cols-[9rem_minmax(0,12rem)_auto] gap-x-3">
@@ -640,76 +589,58 @@ export function RepaySchedule(p: { open?: Facts }) {
           {kind === 'staggered' && <div class="mt-4 max-w-[24rem]"><TextField id="fld-shares" label="Each year’s share of the loan" value={f.shares} onCommit={(t) => put({ shares: t })} unit="%" hint="In order, adding up to 100: like 10, 20, 30, 40." /></div>}
           {kind === 'tiered' && <Tiers f={f} put={put} a={a} onLoan={() => setLoanSheet(true)} lists={lists} />}
           {loanSheet && <Sheet title="The loan amount" testid="loan-sheet" onClose={() => setLoanSheet(false)}>
-            <TextField id="sheet-amount" label="Loan amount" value={f.amount} onCommit={(t) => put(amountTyped(f, t))} inputMode="decimal" unit="₹" said={say(f.amount) ?? (f.amount.trim() && parseAmount(f.amount) === undefined ? amountFix(kind) : undefined)}
+            <TextField id="sheet-amount" label={LABELS.loanAmount} value={f.amount} onCommit={(t) => put(amountTyped(f, t))} inputMode="decimal" unit="₹" said={say(f.amount) ?? (f.amount.trim() && parseAmount(f.amount) === undefined ? amountFix(kind) : undefined)}
               hint="Leave it empty for the maximum loan their surplus repays." />
             <button type="button" class={`${BUTTON} mt-4`} onClick={() => setLoanSheet(false)}>Done</button>
           </Sheet>}
           {kind === 'negotiated' && <fieldset class="mt-4"><legend class={LABEL}>The agreed principal</legend>
             <Pairs id="run" rows={f.runs} set={(t) => put({ runs: t })} count="Instalments in run" amount="Principal each" last="The last run repays the rest, equally." lists={lists} /></fieldset>}
         </>)}
-        {step !== 'answer' && <div class="no-print mt-10 max-w-[40rem]">
-          <Empties list={empties} onGo={(to) => box(to)()} testid="sched-empty" />
-          <div class="flex flex-wrap items-center gap-2">
-            {nextId && <button type="button" data-testid="sched-next" class={NEXT} onClick={() => setPush((n) => n + 1)}>{warned === step ? GO.anyway : nextId === 'answer' ? 'Your schedule' : GO.next}</button>}
-            {prevId && <button type="button" data-testid="sched-back" class={BUTTON} onClick={() => goStep(prevId)}>{GO.back}</button>}
-          </div>
-        </div>}
-        {/* RC-8: the answer in a line under the questions on a phone, and the one place it is read out as it changes. */}
-        <AnswerBar desk to="answer" testid="schedule-bar" text={barText(a)} />
-      </form>
 
-      {/* The answer at the end (FLOW3): while facts are missing, what is left and the outline of the schedule; then the schedule. */}
-      <div data-step="answer" hidden={step !== 'answer'}>
-      <section id="answer" aria-labelledby="answer-h" class="mt-6 min-w-0 scroll-mt-24">
-        {/* RC-10: the schedule's own h3s sit under this, never straight under the page title. */}
-        <h2 id="answer-h" tabIndex={-1} class="sr-only">The answer</h2>
-        {'needs' in a ? <>
-          {rest.length > 0 && <Needs needs={rest} plan={a.plan} onGo={(to) => box(to)()} />}
-          <Misfits ms={misfits} take={take} all={takeAll} />
-        </> : a.blocked.length ? (
-          <div data-testid="schedule-blocked" class="rounded-card border border-line bg-field px-4 py-3 text-ink"><p>The schedule is not shown: a second calculation did not agree ({a.blocked[0]}).</p><TellUs class="mt-1" /></div>
-        ) : <>
-          <Asked id="schedule-hero" testid="schedule-hero" first fig="word" q={heroOf(a).label} word={heroOf(a).figure} a={heroOf(a).per} />
-          <Against a={a} />
-          {a.notes.map((t) => <p key={t} class="mt-3 text-base text-ink">{t}</p>)}
-          <TierAnswer a={a} />
-          <div class="max-w-[44rem]"><How><p>{SHARED.twice}</p><Ledger inside id="assumed" testid="sched-assumed"
-            rows={stands.map((x) => ({ id: x.id, what: x.a.what, shown: x.a.shown, brief: x.a.shown, why: x.a.reason, reason: x.a.reason, to: x.to, go: toBox(x.to) }))} /></How></div>
-          <div id="download" class="mt-10">
-            <PreviewStack
-              doc={scheduleDoc(a, isoDate(new Date()))}
-              tid="sched-stack"
-            >
-              <Downloads pre="schedule" cards doc={(today) => scheduleDoc(a, today)} name={(k) => fileName(a, k)} />
-            </PreviewStack>
-          </div>
-        </>}
-      </section>
-      <div class="no-print mt-10 flex flex-wrap items-center gap-2">
-        {prevId && <button type="button" data-testid="sched-back" class={BUTTON} onClick={() => goStep(prevId)}>{GO.back}</button>}
-      </div>
-      </div>
+        {/* The answer: the instalment once, in the heading; the loan's years drawn; then what it costs against an EMI. */}
+        <section data-step="answer" hidden={!last} data-answered={last && good ? '' : undefined} aria-labelledby="step-answer-h" class="ans-page">
+          <h2 id="step-answer-h" tabIndex={-1} class={STEP_HEAD}>{good ? <>{heroOf(good).label} <span data-testid="schedule-hero" class="num whitespace-nowrap">{heroOf(good).figure}</span></> : rest.length ? 'Still needed for the schedule' : 'Your schedule'}</h2>
+          <p data-testid="schedule-spoken" aria-live="polite" class="sr-only">{last ? spoken(a) : ''}</p>
+          {last && <div id="answer" class="max-w-[52rem] min-w-0 scroll-mt-24">
+            {good ? <>
+              <p data-testid="schedule-per" class="mt-1 text-base text-ink-muted text-pretty">{sentence(heroOf(good).per)}</p>
+              {good.notes.map((t) => <p key={t} class="mt-3 max-w-prose text-base text-ink">{t}</p>)}
+              <Schedule sch={good.view} yearly />
+              <Against a={good} />
+              <TierAnswer a={good} />
+            </> : 'needs' in a ? <>
+              {rest.length > 0 && <Needs needs={rest} plan={a.plan} onGo={(to) => box(to)()} />}
+              <Misfits ms={misfits} take={take} onGo={(to) => box(to)()} all={takeAll} />
+            </> : <div data-testid="schedule-blocked" data-stop class="mt-4 rounded-card border border-line bg-field px-4 py-3 text-ink"><p>We work out every schedule twice. The two results did not match, so it is not shown ({a.blocked[0]}).</p><TellUs class="mt-1" /></div>}
+          </div>}
+        </section>
+      </form>
+      <DeskFoot pre="sched" desk={desk} next={order.find((id) => ALL.indexOf(id) > pos)} back={[...order].reverse().find((id) => ALL.indexOf(id) < pos)}>
+        {last && good && <button type="button" data-testid="sched-report" data-flow-report="" class={BUTTON} onClick={() => desk.openReport()}>See the report</button>}
+      </DeskFoot>
+      </RequiredBox.Provider>
     </ModuleShell>
   </div></ExampleScope>;
 }
 
-/** The bar's line: the answer's figure and its whole interest, or the facts still needed. */
-function barText(a: ReturnType<typeof answerOf>): string {
+/** Where the pad rests under the site's bar, in pixels. */
+const PAD_TOP = 88;
+const sentence = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+/** The answer as it is read out when it changes: its figure and its whole interest, or that facts are still needed. */
+function spoken(a: ReturnType<typeof answerOf>): string {
   // UXR1 B10: the count of what is left is said once, in the rail; here only what waits.
   if ('needs' in a) return 'Still needed for the schedule';
-  if (a.blocked.length) return 'The schedule is not shown: a second calculation did not agree.';
+  if (a.blocked.length) return 'We work out every schedule twice. The two results did not match, so it is not shown.';
   const most = a.most !== undefined && a.largest === undefined ? ` · the most the surplus repays ${shown(a.most, Boolean(a.plan.exact))}` : '';
   return `${heroOf(a).label}: ${heroOf(a).figure} ${heroOf(a).per}${most} · ${a.s.interest > 0 ? `total interest ₹${a.view.interest}${a.vsEmi ? vsShort(a) : ''}` : 'no interest'}`;
 }
 
 /** What is left, a chip each, each opening its box on its step. */
 function Needs({ needs, plan, onGo }: { needs: Need[]; plan: Plan; onGo: (to: string) => void }) {
-  return <div data-testid="schedule-needs">
-    <h2 class="text-sm font-medium text-ink-muted">Still needed for the schedule</h2>
+  return <div data-testid="schedule-needs" data-stop>
     <ul class="mt-3 flex flex-wrap gap-2">
       {needs.map((n) => { const [t, to] = needWords(n, plan); return <li key={n}>
         <button type="button" onClick={() => onGo(to)} class="inline-flex min-h-11 items-center rounded-full bg-ink/6 px-4 text-sm text-ink hover:bg-ink/12">{t}</button></li>; })}
     </ul>
-    <Outline shape="years" says="One bar per year: what is left of the loan, what is repaid and the interest. Tap a year for its instalments." />
   </div>;
 }

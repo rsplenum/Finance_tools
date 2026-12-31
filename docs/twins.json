@@ -584,6 +584,11 @@
           "where": "the repayment schedule page (REPAY1)"
         },
         {
+          "file": "site/src/schedule/desk.tsx",
+          "kind": "shared",
+          "where": "repayment schedule: At a glance in the notepad, a bar a year with the balance"
+        },
+        {
           "file": "site/src/schedule/document.ts",
           "kind": "shared",
           "where": "repayment schedule paper"
@@ -779,6 +784,11 @@
           "file": "site/src/schedule/RepaySchedule.tsx",
           "kind": "shared",
           "where": "repayment schedule page: no gate, a schedule has no benchmark"
+        },
+        {
+          "file": "site/src/schedule/desk.tsx",
+          "kind": "shared",
+          "where": "repayment schedule: the notepad’s foot, one format at a time"
         },
         {
           "file": "site/src/Downloads.tsx",
@@ -980,6 +990,11 @@
           "file": "site/src/schedule/RepaySchedule.tsx",
           "kind": "shared",
           "where": "repayment schedule: the worked example through the part (LoadExample)"
+        },
+        {
+          "file": "site/src/schedule/desk.tsx",
+          "kind": "shared",
+          "where": "repayment schedule: Try worked example on the empty notepad"
         },
         {
           "file": "site/src/report/carry.ts",
@@ -1232,6 +1247,16 @@
           "file": "site/src/schedule/RepaySchedule.tsx",
           "kind": "copy",
           "where": "repayment schedule page: the tenure and holiday asked"
+        },
+        {
+          "file": "site/src/labels.ts",
+          "kind": "shared",
+          "where": "every tool from DESK-SCHED on: the words of the tenure and moratorium labels"
+        },
+        {
+          "file": "site/src/schedule/desk.tsx",
+          "kind": "copy",
+          "where": "repayment schedule: the notepad’s case notes and At a glance"
         },
         {
           "file": "site/src/schedule/model.ts",
@@ -1997,6 +2022,11 @@
           "file": "site/src/eligibility/Eligibility.tsx",
           "kind": "shared",
           "where": "eligibility: See the report opens the desk’s Report tab, marked for the flow"
+        },
+        {
+          "file": "site/src/schedule/RepaySchedule.tsx",
+          "kind": "shared",
+          "where": "repayment schedule: the answer and its paper marked for the flow check"
         }
       ]
     },
@@ -4220,11 +4250,6 @@
           "where": "the eligibility: the EMI’s share of a lease rent and the year of the profit, each value opening its question"
         },
         {
-          "file": "site/src/schedule/RepaySchedule.tsx",
-          "kind": "shared",
-          "where": "the repayment schedule: what still stands assumed (no holiday, monthly, interest with each instalment, rounding as a lender) on the answer page, each opening its box; the same lines on the rail under their step"
-        },
-        {
           "file": "site/src/fields.tsx",
           "kind": "part",
           "where": "the part: AssumedList, and Ledger over it; SourceOf, what a tap shows, shared with the estimate's drawings"
@@ -5492,11 +5517,6 @@
           "file": "site/src/worked/Outline.tsx",
           "kind": "part",
           "where": "the outline: a bar a year, or the largest loan and its bars"
-        },
-        {
-          "file": "site/src/schedule/RepaySchedule.tsx",
-          "kind": "shared",
-          "where": "schedule: under the facts left"
         },
         {
           "file": "site/src/eligibility/Answer.tsx",
