@@ -6,18 +6,18 @@
 ageCap
   Because your loan must end by retirement at age 60 (17 years 5 months left instead of 30), your maximum eligible loan drops by ₹5.71 lakh (from ₹35.11 lakh to ₹29.4 lakh). Adding a younger earning co-applicant can extend the tenure. Is this age correct?
   Because your loan must end by retirement at age 60 (18 years left instead of 30), your maximum eligible loan drops by ₹12.96 lakh (from ₹85.91 lakh to ₹72.95 lakh). Adding a younger earning co-applicant can extend the tenure. Is this age correct?
-  Banks count applicant 1’s salary up to age 60 and applicant 2’s business income up to age 68, so the loan must end in 28 years, not 30. This cuts your eligible loan from ₹1.5 crore to ₹1.38 crore. Are the ages correct?
-  Banks count applicant 1’s salary only up to age 60, so the loan has to be repaid in 25 years, not 30. This cuts your eligible loan from ₹1.3 crore to ₹1.02 crore. A younger earning co-applicant can extend the tenure. Are the ages correct?
+  The EMI is paid from income, so banks count an income only while it lasts. Applicant 1’s salary is counted up to age 60 and applicant 2’s business income up to age 68, so the loan must end in 28 years, not 30. This cuts your eligible loan from ₹1.5 crore to ₹1.38 crore. Are the ages correct?
+  The EMI is paid from income, so banks count an income only while it lasts. Applicant 1’s salary is counted up to age 60, so the loan has to be repaid in 25 years, not 30. This cuts your eligible loan from ₹1.3 crore to ₹1.02 crore. A younger earning co-applicant can extend the tenure. Are the ages correct?
   Because your loan must end by age 65 (21 years left instead of 30), your maximum eligible loan drops by ₹5.03 lakh (from ₹64 lakh to ₹58.97 lakh). Adding a younger earning co-applicant can extend the tenure. Is this age correct?
-  Banks count applicant 2’s salary only up to age 60. After that, only the remaining income services the EMI, so your eligible loan is ₹1.04 crore, not ₹1.3 crore. A younger earning co-applicant can increase it. Are the ages correct?
-  Banks count applicant 1’s salary up to age 60 and applicant 2’s salary up to age 60, so the loan must end in 20 years, not 30. This cuts your eligible loan from ₹1.3 crore to ₹57.16 lakh. Are the ages correct?
+  The EMI is paid from income, so banks count an income only while it lasts. Applicant 2’s salary is counted up to age 60. After that, only the remaining income services the EMI, so your eligible loan is ₹1.04 crore, not ₹1.3 crore. A younger earning co-applicant can increase it. Are the ages correct?
+  The EMI is paid from income, so banks count an income only while it lasts. Applicant 1’s salary is counted up to age 60 and applicant 2’s salary up to age 60, so the loan must end in 20 years, not 30. This cuts your eligible loan from ₹1.3 crore to ₹57.16 lakh. Are the ages correct?
 
 bridge
   Close Vehicle loan 1: Banks then stop deducting its EMI from your income, so the loan increases by ₹16.33 lakh. You need ₹7 lakh to close it, so you have ₹9.33 lakh more in hand
   Close Personal loan 1: Banks then stop deducting its EMI from your income, so the loan increases by ₹11.93 lakh. You need ₹2.85 lakh to close it, so you have ₹9.08 lakh more in hand
   Close Credit card EMI 1: Banks then stop deducting its EMI from your income, so the loan increases by ₹1.13 lakh. Enter its balance to see how much you need to close it
   Add the annual bonus: Banks count half of a regular bonus, so each ₹1 lakh of annual bonus increases the loan by ₹2.72 lakh
-  Add an earning co-applicant: Banks add a co-applicant’s income to yours. If your co-applicant takes home ₹46,000 per month, your loan goes up to ₹64 lakh
+  Add an earning co-applicant: Banks add a co-applicant’s income to yours, so there is more income to pay the EMI. If your co-applicant takes home ₹46,000 per month, your loan goes up to ₹64 lakh
   Pay more from your savings: The most you can borrow is ₹35.6 lakh less than you need, so pay that from your savings or family
   Choose a lower price: A lower price needs a smaller loan, so your income may then be enough
   Choose a lower price: Banks lend a percentage of the price, so a lower price reduces both the loan and the down payment you need
@@ -32,8 +32,8 @@ bridge
   Close Vehicle loan 1: Banks then stop deducting its EMI from your income, so the loan increases by ₹16.33 lakh
 
 close
-  Banks do not deduct a closed loan’s EMI, so you can borrow more. Net is the extra loan minus its balance.
-  Banks usually do not deduct an EMI that ends within 12 months, so closing Personal loan 2 does not increase your loan.
+  After you close a loan, banks no longer deduct its EMI, so you can borrow more. “Net” is that increase less the balance you pay to close the loan.
+  An EMI that ends within 12 months stops soon after the new loan starts, so banks usually do not deduct it. Closing Personal loan 2 therefore does not increase your loan.
   Vehicle loan 1: The increase stops at the property’s LTV limit, because banks lend only a part of the property’s value.
   Vehicle loan 1: Closing it does not increase your new loan, because the property’s value limits the new loan, not your income.
   Personal loan 1: Closing it does not increase your new loan, because the property’s value limits the new loan, not your income.
@@ -67,15 +67,15 @@ emi
   Months 109 to 240: from applicant 1’s salary and applicant 2’s salary
 
 emis
-  Banks deduct your running EMIs (₹26,998 per month) from your repayment capacity, so closing them increases your eligible loan by ₹29.39 lakh. Enter the balance of Credit card EMI 1 to see how much more you would have in hand. Can you close any before applying?
-  Banks deduct your running EMIs (₹34,000 per month) from your repayment capacity, so closing them increases your eligible loan by ₹37.55 lakh. Enter the balance of Personal loan 1 to see how much more you would have in hand. Can you close any before applying?
-  Banks deduct your running EMI (₹15,000 per month) from your repayment capacity, so closing it increases your eligible loan by ₹12.1 lakh. You need ₹5 lakh to close it, so you have ₹7.1 lakh more in hand. Can you close it before applying?
-  Banks deduct your running EMI (₹18,000 per month) from your repayment capacity, so closing it increases your eligible loan by ₹10.86 lakh. It cannot increase further, because the property’s value then limits the loan. You need ₹6 lakh to close it, so you have ₹4.86 lakh more in hand. Can you close it before applying?
-  Banks deduct your running EMIs (₹37,000 per month) from your repayment capacity, so closing them increases your eligible loan by ₹5.03 lakh. You need ₹12 lakh to close them, which is more than the increase, but closing Vehicle loan 1 alone leaves you with ₹2.03 lakh more in hand. Can you close Vehicle loan 1 before applying?
-  Banks deduct your running EMIs (₹26,998 per month) from your repayment capacity, so closing them increases your eligible loan by ₹7.57 lakh. It cannot increase further, because the property’s value then limits the loan. Enter the balance of Credit card EMI 1 to see how much more you would have in hand. Can you close any before applying?
-  Banks deduct your running EMI (₹18,000 per month) from your repayment capacity, so closing it increases your eligible loan by ₹10.86 lakh. It cannot increase further, because the property’s value then limits the loan. Nothing is left to repay on it, so ask the bank for a closure letter. Do you have the closure letter?
-  Banks deduct your running EMI (₹18,000 per month) from your repayment capacity, so closing it increases your eligible loan by ₹10.86 lakh. You need ₹18 lakh to close it, which is more than the increase, so closing it does not help you. Can you show the bank that you have paid this EMI on time?
-  Banks deduct your running EMIs (₹34,000 per month) from your repayment capacity, so closing them increases your eligible loan by ₹12.9 lakh. It cannot increase further, because the property’s value then limits the loan. Enter the balance of Personal loan 1 to see how much more you would have in hand. Can you close any before applying?
+  Your income already pays EMIs of ₹26,998 per month, so banks deduct them from your repayment capacity. Closing them increases your eligible loan by ₹29.39 lakh. Enter the balance of Credit card EMI 1 to see how much more you would have in hand. Can you close any before applying?
+  Your income already pays EMIs of ₹34,000 per month, so banks deduct them from your repayment capacity. Closing them increases your eligible loan by ₹37.55 lakh. Enter the balance of Personal loan 1 to see how much more you would have in hand. Can you close any before applying?
+  Your income already pays an EMI of ₹15,000 per month, so banks deduct it from your repayment capacity. Closing it increases your eligible loan by ₹12.1 lakh. You need ₹5 lakh to close it, so you have ₹7.1 lakh more in hand. Can you close it before applying?
+  Your income already pays an EMI of ₹18,000 per month, so banks deduct it from your repayment capacity. Closing it increases your eligible loan by ₹10.86 lakh. The property’s value allows no more than that. You need ₹6 lakh to close it, so you have ₹4.86 lakh more in hand. Can you close it before applying?
+  Your income already pays EMIs of ₹37,000 per month, so banks deduct them from your repayment capacity. Closing them increases your eligible loan by ₹5.03 lakh. You need ₹12 lakh to close them, which is more than the increase, but closing Vehicle loan 1 alone leaves you ₹2.03 lakh more in hand. Can you close Vehicle loan 1 before applying?
+  Your income already pays EMIs of ₹26,998 per month, so banks deduct them from your repayment capacity. Closing them increases your eligible loan by ₹7.57 lakh. The property’s value allows no more than that. Enter the balance of Credit card EMI 1 to see how much more you would have in hand. Can you close any before applying?
+  Your income already pays an EMI of ₹18,000 per month, so banks deduct it from your repayment capacity. Closing it increases your eligible loan by ₹10.86 lakh. The property’s value allows no more than that. Nothing is left to repay on it, so ask the bank for a closure letter. Do you have the closure letter?
+  Your income already pays an EMI of ₹18,000 per month, so banks deduct it from your repayment capacity. Closing it increases your eligible loan by ₹10.86 lakh. You need ₹18 lakh to close it, which is more than the increase, so closing it does not help you. Can you show the bank that you have paid this EMI on time?
+  Your income already pays EMIs of ₹34,000 per month, so banks deduct them from your repayment capacity. Closing them increases your eligible loan by ₹12.9 lakh. The property’s value allows no more than that. Enter the balance of Personal loan 1 to see how much more you would have in hand. Can you close any before applying?
 
 ends
   Months 1 to 15: ₹27,002 per month, while Personal loan 1 (₹10,956/mo), Vehicle loan 1 (₹15,000/mo) and Credit card EMI 1 (₹1,042/mo) continue
@@ -90,22 +90,22 @@ ends
   Months 1 to 28: ₹20,000 per month, while Vehicle loan 1 (₹18,000/mo) and Personal loan 1 (₹7,000/mo) continue
 
 foirCap
-  Banks allow all your EMIs together up to 60% of the income they count (the FOIR limit), so your eligible loan is ₹31.45 lakh. Borrowing ₹60 lakh would take them to 99.3%. Will you repay over 20 years, close a running loan or borrow less?
-  Banks allow all your EMIs together up to 60% of the income they count (the FOIR limit), so your eligible loan is ₹18.09 lakh. Borrowing ₹35 lakh would take them to 84.9%. Will you close a running loan, add a co-applicant or borrow less?
+  Banks allow all your EMIs together up to 60% of the income they count (the FOIR limit), so that the rest is left for living expenses. Your eligible loan is therefore ₹31.45 lakh. Borrowing ₹60 lakh would take your EMIs to 99.3% of that income. Will you repay over 20 years, close a running loan or borrow less?
+  Banks allow all your EMIs together up to 60% of the income they count (the FOIR limit), so that the rest is left for living expenses. Your eligible loan is therefore ₹18.09 lakh. Borrowing ₹35 lakh would take your EMIs to 84.9% of that income. Will you close a running loan, add a co-applicant or borrow less?
 
 gap
-  Of the ₹80 lakh price, the bank lends ₹29.4 lakh and your savings cover ₹15 lakh. Before the loan is released, you must arrange the other ₹35.6 lakh, plus stamp duty and registration. Will you close loans, add a co-applicant or choose a lower price?
-  Of the ₹83 lakh price and charges, the bank lends ₹60 lakh and your savings cover ₹17 lakh. Before the loan is released, you must arrange the other ₹6 lakh. Will you add savings or choose a lower price?
-  Of the ₹64.2 lakh price and charges, the bank lends ₹37.14 lakh and your savings cover ₹12 lakh. Before the loan is released, you must arrange the other ₹15.06 lakh. Will you close loans, add a co-applicant or choose a lower price?
-  Of the ₹96 lakh price and charges, the bank lends ₹72 lakh, which is 80% of the ₹90 lakh price, and your savings cover ₹20 lakh. Before the loan is released, you must arrange the other ₹4 lakh. Will you add savings or choose a lower price?
-  Of the ₹85 lakh price and charges, the bank lends ₹58.97 lakh and your savings cover ₹25 lakh. Before the loan is released, you must arrange the other ₹1.03 lakh. Will you close Vehicle loan 1, add a co-applicant or choose a lower price?
-  Of the ₹2 crore price, the bank lends ₹1.5 crore (75% of it) and your savings cover ₹20 lakh. Before the loan is released, you must arrange the other ₹30 lakh, plus stamp duty and registration. Will you add savings or choose a lower price?
-  Of the ₹80 lakh price, the bank lends ₹29.4 lakh. Before the loan is released, you must arrange the remaining ₹50.6 lakh, plus stamp duty and registration. Will you close loans, add a co-applicant or choose a lower price?
-  Of the ₹64.2 lakh price and charges, the bank lends ₹46.81 lakh and your savings cover ₹12 lakh. Before the loan is released, you must arrange the other ₹5.39 lakh. Will you add a co-applicant or choose a lower price?
-  Of the ₹64.2 lakh price and charges, the bank lends ₹37.14 lakh. Before the loan is released, you must arrange the remaining ₹27.06 lakh. Will you close loans, add a co-applicant or choose a lower price?
+  Banks release the loan only when the full price is arranged, so that the sale is completed. Of the ₹80 lakh price, the bank lends ₹29.4 lakh and your savings cover ₹15 lakh. You must arrange the other ₹35.6 lakh, plus stamp duty and registration. Will you close loans, add a co-applicant or choose a lower price?
+  Banks release the loan only when the full price is arranged, so that the sale is completed. Of the ₹83 lakh price and charges, the bank lends ₹60 lakh and your savings cover ₹17 lakh. You must arrange the other ₹6 lakh. Will you add savings or choose a lower price?
+  Banks release the loan only when the full price is arranged, so that the sale is completed. Of the ₹64.2 lakh price and charges, the bank lends ₹37.14 lakh and your savings cover ₹12 lakh. You must arrange the other ₹15.06 lakh. Will you close loans, add a co-applicant or choose a lower price?
+  Banks release the loan only when the full price is arranged, so that the sale is completed. Of the ₹96 lakh price and charges, the bank lends ₹72 lakh, which is 80% of the ₹90 lakh price, and your savings cover ₹20 lakh. You must arrange the other ₹4 lakh. Will you add savings or choose a lower price?
+  Banks release the loan only when the full price is arranged, so that the sale is completed. Of the ₹85 lakh price and charges, the bank lends ₹58.97 lakh and your savings cover ₹25 lakh. You must arrange the other ₹1.03 lakh. Will you close Vehicle loan 1, add a co-applicant or choose a lower price?
+  Banks release the loan only when the full price is arranged, so that the sale is completed. Of the ₹2 crore price, the bank lends ₹1.5 crore (75% of it) and your savings cover ₹20 lakh. You must arrange the other ₹30 lakh, plus stamp duty and registration. Will you add savings or choose a lower price?
+  Banks release the loan only when the full price is arranged, so that the sale is completed. Of the ₹80 lakh price, the bank lends ₹29.4 lakh. You must arrange the remaining ₹50.6 lakh, plus stamp duty and registration. Will you close loans, add a co-applicant or choose a lower price?
+  Banks release the loan only when the full price is arranged, so that the sale is completed. Of the ₹64.2 lakh price and charges, the bank lends ₹46.81 lakh and your savings cover ₹12 lakh. You must arrange the other ₹5.39 lakh. Will you add a co-applicant or choose a lower price?
+  Banks release the loan only when the full price is arranged, so that the sale is completed. Of the ₹64.2 lakh price and charges, the bank lends ₹37.14 lakh. You must arrange the remaining ₹27.06 lakh. Will you close loans, add a co-applicant or choose a lower price?
 
 ltvCap
-  You must pay 40% yourself (the bank’s margin), so the bank lends at most 60% of the property’s value, which is ₹36 lakh here. The ₹45 lakh you asked for is ₹9 lakh above that. Will you borrow less or offer another property?
+  You must pay 40% yourself (the bank’s margin), so that the property still covers the loan if prices fall. The bank then lends at most 60% of the property’s value, which is ₹36 lakh here. The ₹45 lakh you asked for is ₹9 lakh above that. Will you borrow less or offer another property?
 
 missing
   value
@@ -158,35 +158,34 @@ principal
   Your EMI is ₹59,584 in Month 1 and falls every month to ₹19,101 in the last month, because the interest falls as you repay. Compared with the same EMI every month, you pay ₹36.46 lakh more interest in total because you repay for 16 years longer, but your eligible loan is ₹73,000 larger, because you have more time to repay it.
 
 rateRise
-  Banks also test floating rates 1 percentage point higher. At 9.5% p.a. the first EMI goes from ₹1,45,000 to ₹1,54,082 and the FOIR becomes 79%, above the 74.4% limit. Your income then supports up to ₹1.3 crore. Will you pay the higher EMI or prepay?
-  Banks also test floating rates 1 percentage point higher. At 10.5% p.a. the EMI goes from ₹3,82,500 to ₹3,98,868, 88.6% of the net rent, above the 85% limit. Your income then supports up to ₹2.83 crore. Will you pay the higher EMI or prepay?
-  Banks also test floating rates 1 percentage point higher. At 9.5% p.a. the EMI goes from ₹59,996 to ₹64,134 and the FOIR becomes 64.1%, above the 60% limit. Your income then supports up to ₹61.98 lakh. Will you pay the higher EMI or prepay?
+  A floating interest rate can rise during the loan, so banks also test it 1 percentage point higher. At 9.5% p.a. the first EMI goes from ₹1,45,000 to ₹1,54,082 and the FOIR becomes 79%, above the 74.4% limit. Your income then supports up to ₹1.3 crore. Will you borrow less, or plan to prepay if the rate rises?
+  A floating interest rate can rise during the loan, so banks also test it 1 percentage point higher. At 10.5% p.a. the EMI goes from ₹3,82,500 to ₹3,98,868, 88.6% of the net rent, above the 85% limit. The net rent then supports up to ₹2.83 crore. Will you borrow less, or plan to prepay if the rate rises?
+  A floating interest rate can rise during the loan, so banks also test it 1 percentage point higher. At 9.5% p.a. the EMI goes from ₹59,996 to ₹64,134 and the FOIR becomes 64.1%, above the 60% limit. Your income then supports up to ₹61.98 lakh. Will you borrow less, or plan to prepay if the rate rises?
 
 rent
-  The rent you receive, ₹20,000 per month, is counted in full because you entered no tax or upkeep. Many banks count only a part, and ask for a registered lease and bank statements. Do your lease and bank statements show this rent?
+  Rent can stop or come late, so many banks count only a part of it, and ask for a registered lease and bank statements. The rent you receive, ₹20,000 per month, is counted in full here because you entered no tax or upkeep. Do your lease and bank statements show this rent?
   Banks typically count 60% of expected rent (₹40,000 per month out of ₹66,667 per month) to allow for vacancy and upkeep, and may ask for a signed lease before sanction. Do you have a tenant who will sign a lease?
-  Banks count rent after deducting the taxes and upkeep on it: ₹13,636 per month out of ₹15,000 per month here. Banks usually ask for a registered lease and 12 months of bank statements. Do your lease and bank statements show this rent?
+  Banks count rent after deducting the taxes and upkeep on it, because only what is left can pay the EMI. Here that is ₹13,636 per month out of ₹15,000 per month. Banks usually ask for a registered lease and 12 months of bank statements. Do your lease and bank statements show this rent?
 
 retire
-  Banks count a salary only up to retirement, often at age 60. You have not entered a retirement age, so your salary is counted beyond 60 here. Enter it to see the correct tenure and loan. At what age will you retire?
+  Banks count a salary only up to retirement, often at age 60, because the EMI is paid from it. You have not entered a retirement age, so your salary is counted beyond 60 here. Enter it to see the correct tenure and loan. At what age will you retire?
 
 selfAge
-  Many banks stop counting self-employment income between age 65 and 70. You will be 75 when this loan ends. A shorter tenure or a younger co-applicant avoids this. Does your bank count this income up to that age?
+  Self-employment income may fall with age, so many banks count it only up to an age between 65 and 70. You will be 75 when this loan ends. A shorter tenure or a younger co-applicant avoids this. Does your bank count this income up to that age?
 
 selfIncome
-  Banks count business income from the income tax returns you have filed. Your ₹15,00,000 per year should match the ITRs, accounts, GST returns and bank statements of the last 2 to 3 years. Do they match?
-  Banks count business income from the income tax returns you have filed. Applicant 2’s ₹9,00,000 per year should match the ITRs, accounts, GST returns and bank statements of the last 2 to 3 years. Do they match?
+  Business income changes from year to year, so banks count what the filed income tax returns show. Your ₹15,00,000 per year should be supported by the ITRs, accounts, GST returns and bank statements of the last 2 to 3 years. Do these documents support it?
+  Business income changes from year to year, so banks count what the filed income tax returns show. Applicant 2’s ₹9,00,000 per year should be supported by the ITRs, accounts, GST returns and bank statements of the last 2 to 3 years. Do these documents support it?
 
 short
-  You need a loan of ₹65 lakh, but your eligible loan is ₹29.4 lakh, so it is ₹35.6 lakh short. Your income supports no more than this while you repay your running loans. If you close them (EMIs of ₹26,998 per month), you can borrow ₹29.39 lakh more.
-  You need a loan of ₹45 lakh, but your eligible loan is ₹36 lakh, so it is ₹9 lakh short. That is the most the bank can lend against the property.
+  You need a loan of ₹65 lakh, but your eligible loan is ₹29.4 lakh, so it is ₹35.6 lakh short. Your income limits the loan, not the property: the bank could lend up to ₹64 lakh against it. If you close your running loans (EMIs of ₹26,998 per month), you can borrow ₹29.39 lakh more.
+  You need a loan of ₹45 lakh, but your eligible loan is ₹36 lakh, so it is ₹9 lakh short. The bank lends no more than this against the property, so that the property still covers the loan if prices fall. Your income is not the limit: it supports up to ₹93.05 lakh.
   The purchase costs ₹83 lakh and your loan is ₹60 lakh, so your share is ₹23 lakh. Your savings are ₹17 lakh, which is ₹6 lakh short.
-  You need a loan of ₹60 lakh, but your eligible loan is ₹31.45 lakh, so it is ₹28.55 lakh short. Your income supports no more than this over the tenure you asked for. If you repay over 20 years, the longest tenure allowed, you can borrow ₹13.49 lakh more.
-  You need a loan of ₹52.2 lakh, but your eligible loan is ₹37.14 lakh, so it is ₹15.06 lakh short. If you close your running loan (EMI of ₹18,000 per month), you can borrow ₹10.86 lakh more. Your loan is also ₹9.67 lakh smaller because banks count your income only up to age 60.
-  You need a loan of ₹35 lakh, but your eligible loan is ₹18.09 lakh, so it is ₹16.91 lakh short. If you close your running loans (EMIs of ₹25,000 per month), you can borrow ₹22.61 lakh more.
-  You need a loan of ₹60 lakh, but your eligible loan is ₹58.97 lakh, so it is ₹1.03 lakh short. If you close your running loans (EMIs of ₹37,000 per month), you can borrow ₹5.03 lakh more. Your loan is also ₹5.03 lakh smaller because banks count your income only up to age 65.
-  You need a loan of ₹65 lakh, but your eligible loan is ₹12.54 lakh, so it is ₹52.46 lakh short. Your income supports no more than this.
-  You need a loan of ₹52.2 lakh, but your eligible loan is ₹9.28 lakh, so it is ₹42.92 lakh short. Your income supports no more than this while you repay your running loan. If you close it (EMI of ₹18,000 per month), you can borrow ₹18.58 lakh more.
+  You need a loan of ₹60 lakh, but your eligible loan is ₹31.45 lakh, so it is ₹28.55 lakh short. Your income limits the loan, not the property: the bank could lend up to ₹72 lakh against it. If you repay over 20 years, the longest tenure allowed, you can borrow ₹13.49 lakh more.
+  You need a loan of ₹52.2 lakh, but your eligible loan is ₹37.14 lakh, so it is ₹15.06 lakh short. Your income limits the loan, not the property: the bank could lend up to ₹48 lakh against it. If you close your running loan (EMI of ₹18,000 per month), you can borrow ₹10.86 lakh more. Your loan is also ₹9.67 lakh smaller because banks count your income only up to age 60.
+  You need a loan of ₹60 lakh, but your eligible loan is ₹58.97 lakh, so it is ₹1.03 lakh short. Your income limits the loan, not the property: the bank could lend up to ₹64 lakh against it. If you close your running loans (EMIs of ₹37,000 per month), you can borrow ₹5.03 lakh more. Your loan is also ₹5.03 lakh smaller because banks count your income only up to age 65.
+  You need a loan of ₹65 lakh, but your eligible loan is ₹12.54 lakh, so it is ₹52.46 lakh short. Your income limits the loan, not the property: the bank could lend up to ₹64 lakh against it.
+  You need a loan of ₹52.2 lakh, but your eligible loan is ₹9.28 lakh, so it is ₹42.92 lakh short. Your income limits the loan, not the property: the bank could lend up to ₹48 lakh against it. If you close your running loan (EMI of ₹18,000 per month), you can borrow ₹18.58 lakh more.
 
 tiered-2
   Months 1 to 216: while Personal loan 1 (₹12,000/mo), Personal loan 2 (₹8,000/mo) and Vehicle loan 1 (₹14,000/mo) continue
@@ -616,7 +615,7 @@ working
 ## dscr
 
 all-borrowings
-  Lowest DSCR 1.31 on term loans, 1.22 on all borrowings ¦ With the working-capital interest counted as debt service too, the ratio falls below 1.25. Some banks calculate it this way. Does the bank test term loans alone, or every borrowing?
+  Lowest DSCR 1.31 on term loans, 1.22 on all borrowings ¦ The cash that repays the term loans also pays the working-capital interest, so some banks add that interest to the debt service. The ratio then falls below 1.25. Does the bank test term loans alone, or every borrowing?
 
 average
   Average DSCR 1.11 < 1.50 ¦ The benchmark asks for cash of 1.50 times the repayments due, which leaves a cushion for a bad year. Over all the years of the loan the business has ₹16,01,250 to repay ₹14,45,000. 1.50 times that is ₹21,67,500, so it is ₹5,66,250 short. Can you choose a longer tenure or a smaller loan to raise the average?
@@ -625,8 +624,8 @@ depreciation
   DSCR 1.48 with depreciation, 0.00 without ¦ Banks count depreciation as cash for the EMIs, because it is not paid out. The business makes a loss of ₹88,542 after tax in 2026-27. So it repays the loan only from the ₹5,00,000 of depreciation added back, and that cash is then not there to replace old machines. How will you pay for new machines when the old ones wear out?
 
 existing-debt
-  Lowest DSCR 1.60 on the new loan alone, 1.13 with existing loans ¦ The new loan alone meets the benchmark. The existing loans also need ₹1,75,000 in 2026-27, so the lowest DSCR falls to 1.13, below 1.25. Can you close an existing loan, or extend its tenure, before you take this one?
-  Average DSCR 2.08 on the new loan alone, 1.33 with existing loans ¦ The new loan alone meets the benchmark. The existing loans also need ₹1,75,000 in 2026-27, so the average DSCR falls to 1.33, below 1.50. Can you close an existing loan, or extend its tenure, before you take this one?
+  Lowest DSCR 1.60 on the new loan alone, 1.13 with existing loans ¦ The cash that repays the new loan also pays your existing loans, so banks test the DSCR on all of them together. The new loan alone meets the benchmark. The existing loans also need ₹1,75,000 in 2026-27, so the lowest DSCR falls to 1.13, below 1.25. Can you close an existing loan, or extend its tenure, before you take the new loan?
+  Average DSCR 2.08 on the new loan alone, 1.33 with existing loans ¦ The cash that repays the new loan also pays your existing loans, so banks test the DSCR on all of them together. The new loan alone meets the benchmark. The existing loans also need ₹1,75,000 in 2026-27, so the average DSCR falls to 1.33, below 1.50. Can you close an existing loan, or extend its tenure, before you take the new loan?
 
 missing
   Loan amount, above zero
@@ -634,20 +633,20 @@ missing
   Projections for 2042-43: the loan is still running then
 
 moratorium
-  18 months’ moratorium > 6 ¦ The moratorium is 18 months; banks usually allow 6. You must still pay ₹1,80,000 of interest during it. Why does the project need this long, and from what money will you pay the interest?
-  18 months’ moratorium > 6 ¦ The moratorium is 18 months; banks usually allow 6. Why does the project need this long, and from what money will you pay the interest?
+  18 months’ moratorium > 6 ¦ Banks usually allow a moratorium of up to 6 months, so that repayment starts soon after the project begins to earn. Yours is 18 months, and you must still pay ₹1,80,000 of interest during it. Why does the project need this long, and from what money will you pay the interest?
+  18 months’ moratorium > 6 ¦ Banks usually allow a moratorium of up to 6 months, so that repayment starts soon after the project begins to earn. Yours is 18 months. Why does the project need this long, and from what money will you pay the interest?
 
 no-drawings
-  Partners’ drawings ₹0 ¦ No partners’ drawings are deducted from the cash flow. Banks typically deduct living expenses from the cash before testing the DSCR. What do the partners take out each month?
+  Partners’ drawings ₹0 ¦ The partners’ living expenses are paid from the same cash as the EMI, so banks typically deduct them before testing the DSCR. No partners’ drawings are deducted here. What do the partners take out each month?
 
 part-year
-  Average 1.58 over all years, 1.26 over full years ¦ 2026-27 and 2030-31 have only a few instalments but a whole year’s cash, so they raise the average. On the full years alone the average is 1.26, below 1.50. Can you choose a longer tenure or a smaller loan, so that the full years also reach the benchmark?
+  Average 1.58 over all years, 1.26 over full years ¦ Banks may test the full years alone, because 2026-27 and 2030-31 have only a few instalments but a whole year’s cash, which raises the average. On the full years alone the average is 1.26, below 1.50. Can you choose a longer tenure or a smaller loan, so that the full years also reach the benchmark?
 
 thin-profit
-  Profit −5% → DSCR 1.23 in 2026-27 ¦ Banks check whether you can still pay when the profit is lower than planned. If the profit before interest, depreciation and tax falls by 5%, the DSCR in 2026-27 drops to 1.23, below the 1.25 needed. Which confirmed orders or contracts support this profit?
+  Profit −5% → DSCR 1.23 in 2026-27 ¦ Profit can fall below the plan, so banks check whether you can still pay. If the profit before interest, depreciation and tax falls by 5%, the DSCR in 2026-27 drops to 1.23, below the 1.25 needed. Which confirmed orders or contracts support this profit?
 
 thin-rate
-  Rate +1 point → DSCR 1.57 in 2026-27 ¦ Banks check whether you can still pay when the interest rate rises. If it rises by 1 percentage point, the DSCR in 2026-27 drops to 1.57, below the 1.60 needed. Is the interest rate fixed? If not, how will you pay a higher instalment?
+  Rate +1 point → DSCR 1.57 in 2026-27 ¦ The interest rate can rise during the loan, so banks check whether you can still pay. If it rises by 1 percentage point, the DSCR in 2026-27 drops to 1.57, below the 1.60 needed. Is the interest rate fixed? If not, how will you pay a higher instalment?
 
 worst-year
   DSCR 1.01 < 1.25 in 2026-27 ¦ The benchmark asks for cash of 1.25 times the repayments due, which leaves a cushion for a bad year. In 2026-27 the business has ₹4,11,563 to repay ₹4,06,250. 1.25 times that is ₹5,07,813, so it is ₹96,250 short. Can you choose a longer tenure or a smaller loan, or earn more in that year?
@@ -657,15 +656,15 @@ worst-year
 ## cma
 
 cash
-  Closing cash −₹7 lakh in 2027-28 ¦ Your figures pay out ₹7 lakh more cash than the business has in 2027-28, which cannot happen. The balance sheet can be completed only when you show where that ₹7 lakh comes from. Which funds pay for this: more capital, a term loan or a larger limit?
+  Closing cash −₹7 lakh in 2027-28 ¦ A business cannot pay out cash it does not have, so banks expect the closing cash to be zero or more in every year. On your figures, the business pays out ₹7 lakh more than it has in 2027-28. The balance sheet can be completed only when you show where that ₹7 lakh comes from. Which funds pay for this: more capital, a term loan or a larger limit?
 
 creditorDays
-  Creditors 16 days against 46 days in 2025-26 ¦ You pay suppliers in 16 days instead of 46 days, so you need ₹27.75 lakh more of your own or the bank’s money in 2027-28. Why will you pay suppliers sooner than in 2025-26?
-  Creditors 45 days against 31 days in 2025-26 ¦ You pay suppliers in 45 days instead of 31 days, so you need ₹11.63 lakh less of your own or the bank’s money in 2026-27. Why will suppliers wait longer for their money than in 2025-26?
+  Creditors 16 days against 46 days in 2025-26 ¦ Banks compare your creditor days with the audited years, because credit from suppliers reduces the limit you need. You pay suppliers in 16 days instead of 46 days, so you need ₹27.75 lakh more of your own or the bank’s money in 2027-28. Why will you pay suppliers sooner than in 2025-26?
+  Creditors 45 days against 31 days in 2025-26 ¦ Banks compare your creditor days with the audited years, because credit from suppliers reduces the limit you need. You pay suppliers in 45 days instead of 31 days, so you need ₹11.63 lakh less of your own or the bank’s money in 2026-27. Why will suppliers wait longer for their money than in 2025-26?
 
 debtorDays
-  Debtors 30 days against 40 days in 2025-26 ¦ Customers pay in 30 days instead of 40 days, so ₹20.5 lakh less is stuck with them in 2027-28. Why will customers pay sooner than in 2025-26?
-  Debtors 77 days against 40 days in 2025-26 ¦ Customers pay in 77 days instead of 40 days, so ₹52.67 lakh more is stuck with them in 2027-28. Why will customers pay later than in 2025-26?
+  Debtors 30 days against 40 days in 2025-26 ¦ Banks compare your debtor days with the audited years, because the limit pays for what customers owe you. Customers pay in 30 days instead of 40 days, so ₹20.5 lakh less is stuck with them in 2027-28. Why will customers pay sooner than in 2025-26?
+  Debtors 77 days against 40 days in 2025-26 ¦ Banks compare your debtor days with the audited years, because the limit pays for what customers owe you. Customers pay in 77 days instead of 40 days, so ₹52.67 lakh more is stuck with them in 2027-28. Why will customers pay later than in 2025-26?
 
 drawings
   Drawings ₹70 lakh > profit after tax ₹42 lakh ¦ Banks expect drawings to stay within the profit, because anything above it is taken from the capital. Drawings in 2027-28 are ₹28 lakh more than the year’s profit, so the net worth falls. Can the drawings be kept within the profit?
@@ -706,8 +705,8 @@ missing
   2027-28 (projection): the term loans due within 12 months are more than the term loans outstanding
 
 mpbf
-  Limit sought ₹1.25 crore > ₹1.04 crore assessed ¦ The turnover method allows a limit of ₹1.04 crore for 2027-28. You asked for ₹1.25 crore, which is ₹21 lakh more. Can you lower the limit to ₹1.04 crore? If not, what do you need the extra ₹21 lakh for?
-  Limit sought ₹95 lakh > ₹0 assessed ¦ The turnover method puts the working capital you need for 2027-28 at ₹1.78 crore. Your own long-term funds already pay for ₹2.62 crore of current assets, so it allows no bank limit. What do you need the ₹95 lakh limit for?
+  Limit sought ₹1.25 crore > ₹1.04 crore assessed ¦ Banks work out the limit from your sales (the turnover method), because the stock and debtors a business needs grow with its sales. That allows ₹1.04 crore for 2027-28. You asked for ₹1.25 crore, which is ₹21 lakh more. Can you lower the limit to ₹1.04 crore? If not, what do you need the extra ₹21 lakh for?
+  Limit sought ₹95 lakh > ₹0 assessed ¦ The turnover method puts the working capital you need for 2027-28 at ₹1.78 crore. It allows no bank limit, because your own long-term funds already pay for ₹2.62 crore of current assets. What do you need the ₹95 lakh limit for?
   Limit sought ₹95 lakh > ₹0 assessed ¦ You show no sales for 2027-28, so the turnover method allows no bank limit. What do you need the ₹95 lakh limit for?
 
 nwc
@@ -716,11 +715,11 @@ nwc
   Current ratio 1.14 < 1.33 ¦ Banks want your capital and long-term loans to pay for a part of the current assets, so that the business does not run only on short-term borrowing. The benchmark is 5% of the sales, which is ₹66.75 lakh in 2026-27. Long-term funds pay for ₹17.8 lakh of the current assets now, so the business is ₹48.95 lakh short. Can you bring in ₹48.95 lakh as capital or a subordinated loan, and borrow that much less from the bank?
 
 quasi
-  Promoters’ loans ₹5 lakh < ₹15 lakh in 2026-27 ¦ Banks count the promoters’ loans as the owners’ own capital only if they stay in the business until the bank is repaid. These loans fall by ₹10 lakh in 2027-28. Will the promoters leave these loans in, by a letter of subordination?
+  Promoters’ loans ₹5 lakh < ₹15 lakh in 2026-27 ¦ Banks count the promoters’ loans as the owners’ own capital only if the loans stay in the business until the bank is repaid, because money the promoters can take back is still a debt. These loans fall by ₹10 lakh in 2027-28. Will the promoters leave these loans in, by a letter of subordination?
 
 stockDays
-  Stock 91 days against 56 days in 2025-26 ¦ You hold stock for 91 days instead of 56 days, so ₹38.62 lakh more is tied up in stock in 2027-28. Why will you hold stock for longer than in 2025-26?
-  Stock 55 days against 365 days in 2025-26 ¦ You hold stock for 55 days instead of 365 days, so ₹3.39 crore less is tied up in stock in 2027-28. Why will the stock sell faster than in 2025-26?
+  Stock 91 days against 56 days in 2025-26 ¦ Banks compare your stock days with the audited years, because the limit pays for the stock you hold. You hold stock for 91 days instead of 56 days, so ₹38.62 lakh more is tied up in stock in 2027-28. Why will you hold stock for longer than in 2025-26?
+  Stock 55 days against 365 days in 2025-26 ¦ Banks compare your stock days with the audited years, because the limit pays for the stock you hold. You hold stock for 55 days instead of 365 days, so ₹3.39 crore less is tied up in stock in 2027-28. Why will the stock sell faster than in 2025-26?
 
 tolTnw
   TOL/TNW 2.20 > 1 ¦ Banks compare what the business owes with the owners’ own money in it, because a business that runs mainly on borrowed money has little to fall back on in a bad year. In 2027-28 it owes ₹2.04 crore to others, so the benchmark needs a tangible net worth of ₹2.04 crore or more. The business has ₹92.8 lakh, so it is ₹1.11 crore short. Can the promoters’ loans of ₹15 lakh be subordinated to the bank, so that the bank counts them as net worth?
@@ -729,18 +728,18 @@ tolTnw
 ## report
 
 deficit
-  Sales ₹50 lakh − materials ₹35 lakh − fixed costs ₹20 lakh = −₹5 lakh ¦ Banks expect the EMI to be paid from what sales leave after the costs. In the first full year, sales are ₹5 lakh less than the costs, so nothing is left for an EMI. Which costs can be reduced, or how can sales be increased?
+  Sales ₹50 lakh − materials ₹35 lakh − fixed costs ₹20 lakh = −₹5 lakh ¦ The EMI is paid from what sales leave after the costs, so banks expect the sales to cover those first. In the first full year, sales are ₹5 lakh less than the costs, so nothing is left for an EMI. Which costs can be reduced, or how can sales be increased?
 
 limitAboveGap
   Limit ₹20.77 lakh > ₹9.23 lakh, the working-capital gap in 2027-28 ¦ A working-capital limit pays for stock and debtors, less what you owe suppliers (the working-capital gap), so banks do not lend more than that. ₹11.54 lakh of your limit is above it and costs ₹1.21 lakh per year in interest. Can you ask for a lower limit? If not, what do you need the extra ₹11.54 lakh for?
   Limit ₹20.77 lakh > ₹9.23 lakh, the working-capital gap in 2027-28 ¦ A working-capital limit pays for stock and debtors, less what you owe suppliers (the working-capital gap), so banks do not lend more than that. ₹11.54 lakh of your limit is above it. Can you ask for a lower limit? If not, what do you need the extra ₹11.54 lakh for?
 
 loanShare
-  Loan 90.86% of the cost of project > 75% usual for a loan like this ¦ Banks usually lend up to 75% of the project cost and expect the rest from your own funds. You asked for 90.86%, which is ₹8.31 lakh more. Can the promoters bring in this amount?
+  Loan 90.86% of the cost of project > 75% usual for a loan like this ¦ Banks usually lend up to 75% of the project cost and expect the rest from your own funds, so that you share the risk. You asked for 90.86%, which is ₹8.31 lakh more. Can the promoters bring in this amount?
 
 margin
-  Margin in 2029-30 57.5% > 2 × usual 13.9 to 14.2% ¦ You expect to keep far more of your sales, before interest, depreciation and tax, than listed manufacturers do. Have you included every cost?
-  Margin in 2029-30 45.3% > 2 × usual 20 to 22.1% ¦ You expect to keep far more of your sales, before interest, depreciation and tax, than listed services companies do. Have you included every cost?
+  Margin in 2029-30 57.5% > 2 × usual 13.9 to 14.2% ¦ Banks compare your margin with the trade’s, because a high margin often means a cost is left out. You expect to keep far more of your sales, before interest, depreciation and tax, than listed manufacturers do. Have you included every cost?
+  Margin in 2029-30 45.3% > 2 × usual 20 to 22.1% ¦ Banks compare your margin with the trade’s, because a high margin often means a cost is left out. You expect to keep far more of your sales, before interest, depreciation and tax, than listed services companies do. Have you included every cost?
 
 moratoriumLong
   Moratorium 13 months > 5 months to the first sales ¦ Banks give a moratorium until the business starts earning, because it can repay after that. Yours continues for 8 months after sales start. Can the moratorium be shorter? If not, why is it needed for this long?
@@ -871,11 +870,11 @@ home-sliders
   Drag a slider, or tap a figure in the table to type the exact figure. To add several EMIs or salaries, type them with a plus sign between, as in 12000+8500. On a keyboard, press Tab to reach a slider, then move it with the arrow keys or the Page Up, Page Down, Home or End keys.
 
 home-sliders-note
-  Banks allow all your EMIs together up to 60% of your salary (FOIR), so your salary supports a loan of ₹39,19,000.
+  Banks allow all your EMIs together up to 60% of your salary (FOIR), so that the rest is left for living expenses. Your salary then supports a loan of ₹39,19,000.
   Add your date of birth to see your age at the last EMI. For salaried borrowers, 60 is the usual retirement age.
   After your cash, you need ₹39,19,000, which is ₹13,06,000 more than your salary supports. Increase your down payment to ₹22,86,000, or add a co-applicant.
   After your cash, you need ₹50,00,000, which is ₹19,07,000 more than your salary supports. Increase your down payment to ₹31,57,000, or take a longer tenure.
-  A bank may lend up to 80% of this home’s value, which is ₹39,19,000.
+  RBI allows a bank to lend up to 80% of this home’s value, so that the home still covers the loan if prices fall. The most it can lend here is ₹39,19,000.
   So pay at least ₹9,80,000 as down payment. Your salary supports a larger loan of ₹3,91,96,000, but a bank cannot lend more than this limit.
   This home costs ₹48,99,000, which is ₹9,80,000 more than your salary supports. Pay the difference as down payment, or add a co-applicant.
   After your cash, you need to borrow only ₹24,49,000. You could borrow more: your salary supports up to ₹39,19,000, and RBI allows up to ₹39,19,000 on this home.

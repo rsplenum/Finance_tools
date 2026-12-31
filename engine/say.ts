@@ -19,6 +19,6 @@ export interface Falls {
 }
 export function fallsShort({ when, has, due, times, pay, of = 'the repayments due', show, up = (n) => n, level = String(times) }: Falls): string {
   const needs = times * due, what = pay(show(due));
-  const rule = `The benchmark asks for cash of ${level} times ${of}${times > 1 ? ', which leaves a cushion for a bad year' : ''}.`;
+  const rule = `The benchmark asks for cash of ${level} times ${of}${times > 1 ? ', which leaves a cushion for a bad year' : ', so that every instalment can be paid'}.`;
   return `${rule} ${has < 0 ? `${when} the business is ${show(-has)} short of cash even before it can ${what}.` : `${when} the business has ${/^₹0(\.0+)?$/.test(show(has)) ? 'no cash' : show(has)} to ${what}.`} ${times === 1 ? 'So' : `${level} times that is ${show(needs)}, so`} it is ${show(up(needs - has))} short.`;
 }

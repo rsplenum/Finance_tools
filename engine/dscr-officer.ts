@@ -152,7 +152,7 @@ export function dscrOfficerQueries(x: Pick<DscrCase, 'target' | 'def'> & Partial
   // 2. An average that passes only on the part years in it.
   if (t.average !== undefined && s.average !== undefined && s.average >= t.average && full.parts.length && full.average !== undefined && full.average < t.average)
     add({ id: 'part-year', field: 'instalments', tone: tested !== undefined && tested < t.average ? 'stop' : 'ask', eq: `Average ${x2(s.average, t.average)} over all years, ${x2(full.average, t.average)} over full years`,
-      says: `${full.parts.join(' and ')} ${full.parts.length > 1 ? 'have' : 'has'} only a few instalments but a whole year’s cash, so ${full.parts.length > 1 ? 'they raise' : 'it raises'} the average. On the full years alone the average is ${x2(full.average, t.average)}, below ${at(t.average)}.`,
+      says: `Banks may test the full years alone, because ${full.parts.join(' and ')} ${full.parts.length > 1 ? 'have' : 'has'} only a few instalments but a whole year’s cash, which raises the average. On the full years alone the average is ${x2(full.average, t.average)}, below ${at(t.average)}.`,
       question: 'Can you choose a longer tenure or a smaller loan, so that the full years also reach the benchmark?', is: full.average, norm: t.average, by: Math.max(0, t.average * full.service - full.available), unit: 'times' });
 
   if (!c) return out;
@@ -161,7 +161,7 @@ export function dscrOfficerQueries(x: Pick<DscrCase, 'target' | 'def'> & Partial
   if (c.proj.some(known) && c.proj.every((y) => !(y.drawings ?? 0))) {
     const firm = c.proj[0].taxBy === 'firm';
     add({ id: 'no-drawings', field: 'drawings', tone: 'ask', eq: `${firm ? 'Partners’' : 'Household'} drawings ₹0`,
-      says: `No ${firm ? 'partners’' : 'household'} drawings are deducted from the cash flow. Banks typically deduct living expenses from the cash before testing the DSCR.`,
+      says: `The ${firm ? 'partners’' : 'family’s'} living expenses are paid from the same cash as the EMI, so banks typically deduct them before testing the DSCR. No ${firm ? 'partners’' : 'household'} drawings are deducted here.`,
       question: firm ? 'What do the partners take out each month?' : 'What does the household take out each month, or which other income pays for it?', is: 0, unit: 'rupees' });
   }
 
@@ -185,14 +185,14 @@ export function dscrOfficerQueries(x: Pick<DscrCase, 'target' | 'def'> & Partial
     const { alone, terms, other } = debts, byMin = t.minimum !== undefined && terms.minimum!.dscr < t.minimum;
     const [a, b, n, what] = byMin ? [alone.minimum!.dscr, terms.minimum!.dscr, t.minimum as number, 'Lowest DSCR'] : [alone.average as number, terms.average as number, t.average as number, 'Average DSCR'];
     add({ id: 'existing-debt', field: 'running', tone: 'stop', eq: `${what} ${x2(a, n)} on the new loan alone, ${x2(b, n)} with existing loans`,
-      says: `The new loan alone meets the benchmark. ${other ? `The existing loans also need ${rs(Math.round(other.amount))} in ${other.fy}, so` : 'With the existing loans added,'} the ${byMin ? 'lowest' : 'average'} DSCR falls to ${x2(b, n)}, below ${at(n)}.`,
-      question: 'Can you close an existing loan, or extend its tenure, before you take this one?', ...(other ? { fy: other.fy, by: other.amount } : {}), is: b, norm: n, unit: 'times' });
+      says: `The cash that repays the new loan also pays your existing loans, so banks test the DSCR on all of them together. The new loan alone meets the benchmark. ${other ? `The existing loans also need ${rs(Math.round(other.amount))} in ${other.fy}, so` : 'With the existing loans added,'} the ${byMin ? 'lowest' : 'average'} DSCR falls to ${x2(b, n)}, below ${at(n)}.`,
+      question: 'Can you close an existing loan, or extend its tenure, before you take the new loan?', ...(other ? { fy: other.fy, by: other.amount } : {}), is: b, norm: n, unit: 'times' });
   }
   if (debts.all && meets(debts.terms) && !meets(debts.all) && debts.all.minimum && debts.terms.minimum) {
     const byMin = t.minimum !== undefined && debts.all.minimum.dscr < t.minimum;
     const [a, b, n, what] = byMin ? [debts.terms.minimum.dscr, debts.all.minimum.dscr, t.minimum as number, 'Lowest DSCR'] : [debts.terms.average as number, debts.all.average as number, t.average as number, 'Average DSCR'];
     add({ id: 'all-borrowings', field: 'interestOther', tone: 'ask', eq: `${what} ${x2(a, n)} on term loans, ${x2(b, n)} on all borrowings`,
-      says: `With the working-capital interest counted as debt service too, the ratio falls below ${at(n)}. Some banks calculate it this way.`,
+      says: `The cash that repays the term loans also pays the working-capital interest, so some banks add that interest to the debt service. The ratio then falls below ${at(n)}.`,
       question: 'Does the bank test term loans alone, or every borrowing?', fy: debts.all.minimum.fy, is: b, norm: n, unit: 'times' });
   }
 
@@ -200,10 +200,10 @@ export function dscrOfficerQueries(x: Pick<DscrCase, 'target' | 'def'> & Partial
   const held = [c.loan, ...(c.loan.alongside?.loans ?? [])].map(holidayBurden).filter((h): h is HolidayBurden => !!h && (h.months > Q.holidayMonths || (h.pct ?? 0) >= Q.addedPct)).sort((a, b) => (b.added ?? b.paid ?? 0) - (a.added ?? a.paid ?? 0))[0];
   if (held) add(held.added !== undefined
     ? { id: 'moratorium', field: 'moratoriumMonths', tone: 'ask', eq: `${held.months}-month moratorium: ${rs(Math.round(held.added))} of interest capitalised`,
-      says: `During the ${held.months}-month moratorium, ${rs(Math.round(held.added))} of interest is added to the loan. This raises each instalment by ${rs(Math.round(held.adds as number))}.`,
+      says: `Interest continues during a moratorium, so banks add it to the loan if you do not pay it every month. In ${held.months} months that adds ${rs(Math.round(held.added))}, which raises each instalment by ${rs(Math.round(held.adds as number))}.`,
       question: 'Can you pay the interest every month during the moratorium, or choose a shorter one?', is: held.months, norm: Q.holidayMonths, by: held.added, unit: 'months' }
     : { id: 'moratorium', field: 'moratoriumMonths', tone: 'ask', eq: `${held.months} months’ moratorium > ${Q.holidayMonths}`,
-      says: `The moratorium is ${held.months} months; banks usually allow ${Q.holidayMonths}.${Math.round(held.paid ?? 0) ? ` You must still pay ${rs(Math.round(held.paid ?? 0))} of interest during it.` : ''}`,
+      says: `Banks usually allow a moratorium of up to ${Q.holidayMonths} months, so that repayment starts soon after the project begins to earn. Yours is ${held.months} months${Math.round(held.paid ?? 0) ? `, and you must still pay ${rs(Math.round(held.paid ?? 0))} of interest during it` : ''}.`,
       question: 'Why does the project need this long, and from what money will you pay the interest?', is: held.months, norm: Q.holidayMonths, by: held.paid, unit: 'months' });
 
   // 7. A case that passes with little in hand.
@@ -211,9 +211,9 @@ export function dscrOfficerQueries(x: Pick<DscrCase, 'target' | 'def'> & Partial
     const thin = (press: DscrPress) => { const m = runSeat(c, {}, press)?.statement.minimum; return m && m.dscr < (t.minimum as number) ? m : undefined; };
     const rate = thin({ ratePoints: Q.ratePoints }), profit = thin({ profitPct: Q.profitPct });
     if (rate) add({ id: 'thin-rate', field: 'ratePct', tone: 'ask', eq: `Rate +${Q.ratePoints} point → DSCR ${x2(rate.dscr, t.minimum)} in ${rate.fy}`,
-      says: `Banks check whether you can still pay when the interest rate rises. If it rises by ${Q.ratePoints} percentage point, the DSCR in ${rate.fy} drops to ${x2(rate.dscr, t.minimum)}, below the ${at(t.minimum)} needed.`, question: 'Is the interest rate fixed? If not, how will you pay a higher instalment?', fy: rate.fy, is: rate.dscr, norm: t.minimum, unit: 'times' });
+      says: `The interest rate can rise during the loan, so banks check whether you can still pay. If it rises by ${Q.ratePoints} percentage point, the DSCR in ${rate.fy} drops to ${x2(rate.dscr, t.minimum)}, below the ${at(t.minimum)} needed.`, question: 'Is the interest rate fixed? If not, how will you pay a higher instalment?', fy: rate.fy, is: rate.dscr, norm: t.minimum, unit: 'times' });
     if (profit) add({ id: 'thin-profit', field: 'pbdit', tone: 'ask', eq: `Profit −${Q.profitPct}% → DSCR ${x2(profit.dscr, t.minimum)} in ${profit.fy}`,
-      says: `Banks check whether you can still pay when the profit is lower than planned. If the profit before interest, depreciation and tax falls by ${Q.profitPct}%, the DSCR in ${profit.fy} drops to ${x2(profit.dscr, t.minimum)}, below the ${at(t.minimum)} needed.`, question: 'Which confirmed orders or contracts support this profit?', fy: profit.fy, is: profit.dscr, norm: t.minimum, unit: 'times' });
+      says: `Profit can fall below the plan, so banks check whether you can still pay. If the profit before interest, depreciation and tax falls by ${Q.profitPct}%, the DSCR in ${profit.fy} drops to ${x2(profit.dscr, t.minimum)}, below the ${at(t.minimum)} needed.`, question: 'Which confirmed orders or contracts support this profit?', fy: profit.fy, is: profit.dscr, norm: t.minimum, unit: 'times' });
   }
   return out;
 }

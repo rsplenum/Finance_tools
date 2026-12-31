@@ -51,6 +51,12 @@ export const CIRCULAR = [
   [/\bequity injection\b|\bskin in (?:the )?game\b/i, 'say margin (down payment) from own sources'], [/\bpaychecks?\b/i, 'say monthly salary'],
   [/\bappraisal guess\b|\bassessed worth\b/i, 'say market value'], [/\bgrace window\b|\bpayment pause\b/i, 'say moratorium'],
   [/\bwork-life cutoff\b/i, 'say exit age'], [/\brefinance swap\b|\bloan switch\b/i, 'say loan takeover (balance transfer)'],
+  [/(?:₹ ?[\d,.]+(?: (?:lakh|crore))?|\b(?:EMI|rent|salary|income|pension)),? p\.m\.?(?=\W|$)/i, 'say per month (/mo in a chip)'],
+  [/\bcash outlay\b/i, 'say margin (down payment) from own sources'], [/\bhome price\b/i, 'say market value, or the price of the home'],
+  [/(?<!obligations? to )\bincome ratio\b|\bdebt load\b/i, 'say FOIR'], [/\bowner(?:[’']s)? profit\b/i, 'say cash profit (PAT + depreciation)'],
+  [/\bextra pay\b|\bpay spike\b/i, 'say one-time or ad-hoc payments'], [/\b(?:graduated|declining) pay(?:ment)?s?\b|\bnegotiated repayment\b/i, 'say step-up EMI, equal principal'],
+  [/\brate shock\b|\bbuffer room\b/i, 'say headroom for rate hikes'], [/\bhouse inspection\b|\btitle check\b/i, 'say valuation report, Legal Scrutiny Report'],
+  [/\bcut-backs?\b|\bNTHP stipulation\b/i, 'say net take-home pay'], [/\bnet of tax before deducting\b/i, 'say cash profit (PAT + depreciation)'],
   [/\bdebt item\b/i, 'name the loan by its kind'], [/\bfree earnings\b/i, 'say cash profit (PAT + depreciation)'],
 ];
 export const circularHits = (s) => CIRCULAR.flatMap(([re, say]) => { const m = s.match(re); return m ? [`"${m[0]}": ${say}`] : []; });
@@ -63,13 +69,22 @@ export const copyHits = (s) => [...unitHits(s), ...namedLoanHits(s), ...circular
 /**
  * The three parts every callout and warning needs, in this order: the rule and its reason, the reader's own figures, the
  * action. Returns the parts a finished callout lacks. It finds a part that is missing; it cannot say that one is good.
+ *
+ * The rule and its reason are asked for apart. "You must pay 40% yourself (the bank's margin)" names a rule and leaves out
+ * why, which is the fault the standard opens with; and "so your loan is ₹36 lakh" gives a result, never a reason.
  */
-const RULE = /\b(?:banks?|RBI|NBFC|benchmarks?|because|since|so that|usually|typically|scheme|rule|guidelines?|must|has to|have to|cannot|allows?|requires?|method|expects?|tests?|counts?)\b|, so\b|\bto (?:allow|protect|cover|keep|make)\b/i;
+const RULE = /\b(?:banks?|RBI|NBFC|benchmarks?|usually|typically|scheme|rule|guidelines?|must|has to|have to|cannot|should|allows?|requires?|(?:turnover|second) method)\b/i;
+const WHY = new RegExp([
+  '\\b(?:because|since|so that|otherwise|which leaves)\\b', // the cause, or what the rule is for
+  '\\bto (?:allow for|avoid|protect|cover|keep|make sure)\\b',
+  ', so (?:(?:the|a|many|most|some) )?(?:banks?|RBI|benchmark|scheme|(?:turnover|second) method)\\b', // the fact first, then the rule it leads to
+].join('|'), 'i');
 const DO = 'add|ask|attach|borrow|bring|check|choose|clear|close|collect|confirm|correct|cut|draw|enter|explain|extend|find|get|give|increase|join|keep|leave|lower|make|move|pay|plan|prepare|put|raise|reduce|repay|review|show|shorten|spread|submit|take|tell|use|wait|write';
 const ACTION = new RegExp(`\\?["’”)]*\\s*$|(?:^|[.;:] )(?:Either )?(?:${DO})\\b|\\b(?:can|could|may|to|please|so|and|or) (?:also |still |either )?(?:${DO})\\b|\\b(?:${DO.split('|').map((v) => `${v.replace(/e$/, '')}ing`).join('|')}|putting|cutting|getting) (?!cash|balance|stock|date)`, 'i');
 export function calloutGaps(text) {
   const gaps = [];
-  if (!RULE.test(text)) gaps.push('the rule (what banks check, and why)');
+  if (!RULE.test(text)) gaps.push('the rule (what banks check)');
+  if (!WHY.test(text)) gaps.push('the reason for the rule');
   if (!/\d/.test(text)) gaps.push('the reader’s figures');
   if (!ACTION.test(text)) gaps.push('the action');
   return gaps;

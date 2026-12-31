@@ -163,9 +163,9 @@ function Balance({ c, keep }: { c: ClosureRow; keep: NonNullable<BoardProps['onB
     {bad && <span role="alert" class="text-warn">Type an amount, like 2,40,000 or 2.4 L.</span>}</div>;
 }
 /** Why closing a loan helps, and what "Net" is where a row shows one. */
-export const closingLead = (rows: ClosureRow[]): string => `Banks do not deduct a closed loan’s EMI, so you can borrow more.${rows.some((c) => !c.soon && c.extra >= 1 && c.net !== undefined) ? ' Net is the extra loan minus its balance.' : ''}`;
+export const closingLead = (rows: ClosureRow[]): string => `After you close a loan, banks no longer deduct its EMI, so you can borrow more.${rows.some((c) => !c.soon && c.extra >= 1 && c.net !== undefined) ? ' “Net” is that increase less the balance you pay to close the loan.' : ''}`;
 /** Why the loans about to end are not worth closing, said once for all of them. */
-export const soonSaid = (names: string[]): string => `Banks usually do not deduct an EMI that ends within 12 months, so closing ${names.length ? andList(names) : 'it'} does not increase your loan.`;
+export const soonSaid = (names: string[]): string => `An EMI that ends within 12 months stops soon after the new loan starts, so banks usually do not deduct it. Closing ${names.length ? andList(names) : 'that loan'} therefore does not increase your loan.`;
 /** What a loan's row cannot say in figures: why closing it adds nothing or costs more than it adds. Nothing where the figures say it all. */
 export function closureSaid(c: ClosureRow): string {
   if (c.soon) return '';

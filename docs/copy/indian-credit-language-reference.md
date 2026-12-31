@@ -13,18 +13,18 @@
 ## 1. The Three Voices of Finance Copy (Root-Cause Rule)
 
 LLMs fail at Indian finance copy in two opposite ways:
-1. **Telegraphic AI Slop:** Translating code variables literally into broken English (*"Expected rent a month is counted at ₹40,000 of ₹66,667 a month"*, *"₹61,42,000 − ₹47,14,000 = ₹14,28,000 less"*). It omits the *why*, sounds robotic, and confuses borrowers and credit officers alike.
+1. **Telegraphic AI Slop:** Translating code variables literally into broken English (*"Expected rent a month is counted at ₹40,000 of ₹66,667 a month"*, *"₹61,42,000 − ₹56,29,000 = ₹5,13,000 less"*). It omits the *why*, sounds robotic, and confuses borrowers and credit officers alike.
 2. **Bureaucratic Circular-ese:** Copying passive bank-circular legalese (*"obtention of LSR"*, *"extant guidelines in vogue"*, *"requisite margin to be ensured"*, *"availment of facility"*). It is accurate but alienating.
 3. **The ArthaGanit Voice ("Credit Officer Across the Desk"):** Uses **exact Indian banking nouns and underwriting logic**, explained in **plain, active, cause-and-effect English**—as if a calm, experienced credit officer were walking an applicant or CA through their file across a desk.
 
 ### The Mandatory 3-Part Structure for Every Callout & Warning
 Whenever the app explains a limit, haircut, shortfall, or bank check, follow this exact sequence:
-1. **State the rule (the *why*):** What banks check and why it matters.
+1. **State the rule and its reason (the *why*):** What banks check, and what goes wrong without it. A result is not a reason: "You must pay 40% yourself, so the bank lends at most 60%" leaves the reader asking why.
 2. **Apply it to the user's exact numbers:** Show the impact clearly in rupees/months.
 3. **State the practical action:** What the applicant can do to improve or satisfy it.
 
-> **Bad (AI Slop):** `₹61,42,000 − ₹47,14,000 = ₹14,28,000 less. An income that stops during the loan reduces eligibility by ₹14,28,000.`  
-> **Good (ArthaGanit Voice):** `Because your loan must be repaid before retirement at age 60 (22 years left instead of 30), your maximum eligible loan drops by ₹14.28 lakh (from ₹61.42 lakh to ₹47.14 lakh). Adding a younger earning co-applicant can extend the tenure.`
+> **Bad (AI Slop):** `₹61,42,000 − ₹56,29,000 = ₹5,13,000 less. An income that stops during the loan reduces eligibility by ₹5,13,000.`  
+> **Good (ArthaGanit Voice):** `Because your loan must be repaid before retirement at age 60 (22 years left instead of 30), your maximum eligible loan drops by ₹5.13 lakh (from ₹61.42 lakh to ₹56.29 lakh). Adding a younger earning co-applicant can extend the tenure.`
 
 ---
 
@@ -127,7 +127,7 @@ Every secured loan amount in Indian banking is the **lowest of three independent
 | # | Scenario | Ban (AI Slop / Circular-ese) | Use (ArthaGanit Standard) |
 |---|---|---|---|
 | 1 | **Expected rent haircut** | `Expected rent a month is counted at ₹40,000 of ₹66,667 a month.` | `Banks typically count 60% of expected rent (₹40,000 per month out of ₹66,667 per month) to allow for vacancy and upkeep, subject to a valuer's rent estimate.` |
-| 2 | **Retirement tenure cap** | `₹61,42,000 − ₹47,14,000 = ₹14,28,000 less. An income that stops during the loan reduces eligibility.` | `Because the loan must end by retirement at age 60 (22 years left instead of 30), your maximum eligible loan drops by ₹14.28 lakh (from ₹61.42 lakh to ₹47.14 lakh). Adding a younger earning co-applicant can extend the tenure.` |
+| 2 | **Retirement tenure cap** | `₹61,42,000 − ₹56,29,000 = ₹5,13,000 less. An income that stops during the loan reduces eligibility.` | `Because the loan must end by retirement at age 60 (22 years left instead of 30), your maximum eligible loan drops by ₹5.13 lakh (from ₹61.42 lakh to ₹56.29 lakh). Adding a younger earning co-applicant can extend the tenure.` |
 | 3 | **Running EMI impact** | `Loan 1: ₹10,956 a month. Closing ₹30,696 a month in existing EMIs adds ₹52,86,000.` | `If you close Personal loan 1 (₹10,956 per month) and Vehicle loan 1 (₹11,152 per month), banks no longer deduct ₹22,108 per month from your repayment capacity, so your home loan can be up to ₹25.56 lakh larger, subject to the property's LTV limit.` |
 | 4 | **Foreclosure gain** | `Loan closure net benefit positive.` | `If you pay ₹7.00 lakh to close Personal loan 1 (₹15,000 per month), its EMI is no longer deducted and your home loan can be ₹17.35 lakh larger over 20 years. After paying the ₹7.00 lakh, you have ₹10.35 lakh more for the purchase, which lowers your down payment.` |
 | 5 | **Short-tenure EMI** | `Loan 2 ends in 9 months.` | `Vehicle loan 1 (₹8,500 per month) has only 9 EMIs left. Most banks exclude EMIs ending within 12 months from FOIR, so you may not need to close it before applying.` |
@@ -148,4 +148,5 @@ Every secured loan amount in Indian banking is the **lowest of three independent
 2. **Named-loan check:** a bare `Loan 1` or `Loan 2` fails, in a string and in a template that would print one. Write the type: `Personal loan 1 (₹10,956/mo)`, `Term loan 2`, `Existing loan 1` where no type is asked.
 3. **Circular-ese blocklist:** `obtention`, `extant`, `availment`, `hereinabove`, `per mensem`, `requisite margin`, `in vogue`, and the US-isms and code words of section 2's "Ban" columns.
 4. **Bank-agnostic guard:** a bank's name, a bank's own scheme name, or an internal sanctioning committee's acronym fails, in the pages, the reports and the skills. The names themselves are not written here: this repo is public.
-5. **Three-part check:** every callout a tool can raise is read with its figures in and must state the rule, the user's figures and the action (section 1). A callout with a part missing fails (`calloutGaps`, `scripts/copy-rules.mjs`).
+5. **Three-part check:** every callout a tool can raise is read with its figures in and must state the rule, its reason, the user's figures and the action (section 1), on the ordinary cases and on those with a figure nil, halved or tripled. A callout with a part missing fails (`calloutGaps`, `scripts/copy-rules.mjs`; `tests/copy-deck.test.ts`).
+6. **The examples add up:** the worked figures in section 4 are computed again by the annuity formula at 8.45% p.a. (`tests/copy-hygiene.test.ts`). The retirement pair was corrected on 31-12-2026: 22 years instead of 30 lowers a ₹61.42 lakh loan to ₹56.29 lakh, not to ₹47.14 lakh, which would take about 14 years 7 months.

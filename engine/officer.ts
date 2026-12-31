@@ -72,7 +72,7 @@ export function officerQueries(x: ReportInput, a: OfficerAsk): OfficerQuery[] {
   if (op?.state === 'deficit') {
     const less = [`materials ${rs(op.variable)}`, `fixed costs ${rs(op.fixed)}`, ...(op.drawings > 0 ? [`drawings ${rs(op.drawings)}`] : [])].join(' − ');
     out.push({ id: 'deficit', field: 'fixedCosts', tone: 'stop', is: op.left, norm: 0, by: op.short, unit: 'rupees',
-      eq: `Sales ${rs(op.sales)} − ${less} = −${rs(op.short)}`, says: `Banks expect the EMI to be paid from what sales leave after the ${op.drawings > 0 ? 'costs and drawings' : 'costs'}. In the first full year, sales are ${rs(op.short)} less than the ${op.drawings > 0 ? 'costs and drawings' : 'costs'}, so nothing is left for an EMI.`, question: 'Which costs can be reduced, or how can sales be increased?' });
+      eq: `Sales ${rs(op.sales)} − ${less} = −${rs(op.short)}`, says: `The EMI is paid from what sales leave after the ${op.drawings > 0 ? 'costs and drawings' : 'costs'}, so banks expect the sales to cover those first. In the first full year, sales are ${rs(op.short)} less than the ${op.drawings > 0 ? 'costs and drawings' : 'costs'}, so nothing is left for an EMI.`, question: 'Which costs can be reduced, or how can sales be increased?' });
   }
 
   // 2. The loan's share of the cost of project against the scheme's or the usual one (PR-10).
@@ -86,7 +86,7 @@ export function officerQueries(x: ReportInput, a: OfficerAsk): OfficerQuery[] {
       cut = Math.floor(((x.loan.amount ?? 0) - v.over / (1 + base.perLoan.lent - (v.to / 100) * base.perLoan.cost)) / 1000) * 1000;
     out.push({ id: 'loanShare', field: 'loan.amount', tone: 'ask', is: v.pct, norm: v.to, by: v.over, unit: 'percent', ...(cut > 0 ? { mend: cut } : {}),
       eq: `Loan ${is}% of the cost of project > ${norm}% ${a.of === 'msme' && !a.scheme || a.of === 'farm' || a.of === 'trading' ? 'usual' : 'most'} for ${whose}`,
-      says: `${a.marginPct !== undefined ? `With your bank’s margin, the loan can be up to ${norm}% of the project cost` : whose === 'a loan like this' ? `Banks usually lend up to ${norm}% of the project cost and expect the rest from your own funds` : `${whose} allows a loan of up to ${norm}% of the project cost`}. You asked for ${is}%, which is ${rs(v.over)} more.`, question: 'Can the promoters bring in this amount?' });
+      says: `${a.marginPct !== undefined ? `With your bank’s margin, the loan can be up to ${norm}% of the project cost, so that you share the risk` : whose === 'a loan like this' ? `Banks usually lend up to ${norm}% of the project cost and expect the rest from your own funds, so that you share the risk` : `${whose} allows a loan of up to ${norm}% of the project cost, so that you share the risk`}. You asked for ${is}%, which is ${rs(v.over)} more.`, question: 'Can the promoters bring in this amount?' });
   }
 
   // 3. A working-capital limit far above the year's gap (SIM22d).
