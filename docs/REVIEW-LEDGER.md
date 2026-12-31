@@ -31,6 +31,12 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-122 (31-12-2026), the home film’s pictures, made again from nothing.** "Can you reimagine the visual cinematography? Grounds up. Keep the voiceover, the script, and the music as it is … Can you give me a radically different view? I give you complete freedom."
+
+| # | In Rahul's words | Seen before | Answer | Skill | State |
+|---|---|---|---|---|---|
+| 1 | "the cinematography, the visuals, the animations, the design, the transitions, the drawings" | | One day at an observatory, first light to night, built and lit in 3D (`video/src/sun/`). A ratio is the shadow a ledge throws on a wall; the bank’s minimum is a brass line across it. Nothing of V5’s pictures is used; the voice, words and music are V5’s, untouched | film-craft | built, waits for Rahul’s eye |
+
 **UX-121 (31-12-2026), the name in the home film’s voiceover.** "the voiceover pronunciation of arthaganit towards the beginning and end is overlaid with another voice speaking arthaganit, let's just keep the pronunciation as it is in the voiceover. Fix it merge it."
 
 | # | In Rahul's words | Seen before | Answer | Skill | State |
