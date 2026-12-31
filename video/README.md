@@ -1,10 +1,12 @@
 # The films
 
-**The home’s film** is `src/sun/`: one day, from first light to night, at an observatory built of the reports. A ratio is the shadow a ledge throws on a wall, and the bank’s minimum is a brass line across it, so a figure passes when its shadow crosses the line. Every ledge is cut to its own figure ÷ its own minimum, so one line serves them all. `engine.ts` is the light and the camera, `kit.ts` the parts, `sets.ts` the eleven places, `film.ts` the cut. Each frame is worked out from its own time. The figures are read from `src/kiran.json`, never typed.
+Every film home has had, and which one it shows: `VERSIONS.md`.
+
+**Version 6 of the home’s film** is `src/sun/`: one day, from first light to night, at an observatory built of the reports. A ratio is the shadow a ledge throws on a wall, and the bank’s minimum is a brass line across it, so a figure passes when its shadow crosses the line. Every ledge is cut to its own figure ÷ its own minimum, so one line serves them all. `engine.ts` is the light and the camera, `kit.ts` the parts, `sets.ts` the eleven places, `film.ts` the cut. Each frame is worked out from its own time. The figures are read from `src/kiran.json`, never typed.
 
 ```
 node scripts/sun-look.mjs <new folder> 5.1,33.0 --w 800 --passes 8       # single moments, in seconds, while working
-node scripts/sun-film.mjs                                                 # the whole film into site/public/film/ (it goes on where it stopped)
+node scripts/sun-film.mjs                                                 # the whole film into site/public/film/v6/ (it goes on where it stopped)
 ```
 
 Video 1: the 66-second product film (1,991 frames at 30 a second), in two shapes and three acts, on warm paper and deep navy in turn. One file of reports keeps changing: a dossier, a tray of seven parts, five questions, four projected statements, the engine’s rule check, the live cockpit, a loupe on two equal totals, the formula bar, three files (a folio on the wide film, a deck of whole pages on the tall one), one browser tab. The voice sets every cue. A workspace of its own: nothing in `site/`, `engine/` or `worker/` imports it, and the root `npm test` and `npm run build` do not touch it.

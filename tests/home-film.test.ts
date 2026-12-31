@@ -3,7 +3,7 @@
  * carries captions and a real poster; and the name's Devanagari word never widens its box (the gap Safari showed).
  */
 import { describe, expect, it } from 'vitest';
-import { readFileSync, statSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { grown, runs, smallest } from '../site/src/home/explainer';
 
 const read = (p: string) => readFileSync(p, 'utf8');
@@ -30,9 +30,10 @@ describe('the film grows with the scroll', () => {
 
 describe('the film’s files', () => {
   const page = read('site/src/home/Explainer.astro');
-  it('every file named is there, and within the host’s 25 MiB', () => {
-    const files = [...page.matchAll(/"(\/film\/[^"]+)"/g)].map((m) => m[1]);
-    expect(files.length).toBe(4);
+  it('every version kept is whole, the one shown among them, each file within the host’s 25 MiB', () => {
+    const shown = page.match(/VERSION = '(v\d+)'/)![1], kept = readdirSync('site/public/film').filter((d) => /^v\d+$/.test(d));
+    expect(kept).toContain(shown);
+    const files = ['/film/arthaganit.vtt', ...kept.flatMap((v) => ['.mp4', '-small.mp4', '.webp'].map((e) => `/film/${v}/arthaganit${e}`))];
     for (const f of files) expect(statSync(`site/public${f}`).size).toBeLessThan(25 * 1024 * 1024);
   });
   it('waits to load, plays inline and muted, and carries captions in order', () => {

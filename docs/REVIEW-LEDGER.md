@@ -35,7 +35,8 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 | # | In Rahul's words | Seen before | Answer | Skill | State |
 |---|---|---|---|---|---|
-| 1 | "the cinematography, the visuals, the animations, the design, the transitions, the drawings" | | One day at an observatory, first light to night, built and lit in 3D (`video/src/sun/`). A ratio is the shadow a ledge throws on a wall; the bank’s minimum is a brass line across it. Nothing of V5’s pictures is used; the voice, words and music are V5’s, untouched | film-craft | built, waits for Rahul’s eye |
+| 1 | "the cinematography, the visuals, the animations, the design, the transitions, the drawings" | | One day at an observatory, first light to night, built and lit in 3D (`video/src/sun/`). A ratio is the shadow a ledge throws on a wall; the bank’s minimum is a brass line across it. Nothing of V5’s pictures is used; the voice, words and music are V5’s, untouched | film-craft | done, merged on Rahul’s word |
+| 2 | "merge it but keep the previous video as well mark them as versions" | | Each film has its own numbered folder in `site/public/film/` (v5, v6), listed in `video/VERSIONS.md`; one word in `Explainer.astro` says which one home shows | film-craft | done |
 
 **UX-121 (31-12-2026), the name in the home film’s voiceover.** "the voiceover pronunciation of arthaganit towards the beginning and end is overlaid with another voice speaking arthaganit, let's just keep the pronunciation as it is in the voiceover. Fix it merge it."
 

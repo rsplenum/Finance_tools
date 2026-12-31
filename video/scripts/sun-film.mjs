@@ -2,14 +2,14 @@
  * Renders the home's film: `node scripts/sun-film.mjs [--passes 12] [--sound file.wav]`.
  * It is drawn in pieces of 60 frames, a few at a time (--hands 4), into out/sun/. A piece already there is kept, so a stopped render goes on
  * where it was; empty out/sun/ after changing a set. With every piece there it joins them, lays under them the sound the film on the site already has, copied bit for bit (or --sound), and writes
- * the two sizes and the poster into site/public/film/.
+ * the two sizes and the poster into site/public/film/v6/.
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { bundle } from '@remotion/bundler';
 import { renderMedia, selectComposition } from '@remotion/renderer';
-const ROOT = fileURLToPath(new URL('..', import.meta.url)), OUT = `${ROOT}out/sun`, SITE = `${ROOT}../site/public/film`, opt = (n, d) => { const i = process.argv.indexOf(`--${n}`); return i < 0 ? d : process.argv[i + 1]; };
+const ROOT = fileURLToPath(new URL('..', import.meta.url)), OUT = `${ROOT}out/sun`, SITE = `${ROOT}../site/public/film/v6`, opt = (n, d) => { const i = process.argv.indexOf(`--${n}`); return i < 0 ? d : process.argv[i + 1]; };
 const passes = Number(opt('passes', 12)), given = opt('sound', null), sound = given ?? `${OUT}/sound.m4a`, STEP = 60, browser = process.env.CHROME ?? (existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : null);
 mkdirSync(OUT, { recursive: true });
 const inputProps = { passes, shadow: 2048, sound: false }, chromiumOptions = { gl: 'swangle' }, common = { inputProps, chromiumOptions, browserExecutable: browser, chromeMode: 'chrome-for-testing', timeoutInMilliseconds: 240000 };
