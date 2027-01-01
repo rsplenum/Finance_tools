@@ -103,17 +103,22 @@ export function StepBar({ steps, at, onGo, label = LABEL, tid }: {
   useEffect(() => {
     const ol = list.current, b = ol?.querySelectorAll<HTMLElement>(':scope > li > button')[at];
     if (!ol || !b) return;
+    // A side with more steps past it fades, so a pill cut by the edge reads as a row to slide, never as a fault (UX-128).
+    const edges = () => { const most = ol.scrollWidth - ol.clientWidth;
+      ol.toggleAttribute('data-more-left', most > 1 && ol.scrollLeft > 1); ol.toggleAttribute('data-more-right', most > 1 && ol.scrollLeft < most - 1); };
     const show = () => {
-      if (ol.scrollWidth <= ol.clientWidth) return;
+      if (ol.scrollWidth <= ol.clientWidth) return edges();
       const row = ol.getBoundingClientRect(), pill = b.getBoundingClientRect();
       if (pill.right + 16 > row.right) ol.scrollLeft += pill.right + 16 - row.right;
       else if (pill.left - 16 < row.left) ol.scrollLeft -= row.left - pill.left + 16;
+      edges();
     };
     show();
+    ol.addEventListener('scroll', edges, { passive: true });
     const seen = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(show);
     ol.querySelectorAll(':scope > li').forEach((li) => seen?.observe(li));
     seen?.observe(ol);
-    return () => seen?.disconnect();
+    return () => { ol.removeEventListener('scroll', edges); seen?.disconnect(); };
   }, [at, steps.length]);
   useEffect(() => {
     const ol = list.current;

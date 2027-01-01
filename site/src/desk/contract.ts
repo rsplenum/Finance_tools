@@ -37,6 +37,8 @@ export interface OfficerAsked<Id extends string = string, Q extends string = str
   id: Q; step: Id; box: string; tone: 'stop' | 'ask'; brief: string; eq?: string; says: string; question: string;
   /** Said again under the means of finance on At a glance: a limit on the loan's share that the case passes. */
   glance?: string;
+  /** What puts it right, one tap each, before Change (UX-128). */
+  fixes?: { label: string; go: () => void }[];
 }
 /** The query a tap on Review goes to: its card in the case notes, scrolled to and lit; `n` counts the taps. */
 export interface Lit { id: string; n: number }
@@ -107,6 +109,8 @@ export interface OfficerAdapter {
   /** The document, once the figures are ready: the PDF's own pages (doc/sheets.ts), the ways into them, and the row with the download. `glance` is its
    * one-page summary when it is not laid out as the project report's (`glancePart`). */
   paper?: { doc: Doc; report: Report; marks: PadMark[]; files?: ComponentChildren; glance?: Part };
+  /** What the case notes show while nothing is answered, in place of their one line; `leave` closes the pad on a phone first. */
+  first?: (leave: (go: () => void) => void) => ComponentChildren;
   /** The drawings the document's cover can wear; left out, the cover is its typeset page. */
   cover?: { picked?: CoverPicked; guess: Trade; /** What is typed onto the cover, over the choice of covers. */ details?: ComponentChildren; onPick: (c: CoverPicked | undefined) => void };
 }

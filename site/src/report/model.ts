@@ -698,7 +698,7 @@ export const tidyPlain = (t: string, count = false) => {
   if (n === undefined || !Number.isFinite(n)) return t.trim();
   return count ? inr(n, Number.isInteger(n) || Math.abs(n) >= 100 ? 0 : 2).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '') : String(Number(n.toFixed(2)));
 };
-export const tidyAmount = (t: string) => { const n = amountOf(t); return n === undefined ? t : inr(n, Number.isInteger(n) ? 0 : 2); };
+export { tidyAmount } from '../money';
 
 /** The engine's input, from the case as its early choices leave it (FLOW1, `choices.ts`): a figure a choice rules out is
  * never counted, though the saved answers keep it. */

@@ -46,7 +46,7 @@ describe('the repayment schedule paper', () => {
     if ('needs' in a) throw new Error(a.needs.join());
     const doc = scheduleDoc(a, '2026-11-27')!, text = docText(doc);
     expect(text).toContain('₹2,00,000 with instalment 6, then the end kept, a smaller instalment');
-    expect(text).toContain('13% per year from instalment 9');
+    expect(text).toContain('13% p.a. from instalment 9');
     expect(text).toContain('Rounding: Interest to the nearest rupee');
     const byYear = doc.parts.find((p) => p.name === 'By year')!.blocks.find((b) => b.kind === 'table') as { table: { columns: { label: string }[] } };
     expect(byYear.table.columns.map((c) => c.label)).toContain('Prepaid');

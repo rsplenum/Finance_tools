@@ -16,7 +16,7 @@ type Money<K extends string> = Record<K, string> & { n: Record<K, number> };
 /** `holiday`: one of the loan's holiday months, by the holiday asked, never by "no instalment yet": a quarterly loan's
  * first instalment can fall up to two months after its holiday ends (review of #327). */
 export type MonthView = Money<'opening' | 'interest' | 'principal' | 'paid' | 'closing'> & { ym: string; month: string; instalment?: number; holiday?: true };
-export type ScheduleYear = Money<'interest' | 'principal' | 'closing'> & { fy: string; months: MonthView[] };
+export type ScheduleYear = Money<'interest' | 'principal' | 'closing'> & { fy: string; months: MonthView[]; paid?: string };
 /** A month the loan's life turns on (Rahul's eighth review, point 3): its first instalment, the first month the
  * instalment repays more of the loan than it pays in interest, the month the balance is first half the loan or less,
  * and the last instalment. Months chosen from the engine's rows, never a figure worked out. */
@@ -27,9 +27,11 @@ export interface ScheduleView {
   level: string; years: ScheduleYear[];
   loan: string; interest: string; n: { loan: number; interest: number };
   /** The year table's ruled total (POL3): what is repaid and the interest over the loan, the years' printed figures adding to it. */
-  total: { principal: string; interest: string };
+  total: { principal: string; interest: string; paid?: string };
   /** Everything paid over the loan, instalments and lump sums, from the engine (the schedule tool's Total paid). */
   paid?: string;
+  /** Under the year table's total, when the principal repaid is not the loan borrowed: why (UX-128). */
+  why?: string;
   /** Instalments in all. */
   count: number;
   marks: ScheduleMark[];
@@ -60,7 +62,9 @@ export function scheduleView(a: Amortization, repayment?: RepaymentWay, step = 0
   const loan = a.months[0]?.opening ?? 0, inHoliday = new Set(a.months.slice(0, Math.max(0, holiday)).map((m) => m.month)), paying = a.months.filter((m) => m.instalment);
   const mark = (kind: ScheduleMark['kind'], m: MonthRow | undefined): ScheduleMark[] => (m ? [{ kind, ym: m.month, month: monthShort(m.month) }] : []);
   const first = paying[0], cross = paying.find((m) => m.principal > m.interest), half = paying.find((m) => m.closing <= loan / 2);
-  const marks = [...mark('first', first), ...(cross && cross !== first ? mark('cross', cross) : []), ...mark('half', half), ...mark('last', paying[paying.length - 1])]
+  const one = first !== undefined && first === paying[paying.length - 1];
+  // A loan repaid by one payment has one mark, not three on the same month.
+  const marks = one ? mark('last', first) : [...mark('first', first), ...(cross && cross !== first ? mark('cross', cross) : []), ...mark('half', half), ...mark('last', paying[paying.length - 1])]
     .sort((x, y) => x.ym.localeCompare(y.ym));
   // The years' repaid and interest cast (engine/cast.ts): each a whole rupee, adding to the ruled total under them.
   const repaid = castWithTotal((printed ?? a.years).map((y) => y.principal)), paidIn = castWithTotal((printed ?? a.years).map((y) => y.interest));

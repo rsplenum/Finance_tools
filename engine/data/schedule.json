@@ -15,6 +15,11 @@
     "Tiers with the first or the last tier's EMI set: each other tier’s EMI is the same share of its own surplus (the most it can give to the EMI), the share such that the loan ends at nothing; the first of them is rounded up to the next rupee, and each after it is that EMI times its surplus over the first one's, rounded up again. A tier whose EMI comes out above its surplus is said, with the balance its whole surplus would leave and the largest loan it repays.",
     "Tiers with any EMIs chosen: the tiers given are held; those left empty share the rest as with the first or last set, each by its surplus; one tier at least is left to be worked out. With the loan amount left empty, the largest loan is the most whole rupee (or paisa, when exact) at which the tier left to be worked out stays within its surplus, every other tier paying its EMI or its whole surplus. The presets hold tiers at their whole surplus: the lowest first EMI holds the later tiers, the least interest the earlier ones, as many as still leave a schedule."
   ],
+  "cash": [
+    "An instalment designed from the cash available is the interest of its period and the principal the cash then allows. Interest is met first; no instalment exceeds the cash available in its period, after any cushion retained.",
+    "Where the cash of a period is less than its interest, the unpaid interest is added to the loan and carries interest from the next period.",
+    "Cash is counted from the first month after the moratorium. A one-time receipt is applied to principal with the instalment of the month in which it is received."
+  ],
   "rounding": {
     "interest": "nearest",
     "instalment": "up"

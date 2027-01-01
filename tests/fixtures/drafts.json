@@ -481,7 +481,7 @@
   }
  },
  "scheduleExample": {
-  "shape": "{amount:,balloon:,every:,exact:,holiday:,holidayInterest:,interestMonthly:,kind:,prepay:[],rate:,rates:[],runs:[],shares:,start:,step:,tenure:,tierSet:,tiers:[]}",
+  "shape": "{amount:,balloon:,cash:[],cover:,every:,exact:,holiday:,holidayInterest:,interestMonthly:,kind:,prepay:[],rate:,rates:[],runs:[],shares:,start:,step:,take:,tenure:,tierSet:,tiers:[]}",
   "s": {
    "amount": "25 L",
    "rate": "10.5",
@@ -520,7 +520,20 @@
    "interestMonthly": false,
    "exact": false,
    "prepay": [],
-   "rates": []
+   "rates": [],
+   "cash": [
+    {
+     "what": "income",
+     "amount": "",
+     "for": "",
+     "from": "",
+     "rise": "",
+     "left": "",
+     "months": []
+    }
+   ],
+   "take": "",
+   "cover": ""
   }
  },
  "dscrExample": {

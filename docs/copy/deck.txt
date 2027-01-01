@@ -891,15 +891,53 @@ home-walls
 
 ## schedule
 
-(no id)
-  Example ₹25 L at 10.5% over 7 years with a 6-month moratorium, EMI. Reset
-  Step 5 of 5. All questions answered Print A4
-  Step 5 of 5. 1 question left
-  Total tenure 0 months Up to 600 months: type the months, or type 7 years.
-
 answer
   The moratorium interest, ₹1,34,154, is added to the loan: the instalments repay ₹26,34,154.
   The loan is repaid after 68 instalments, 10 before the tenure’s end.
+
+cash-answer
+  In the 60-month moratorium you pay only the interest of ₹4,25,208 per month. It comes from other funds, because none of the cash you listed comes in before month 61.
+  The loan is fully repaid in 360 months, and no instalment is more than the cash available.
+  In month 181, the instalment takes all the cash you have for it, ₹4,13,000. Nothing is left for a bad month, and banks look for a cushion. A longer tenure or a smaller loan gives you one.
+  Your cash is less than the interest in 299 instalments, the first in month 1. The unpaid ₹14,80,64,742 is added to the loan, so the loan grows and interest is charged on it too. A longer moratorium, or more cash in those months, avoids it.
+  An instalment cannot be more than the cash available. The first instalment’s cash is ₹5,00,000 and its interest is ₹4,25,208, which leaves at most ₹74,792 for principal. Where your principal is more than the cash allows, we have taken only what it allows.
+  The least cash is left in month 61: ₹5,00,000 is available and ₹2,82,712 is paid, which leaves ₹2,17,288 for a bad month.
+  In the 60-month moratorium you pay only the interest of ₹2,33,333 per month, and the cash you listed for those months covers it.
+  The loan is fully repaid in 232 months, 128 months early, and no instalment is more than the cash available.
+  In the 60-month moratorium you pay only the interest of ₹3,79,167 per month. In every month of the moratorium your listed cash is less than this, so ₹1,07,50,020 in all has to come from other funds.
+
+cash-remove-1 read aloud
+  Remove source 2, Rent or a lease
+  Remove source 2, An EMI that will end
+
+cash-said-0
+  ₹5,00,000 per month, from month 61 to month 180
+  ₹2,00,000 in each of Apr, Oct and Nov, from month 1 (May 2027)
+  Type how many months it comes in, 1 or more.
+
+cash-said-1
+  ₹4,13,000 per month, from month 181 to the end of the loan
+
+cash-shape
+  Your cash per month over the loan, ₹5,00,000 at the highest
+  12 of the 60 months after the moratorium have no cash yet. Add what comes in then, or the instalments of those months stay unpaid.
+
+cash-short
+  Interest is paid first, and only the cash left after it reduces the loan. Your cash adds up to ₹13,43,40,000. Interest takes ₹9,46,29,291 of it, which leaves ₹3,97,10,709 to repay a loan of ₹6,50,00,000. So ₹2,52,89,291 is still unpaid after 360 months.
+  Find ₹27,300 more per month From month 61 to the end of the loan, on top of the cash you listed.
+  Repay over 444 months 84 months longer, if the last cash you listed continues.
+  Borrow ₹6,14,23,000 ₹35,77,000 less; put that much in from your own funds.
+  Pay ₹2,52,89,291 at the end One large last payment. The bank will ask where it will come from.
+  Get the rate down to 7.15% p.a. From 7.85% p.a., with everything else the same.
+  Interest is paid first, and only the cash left after it reduces the loan. Your cash adds up to ₹13,43,40,000. All of it goes to the interest on a loan of ₹9,61,21,120, and it is still not enough. The unpaid interest is added to the loan. So ₹24,53,70,245 is still unpaid after 360 months.
+  Only principal reduces a loan; interest is charged on the balance and paid on top. Your principal adds up to ₹1,00,000 × 300 = ₹3,00,00,000, and after paying the interest, your cash can pay only ₹2,79,09,708 of it. The loan to be repaid is ₹6,50,00,000. So ₹3,70,90,292 is still unpaid after 360 months. Your cash is too little: even if you paid every rupee of it, ₹2,52,89,291 would stay unpaid.
+  Use all the cash first It still leaves ₹2,52,89,291 unpaid, ₹1,18,01,001 less than now. We then show how to repay the rest.
+  Only principal reduces a loan; interest is charged on the balance and paid on top. Your principal adds up to ₹1,00,000 × 120 + ₹2,50,000 × 180 = ₹5,70,00,000, and after paying the interest, your cash can pay only ₹4,42,89,910 of it. The loan to be repaid is ₹6,50,00,000. So ₹2,07,10,090 is still unpaid after 360 months. Your cash is enough to repay all of it, but not with the principal you typed.
+  Take ₹84,600 more principal per month Every period’s principal rises by the same amount.
+
+fld-holiday-ask
+  With a moratorium of 60 months, the first instalment falls in month 61, after 5 years. If you meant 60 days, type 2.
+  With a moratorium of 59 months, the first instalment falls in month 60, after 4 years and 11 months. If you meant 59 days, type 2.
 
 fld-rate-ask
   31.5% per year is far above any bank's rate. If you meant 3.15%, type 3.15.
@@ -907,70 +945,182 @@ fld-rate-ask
 fld-shares-hint
   In order, adding up to 100: like 10, 20, 30, 40.
 
+fld-start-hint
+  Names the months and the financial years; without it, Month 1, Year 1.
+
 fld-step-hint
   Like 10; −5 for a falling instalment.
 
-sched-left-bar
-  Step 5 of 5: Your schedule · 78 instalments At a glance
-  Step 5 of 5: Your schedule 1 question left · View sheet
+fld-take
+  First and highest ₹4,89,236. Interest ₹9,07,98,246.
+  First and highest ₹5,00,000. Interest ₹8,69,57,000, the least.
+  First ₹50,000, highest ₹60,000. Interest ₹4,08,739, the least.
+  First and highest ₹2,16,667. No interest.
+  First ₹1,23,859, highest ₹3,06,922. No interest.
 
-sched-left-findings
-  Lump sum 1 ₹3 L with instalment 24
-  Rate change 1 11.5% from instalment 24
-  Total tenure 42 months, 3 years 6 months
-  Moratorium 18 months, 1 year 6 months
+fld-tenure-ask
+  1080 months is 90 years, longer than loans run. Check the figure.
+
+fld-tenure-hint
+  Months, or type 7 years.
+
+kind-chosen
+  For example 10%, 20%, 30% and 40% of the principal in four years, with interest on the balance.
+
+life
+  Outstanding, up to ₹25 lakh Each year: principal and interest, up to ₹5.32 lakh
+
+life-reading
+  Month 7 · instalment 1 of 78 Outstanding ₹24,77,516
+
+most-moves
+  Add the moratorium interest to the loan The loan can then be ₹5,32,53,000, ₹2,26,80,000 more. You then pay nothing until the moratorium ends.
+  Get the rate down to 7.35% p.a. The loan can then be ₹3,26,53,000, ₹20,80,000 more.
+  Repay over 420 months The loan can then be ₹6,43,14,000, ₹28,91,000 more. This assumes that the last cash you listed continues for 60 more months.
+  Find ₹10,000 more per month The loan can then be ₹6,27,36,000, ₹13,13,000 more.
+  Start the instalments after month 18 The loan can then be ₹72,01,000, ₹32,01,000 more. The interest until then is added to the loan, and the cash until then is not used.
+  Keep no cushion The loan can then be ₹40,00,000, ₹8,00,000 more. Nothing is then left for a bad month.
+  Pay one instalment every half year The loan can then be ₹23,56,000. Each instalment can then use 6 months of your cash.
+  Find ₹10,000 more per month The loan can then be ₹13,33,000.
+  Pay one instalment every year The loan can then be ₹53,33,000, ₹13,33,000 more. Each instalment can then use 12 months of your cash.
+
+most-none
+  Each month’s interest must be paid from that month’s cash, because unpaid interest is added to the loan and the balance grows. You have no cash in month 1, so no loan can be repaid with an instalment every month.
+
+most-ranks
+  All the cash, as it comes ₹3,05,73,000
+  You pay the moratorium interest every month from the cash you listed for those months, so it cannot be more than that cash. You have ₹2,00,000 in month 1. The interest on a larger loan would be more than that.
+  You pay the same instalment every month, even in your weakest one, so it cannot be more than your lowest cash. You have ₹4,13,000 in month 181. The cash above that in other months is not used.
+  With equal principal the first instalments are the highest, because the interest is then charged on the full loan. None of them can be more than the cash you have for it. You have ₹5,00,000 in month 61, and that decides the loan.
+  You pay the same instalment every month, even in your weakest one, so it cannot be more than your lowest cash, less your cushion. You have ₹30,000 in month 1. The cash above that in other months is not used.
+  With equal principal the first instalments are the highest, because the interest is then charged on the full loan. None of them can be more than the cash you have for it, less your cushion. You have ₹30,000 in month 1, and that decides the loan.
+  You pay the same instalment every quarter, even in your weakest one, so it cannot be more than your lowest cash. You have ₹90,000 in months 1 to 3. The cash above that in other months is not used.
+  With equal principal the first instalments are the highest, because the interest is then charged on the full loan. None of them can be more than the cash you have for it. You have ₹90,000 in months 1 to 3, and that decides the loan.
+
+most-rest
+  Use ₹3,05,73,000 as the loan amount You can then enter a smaller loan, or decide how much principal to pay.
+
+most-sources
+  ₹2,00,000 per month, from month 1 to month 60
+  ₹6,00,000 per month, from month 61 to the end of the loan
+  In all, your cash is enough to repay ₹7,87,49,000 with its interest. The loan is less, because in some months the cash is too little for the interest on a larger one.
+  In all, your cash is enough to repay ₹76,74,000 with its interest. The loan is less, because in some quarters the cash is too little for the interest on a larger one.
+
+most-why
+  You pay the moratorium interest every month from the cash you listed for those months, so it cannot be more than that cash. You have ₹2,00,000 in month 1. The interest on a larger loan would be more than that.
+  Every instalment pays the interest first, and only the rest repays the loan. After the moratorium your cash pays ₹13,43,33,603: ₹7,29,10,603 is interest and ₹6,14,23,000 repays the loan.
+  Every instalment pays the interest first, and only the rest repays the loan. After the moratorium your cash pays ₹13,43,32,779: ₹7,29,09,902 is interest and ₹6,14,22,877 repays the loan and the ₹1,98,86,877 of moratorium interest added to it.
+  Each month’s interest must be paid from that month’s cash, because unpaid interest is added to the loan and the balance grows. You have ₹30,000 in month 1. The interest on a larger loan would be more than that, so this month decides the loan, not your total cash.
+  Each month’s interest must be paid from that month’s cash, because unpaid interest is added to the loan and the balance grows. You have ₹30,000 in month 1. The interest on a larger loan would use up your cushion, so this month decides the loan, not your total cash.
+  The one payment pays the interest first, and only the rest repays the loan. After the moratorium your cash pays ₹19,99,888: ₹14,888 is interest and ₹19,85,000 repays the loan.
+  Every instalment pays the interest first, and only the rest repays the loan. Your cash pays ₹1,27,20,000 in all, and at 0% there is no interest, so all of it repays the loan.
+  Every instalment pays the interest first, and only the rest repays the loan. Your cash pays ₹49,19,120 in all: ₹12,15,120 is interest and ₹37,04,000 repays the loan.
+  Each quarter’s interest must be paid from that quarter’s cash, because unpaid interest is added to the loan and the balance grows. You have ₹90,000 in months 1 to 3. The interest on a larger loan would be more than that, so this quarter decides the loan, not your total cash.
+
+own-tally
+  300 instalments repay the loan. If the principal were the same every time, it would be ₹2,16,667. After the interest of ₹4,25,208, the cash for your first instalment leaves at most ₹74,792 for principal.
+
+pad
+  Officer's notes · 7/7 answered · Consistent Close the notepad
+  Officer's notes · 7/7 answered · No figure yet Close the notepad
+
+pad-ask-misfit-tenure
+  With one instalment every year, the time after the moratorium must be a whole number of years. After the moratorium of 6 months, 78 months are left. This will work: a total tenure of 78 months or 90 months, including the moratorium.
+
+pad-notes
+  Seasonal income ₹2,00,000 in each of Apr, Oct and Nov, from month 1
+  Loan tenure 0 months Type a tenure from 1 to 600 months, or type 7 years.
+  1. Monthly surplus ₹5,00,000 per month, from month 61 to the end of the loan
+  Loan tenure 1,080 Type a tenure from 1 to 600 months, or type 7 years.
+  1. Monthly surplus ₹5,00,000 per month, from month 61 to month 180
+  1. Monthly surplus Type how many months it comes in, 1 or more. The amount and the months of each source of cash
+  1. Monthly surplus ₹5,00,000 per month, from month 61 to month 180 The amount and the months of each source of cash
+  2. Monthly surplus Type how many months it comes in, 1 or more.
+  2. An EMI that will end ₹40,000 per month, from month 19 to the end of the loan
+  3. Rent or a lease ₹60,000 per month, from month 37 to the end of the loan
+  1. Monthly surplus 0 The amount and the months of each source of cash
+  1. Monthly surplus ₹30,000 per month, from month 1 to the end of the loan The amount and the months of each source of cash
+  2. An EMI that will end 0
 
 sched-misfit-tenure
-  With one instalment every year, the time after the moratorium must be a whole number of years. After the moratorium of 6 months, 78 months are left. What fits: a total tenure of 78 months or 90 months, including the moratorium.
+  With one instalment every year, the time after the moratorium must be a whole number of years. After the moratorium of 6 months, 78 months are left. This will work: a total tenure of 78 months or 90 months, including the moratorium.
 
 sched-misfits-tenure
-  With one instalment every year, the time after the moratorium must be a whole number of years. After the moratorium of 6 months, 78 months are left. What fits: a total tenure of 78 months or 90 months, including the moratorium.
+  With one instalment every year, the time after the moratorium must be a whole number of years. After the moratorium of 6 months, 78 months are left. This will work: a total tenure of 78 months or 90 months, including the moratorium.
 
-sched-review-emi
-  The EMI ₹44,359 per month for 77 months
-  The instalment ₹1,33,880 per quarter for 25 quarters
-  The first instalment ₹53,927 and less every month after it
-  Interest only ₹21,875 per month for 77 months, then a last payment of ₹25,21,875
-  The instalment ₹39,862 per month for the first 77 months, then ₹5,39,801
-  The instalment ₹39,281 per month for the first 12 months, then the amount changes
-  The first instalment ₹42,708 and a different amount after it
-  The first instalment ₹1,61,779 and less every quarter after it
-  One payment ₹25,00,000 at the end of the tenure
-  Interest only ₹65,625 per quarter for 25 quarters, then a last payment of ₹25,65,625
+schedule
+  First instalment Month 7 Half repaid Month 52 Last instalment Month 84
+  First instalment Month 1 Principal overtakes interest Month 6 Half repaid Month 50 Last instalment Month 84
+  First instalment Month 61 Half repaid Month 328 Principal overtakes interest Month 334 Last instalment Month 360
+  First instalment Month 61 Last instalment Month 360
 
-schedule-bar
-  The EMI: ₹44,359 per month for 77 months · total interest ₹10,91,148
-  The instalment: ₹1,33,880 per quarter for 25 quarters · total interest ₹11,12,124
-  The first instalment: ₹53,927 and less every month after it · total interest ₹9,95,295, ₹95,853 less than with EMIs
-  Interest only: ₹21,875 per month for 77 months, then a last payment of ₹25,21,875 · total interest ₹18,37,500, ₹7,46,352 more than with EMIs
-  The instalment: ₹39,862 per month for the first 77 months, then ₹5,39,801 · total interest ₹12,40,425, ₹1,49,277 more than with EMIs
-  The instalment: ₹39,281 per month for the first 12 months, then the amount changes · total interest ₹11,53,200, ₹62,052 more than with EMIs
-  The first instalment: ₹42,708 and a different amount after it · total interest ₹11,20,003, ₹28,855 more than with EMIs
-  The EMI: ₹32,052 per month for 77 months · no interest
-  The instalment: ₹96,154 per quarter for 25 quarters · no interest
-  The instalment: ₹32,052 per month for the first 77 months, then ₹31,996 · no interest
-  The first instalment: ₹1,61,779 and less every quarter after it · total interest ₹10,17,186, ₹94,938 less than with EMIs
-  One payment: ₹25,00,000 at the end of the tenure · no interest
-  Interest only: ₹65,625 per quarter for 25 quarters, then a last payment of ₹25,65,625 · total interest ₹18,37,500, ₹7,25,376 more than with EMIs
+schedule-Year 1
+  ›Year 1 Repaid 1,37,889 Interest 2,59,515 Total paid 3,97,404 Balance at end 23,62,111
 
-schedule-hero-h
-  The EMI ₹44,359 per month for 77 months
-  The instalment ₹1,33,880 per quarter for 25 quarters
-  The first instalment ₹53,927 and less every month after it
-  Interest only ₹21,875 per month for 77 months, then a last payment of ₹25,21,875
-  The instalment ₹39,862 per month for the first 77 months, then ₹5,39,801
-  The instalment ₹39,281 per month for the first 12 months, then the amount changes
-  The first instalment ₹42,708 and a different amount after it
-  The first instalment ₹1,61,779 and less every quarter after it
-  One payment ₹25,00,000 at the end of the tenure
-  Interest only ₹65,625 per quarter for 25 quarters, then a last payment of ₹25,65,625
+schedule-per
+  Per month for 77 months, then a last payment of ₹25,21,875
+  Per month for the first 77 months, then one payment of ₹5,39,801
+  Per month for the first 12 months, then the amount changes
+  Then up to ₹52,605 in month 55, the highest
+  Per month for 24 months, then ₹37,363 from instalment 25
+  After 360 months, of a loan of ₹6,50,00,000
+  Per month for 299 months, then ₹2,82,449 at the last
+  Repaid in 123 months, the 60-month moratorium included. The first instalment is ₹6,00,000 and the last is ₹1,10,587.
+  Repaid in 64 months. The first instalment is ₹30,000, the highest is ₹1,30,000 and the last is ₹80,714.
+  Repaid by one payment of ₹19,99,888 in month 60, after the 59-month moratorium. You pay the interest every month until then.
+  Per quarter for 25 quarters, then a last payment of ₹25,65,625
 
 schedule-saves
   The lump sum saves ₹77,706 of interest.
 
+schedule-spoken
+  The EMI: ₹44,359 per month for 77 months · total interest ₹10,91,148
+  The instalment: ₹1,33,880 per quarter for 25 quarters · total interest ₹11,12,124
+  The first instalment: ₹53,927 and less every month after it · total interest ₹9,95,295, ₹95,853 less than with EMIs
+  Interest only: ₹21,875 per month for 77 months, then a last payment of ₹25,21,875 · total interest ₹18,37,500, ₹7,46,352 more than with EMIs
+  The instalment: ₹39,862 per month for the first 77 months, then one payment of ₹5,39,801 · total interest ₹12,40,425, ₹1,49,277 more than with EMIs
+  The instalment: ₹39,281 per month for the first 12 months, then the amount changes · total interest ₹11,53,200, ₹62,052 more than with EMIs
+  The first instalment: ₹42,708 then up to ₹52,605 in month 55, the highest · total interest ₹11,20,003, ₹28,855 more than with EMIs
+  The EMI: ₹44,359 per month for 24 months, then ₹37,363 from instalment 25 · total interest ₹10,13,442
+  Still unpaid at the end: ₹2,52,89,291 after 360 months, of a loan of ₹6,50,00,000 · total interest ₹12,01,41,771
+  The first instalment: ₹4,89,236 falling to ₹4,12,906 at the last · total interest ₹9,07,98,246, ₹47,73,469 less than with EMIs
+  The first instalment: ₹4,26,721 then up to ₹5,00,000 in month 87, the highest · total interest ₹9,11,12,425, ₹44,59,290 less than with EMIs
+  The instalment: ₹2,82,712 per month for 299 months, then ₹2,82,449 at the last · total interest ₹5,88,13,317, the same as with EMIs
+  The maximum loan your cash repays is: ₹3,05,73,000 repaid in 123 months, the 60-month moratorium included. The first instalment is ₹6,00,000 and the last is ₹1,10,587. · total interest ₹1,87,37,467, ₹3,25,70,363 less than with EMIs
+  The maximum loan your cash repays is: ₹40,00,000 repaid in 64 months. The first instalment is ₹30,000, the highest is ₹1,30,000 and the last is ₹80,714. · total interest ₹13,90,714, ₹6,89,673 less than with EMIs
+  The maximum loan your cash repays is: ₹19,85,000 repaid by one payment of ₹19,99,888 in month 60, after the 59-month moratorium. You pay the interest every month until then. · total interest ₹8,93,280
+  The EMI: ₹32,052 per month for 77 months · no interest
+  The instalment: ₹96,154 per quarter for 25 quarters · no interest
+  The instalment: ₹32,052 per month for the first 77 months, then one payment of ₹31,996 · no interest
+  The first instalment: ₹1,61,779 and less every quarter after it · total interest ₹10,17,186, ₹94,938 less than with EMIs
+  One payment: ₹25,00,000 at the end of the tenure · no interest
+  Interest only: ₹65,625 per quarter for 25 quarters, then a last payment of ₹25,65,625 · total interest ₹18,37,500, ₹7,25,376 more than with EMIs
+  The instalment: ₹2,16,667 per month for 299 months, then ₹2,16,567 at the last · no interest
+  The maximum loan your cash repays is: ₹1,27,20,000 repaid in 120 months. The first instalment is ₹30,000, the highest is ₹1,30,000 and the last is ₹1,30,000. · no interest
+  The maximum loan your cash repays is: ₹37,04,000 repaid in 60 months. The first instalment is ₹30,000, the highest is ₹1,30,000 and the last is ₹1,29,120. · total interest ₹12,15,120, ₹3,05,785 more than with EMIs
+
+schedule-tool
+  Example ₹25 L at 10.5% over 7 years with a 6-month moratorium, EMI. Reset
+  Officer's notes · 7/7 answered · Consistent Open the notepad
+  For example, 25 means that you have ₹125 of cash for every ₹100 of the instalment, a DSCR of 1.25. Banks look for a cushion, because one weak month should not stop an instalment. Empty means none.
+  Officer's notes · 7/7 answered · No figure yet Open the notepad
+
+schedule-total
+  Total Repaid 25,00,000 Interest 10,91,148 Total paid 35,91,148
+
 schedule-vs-emi
   The total interest is ₹9,95,295, ₹95,853 less than the ₹10,91,148 an EMI on this loan would cost.
   The total interest is ₹18,37,500, ₹7,46,352 more than the ₹10,91,148 an EMI on this loan would cost.
+
+schedule-why
+  The principal repaid is ₹1,34,154 more than the ₹25,00,000 borrowed, because the moratorium’s interest was added to the loan.
+  The principal repaid is ₹2,52,89,291 less than the loan, because that much is still unpaid.
+
+step-answer-h
+  The maximum loan your cash repays is ₹3,05,73,000
+
+take-stuck
+  This cash does not repay the loan in 360 months, however you repay the principal, because interest is paid first and too little is left for the principal. ₹2,52,89,291 stays unpaid at the end. Choose any way of repaying and continue. We then show how to repay the ₹2,52,89,291.
 
 ## estimate
 

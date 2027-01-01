@@ -142,8 +142,10 @@ async function estimateCase(page, base, area) {
   await tap('fld-work-build'); await next();
   await tap('fld-city-mumbai'); await next();
   await tap('fld-floors-2'); await page.fill('#fld-carpet', area);
+  // The note waits until the typing rests (useRested, site/src/fields.tsx): given its moment, it must be said with the box still in hand.
+  await page.waitForFunction(() => document.activeElement?.id === 'fld-carpet' && document.activeElement.getAttribute('aria-invalid') === 'true', null, { timeout: area === '500' ? 3000 : 1 }).catch(() => {});
   const sense = await senseNear(page, 'fld-carpet');
-  if (area === '500' && !/Too small for 2 floors/.test(sense ?? '')) found.push(`/estimate/: G+1 on 500 sq ft is not said at the area box as it is typed ("${sense}")`);
+  if (area === '500' && !/Too small for 2 floors/.test(sense ?? '')) found.push(`/estimate/: G+1 on 500 sq ft is not said at the area box once it is typed ("${sense}")`);
   await page.press('#fld-carpet', 'Tab'); await tap('fld-bhk-2'); await next();
   // A box that says its figure is wrong holds the step once ("Carry on anyway"); a second tap carries on.
   if (!(await page.locator('label[for="fld-level-5"]').first().isVisible())) await next();

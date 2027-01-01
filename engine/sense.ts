@@ -109,7 +109,7 @@ export function senseOf(kind: SenseKind, text: string): Sense | undefined {
     case 'holiday': {
       const w = wholeOf(v, 'A moratorium in months');
       if (w) return w;
-      if (v > D.holiday.most) return check(`A moratorium of ${v} months is over ${Math.floor(v / 12)} years before the first instalment. Check it is months, not days.`);
+      if (v > D.holiday.most) return check(`With a moratorium of ${v} months, the first instalment falls in month ${v + 1}, ${v % 12 ? `after ${Math.floor(v / 12)} years and ${v % 12} month${v % 12 === 1 ? '' : 's'}` : `after ${v / 12} years`}. If you meant ${v} days, type ${Math.max(1, Math.round(v / 30))}.`);
       return undefined;
     }
     case 'count':

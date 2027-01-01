@@ -53,6 +53,8 @@ const GLANCE = new Set(['Project at a glance', 'CMA at a glance', 'DSCR at a gla
 const CHIPS: Record<string, string> = {
   'Borrower and loan particulars': 'Particulars', 'Limits sought and assessed': 'Limits', 'Operating statement and balance sheet': 'Statements',
   'Working capital, MPBF and fund flow': 'Working capital', 'Selected financial ratios': 'Ratios', 'Annex. Basis of computation and sources': 'Basis',
+  // The repayment schedule's four sections: "1 2 3 4" read as four pages of a ten-page paper (UX-128).
+  '1. Terms and summary': 'Terms', '2. Year-wise schedule': 'Years', '3. Month-wise schedule': 'Months', '4. Basis of computation': 'Basis',
 };
 const chipOf = (title: string) => CHIPS[title] ?? (/^Documents to submit\b/.test(title) ? 'Documents' : undefined);
 const markOf = (title: string) => GLANCE.has(title) ? 'Glance' : /^(\d+)\.\s/.exec(title)?.[1] ?? /^Annexure ([A-Z]+)\b/.exec(title)?.[1] ?? title;
