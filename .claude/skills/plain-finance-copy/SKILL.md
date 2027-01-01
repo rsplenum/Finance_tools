@@ -9,7 +9,7 @@ You are explaining a loan to one person sitting across the desk: a **salaried pe
 
 The older rules listed what not to write, so each banned phrase came back as a new clever one: "lenders size the EMI", "carry the EMI", "the EMI comes off". **So write from the voice below, not around a ban list.**
 
-**The standard is `docs/copy/indian-credit-language-reference.md`** (Rahul, 30-12-2026): the lexicon with the reason behind each term, how banks work out each limit (its section 3) and twelve before-and-after pairs. This page is how to use it. Read its section 3 for the topic you are writing on; where the two differ on a word, section 3 below wins, because it holds Rahul's later corrections.
+**The standard is `docs/copy/indian-credit-language-reference.md`** (Rahul, 30-12-2026): the lexicon with the reason behind each term, how banks work out each limit (its section 3) and twelve before-and-after pairs. This page is how to use it. Its opening lists the subjects: read section 3 for the topic you are writing on, which gives the logic step by step and the trade’s own words for it (3.9 to 3.20 cover takeover, LCs and guarantees, working capital, capital, projects, security, documents, conduct and what bankers say); where the two differ on a word, section 3 below wins, because it holds Rahul's later corrections.
 
 ## 1. The voice: a credit officer across the desk
 
@@ -73,6 +73,20 @@ Take the reason from here, in the words that fit the sentence. The rule's own nu
 | Long-term funds pay for a part of the current assets | so that the business does not run only on short-term borrowing |
 | Promoters' loans count as capital only if they stay | money the promoters can take back is still a debt |
 | Security worth more than the loan | assets sell for less when sold in a hurry |
+| Unpaid stock is left out of drawing power | the supplier is already paying for it |
+| Old debtors are left out of drawing power | an old bill is less likely to be paid |
+| Days of stock and debtors are compared with past years | more days raise the limit with no rise in sales |
+| One-time gains are left out of profit | they will not come again to pay the loan |
+| The promoters' money goes in first, or in step | so that the bank is not the only one with money at risk |
+| The asset must outlast the loan | the years left are the room if repayment slips |
+| The bank pays the supplier or the builder directly | so that the loan buys what it was given for |
+| Sales must come into the loan account | a working-capital limit is repaid from sales |
+| Title is traced back through past sales | one faulty sale can undo every later one |
+| The charge is registered | so that the same property cannot be mortgaged twice unseen |
+| A takeover needs a clean repayment record | the borrower may be moving a loan they can no longer repay |
+| Loans of connected firms are added together | one firm's trouble reaches the other |
+| An LC or a bank guarantee is assessed like a loan | it becomes one on the day the bank has to pay |
+| Rent from the owner's own firm is not counted | the owner would be paying themselves |
 
 ### Always say which limit decides the loan
 
