@@ -20,6 +20,7 @@ const Line = ({ part, whole, on }: { part: number; whole: number; on: boolean })
 /** The ways of paying the same cash, each with its largest loan: one tap shows that way's schedule. */
 export function MostRanks({ said, put }: { said: MostSaid; put: Set }) {
   const top = Math.max(...said.ranks.map((r) => r.amount));
+  if (said.ranks.length < 2) return null;
   return <fieldset data-testid="most-ranks" class="mt-10 min-w-0"><legend class="text-lg font-semibold text-ink">The maximum loan, by how you repay</legend>
     <p class="mt-1 max-w-prose text-sm text-ink-muted text-pretty">The same cash repays a different loan under each method. Choose one to see its schedule.</p>
     <div class="mt-3 grid max-w-[36rem] gap-2">{said.ranks.map((r) => <label key={r.take} class={`block cursor-pointer rounded-card border bg-field px-4 py-3 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus ${r.take === said.take ? 'border-ink' : 'border-line hover:border-ink'}`}>

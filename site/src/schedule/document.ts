@@ -57,7 +57,8 @@ function scheduleDocWhole(a: Answer | undefined, today: string): Doc | undefined
   if (!a || a.blocked.length) return undefined;
   const { s, plan } = a, exact = Boolean(plan.exact), every = EVERY_WORD[plan.every as 1];
   const facts: [string, string][] = [
-    ['Loan amount', `₹${inr(plan.amount as number)}${a.cashMost ? ', the maximum loan supported by the cash available' : a.largest !== undefined ? ', the maximum repayable in tiers' : ''}`], ['Rate of interest', `${plan.ratePct}% p.a.`],
+    ['Loan amount', `₹${inr(plan.amount as number)}${a.cashMost ? '' : a.largest !== undefined ? ', the maximum repayable in tiers' : ''}`], ['Rate of interest', `${plan.ratePct}% p.a.`],
+    ...(a.cashMost ? [['Basis of loan amount', 'Maximum eligible loan supported by the cash available'] as [string, string]] : []),
     ['Total tenure', `${plan.tenureMonths} months, including any moratorium`],
     ['Moratorium', plan.holidayMonths ? `${plan.holidayMonths} months, interest ${plan.holidayInterest === 'added' ? 'capitalised' : 'serviced monthly'}` : 'None'],
     ['Mode of repayment', `${MODE(a.kind)}, one instalment every ${every}${plan.interestMonthly && every !== 'month' && !isLevel(a.kind) ? ', interest serviced monthly' : ''}`],
@@ -108,7 +109,7 @@ function scheduleDocWhole(a: Answer | undefined, today: string): Doc | undefined
   const cashBlocks: Block[] = cash ? [
     ...(left > 0 ? [{ kind: 'text', text: `The cash available does not repay the loan within the tenure. ${money(left)} of principal remains outstanding after month ${plan.tenureMonths}.` } as Block] : []),
     ...(a.cash?.phases.length ? [{ kind: 'heading', text: 'Cash available and instalments' } as Block, { kind: 'table', table: { unit: 'Rupees',
-      columns: [{ label: 'Months', wrap: 1 }, { label: `Cash available per ${every}` }, { label: `Instalment per ${every}` }, { label: 'Interest' }, { label: 'Principal' }, { label: 'Closing balance' }],
+      columns: [{ label: 'Months', wrap: 1 }, { label: `Cash available per ${every}` }, { label: `Instalment per ${every}` }, { label: 'Total interest' }, { label: 'Total principal' }, { label: 'Closing balance' }],
       rows: a.cash.phases.map((x): Row => ({ cells: [{ text: x.holiday ? `${x.months} (moratorium)` : x.months }, x.n.cash > 0 ? amount(x.n.cash, exact) : { text: '' },
         x.n.high - x.n.low < 1 ? amount(x.n.high, exact) : { text: `${inr(x.n.low)} to ${inr(x.n.high)}` }, amount(x.n.interest, exact), amount(x.n.principal, exact), amount(x.n.closing, exact)] })) } } as Block] : []),
   ] : [];
@@ -122,8 +123,8 @@ function scheduleDocWhole(a: Answer | undefined, today: string): Doc | undefined
         : { label: 'Repayment period', value: `${s.count} ${s.count === 1 ? every : every1}`, ...(plan.holidayMonths ? { note: `after a ${plan.holidayMonths}-month moratorium` } : {}) },
     ] },
     ...tierBlocks, ...cashBlocks, ...(cash && a.cash?.phases.length ? [] : t && !moved ? [] : runsBlocks),
-    { kind: 'limits', drawn: true, limits: { title: 'Principal and total interest', unit: 'Rupees', setsName: '',
-      rows: [{ label: 'Principal', value: plan.amount as number, text: rupee(plan.amount) }, { label: 'Total interest', value: s.interest, text: money(s.interest) }] } },
+    ...(cash ? [] : [{ kind: 'limits', drawn: true, limits: { title: 'Principal and total interest', unit: 'Rupees', setsName: '',
+      rows: [{ label: 'Principal', value: plan.amount as number, text: rupee(plan.amount) }, { label: 'Total interest', value: s.interest, text: money(s.interest) }] } } as Block]),
     { kind: 'heading', text: 'Terms of the loan' }, { kind: 'facts', lines: [facts.slice(0, 2), ...facts.slice(2).map((f) => [f])] },
     ...(cash ? [] : a.notes).map((t): Block => ({ kind: 'text', text: t, small: true })),
   ];

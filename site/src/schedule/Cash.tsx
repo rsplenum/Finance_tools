@@ -23,8 +23,11 @@ const WHATS = Object.keys(WHAT_WORDS) as CashWhat[];
 const startMonth = (f: Facts) => planOf(f).start;
 
 /** How much of the cash to leave unused, for every way of finding the schedule or the loan. */
-const Cushion = ({ f, put }: { f: Facts; put: Put }) => <details class="group mt-6 border-t border-line pt-2" open={!!f.cover.trim()}><summary class={FOLD}>Keep a cushion for bad months{CHEV}</summary>
+/** A DSCR typed where a percentage is asked: 1.25 for a cushion of 25%. */
+const cushionSlip = (typed: string) => { const n = Number(typed); return n > 1 && n < 2 ? String(Math.round((n - 1) * 10000) / 100) : undefined; };
+const Cushion = ({ f, put, slip = cushionSlip(f.cover.trim()) }: { f: Facts; put: Put; slip?: string }) => <details class="group mt-6 border-t border-line pt-2" open={!!f.cover.trim()}><summary class={FOLD}>Keep a cushion for bad months{CHEV}</summary>
       <div class="max-w-[12rem]"><TextField id="fld-cover" label="Cushion over each instalment" value={f.cover} onCommit={(cover) => put({ cover })} inputMode="decimal" unit="%" /></div>
+      {slip && <p data-testid="cushion-slip" class="mt-2 flex max-w-prose flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink">{f.cover.trim()}% leaves almost no cushion. A DSCR of {f.cover.trim()} is a cushion of {slip}%.<button type="button" class={LINK_BUTTON} onClick={() => put({ cover: slip })}>Use {slip}%</button></p>}
       <p class={HINT}>For example, 25 means that ₹125 of cash is there for every ₹100 you pay, a DSCR of 1.25. Banks look for a cushion, because one weak month should not stop an instalment. Empty means none.</p></details>;
 /** The sources of cash, in the order they come. `remove` and `gone` are the page's own, so Undo works as on every list. */
 export function CashRows({ f, put, remove, gone, added }: { f: Facts; put: Put; remove: (k: number, name: string) => ComponentChildren; gone: ComponentChildren; added: () => void }) {

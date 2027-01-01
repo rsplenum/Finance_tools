@@ -54,6 +54,10 @@ export function checkCash(p: Plan, s: Schedule): string[] {
     if (!r.instalment || (r.instalment === n && (s.cash?.left ?? 0) > 0)) continue;
     let cash = 0;
     for (let k = r.k - every + 1; k <= r.k; k++) cash += cashAgain(c.streams, k, p.start);
+    // A one-time sum may pay interest the month's own cash does not cover, and nothing else of the instalment;
+    // a loan repaid by one instalment is paid from both.
+    const sums = c.streams.reduce((a, s) => a + (s.what === 'once' && Math.max(1, Math.ceil((s.from - H) / every)) === r.instalment ? s.amount : 0), 0);
+    if (sums > 0 && (n === 1 || !(r.principal > 0.01))) cash += sums * (c.cover ?? 1);
     if (r.paid > cash / (c.cover ?? 1) + 0.01 + (p.exact ? 2 * e.base * 1e-9 : 0)) { out.push(`instalment ${r.instalment} pays ${r.paid}, above its cash ${cash}`); break; }
   }
   // Interest first: a month that pays principal has paid its interest, and one that does not says what it added.

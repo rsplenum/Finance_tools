@@ -3,7 +3,7 @@
  * other, what each source repays, and what would raise it. Every amount is engine/cash-most.ts's or the schedule's.
  */
 import { cashMost, MOST_TAKES, mostMoves, type CashMost, type MostMove, type MostTake } from '../../../engine/cash-most';
-import { isSchedule, repaymentSchedule, type Plan } from '../../../engine/schedule';
+import { count, isSchedule, repaymentSchedule, type Plan } from '../../../engine/schedule';
 import { inr } from '../../../engine/util';
 import { cashRow, rowSaid, streamsOf, takeWay, typedRow, WHAT_WORDS } from './cash';
 import type { Facts } from './model';
@@ -53,10 +53,11 @@ function whyOf(p: Plan, m: CashMost, take: MostTake): string {
 export function mostSaid(p: Plan, take: MostTake): MostSaid | undefined {
   const m = cashMost(p, take);
   if (!m) return undefined;
-  const ranks = MOST_TAKES.map((t) => { const r = t === take ? m : cashMost(p, t)!; return { take: t, label: MOST_WORDS[t], amount: r.amount, why: whyOf(r.plan, r, t) }; });
+  // One payment in all is the same whichever way it is worked: nothing to compare.
+  const ranks = (count(p) === 1 ? (['soonest'] as const) : MOST_TAKES).map((t) => { const r = t === take ? m : cashMost(p, t)!; return { take: t, label: MOST_WORDS[t], amount: r.amount, why: whyOf(r.plan, r, t) }; });
   const made = m.amount > 0 ? repaymentSchedule(m.plan) : undefined, s = made && isSchedule(made) ? made : undefined, H = p.holidayMonths as number;
   const first = s?.first ?? 0, last = s?.last ?? 0, [period] = EVERY[p.every as number];
-  const per = !s ? '' : `repaid in ${m.ends} months${H > 0 ? `, the ${H}-month moratorium included` : ''}. The ${s.stretches.length === 1 ? `instalment is ${money(first)} per ${period}` : `first instalment is ${money(first)}${Math.abs(s.largest - first) >= 1 ? `, the highest is ${money(s.largest)}` : ''} and the last is ${money(last)}`}.`;
+  const per = !s ? '' : ranks.length === 1 ? `repaid by one payment of ${money(s.first)} in month ${m.ends}${H > 0 ? `, after the ${H}-month moratorium` : ''}.` : `repaid in ${m.ends} months${H > 0 ? `, the ${H}-month moratorium included` : ''}. The ${s.stretches.length === 1 ? `instalment is ${money(first)} per ${period}` : `first instalment is ${money(first)}${Math.abs(s.largest - first) >= 1 ? `, the highest is ${money(s.largest)}` : ''} and the last is ${money(last)}`}.`;
   const sources = m.sources.map((x, i) => { const st = p.cash!.streams[i];
     return { label: WHAT_WORDS[x.what].label, what: rowSaid({ ...cashRow(x.what), months: st.months ?? [] }, st, p.start) ?? '', worth: x.worth }; });
   const all = ranks.find((r) => r.take === 'soonest')!.amount;

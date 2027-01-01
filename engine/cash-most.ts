@@ -28,7 +28,6 @@ export type MostTake = Extract<Take, 'soonest' | 'even' | 'equal'>;
 export const MOST_TAKES: MostTake[] = ['soonest', 'even', 'equal'];
 
 const grain = (x: number) => (x >= 1e5 ? 1000 : 1);
-const regular = (c?: CashPlan) => !!c?.streams.some((s) => s.what !== 'once');
 /** The months of the moratorium whose interest the listed cash has to pay: from the first month that has any. */
 function paysInMoratorium(p: Plan): number[] {
   const c = p.cash as CashPlan, H = p.holidayMonths ?? 0;
@@ -57,13 +56,15 @@ function terms(p: Plan) {
 /** The largest loan a way of paying allows, from the sums: an upper bound the schedule then confirms. */
 function bound(p: Plan, take: MostTake): { loan: number; limit: MostLimit; total: number; carried: number } {
   const { n, caps, once, i, v, carried } = terms(p), H = p.holidayMonths as number, every = p.every as number;
+  const made = cashByInstalment(p, n);
   let worth = 0, best = Infinity, limit: MostLimit = { by: 'total' };
-  const at = (j: number): MostLimit => ({ by: 'interest', from: H + (j - 1) * every + 1, to: H + j * every, cash: cashByInstalment(p, n).cash[j] });
+  const at = (j: number): MostLimit => ({ by: 'interest', from: H + (j - 1) * every + 1, to: H + j * every, cash: made.cash[j] + made.once[j] });
+  if (n === 1) take = 'soonest';
   const q = once.reduce((a, x) => a + x, 0);
   let early = 0, level = 0;
   for (let j = 1; j <= n; j++) {
     // Interest first: the balance before instalment j, were all the cash before it paid, at most what its cash can carry.
-    const most = i[j] > 0 ? worth + (caps[j] / i[j]) * v[j - 1] : Infinity;
+    const most = i[j] > 0 ? worth + ((caps[j] + once[j]) / i[j]) * v[j - 1] : Infinity;
     // The first month of a tie: a stretch of the same thin cash holds the balance where it is, month after month.
     if (take === 'soonest' && most < best - 1) { best = most; limit = at(j); }
     if (take === 'equal') {
@@ -99,7 +100,7 @@ function pure(p: Plan, take: MostTake): boolean {
 
 /** The largest loan for one way of paying; undefined while anything but the loan amount is still missing. */
 export function cashMost(p: Plan, take: MostTake = 'soonest'): CashMost | undefined {
-  if (!regular(p.cash) || !isSchedule(repaymentSchedule(with_(p, take, 1e5)))) return undefined;
+  if (!isSchedule(repaymentSchedule(with_(p, take, 1e5)))) return undefined;
   const b = bound(with_(p, take, 1e5), take), g = grain(b.loan), c = p.cash as CashPlan;
   let amount = Number.isFinite(b.loan) ? Math.floor(b.loan / g + 1e-9) * g : 0;
   // Interest is rounded to the rupee in the schedule, so the sum can stand a step above what its rows repay, never more.
@@ -152,8 +153,10 @@ export function mostMoves(p: Plan, now: CashMost, take: MostTake = 'soonest'): M
     const top = fewer.reduce((a, x) => (x.amount > a.amount * 1.02 ? x : a), { id: 'every' as const, every: every as Every, amount: now.amount });
     if (top.every !== every && top.amount > now.amount) out.push(top);
     // A thin start: the instalments begin only when a later source does.
-    const starts = [...new Set((p.cash as CashPlan).streams.filter((x) => x.what !== 'once' && x.what !== 'season').map((x) => x.from - 1))];
-    const waits = starts.filter((m) => m > H && T - m >= 12 && (T - m) % every === 0).map((months) => ({ id: 'moratorium' as const, months, amount: cashMost({ ...p, holidayMonths: months, holidayInterest: 'added' }, take)?.amount ?? 0 }));
+    const starts = [...new Set((p.cash as CashPlan).streams.filter((x) => x.what !== 'season').map((x) => x.from - 1))];
+    // A one-time sum alone repays the loan at once; any other source needs a year of instalments.
+    const least = (p.cash as CashPlan).streams.every((x) => x.what === 'once') ? 1 : 12;
+    const waits = starts.filter((m) => m > H && T - m >= least && (T - m) % every === 0).map((months) => ({ id: 'moratorium' as const, months, amount: cashMost({ ...p, holidayMonths: months, holidayInterest: 'added' }, take)?.amount ?? 0 }));
     const wait = waits.sort((a, b) => b.amount - a.amount)[0];
     if (wait && wait.amount > now.amount) out.push(wait);
   }

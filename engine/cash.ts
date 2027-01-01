@@ -122,6 +122,8 @@ export interface CashRun {
   pay: number[];
   /** The number solved for; none when nothing is solved (`soonest`, `own`) or the cash cannot repay the loan. */
   x?: number;
+  /** What is left of each instalment's one-time sums after the interest its own cash could not pay: it repays principal. */
+  sum: number[];
   /** What the cash leaves unpaid after the last instalment; 0 when the loan is repaid. */
   left: number;
 }
@@ -138,14 +140,16 @@ export function designCash(p: Plan, base: number, n: number, interestOn: (balanc
   const up = p.exact ? (v: number) => v : (v: number) => Math.ceil(v - 1e-9);
   const caps = cash.map((v) => (open ? Infinity : down(v / cover)));
   const run = (take: Take, x: number): CashRun => {
-    const pay = [0];
+    const pay = [0], sum = [0];
     let b = base;
     for (let j = 1; j <= n && b > 1e-7; j++) {
-      const i = interestOn(b, j), due = Math.min(b + i, up(payAt(take, x, j, n, caps[j], i, take === 'own' ? ownAt(p.runs as Run[], j) : 0)));
-      pay.push(due);
-      b = Math.max(0, b + i - due - once[j]);
+      const i = interestOn(b, j), regular = up(payAt(take, x, j, n, caps[j], i, take === 'own' ? ownAt(p.runs as Run[], j) : 0));
+      // Interest first, from a one-time sum too: whatever the month's own cash leaves of it.
+      const extra = Math.min(once[j], Math.max(0, i - regular)), due = Math.min(b + i, regular + extra);
+      pay.push(due); sum.push(once[j] - extra);
+      b = Math.max(0, b + i - due - sum[j]);
     }
-    return { pay, left: b <= (p.exact ? base * 1e-9 : 0) ? 0 : b };
+    return { pay, sum, left: b <= (p.exact ? base * 1e-9 : 0) ? 0 : b };
   };
   if (c.take === 'own' || c.take === 'soonest') return run(c.take, 0);
   const all = run('soonest', 0);

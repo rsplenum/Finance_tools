@@ -586,7 +586,8 @@ function workCash(p: Plan, rows: Row[], base: number, roundI: (x: number) => num
   const H = p.holidayMonths as number, every = p.every as Every, n = count(p), c = p.cash as CashPlan;
   for (const r of rows) { const v = cashIn(c, r.k, p.start); if (v) r.cash = v; }
   const monthI = (b: number, j: number) => roundI((b * rateAt(p, j)) / 1200);
-  const { once } = cashByInstalment(p, n), made = designCash(p, base, n, (b, j) => monthI(b, j) * every);
+  // One instalment in all: it is the whole payment, a one-time sum included, never an instalment and a sum beside it.
+  const once = n === 1 ? [0, 0] : cashByInstalment(p, n).once, made = designCash(p, base, n, (b, j) => monthI(b, j) * every);
   const grows: number[] = [], unpaid: number[] = [];
   let balance = base, unpaidInterest = 0, j = 0, tightest: CashResult['tightest'];
   while (j < n && balance > (p.exact ? 1e-7 : 0)) {
@@ -606,10 +607,10 @@ function workCash(p: Plan, rows: Row[], base: number, roundI: (x: number) => num
         row.principal = Math.max(0, row.paid - due);
         row.instalment = j;
         balance = Math.max(0, balance + (row.added ?? 0) - row.principal);
-        const sum = Math.min(once[j], balance);
+        const sum = Math.min(end ? once[j] : made.sum[j], balance);
         if (sum > 0) { row.prepaid = sum; balance -= sum; }
         if (end && balance > 0) { row.paid += balance; row.principal += balance; balance = 0; }
-        if (c.streams.some((s) => s.what !== 'once') && (!tightest || periodCash - row.paid < tightest.cash - tightest.paid) && !(end && made.left > 0)) tightest = { j, k, cash: periodCash, paid: row.paid };
+        if (c.streams.some((s) => s.what !== 'once') && !(once[j] > 0 && row.paid > periodCash) && (!tightest || periodCash - row.paid < tightest.cash - tightest.paid) && !(end && made.left > 0)) tightest = { j, k, cash: periodCash, paid: row.paid };
       }
       row.closing = balance;
       rows.push(row);
@@ -629,9 +630,11 @@ function workCash(p: Plan, rows: Row[], base: number, roundI: (x: number) => num
 export function asPaid(p: Plan, s: Schedule): Schedule {
   const left = s.cash?.left ?? 0;
   if (!(left > 0)) return s;
-  const rows = s.rows.map((r, i) => (i < s.rows.length - 1 ? r : { ...r, principal: Math.max(0, r.principal - left), paid: r.paid - left, closing: left }));
+  // The last period's own cash can be less than its interest: what it could not pay joins the balance, as in any other month.
+  const over = Math.max(0, left - s.rows[s.rows.length - 1].principal);
+  const rows = s.rows.map((r, i) => (i < s.rows.length - 1 ? r : { ...r, principal: Math.max(0, r.principal - left), paid: r.paid - left, closing: left, ...(over ? { added: (r.added ?? 0) + over } : {}) }));
   const { years, amounts, stretches } = summed(p, rows);
-  return { ...s, rows, years, stretches, paid: s.paid - left, principal: s.principal - left, last: amounts[amounts.length - 1] ?? 0, largest: Math.max(0, ...amounts) };
+  return { ...s, rows, years, stretches, paid: s.paid - left, principal: s.principal - left + over, added: s.added + over, last: amounts[amounts.length - 1] ?? 0, largest: Math.max(0, ...amounts) };
 }
 
 /** Each tier as worked: its EMI (the due at its first instalment, or as planned when the loan ended before it), set or
