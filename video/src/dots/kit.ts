@@ -49,11 +49,15 @@ const face = (size: number, weight: number, brand = false) => `${brand ? 500 : w
 export const wide = (c: C, s: string, size: number, weight = 600, brand = false) => { c.font = face(size, weight, brand); c.letterSpacing = brand ? '0px' : `${(-0.025 * size).toFixed(2)}px`; return c.measureText(s).width; };
 export const word = (c: C, s: string, x: number, y: number, size: number, col: string, { weight = 600, align = 'left' as CanvasTextAlign, brand = false } = {}) => { c.font = face(size, weight, brand); c.letterSpacing = brand ? '0px' : `${(-0.025 * size).toFixed(2)}px`; c.textAlign = align; c.textBaseline = 'alphabetic'; c.fillStyle = col; c.fillText(s, x, y); };
 type Say = { weight?: number; align?: 'left' | 'center' | 'right'; times?: number[]; step?: number; brand?: boolean };
+/** Set by a film that asks for it (`soft`): the edge a word comes from fades, so a stopped frame never shows a letter cut flat. */
+export const manner = { soft: false };
+/** A colour that fades out towards the foot while a line comes up (p below 1), and towards the head while it leaves (q above 0). */
+const faded = (c: C, col: string, y: number, size: number, p: number, q: number) => { if (!manner.soft || (p >= 1 && q <= 0)) return col; const g = c.createLinearGradient(0, y - size * 0.98, 0, y + size * 0.28), a = (n: number) => col + Math.round(255 * clamp(n)).toString(16).padStart(2, '0'); g.addColorStop(0, a(q > 0 ? 0 : 1)); g.addColorStop(0.55, a(1)); g.addColorStop(1, a(p < 1 ? p ** 6 : 1)); return g as unknown as string; };
 /** A line of words, each rising from behind its own foot at its time, and leaving over its own head at `off`. */
 export function say(c: C, s: string, x: number, y: number, size: number, col: string, on: number, off: number, t: number, { weight = 600, align = 'left', times, step = 0.055, brand }: Say = {}) {
   if (t < on || t > off + 0.45) return; const ws = s.split(' '), sp = wide(c, 'a a', size, weight, brand) - wide(c, 'aa', size, weight, brand), all = ws.map((w) => wide(c, w, size, weight, brand)), total = all.reduce((a, b) => a + b, 0) + sp * (ws.length - 1);
   let X = align === 'left' ? x : align === 'center' ? x - total / 2 : x - total;
-  ws.forEach((w, i) => { const a = times?.[i] ?? on + i * step, p = out(at(t, a, a + 0.42)), q = inn(at(t, off + i * 0.018, off + 0.26 + i * 0.018)); if (p > 0 && q < 1) inside(c, () => c.rect(X - size * 0.1, y - size * 0.98, all[i] + size * 0.2, size * 1.26), () => word(c, w, X, y + size * 1.15 * (1 - p) - size * 1.25 * q, size, col, { weight, brand })); X += all[i] + sp; });
+  ws.forEach((w, i) => { const a = times?.[i] ?? on + i * step, p = out(at(t, a, a + 0.42)), q = inn(at(t, off + i * 0.018, off + 0.26 + i * 0.018)); if (p > 0 && q < 1) inside(c, () => c.rect(X - size * 0.1, y - size * 0.98, all[i] + size * 0.2, size * 1.26), () => word(c, w, X, y + size * 1.15 * (1 - p) - size * 1.25 * q, size, faded(c, col, y, size, p, q), { weight, brand })); X += all[i] + sp; });
 }
 /** A figure whose digits each keep one width, so it does not shake as it runs. */
 export function fig(c: C, s: string, x: number, y: number, size: number, col: string, { weight = 600, align = 'left' as 'left' | 'center' | 'right', run = true } = {}) {
@@ -62,7 +66,7 @@ export function fig(c: C, s: string, x: number, y: number, size: number, col: st
   [...s].forEach((g, i) => { word(c, g, X + each[i] / 2, y, size, col, { weight, align: 'center' }); X += each[i]; }); return total;
 }
 /** A figure coming up from behind its foot and leaving over its head, as the words do. */
-export const show = (c: C, s: string, x: number, y: number, size: number, col: string, on: number, off: number, t: number, o: Parameters<typeof fig>[6] = {}) => { if (t < on || t > off + 0.3) return; const p = out(at(t, on, on + 0.42)), q = inn(at(t, off, off + 0.26)); inside(c, () => c.rect(0 - 4000, y - size * 0.98, 9000, size * 1.26), () => fig(c, s, x, y + size * 1.15 * (1 - p) - size * 1.25 * q, size, col, o)); };
+export const show = (c: C, s: string, x: number, y: number, size: number, col: string, on: number, off: number, t: number, o: Parameters<typeof fig>[6] = {}) => { if (t < on || t > off + 0.3) return; const p = out(at(t, on, on + 0.42)), q = inn(at(t, off, off + 0.26)); inside(c, () => c.rect(0 - 4000, y - size * 0.98, 9000, size * 1.26), () => fig(c, s, x, y + size * 1.15 * (1 - p) - size * 1.25 * q, size, faded(c, col, y, size, p, q), o)); };
 export const rs = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`;
 /** The sparse specks of home's own ground, drifting. */
 export function specks(c: C, t: number, col: string, a = 1) { for (let i = 0; i < 90; i++) { const z = 0.4 + rnd(i) * 0.6, x = (rnd(i + 200) * 1700 + t * 7 * z) % 1700 - 50, y = (rnd(i + 400) * 1000 - t * 4 * z + 4000) % 1000 - 50; c.globalAlpha = a * (0.25 + 0.4 * rnd(i + 600)); dot(c, x, y, 1.1 + 1.5 * rnd(i + 800), col); } c.globalAlpha = 1; }

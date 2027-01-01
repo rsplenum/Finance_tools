@@ -1,5 +1,5 @@
 import { press, Run } from '../../dscr-case';
-import { amber, amber2, at, box, brown, butter, butter2, C, clamp, dot, fig, green, green2, green3, indigo, indigo2, indigo3, ink, ink2, ink3, inside, mint, mint2, mist, mist2, mix, paper, paper2, paper3, red, red2, red3, rnd, smooth, spring, TAU, tint, white, word } from '../kit';
+import { amber, amber2, at, box, brown, butter, butter2, C, clamp, dot, fig, green, green2, green3, indigo, indigo2, indigo3, ink, ink2, ink3, inside, mint, mint2, mist, mist2, mix, paper, paper2, paper3, red, red2, red3, rnd, spring, TAU, tint, white, word } from '../kit';
 import { ball, block, half, leaf, line, lines, person, poly, tick, tree } from '../parts';
 import { look, View } from '../stage';
 
@@ -31,10 +31,18 @@ export const high = (n: number) => (n / 1e5) * U;
 export const need = (y: number[]) => high(y[1] * ASK);
 /** Where the far bank begins: a year further for each year of tenure. */
 export const shore = (months: number) => ((months - A) / 12 + 5) * SP + 230;
-/** The road's height above the water at any place: level from year to year, a ramp where a year pays less. */
+/** A path through given points, straight between them and rounded at each corner over `w` either side. */
+const path = (pts: number[][], w = 50) => { const f = (x: number) => { if (x <= pts[0][0]) return pts[0][1]; for (let i = 1; i < pts.length; i++) if (x <= pts[i][0]) return mix(pts[i - 1][1], pts[i][1], at(x, pts[i - 1][0], pts[i][0])); return pts[pts.length - 1][1]; }; return (x: number) => { let s = 0; for (let j = -4; j <= 4; j++) s += f(x + (j * w) / 4) * (Math.abs(j) === 4 ? 0.5 : 1); return s / 8; }; };
+/** The heights asked for, a road through them: level over each pier. The first and the last year pay a few months only, so the road climbs through the one and comes down through the other in an even ramp, never below what is asked there nor above its cash. */
+function through(h: number[], cash: number[], end: number) {
+  const on = h.map((y, i) => [i * SP, y]).filter(([x]) => x < end - 90), n = on.length - 1, O = [LEFT + 50, LAND], E = [end - 50, LAND], K = 45, last = K * at(end - n * SP, 90, 230), line = (a: number[], b: number[], x: number) => mix(a[1], b[1], at(x, a[0], b[0])), pts = [O];
+  on.forEach(([x, y], i) => { if (i === 0 && n > 0) pts.push([x, Math.max(y, Math.min(cash[0], line(O, [SP - K, on[1][1]], x)))]); else if (i === n && n > 0) pts.push([x, Math.max(y, Math.min(cash[n], line([x - SP + last, on[n - 1][1]], E, x)))]); else pts.push([x - K, y], [x + (i === n - 1 ? last : K), y]); });
+  return path([...pts, E]);
+}
+/** The road's height above the water at any place. */
 export function roadOf(k: Case, months: number, sag?: { x: number; d: number; w?: number }) {
-  const end = shore(months), pts = [[LEFT, LAND], ...k.rows.map((y, i) => [i * SP, Math.max(LAND * 0.8, Math.min(need(y), high(y[0]) + (y[1] ? 0 : 1e6)))]).filter(([x]) => x < end - 90), [end, LAND]];
-  return (x: number) => { let h = LAND; for (let i = 1; i < pts.length; i++) if (x >= pts[i - 1][0] && x <= pts[i][0]) { h = mix(pts[i - 1][1], pts[i][1], smooth(at(x, mix(pts[i - 1][0], pts[i][0], 0.14), mix(pts[i - 1][0], pts[i][0], 0.86)))); break; } return h - (sag ? sag.d * Math.exp(-(((x - sag.x) / (sag.w ?? 150)) ** 2)) : 0); };
+  const road = through(k.rows.map((y) => Math.max(LAND * 0.8, Math.min(need(y), high(y[0]) + (y[1] ? 0 : 1e6)))), k.rows.map((y) => high(y[0])), shore(months));
+  return (x: number) => road(x) - (sag ? sag.d * Math.exp(-(((x - sag.x) / (sag.w ?? 150)) ** 2)) : 0);
 }
 
 /* ——— what the bridge is made of ——— */
@@ -64,7 +72,7 @@ export function deck(c: C, road: (x: number) => number, x0: number, x1: number, 
 }
 /** The line the bank asks for, in dashes, over the years whose cash does not reach it. */
 export function asked(c: C, k: Case, p: number, P: Pal, w = 7) {
-  const at0 = (x: number) => { const i = clamp(Math.floor(x / SP), 0, k.rows.length - 2), q = smooth(at(x - i * SP, SP * 0.14, SP * 0.86)); return mix(need(k.rows[i]), need(k.rows[i + 1]), q); }, short = k.rows.map((y) => need(y) - high(y[0]) > 1); if (p <= 0) return;
+  const at0 = through(k.rows.map(need), k.rows.map((y) => high(y[0])), 1e6), short = k.rows.map((y) => need(y) - high(y[0]) > 1); if (p <= 0) return;
   for (let i = 1; i < k.rows.length - 1; i++) if (short[i]) for (let j = 0; j < 7; j++) { const x = (i - 0.5) * SP + j * (SP / 7), e = x + 28; if (e > (i - 0.5 + p) * SP || Math.abs(need(k.rows[i + 1]) - need(k.rows[i])) > 20 && x > i * SP + 84) continue; if (i === 1 && x < SP - 110) continue; line(c, [[x, -at0(x)], [e, -at0(e)]], w, P.ask); }
 }
 /** The cables from tower to tower, where the towers stand above the road: the cash a year has to spare. */
@@ -98,10 +106,10 @@ export function works(c: C, P: Pal, t: number, sheets = 6) {
 }
 /** The far bank, with the bank itself: a round hall of pillars, and the barrier that lifts when the figures pass. */
 export function farSide(c: C, x: number, P: Pal, lift = 0, door = 0) {
-  box(c, x, -LAND, 3000, 700, 40, P.land); box(c, x, -LAND, 3000, 34, 17, P.grass); const X = x + 900, y = -LAND + 6; tree(c, x + 560, y, 190, P.grass, green2); tree(c, X + 380, y, 240, P.grass, green2);
+  box(c, x, -LAND, 3000, 700, 40, P.land); box(c, x, -LAND, 3000, 34, 17, P.grass); const X = x + 1130, y = -LAND + 6; tree(c, x + 790, y, 190, P.grass, green2); tree(c, X + 380, y, 240, P.grass, green2);
   box(c, X - 290, y - 34, 580, 34, 8, mist2); box(c, X - 262, y - 62, 524, 32, 8, white); box(c, X - 226, y - 250, 452, 192, 0, indigo2); inside(c, () => c.rect(X - 60, y - 214, 120, 156), () => { dot(c, X, y - 60, 150, amber); box(c, X - 60 - 62 * door, y - 214, 60, 160, 0, ink); box(c, X + 62 * door, y - 214, 60, 160, 0, ink2); });
   for (const i of [-3, -2, 2, 3]) { const u = X + i * 66 + (i < 0 ? -8 : 8); box(c, u - 19, y - 236, 38, 178, 8, mist2); box(c, u - 19, y - 236, 27, 178, 8, white); } block(c, X - 262, y - 282, 524, 46, 10, white, mist2, 10); half(c, X, y - 280, 216, mist2); half(c, X - 10, y - 284, 200, white); dot(c, X, y - 348, 40, amber); dot(c, X, y - 348, 24, amber2);
-  barrier(c, x + 340, y, lift);
+  barrier(c, x + 600, y, lift);
 }
 /** The barrier at the bank's end: a striped arm on a post. */
 export function barrier(c: C, x: number, y: number, lift: number) {

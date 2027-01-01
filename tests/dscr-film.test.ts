@@ -48,7 +48,9 @@ describe('FILM-DSCR: the film says what the engine says', () => {
     expect(f).toBeDefined();
     for (const [file, most] of [[f.mp4, 15], [f.small!, 8]] as const) expect(statSync(`site/public${file}`).size / 1e6).toBeLessThan(most);
     expect(existsSync(`site/public${f.poster}`)).toBe(true);
+    for (const file of [f.mp4, f.small!]) expect(readFileSync(`site/public${file}`, 'utf8').includes('mp4a'), `${file} has sound, as its words say`).toBe(f.sound);
     const part = read('site/src/home/Film.astro');
+    expect(part).toContain('muted={!film.sound}');
     expect(part).not.toMatch(/<track|class="[^"]*absolute/);
     expect(read('site/src/pages/dscr.astro')).toMatch(/filmFor\('dscr-bridge'\)/);
   });

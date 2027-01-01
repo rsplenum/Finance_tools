@@ -2,7 +2,7 @@
 /**
  * A tool's film on its page (FILM1, D-UX-388; HOME2; HOME3; the DSCR's since FILM-DSCR). Which films exist is read at build time (home/films.ts); the page shows this only for one whose files are there.
  * It loads and plays only on tap (H-1 point 16): until then its still shows. Its one button stands under it,
- * so it never covers the film: Play the film, Pause while it plays (WCAG 2.2.2), Play again once it rests at its end on its
+ * so it never covers the film. A film with sound plays it, since it starts only on a tap: Play the film, Pause while it plays (WCAG 2.2.2), Play again once it rests at its end on its
  * closing title (no endless loop). No words under it and no subtitles (Rahul, 26-11-2026 and 01-01-2027: the film says its
  * own); they stay as text for a screen reader, out of sight (WCAG 1.2.1). Without script the browser's own controls show.
  */
@@ -18,7 +18,7 @@ const vid = `film-${film.id}`, text = `film-${film.id}-text`;
       id={vid}
       data-film-video
       controls
-      muted
+      muted={!film.sound}
       playsinline
       preload="none"
       width={film.width}

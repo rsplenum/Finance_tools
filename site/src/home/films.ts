@@ -10,8 +10,8 @@ import { join } from 'node:path';
 import dscrWords from './film.json';
 
 export type FilmId = 'hero' | 'dscr' | 'dscr-bridge' | 'report' | 'estimate' | 'cma';
-export interface FilmWords { seconds: number; width: number; height: number; lines: { at: number; text: string; sub?: string }[] }
-export interface FilmFiles { id: FilmId; mp4: string; small?: string; webm?: string; poster: string; width: number; height: number; lines: string[] }
+export interface FilmWords { seconds: number; /** The file has sound, so the player is not muted. */ sound?: boolean; width: number; height: number; lines: { at: number; text: string; sub?: string }[] }
+export interface FilmFiles { id: FilmId; sound: boolean; mp4: string; small?: string; webm?: string; poster: string; width: number; height: number; lines: string[] }
 
 const WORDS = import.meta.glob('../films/*.json', { eager: true, import: 'default' }) as Record<string, FilmWords>;
 const wordsOf = (id: FilmId): FilmWords | undefined => (id === 'dscr' ? (dscrWords as FilmWords) : WORDS[`../films/${id}.json`]);
@@ -25,7 +25,7 @@ export function filmFor(id: FilmId, dir = publicDir(), words = wordsOf(id)): Fil
   const still = ['webp', 'jpg'].find(has), small = existsSync(join(dir, 'film', `${id}-small.mp4`));
   if (!has('mp4') || !still || !words?.lines?.length) return undefined;
   return {
-    id, mp4: `/film/${id}.mp4`, small: small ? `/film/${id}-small.mp4` : undefined, webm: has('webm') ? `/film/${id}.webm` : undefined, poster: `/film/${id}.${still}`,
+    id, sound: !!words.sound, mp4: `/film/${id}.mp4`, small: small ? `/film/${id}-small.mp4` : undefined, webm: has('webm') ? `/film/${id}.webm` : undefined, poster: `/film/${id}.${still}`,
     width: words.width || 1080, height: words.height || 1350,
     lines: words.lines.map((l) => (l.sub ? `${l.text} ${l.sub}` : l.text)),
   };

@@ -72,7 +72,7 @@ const crossing: Item[] = [
   ['truck', (c, t) => { box(c, -300, 72, 600, 200, 0, ink); still(c, 20, 100, 0.72, () => bridge.truck(c, () => 0, 0, 84, t)); }],
   ['gantry', (c, t) => still(c, -420, 400, 0.165, () => bridge.gantry(c, 1140, 420 + Math.sin(t) * 260, 1))],
   ['works: the mill', (c, t) => still(c, 700, 210, 0.5, () => bridge.works(c, P, t))],
-  ['farSide, officer', (c, t) => still(c, -720, 290, 0.44, () => { bridge.farSide(c, 0, P, 0.5 + 0.5 * Math.sin(t), 1); bridge.officer(c, 500, -LAND + 6, 228, t); })],
+  ['farSide, officer', (c, t) => still(c, -985, 300, 0.33, () => { bridge.farSide(c, 0, P, 0.5 + 0.5 * Math.sin(t), 1); bridge.officer(c, 752, -LAND + 6, 228, t); })],
   ['board: a question', (c, t) => still(c, -500, -150, 0.3, () => bridge.board(c, 70, 40, 860, 'The new loan', [rs(press.typed.loan)], 99, t + 20, 0, 9e3, 1))],
   ['tag, boat, bird', (c, t) => { box(c, -300, 60, 600, 200, 0, indigo); bridge.tag(c, -56, -30, seven7.low.toFixed(2), 1); bridge.boat(c, 62, 62, 0.9, t, amber, amber2, red); for (let i = 0; i < 3; i++) bridge.bird(c, 20 + i * 40, -96 + (i % 2) * 16, 11, t + i, indigo); }],
 ];

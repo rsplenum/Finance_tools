@@ -16,6 +16,6 @@ One voice, one script, one music (64.9 seconds); each version is a new set of pi
 | Film | The pictures | Made by | Files |
 |---|---|---|---|
 | The DSCR’s first, November 2026 | The tool’s own pages on a phone | `scripts/film1-clip.mjs` | `site/public/film/dscr.mp4`, `.webm`; kept, on no page now |
-| The DSCR’s “The bridge”, 01-01-2027, on `/dscr/` | A loan as a bridge: a pier for each year’s cash, the road where the bank asks for it, the loan driven over it | `src/dots/films/dscr.ts`, `scripts/dots.mjs` | `site/public/film/dscr-bridge.mp4`, `-small.mp4`, `.webp`; no sound |
+| The DSCR’s “The bridge”, 01-01-2027, on `/dscr/` | A loan as a bridge: a pier for each year’s cash, the road where the bank asks for it, the loan driven over it | `src/dots/films/dscr.ts`, `scripts/dots.mjs` | `site/public/film/dscr-bridge.mp4`, `-small.mp4`, `.webp`; the music Rahul chose (“The road ahead”), laid by `scripts/mix.mjs`; the words of its voice are in `scripts/voiceover-dscr.txt` |
 
 Each home film opens by itself at `arthaganit.com/film/<version>/arthaganit.mp4`.

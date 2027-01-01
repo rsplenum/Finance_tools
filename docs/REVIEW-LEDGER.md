@@ -31,6 +31,23 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-130 (01-01-2027), an outside review of “The bridge”, judged point by point.** "Here is gemini critical review: pasted on the attachment. Don't take it on face value and instead critically analyse it and implement only what you agree with. But first give me the script for sarvam AI so that I can convert to voiceover." Each point was held against the film’s own frames. Skill film-craft.
+
+| # | The review’s point | Judged | What was done |
+|---|---|---|---|
+| 1 | The dot smears as it leaves the board for the lorry (0:16) | Half agreed: the smear is the open shutter, but it crossed “5 years” and was too quick | It falls clear of the board, then flies to the lorry, in half as long again |
+| 2 | Headlines cut flat as they come and go (0:22 to 0:58) | Half agreed: no two lines ever overlap, but a paused frame showed sliced letters | The edge a word comes from is soft (`soft` on a film; the finished films keep theirs) |
+| 3 | Slide the control room away; “?” on Drawings to “₹0” or “Optional” | Room refused: it is a camera move. “₹0” refused: a missing fact is never filled in (rule 14), and the bank asks for it at the gate. The bare “?” was unclear | It reads “Not given” |
+| 4 | Level the road; the lorry’s nose is in the barrier | Levelling refused: the height is the year’s instalments. The pose was wrong: 45° | One even ramp from the bank to the first full year, and off again; the lorry waits on level ground, clear of the barrier |
+| 5 | Callouts on the ruler; the sailboat stands in it | Callouts refused: the headlines say red and white. Boat agreed | The boat passes elsewhere |
+| 6 | A real statement in place of the bridge’s picture on the last paper | Agreed, and the strongest point: the real paper has no such picture | The piers become the bars of the statement’s own year-wise chart, over its own rows and benchmarks |
+| 7 | 68 seconds | Refused: its own script needs 73 seconds to say, and UX-129 asks for a pace a viewer follows | 86 seconds, with the slack taken out, so the music’s last beat lands on the name |
+| 8 | Real audio only, lowered under the voice, never a made-up tune | Agreed | `video/scripts/mix.mjs`; the music and the voice stay out of git |
+| 9 | Captions behind a switch | Refused (UX-129: no subtitles) | Nothing |
+| 10 | Its script | Refused: contrast lines, seven of nine parts too long for their time | `video/scripts/voiceover-dscr.txt` |
+| 11 | Look at the worst moments again | Agreed | Every scene on sheets, four moments a second |
+| 12 | Not in the review, seen on those sheets | | The red load and a worker were cut by the frame’s left edge in the measure and the weak year: both cameras moved. The officer’s question now points at the officer, and its headline names the tool |
+
 **UX-129 (01-01-2027), no subtitles, and a film of its own for the DSCR.** "make the 20-second DSCR film from the template. But every film should be unique and be more elaborate in depiction of our products features and provess and the intuitiveness of the process. / Make the film greator than 20 sec of you can't fit in everything at a pace users or viewers can understand / And why does the subtitles appear at the bottom,there is not need of that."
 
 | # | Rahul's point | Said before | What was done | Skill | State |

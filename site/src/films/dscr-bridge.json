@@ -1,5 +1,6 @@
 {
-  "seconds": 89,
+  "seconds": 86,
+  "sound": true,
   "width": 1600,
   "height": 900,
   "lines": [
@@ -37,7 +38,7 @@
       "text": "The lowest DSCR is 1.46, and banks ask for 1.25. The average is 1.69, and they ask for 1.50. The loan meets both."
     },
     {
-      "text": "A statement is ready for your bank, as a PDF, a Word file or an Excel file."
+      "text": "A statement is ready for your bank, showing each year’s cash available, debt service and DSCR. You can download it as a PDF, a Word file or an Excel file."
     },
     {
       "text": "arthaganit.com. Test your loan before the bank does."
