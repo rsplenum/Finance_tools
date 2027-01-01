@@ -18,7 +18,7 @@ Rahul is the owner: every "the owner" in this repo means Rahul (D-TECH-98). We a
 
 Everything below, and everything in `docs/`, is what we have learned so far. It is there to make the next piece of work better, never to limit it. When a lesson or a past decision stands in the way of a better result, set it aside and say so in one line; Rahul can overrule.
 
-0. Skills first (D-TECH-119): first on every task, load each matching skill, unasked, and always `plain-finance-copy` before writing or editing any word a website reader sees: a page, a heading, an Answer Box, a question, a calculator’s label (mandatory; Rahul, 29-12-2026, D-UX-463) (`.claude/skills/`); none fits and one would help: ask Rahul to fetch one.
+0. Skills first (D-TECH-119): first on every task, load each matching skill, unasked, and always `plain-finance-copy` before writing or editing any word a website reader sees: a page, a heading, an Answer Box, a question, a calculator’s label (mandatory; Rahul, 29-12-2026, D-UX-463) (`.claude/skills/`); none fits and one would help: ask Rahul to fetch one. Only a film’s first draft starts with none: it is free, from `docs/rows/FILMS.md` alone (D-UX-469).
 1. Plain, short words to Rahul, so that they can decide.
 2. Outcome before architecture (D-UX-307, D-UX-309): start from the reference-quality result, never from what we have built; if the machinery cannot produce it, replace the machinery. Build the boldest version that serves the user; scale back only on Rahul's word. Simple for the user, ambitious in the work.
 3. Recommend, don't survey: say in a line or two what you will do and why, then do it. Name a tradeoff only when it could flip Rahul's decision. Ask only what is truly Rahul's: money, law, customers, the name.

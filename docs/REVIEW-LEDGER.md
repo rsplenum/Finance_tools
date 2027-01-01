@@ -31,6 +31,21 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-135 (01-01-2027), how every film is made from now on.** Rahul on PR #732, “The bridge”: "Merge it and learn lessons for all the corrections we did on this video and the main video that we have put on the homepage". D-UX-469; the method is `docs/rows/FILMS.md`.
+
+| # | The point, in Rahul’s words | Cause | Answer | Skill | State |
+|---|---|---|---|---|---|
+| 1 | "Merge it" |  | PR #732 merged, every check green |  | done |
+| 2 | "learn lessons for all the corrections we did on this video and the main video … save the lessons but stay free and unshackled" | The lessons lay spread over twelve reviews, and the skills gave them as rules to start from | `docs/lessons/films.md`: what happened, what we took from it. Opened only once a draft is liked | lessons | done |
+| 3 | "the first draft of every film has to be from … [one] that knows no rules, once we have something we like we critically analyse it for the good bad and ugly and fix them" | The skills-first note made every film session load every film rule before it had an idea | The note, CLAUDE.md rule 0, `film-craft`, `dot-language` and `TEMPLATE.md` now leave a first draft free; the three lists come after | film-craft | done; first used in FILM-REPORT |
+| 4 | "We generate music from Google lyra" | Both films carry music that is not ours | `video/scripts/music.mjs` makes a track from a written brief; tried once, 75 seconds asked and 75.3 given, the turn and the return where the brief put them, 2.5 silent seconds at the start to cut | film-craft | done; Rahul to hear the trial |
+| 5 | "you give me the script and I generate it from sarvam AI bulbul (you please give the settings) each film will.have a different requirement for voice and temperature and pace" |  | A voice card goes with each script: model, two voices to try, pace, temperature, file; ranges read from Sarvam’s own pages | film-craft | done; a card with each film |
+| 6 | "youtube shorts and Instagram reels aspect ratio as well in addition to the regular ratio" | The kit draws 1600 × 900 only | Each film is composed twice, 16:9 and 9:16. The two finished films get their tall cuts in row FILM-TALL | dot-language | open: FILM-TALL, and each film’s row |
+| 7 | "The arthametic films have to be different in visual language from arthaganit, so we need to develop a new one based on the arthametic visual language" |  | What its site looks like is noted in the plan; the language is made with its first film | none yet | open: ART-LOOK |
+| 8 | "first for each module … on arthametic each decision category or each unique calculator" |  | A row for each of the seven modules without a film of this kind, then Arthametic’s four ways in |  | open: rows in `docs/TODO.md` |
+| 9 | "make sure that we do not copy or imitate our ideas instead we work to create unique bespoke concepts". **Again**: UX-129 (every film unique) | The kit’s guide opened with copying a starter film | A list of the places already taken; a first draft may use the kit or leave it | dot-language | done; held by each film |
+| 10 | "more elaborate in depiction of our products features and provess and the intuitiveness of the process … at a pace users or viewers can understand". **Again**: UX-129 (longer if it needs it) |  | No length is set. The maker uses the tool first as a newcomer on a phone and a desktop. A tall cut over three minutes is not a Short, so a long film’s tall cut is a shorter telling |  | open: each film’s row |
+
 **UX-134 (01-01-2027), “The bridge”, the last polish: six small faults and beats.** "Keep our existing voiceover, existing Pixabay music track, level bridge deck, `1.46` / `1.78` math … Do NOT change the audio tracks or re-synthesize any music." (The track is Mixkit’s “Gimme that Groove!”, kept as it is.)
 
 | # | The point, in Rahul’s words | Cause | Answer | Skill | State |
