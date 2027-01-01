@@ -7,6 +7,8 @@
  * No subtitles, on any device (Rahul, 29-12-2026 and 01-01-2027: "there is not need of that"): the film shows its own words.
  * A subtitle file must never be given to the player, even switched off: a phone whose own settings turn captions on shows
  * them over the picture. What the voice says stands beside the film as text for a screen reader, out of sight.
+ * Its two buttons stand in a line under the picture and follow its foot as it grows, never on it, where they covered a
+ * figure on a phone (Rahul's screenshot, 01-01-2027).
  * Without scripts it stands at full size with the browser's own controls; under reduced motion, at full size, played only
  * when asked. The small file is for phones.
  *
@@ -26,16 +28,18 @@ const VERSION = 'v9', film = `/film/${VERSION}/arthaganit`;
         <source src={`${film}-small.mp4`} type="video/mp4" media="(max-width: 40rem)" />
         <source src={`${film}.mp4`} type="video/mp4" />
       </video>
-      <div data-controls class="explainer-controls" hidden>
-        <button type="button" data-toggle aria-label="Play">
-          <svg data-i="play" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.5 4.2v11.6a.6.6 0 0 0 .92.5l8.9-5.8a.6.6 0 0 0 0-1l-8.9-5.8a.6.6 0 0 0-.92.5z" /></svg>
-          <svg data-i="pause" viewBox="0 0 20 20" aria-hidden="true"><path d="M5.5 4h3v12h-3zM11.5 4h3v12h-3z" /></svg>
-        </button>
-        <button type="button" data-sound aria-label="Turn sound on">
-          <svg data-i="off" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.6h2.8L10 4v12l-4.2-3.600H3z" /><path class="ln" d="M13 7.800l4.4 4.400M17.4 7.800L13 12.2" /></svg>
-          <svg data-i="on" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.6h2.8L10 4v12l-4.2-3.600H3z" /><path class="ln" d="M12.7 7.500a3.6 3.6 0 0 1 0 5M15 5.200a6.8 6.8 0 0 1 0 9.6" /></svg>
-        </button>
-      </div>
+    </div>
+    <div data-controls class="explainer-controls" hidden>
+      <button type="button" data-toggle>
+        <svg data-i="play" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.5 4.2v11.6a.6.6 0 0 0 .92.5l8.9-5.8a.6.6 0 0 0 0-1l-8.9-5.8a.6.6 0 0 0-.92.5z" /></svg>
+        <svg data-i="pause" viewBox="0 0 20 20" aria-hidden="true"><path d="M5.5 4h3v12h-3zM11.5 4h3v12h-3z" /></svg>
+        <span data-says>Play</span>
+      </button>
+      <button type="button" data-sound>
+        <svg data-i="off" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.6h2.8L10 4v12l-4.2-3.600H3z" /><path class="ln" d="M13 7.800l4.4 4.400M17.4 7.800L13 12.2" /></svg>
+        <svg data-i="on" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.6h2.8L10 4v12l-4.2-3.600H3z" /><path class="ln" d="M12.7 7.500a3.6 3.6 0 0 1 0 5M15 5.200a6.8 6.8 0 0 1 0 9.6" /></svg>
+        <span data-says>Turn sound on</span>
+      </button>
     </div>
   </div>
   <div id="explainer-words" class="sr-only">

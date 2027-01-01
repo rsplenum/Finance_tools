@@ -1,0 +1,20 @@
+{
+  "about": "Where each run of the recorded voice, and the music, lies on the DSCR film, in seconds. The voice is cut in seven of its own pauses and nowhere else; no word is changed. The track plays whole, so that its own last two beats fall on the name (86.82 and 86.96). Made by scripts/sound.mjs.",
+  "seconds": 88,
+  "voice": {
+    "from": "public/audio/dscr-vo-v2.mp3", "to": "public/audio/dscr-voice.wav",
+    "lines": [
+      { "from": 0.18, "to": 15.06, "at": 0.53 },
+      { "from": 15.3, "to": 22.66, "at": 15.9 },
+      { "from": 22.89, "to": 30.19, "at": 23.74 },
+      { "from": 30.43, "to": 51.82, "at": 31.48 },
+      { "from": 52.12, "to": 72.98, "at": 53.42 },
+      { "from": 73.16, "to": 80.63, "at": 74.76 },
+      { "from": 80.91, "to": 84.05, "at": 82.76 }
+    ]
+  },
+  "music": {
+    "name": "Gimme that Groove!, Michael Ramir C. (Mixkit 872, Mixkit Stock Music Free License)", "from": "public/audio/dscr-music-whole.mp3", "to": "public/audio/dscr-music.wav",
+    "keep": [[0.76, 88.42]], "hush": [53.1, 61.2], "levels": { "speech": 0.13, "open": 0.3 }
+  }
+}
