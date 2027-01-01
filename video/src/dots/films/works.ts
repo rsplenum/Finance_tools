@@ -24,7 +24,7 @@ function courier(c: C, t: number) {
 }
 const through = (c: C, t: number) => { works(c, t, eye(t), () => courier(c, t)); if (t > 33.2 && t < CUT) gapWords(c, t); };
 export const film: Film = {
-  name: 'works', frames: 3896, poster: 16.66, sound: '../site/public/film/v7', pictures: ['pdf-glance', 'word-glance'],
+  name: 'works', frames: 3896, poster: 16.66, sound: 'audio/home-film.wav', pictures: ['pdf-glance', 'word-glance'],
   scenes: [
     { a: 0, ground: white, draw: name }, { a: 2.08, d: 0.5, x: LEAP.x, y: LEAP.y, r: LEAP.r, ground: ink, draw: night },
     { a: 16.02, d: 0.6, x: LAST.x, y: LAST.y, r: LAST.r * 0.96, ground: red, draw: through },
