@@ -1,5 +1,5 @@
 import { press, Run } from '../../dscr-case';
-import { amber, amber2, at, box, brown, butter, butter2, C, clamp, dot, fig, green, green2, green3, indigo, indigo2, indigo3, ink, ink2, ink3, inside, mint, mint2, mist, mist2, mix, paper, paper2, paper3, red, red2, red3, rnd, spring, TAU, tint, white, word } from '../kit';
+import { amber, amber2, at, box, brown, butter, butter2, C, clamp, dot, fig, green, green2, green3, indigo, indigo2, indigo3, ink, ink2, ink3, inside, mint, mint2, mist, mist2, mix, paper, paper2, paper3, red, red2, red3, rnd, spring, TAU, tint, veil, white, word } from '../kit';
 import { ball, block, half, leaf, line, lines, person, poly, tick, tree } from '../parts';
 import { look, View } from '../stage';
 
@@ -160,8 +160,8 @@ export function world(c: C, { sun = true, line: asks = 1, v, P, k, months, t, fa
     deck(c, road, LEFT - 20, Math.min(end + 20, roadTo ?? 1e9), P); asked(c, k, asks, P); on?.(road); before?.();
   });
 }
-/** A year's DSCR on a plate, on two strings above its tower. */
-export function tag(c: C, x: number, y: number, s: string, k: number, ok = true) { if (k <= 0) return; c.save(); c.translate(x, y); c.scale(k, k); line(c, [[0, 0], [0, 34]], 5, ink); block(c, -72, -72, 144, 82, 22, ok ? green3 : red, ok ? green : red2, 9); fig(c, s, 0, -18, 56, white, { align: 'center', weight: 700, run: false }); c.restore(); }
+/** A year's DSCR on a plate, on a mast above its tower; `mast` is how far down the mast goes, whatever the plate's size. It comes at a size that can be read, never from a speck. */
+export function tag(c: C, x: number, y: number, s: string, k: number, ok = true, mast = 34) { if (k <= 0) return; c.save(); c.translate(x, y); line(c, [[0, mast * (1 - Math.min(1, k))], [0, mast]], 5, ink); const z = k < 1 ? mix(0.7, 1, k) : k; c.scale(z, z); veil(c, clamp(k * 3), (c) => { block(c, -72, -72, 144, 82, 22, ok ? green3 : red, ok ? green : red2, 9); fig(c, s, 0, -18, 56, white, { align: 'center', weight: 700, run: false }); }); c.restore(); }
 /** One of the tool's questions on a board let down from the top of the frame: what it asks, and the answer as it is typed. */
 export function board(c: C, x: number, y: number, w: number, ask: string, said: string[], typed: number, t: number, on: number, off: number, step: number) {
   if (t < on || t > off + 1.5) return { x: 0, y: 0 }; const d = spring(t, on, 0.95, 5), up = at(t, off, off + 0.45), Y = mix(-340, y, d) - 520 * up ** 2, a = Math.sin((t - on) * 4.2) * 0.02 * Math.exp(-(t - on) * 1.5), h = 236; c.save(); c.translate(x + w / 2, -60); c.rotate(a); c.translate(-x - w / 2, 60);

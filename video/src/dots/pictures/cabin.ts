@@ -14,8 +14,10 @@ const icon = [
   (c: C) => { line(c, [[-14, 10], [-4, 0], [3, 6], [14, -10]], 4.5, mint); dot(c, 14, -10, 5, mint); },
   (c: C) => { dot(c, 0, -7, 8, brown); half(c, 0, -9, 8.5, ink); half(c, 0, 15, 14, amber); },
 ];
+/** An answer that may be left out: a quiet grey, never the amber of a warning. */
+const CALM = '#A9B0CC';
 export type Cabin = { press: number; picked: number; set: number[]; low: number; average: number; low0: number; average0: number; lit: number; hand?: { x: number; y: number; r: number }; reads: [string, string][]; gone?: number };
-/** The room round the window. `set` is how high each slider stands, 0 to 1; `reads` what each one says, and its unit (none: not told yet). */
+/** The room round the window. `set` is how high each slider stands, 0 to 1; `reads` what each one says, and its unit (none: it may be left out). */
 export function cabin(c: C, t: number, a: number, s: Cabin, view: () => void) { const gone = s.gone ?? 0;
   for (let i = 0; i < 12; i++) for (let j = 0; j < 5; j++) dot(c, 22 + i * 142, 20 + j * 142, 5, indigo2); // the wall, riveted
   block(c, PANE.x - 22, PANE.y - 22, PANE.w + 44, PANE.h + 52, 46, ink3, ink2, 12); rivets(c, PANE.x + 20, PANE.y - 10, PANE.x + PANE.w - 20, PANE.y - 10, 15, 4.5, mist2);
@@ -30,6 +32,6 @@ export function cabin(c: C, t: number, a: number, s: Cabin, view: () => void) { 
   c.save(); c.translate(0, 372 * gone); block(c, -20, 596, 1640, 330, 30, ink3, ink2, 0); box(c, -20, 596, 1640, 14, 7, '#46559A'); gear(c, -6, 604, 60, 12, t * 0.6, indigo3, { dark: indigo, hub: ink }); gear(c, 1606, 604, 60, 12, -t * 0.6, indigo3, { dark: indigo, hub: ink });
   FADERS.forEach((n, i) => { const f = FADER(i), k = spring(t, a + 0.5 + i * 0.06, 1.8, 10), v = clamp(s.set[i]), y = mix(f.y0, f.y1, v); if (k <= 0) return; box(c, f.x - 92, 622, 184, 262, 24, ink2);
     dot(c, f.x - 52, 672, 30, indigo); c.save(); c.translate(f.x - 52, 672); icon[i](c, t); c.restore(); const X = f.x + KNOB; box(c, X - 9, f.y1 - 12, 18, (f.y0 - f.y1 + 24) * k, 9, ink); box(c, X - 9, y, 18, f.y0 + 12 - y, 9, amber); for (let j = 0; j < 5; j++) box(c, X + 22, mix(f.y0, f.y1, j / 4) - 2, 10, 4, 2, ink3); block(c, X - 32, y - 17, 64, 38, 12, white, mist2, 7); box(c, X - 20, y - 3, 40, 5, 2, ink3);
-    const [fig, unit] = s.reads[i], two = unit ? [] : fig.split(' '); if (two.length > 1) two.forEach((q, j) => word(c, q, f.x - 40, 760 + j * 42, 40, amber, { align: 'center', weight: 700 })); else word(c, fig, f.x - 40, unit ? 766 : 782, fig.length > 4 ? 42 : 52, unit ? white : amber, { align: 'center', weight: 700 }); word(c, unit, f.x - 40, 804, 32, mist2, { align: 'center' }); word(c, n, f.x, 868, n.length > 8 ? 36 : 40, mist, { align: 'center' }); }); c.restore();
+    const [fig, unit] = s.reads[i]; if (unit) { word(c, fig, f.x - 40, 766, fig.length > 4 ? 42 : 52, white, { align: 'center', weight: 700 }); word(c, unit, f.x - 40, 804, 32, mist2, { align: 'center' }); } else word(c, fig, f.x - 28, 766, 27, CALM, { align: 'center' }); word(c, n, f.x, 868, n.length > 8 ? 36 : 40, mist, { align: 'center' }); }); c.restore();
   if (s.hand) { dot(c, s.hand.x, s.hand.y, s.hand.r, red); }
 }
