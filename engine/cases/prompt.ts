@@ -44,7 +44,7 @@ export const SPECS: Record<ToolId, { name: string; page: string; root: string; f
     ],
   },
   schedule: {
-    name: 'Repayment schedule', page: '/repayment-schedule', root: 'Plan', files: ['engine/schedule.ts'],
+    name: 'Repayment schedule', page: '/repayment-schedule', root: 'Plan', files: ['engine/schedule.ts', 'engine/cash.ts'],
     notes: [
       'A tiered plan with no `amount` asks the engine for the largest loan the tiers\' surpluses repay (reading `largest`).',
       'Lump sums along the way (bullet payments) are `prepay` entries, for every kind of repaying.',

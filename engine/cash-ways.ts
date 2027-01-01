@@ -4,7 +4,7 @@
  * Pure, no DOM; engine/cash-check.ts works the largest loan and the amount left a second way.
  */
 import { asPaid, MOST, count, isSchedule, repaymentSchedule, type Plan } from './schedule';
-import type { CashPlan } from './cash';
+import { cashIn, type CashPlan } from './cash';
 
 export type CashWay =
   | { id: 'more'; perMonth: number; from: number }
@@ -127,6 +127,14 @@ export function cashLimits(p: Plan): { first: number; cash: number; interest: nu
   const k = s.rows.findIndex((r) => r.instalment), every = p.every as number, period = s.rows.slice(k - every + 1, k + 1);
   const cash = period.reduce((a, r) => a + (r.cash ?? 0), 0), interest = period.reduce((a, r) => a + r.interest, 0);
   return { cash, interest, first: Math.max(0, Math.floor(cash / (p.cash.cover ?? 1)) - interest) };
+}
+
+/** The moratorium's interest against the cash listed for those months: whether any is listed, and what it leaves to other funds. */
+export function moratoriumCash(p: Plan): { listed: boolean; months: number; short: number } | undefined {
+  const s = repaymentSchedule(p), H = p.holidayMonths ?? 0;
+  if (!isSchedule(s) || !p.cash || !H || p.holidayInterest !== 'paid') return undefined;
+  const at = s.rows.slice(0, H).map((r) => ({ cash: cashIn(p.cash as CashPlan, r.k, p.start), paid: r.paid })), less = at.filter((x) => x.paid - x.cash > 0.5);
+  return { listed: at.some((x) => x.cash > 0), months: less.length, short: less.reduce((a, x) => a + x.paid - x.cash, 0) };
 }
 
 /** One stretch of the repayment over which the cash stays the same: what comes in, what is paid and what is still owed. */

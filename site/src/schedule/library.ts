@@ -29,8 +29,8 @@ export const GROUPS: Group[] = [
     { id: 'negotiated', label: 'Principal agreed for each period', line: KIND_WORDS.negotiated.hint, suits: 'A schedule written in a sanction letter', sets: { kind: 'negotiated' }, draw: { kind: 'negotiated', runs: [{ count: 6, principal: 30000 }, { count: 10 }] } },
   ] },
   { id: 'cash', name: 'Made to fit your cash', entries: [
-    { id: 'cash-even', label: 'Level, within your cash', line: 'One instalment for the whole loan, lower only where your cash is lower.', suits: 'Income with a few known changes', sets: { kind: 'cash', take: 'even' }, draw: cash('even', STEPS) },
-    { id: 'cash-share', label: 'Sculpted to your cash', line: 'Every instalment is the same share of that period’s cash, so the DSCR stays equal throughout.', suits: 'Projects, solar plants and infrastructure', sets: { kind: 'cash', take: 'share' }, draw: cash('share', STEPS) },
+    { id: 'cash-even', label: 'The same instalment, less in lean months', line: 'One instalment for the whole loan, lower only where your cash is lower.', suits: 'Income with a few known changes', sets: { kind: 'cash', take: 'even' }, draw: cash('even', STEPS) },
+    { id: 'cash-share', label: 'Instalments that follow your cash (sculpted)', line: 'Every instalment is the same share of that period’s cash, so the DSCR stays equal throughout.', suits: 'Projects, solar plants and infrastructure', sets: { kind: 'cash', take: 'share' }, draw: cash('share', STEPS) },
     { id: 'cash-sweep', label: 'Cash sweep', line: 'All the cash available repays the loan, so it ends as early as it can.', suits: 'Borrowers who want the least interest', sets: { kind: 'cash', take: 'soonest' }, draw: cash('soonest', STEPS) },
     { id: 'cash-season', label: 'Seasonal instalments', line: 'You pay in the months your crop or season brings money in.', suits: 'Farming, tourism, schools and festival trade', sets: { kind: 'cash', take: 'share', cash: [cashRow('season')] },
       draw: cash('share', [{ what: 'season', amount: 175000, from: 1, months: [4, 5, 10, 11] }, { what: 'income', amount: 9000, from: 1 }], { start: '2026-01' }) },
@@ -49,8 +49,8 @@ export const GROUPS: Group[] = [
   ] },
   { id: 'often', name: 'Instalments every three, six or twelve months', entries: [
     { id: 'quarterly', label: 'Quarterly instalments', line: 'One equal instalment every three months.', suits: 'Term loans to companies', sets: { kind: 'emi', every: '3' }, draw: { every: 3 } },
-    { id: 'half-yearly', label: 'Half-yearly instalments', line: 'One equal instalment every six months, for example after each harvest.', suits: 'Farm loans with two crops a year', sets: { kind: 'emi', every: '6' }, draw: { every: 6 } },
-    { id: 'yearly', label: 'Yearly instalments', line: 'One equal instalment a year.', suits: 'Farm loans with one crop a year', sets: { kind: 'emi', every: '12' }, draw: { every: 12 } },
+    { id: 'half-yearly', label: 'Half-yearly instalments', line: 'One equal instalment every six months, for example after each harvest.', suits: 'Farm loans with two crops per year', sets: { kind: 'emi', every: '6' }, draw: { every: 6 } },
+    { id: 'yearly', label: 'Yearly instalments', line: 'One equal instalment per year.', suits: 'Farm loans with one crop per year', sets: { kind: 'emi', every: '12' }, draw: { every: 12 } },
   ] },
   { id: 'change', name: 'Changes during the loan', entries: [
     { id: 'rates', label: 'EMI with a rate change', line: 'The rate changes at an instalment you name, and the EMI is worked out again from there.', suits: 'Floating rates, and a fixed rate that later floats', sets: { kind: 'emi', rates: [{ at: '', rate: '' }] }, draw: { rates: [{ at: 8, ratePct: 24 }] } },
@@ -62,7 +62,7 @@ export const ENTRIES = GROUPS.flatMap((g) => g.entries);
 /** The entry an answer came from, else the plain one of its method; none for a plan designed from the cash. */
 export const entryOf = (f: Facts) => ENTRIES.find((e) => e.id === f.type) ?? ENTRIES.find((e) => e.id === f.kind);
 /** The method's name as chosen. */
-export const typeLabel = (f: Facts) => (f.type && ENTRIES.find((e) => e.id === f.type)?.label) || (f.kind === 'cash' && f.take === 'own' ? 'You decide the principal' : f.kind ? KIND_WORDS[f.kind].label : '');
+export const typeLabel = (f: Facts) => (f.type && ENTRIES.find((e) => e.id === f.type)?.label) || (f.kind === 'cash' && f.take === 'own' ? 'I decide the principal' : f.kind ? KIND_WORDS[f.kind].label : '');
 
 /** Another way chosen: what the last one filled in goes back to empty if it was not changed, and the new one's comes in.
  * Nothing the reader typed is lost. */

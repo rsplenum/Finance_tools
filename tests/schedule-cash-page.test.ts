@@ -89,7 +89,7 @@ describe('the largest loan the cash repays, on the page', () => {
     expect('needs' in a && a.needs).toEqual([]); expect(a.cashMost!.amount).toBe(0); expect(a.cashMost!.why).toMatch(/no cash/); expect(a.cashMost!.moves[0].move.id).toBe('every');
   });
   it('one payment in all is said as one payment, with nothing to rank', () => {
-    const a = answer(MOST[5][1]); expect(a.cashMost!.per).toBe('repaid by one payment of ₹19,99,525 in month 60, after the 59-month moratorium.'); expect(a.cashMost!.ranks).toHaveLength(1);
+    const a = answer(MOST[5][1]); expect(a.cashMost!.per).toBe('repaid by one payment of ₹19,99,525 in month 60, after the 59-month moratorium. You pay the interest every month until then.'); expect(a.cashMost!.ranks).toHaveLength(1);
   });
   it('a cushion lowers the loan by its share', () => {
     const f = find({ cash: RAHUL }), p = planOf(f), full = mostSaid(p, mostTake(f))!.amount, held = cashMost({ ...p, cash: { ...p.cash!, cover: 1.25 } })!.amount;
@@ -122,3 +122,17 @@ it('a year’s lines add up with its one-time sums in them', () => {
   expect(a.s.years.reduce((x, y) => x + y.principal + (y.prepaid ?? 0), 0)).toBeCloseTo(2000000, 0); expect(v).toBeDefined();
 });
 it('one thing does not fit, several do not', () => { expect(notFit('The number of instalments')).toMatch(/ does not fit$/); expect(notFit('The shares')).toMatch(/ do not fit$/); });
+
+it('says who pays the moratorium interest: other funds, the cash listed for those months, or both', () => {
+  // ₹1 crore at 9% is ₹75,000 per month; ₹50,000 of cash falls ₹25,000 short of it, 24 times over.
+  const noted = (from: string, amount: string) => answer(facts({ amount: '1 Cr', rate: '9', tenure: '240', holiday: '24', cash: [row({ amount, from })] })).cash!.notes.filter((t) => /moratorium/.test(t)).join(' ');
+  expect(noted('', '2 L')).toMatch(/₹75,000 per month\. It comes from other funds, because none of the cash you listed comes in before month 25/);
+  expect(noted('1', '2 L')).toMatch(/the cash you listed for those months covers it/);
+  expect(noted('1', '50000')).toMatch(/In every month of the moratorium your listed cash is less than this, so ₹6,00,000 in all has to come from other funds/);
+});
+
+it('a moratorium month with no cash allows no loan, and a cushion is named in the reason', () => {
+  const why = (x: Partial<Facts>) => mostSaid(planOf(facts({ find: 'most', rate: '9', tenure: '120', ...x })), 'soonest')!.why;
+  expect(why({ holiday: '12', start: '2027-05', cash: [row({ what: 'season', amount: '2 L', months: [5], from: '1' }), row({ amount: '1 L', from: '13' })] })).toMatch(/You have no cash in month \d+, so no loan can be repaid this way/);
+  expect(why({ holiday: '', holidayInterest: '' as Facts['holidayInterest'], cover: '25', cash: LATER })).toMatch(/would use up your cushion/);
+});

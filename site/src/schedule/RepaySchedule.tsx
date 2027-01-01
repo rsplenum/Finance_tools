@@ -67,7 +67,7 @@ function Pairs({ id, rows, set, count, amount, last, lists, n }: { id: string; r
   const given = rows.reduce((a, r) => a + (Number(r.count.replace(/,/g, '')) || 0), 0), from = (k: number) => rows.slice(0, k).reduce((a, r) => a + (Number(r.count) || 0), 0) + 1;
   const put = (k: number, p: Partial<Pair>) => set(rows.map((r, j) => (j === k ? { ...r, ...p } : r)));
   return <div class="mt-4 grid gap-4">
-    {last && n && n >= 1 ? <p data-testid={`${id}-tally`} class="text-base text-ink-muted">{inr(n)} instalments to share out{given > 0 && given < n ? `; ${inr(n - given)} still to be given` : ''}.</p> : null}
+    {last && n && n >= 1 ? <p data-testid={`${id}-tally`} class="text-base text-ink-muted">{inr(n)} instalments to divide into periods{given > 0 && given < n ? `; ${inr(n - given)} still to fill in` : ''}.</p> : null}
     {rows.map((r, k) => <div key={k} data-testid={`${id}-row`} class="grid grid-cols-[7.5rem_minmax(0,11rem)_auto] gap-x-3">
       <TextField id={`fld-${id}-${k}-count`} label={`${count} ${k + 1}`} value={r.count} onCommit={(t) => put(k, { count: t })} inputMode="numeric" said={Number(r.count) > 0 ? `No. ${from(k)} to ${from(k) + Number(r.count) - 1}` : undefined} />
       {k < rows.length - 1 || !last
@@ -91,7 +91,7 @@ function FrontDoor({ f, pick }: { f: Facts; pick: (sets: Partial<Facts>, type?: 
   return <fieldset id="fld-kind" class="mt-4 min-w-0"><legend class="sr-only">{LABELS.repayment}</legend>
     <div class="grid gap-3">
       {door('door-cash', cashNow && f.take !== 'own', 'From the cash I have', 'Tell us what you can pay and when it changes: a later income, a rent, an EMI that ends. We design the instalments to fit it.', { ...SHAPE_PLAN, ...GROUPS[2].entries[1].draw }, () => pick({ kind: 'cash', take: f.take === 'own' ? '' : f.take }))}
-      {door('door-own', cashNow && f.take === 'own', 'I decide the principal', 'You choose how much principal to pay and when. We add the interest, and tell you if it does not repay the loan or goes above your cash.', { ...SHAPE_PLAN, kind: 'negotiated', runs: [{ count: 5, principal: 25000 }, { count: 6, principal: 60000 }, { count: 5 }] }, () => pick({ kind: 'cash', take: 'own' }))}
+      {door('door-own', cashNow && f.take === 'own', 'I decide the principal', 'You choose how much principal to pay and when. We add the interest, and tell you if your principal does not repay the loan or your cash cannot pay it.', { ...SHAPE_PLAN, kind: 'negotiated', runs: [{ count: 5, principal: 25000 }, { count: 6, principal: 60000 }, { count: 5 }] }, () => pick({ kind: 'cash', take: 'own' }))}
       {door('door-most', findsMost(f), 'Find the maximum loan my cash can repay', 'Choose this if you do not know the loan amount yet. Enter what you can pay and when it changes. We work out the maximum loan, and which repayment method gives it.', { ...SHAPE_PLAN, kind: 'cash', cash: { take: 'soonest', streams: [{ what: 'income', amount: 30000, from: 1, to: 4 }, { what: 'rent', amount: 60000, from: 5 }] } }, () => pick({ kind: 'cash', find: 'most', take: '' }))}
     </div>
     <h3 class="mt-8 font-semibold text-ink">Or pick a standard type</h3>
@@ -255,7 +255,7 @@ function Against({ a }: { a: Answer }) {
       {rows([['This loan', loan, 'bg-ink'], ['The most the surplus repays', most, 'bg-marigold']])}</div>}
     {a.vsEmi && <div class="mt-6">
       <p data-testid="schedule-vs-emi" class="text-lg font-medium text-ink">{vsEmiSaid(a)}</p>
-      {emi !== undefined && (emi > 0.5 || a.s.interest > 0.5) && rows([[`Interest, ${KIND_WORDS[a.kind].label.toLowerCase()}`, a.s.interest, 'bg-ink'], ['Interest, an EMI', emi, 'bg-ink-muted']])}
+      {emi !== undefined && (emi > 0.5 || a.s.interest > 0.5) && rows([['Interest on this schedule', a.s.interest, 'bg-ink'], ['Interest with an EMI', emi, 'bg-ink-muted']])}
     </div>}
     {a.saves && <p data-testid="schedule-saves" class="mt-4 text-lg font-medium text-ink">{a.saves}</p>}
   </>;
@@ -294,11 +294,11 @@ const OWN_KINDS: Kind[] = ['step', 'balloon', 'staggered', 'tiered', 'negotiated
 const NAMES: Record<AskId, string> = { kind: 'Repayment', loan: 'Amount and rate', long: LABELS.tenure, instalments: 'Instalments', cash: 'Your cash', take: 'Principal', own: 'Its own terms' };
 const OWN_NAMES: Partial<Record<Kind, string>> = { step: 'The step', balloon: 'The last payment', staggered: 'Each year’s share', tiered: 'The tiers', negotiated: 'Agreed principal' };
 const ASKS: Record<Exclude<AskId, 'own'>, [string, string]> = {
-  kind: ['How will this loan be repaid?', 'Start from your cash, from the principal you want to pay, or from a standard type.'],
+  kind: ['Repayment of the loan', 'Start from your cash, from the principal you want to pay, or from a standard type.'],
   loan: ['Loan amount and interest rate', 'Enter how much the bank will disburse and the interest rate it will charge.'],
   long: ['Tenure, including any moratorium', 'Count every month from disbursement to the last instalment.'],
-  cash: ['What can you pay each month, and when?', 'Enter only the cash that is left for this loan after all other costs and EMIs, because that is the most any instalment can be.'],
-  take: ['How should the principal be taken?', 'The interest is set by the balance, so only the principal is yours to decide. Whatever you choose, an instalment never goes above your cash.'],
+  cash: ['Cash available for this loan', 'Enter only the cash that is left for this loan after all other costs and EMIs, because that is the most any instalment can be.'],
+  take: ['Repayment of the principal', 'Interest depends on how much you still owe, so you decide only how fast to repay the principal. Whatever you choose, an instalment never goes above your cash.'],
   instalments: ['Instalments', 'How often, how the figures are rounded, and anything paid or changed along the way.'],
 };
 const OWN_ASKS: Partial<Record<Kind, string>> = {
@@ -339,7 +339,7 @@ function caseOf(f: Facts, needs: [string, string][], box: (id: string) => () => 
       ...e('holidayInterest', LABELS.moratoriumInterest, f.holidayInterest && HOLIDAY_PAID.find((o) => o.value === f.holidayInterest)?.label)],
     cash: f.kind === 'cash' ? f.cash.flatMap((x, k) => e(`cash-${k}`, f.cash.length > 1 ? `${k + 1}. ${WHAT_WORDS[x.what].label}` : WHAT_WORDS[x.what].label,
       rowSaid(x, streamsOf(f.cash, monthsOf(f.holiday) ?? 0, monthsOf(f.tenure))[k], undefined) ?? rs(x.amount), `fld-cash-${k}-amount`)).concat(e('cover', 'Cushion', pc(f.cover))) : [],
-    take: f.kind === 'cash' && !findsMost(f) ? [...e('take', 'How it is taken', f.take && TAKE_WORDS[f.take].label), ...(f.take === 'own' ? pairs(f.runs, 'Period', 'run') : [])] : [],
+    take: f.kind === 'cash' && !findsMost(f) ? [...e('take', 'How you repay it', f.take && TAKE_WORDS[f.take].label), ...(f.take === 'own' ? pairs(f.runs, 'Period', 'run') : [])] : [],
     instalments: [...e('every', LABELS.frequency, f.every && EVERY_OPTIONS.find((o) => o.value === f.every)?.label), ...e('start', LABELS.disbursed, f.start.trim()),
       ...e('interestMonthly', 'Interest', f.interestMonthly && 'Paid every month'),
       ...f.prepay.flatMap((x, k) => e(`prepay-${k}`, `Lump sum ${k + 1}`, [rs(x.amount), x.at.trim() && `with instalment ${x.at.trim()}`].filter(Boolean).join(' '), `fld-prepay-${k}-at`)),

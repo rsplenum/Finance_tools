@@ -66,6 +66,7 @@ await field('fld-every').selectOption('1');
 await hold(600);
 await readOut();
 
+// A retake needs this walk redrawn: since UX-124 the types sit in the closed library behind "You know the type" (#door-own, then library-level).
 // The kinds: EMI first, then the camera runs down the eight shapes on its way to the answer.
 const emi = p.locator('#fld-kind-emi');
 await fly(emi, 1, 800, { fy: 0, dy: 150 });

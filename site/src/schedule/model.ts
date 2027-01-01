@@ -135,7 +135,7 @@ export const NEED_WORDS: Record<Need, [string, string]> = {
   endLump: ['A lump at the end, less than the loan, on an instalment that stays level', 'fld-kind'],
   prepay: ['Each lump sum’s instalment and amount, before the last instalment', 'fld-prepay-0-at'], rates: ['Each new rate’s instalment and rate', 'fld-rate-0-at'],
   cash: ['The cash you have for this loan', 'fld-cash-0-amount'], cashRow: ['The amount and the months of each source of cash', 'fld-cash-0-amount'],
-  cashStart: ['The month the loan is disbursed, because seasonal income depends on the calendar', 'fld-cash-start'], take: ['How the principal is to be taken', 'fld-take'],
+  cashStart: ['The month the loan is disbursed, because seasonal income depends on the calendar', 'fld-cash-start'], take: ['How you repay the principal', 'fld-take'],
   cover: ['A cushion from 0% to 400%', 'fld-cover'], own: ['The principal for each period, covering every instalment', 'fld-run-0-count'],
 };
 
@@ -341,7 +341,7 @@ function worked(f: Facts): Answer | { needs: Need[]; plan: Plan; cashMost?: Most
     cashMost = mostSaid(probe, take);
     if (!cashMost || !(cashMost.amount > 0)) return { needs: cashMost ? [] : ['cashRow'], plan: probe, ...(cashMost ? { cashMost } : {}) };
     plan = { ...probe, amount: cashMost.amount }; largest = cashMost.amount;
-    if (!holds(plan)) more = ['the largest loan is not repaid within the cash'];
+    if (!holds(plan)) more = ['your cash does not repay the largest loan we worked out'];
   }
   // Tiered with the loan amount left empty (UX-20.13): the largest loan the tiers repay, each at its surplus or set EMI.
   if (plan.kind === 'tiered' && plan.amount === undefined) {
@@ -365,7 +365,7 @@ function worked(f: Facts): Answer | { needs: Need[]; plan: Plan; cashMost?: Most
   const hero = largest !== undefined ? { label: 'Maximum loan', figure: shown(largest, exact), per: kind === 'cash' ? 'that the cash available repays within the tenure' : 'that the tiers repay at the EMIs below' } : { label: kind === 'emi' ? 'The EMI' : kind === 'tiered' ? 'The first tier’s EMI' : st.length === 1 ? 'The instalment' : 'The first instalment', figure: shown(st[0]?.amount ?? s.first, exact), per: `per ${every}${st[0] ? ` for ${many(st[0].to - st[0].from + 1)}` : ''}` };
   const notes: string[] = [];
   if (s.count < s.planned) notes.push(`The loan is repaid after ${s.count} instalments, ${s.planned - s.count} before the tenure’s end.`);
-  if (s.grows.length) notes.push(`In ${s.grows.length === 1 ? monthLabel(s, s.grows[0]) : `${s.grows.length} instalments from ${monthLabel(s, s.grows[0])}`}, the instalment is less than the interest, so the balance grows.`);
+  if (s.grows.length && plan.kind !== 'cash') notes.push(`In ${s.grows.length === 1 ? monthLabel(s, s.grows[0]) : `${s.grows.length} instalments from ${monthLabel(s, s.grows[0])}`}, the instalment is less than the interest, so the balance grows.`);
   if (s.added) notes.push(`The moratorium interest, ${shown(s.added, exact)}, is added to the loan: the instalments repay ${shown(s.base, exact)}.`);
   if (plan.interestMonthly && !isLevel(kind) && (plan.every as number) > 1) notes.push('Interest is paid every month; the principal falls with each instalment.');
   // Against an EMI and without the prepayments: the engine's differences (engine/schedule.ts `compared`), only said here.

@@ -40,7 +40,7 @@ function termsOf(plan: Answer['plan']): [string, string][] {
   if (plan.kind === 'negotiated') out.push(['Agreed principal', (plan.runs ?? []).map((t) => (t.principal === undefined ? `${t.count} repaying the rest` : `${t.count} of ${rupee(t.principal)}`)).join(', then ')]);
   if (plan.kind === 'cash' && plan.cash) {
     for (const x of plan.cash.streams) out.push([SOURCE[x.what], `${rupee(x.amount)}${x.what === 'once' ? ` in month ${x.from}` : `${x.what === 'season' ? ` in each of ${(x.months ?? []).map((m) => MONTH_NAMES[m - 1]).join(', ')}` : ' per month'}, month ${x.from} to ${x.to ?? plan.tenureMonths}${x.risePct ? `, increasing ${x.risePct}% every 12 months` : ''}`}`]);
-    if ((plan.cash.cover ?? 1) > 1) out.push(['Cushion retained', `Cash available is ${plan.cash.cover!.toFixed(2)} times each instalment`]);
+    if ((plan.cash.cover ?? 1) > 1) out.push(['Cushion retained', `Cash available not less than ${plan.cash.cover!.toFixed(2)} times each instalment`]);
     out.push(['Basis of instalments', BASIS[plan.cash.take]]);
     if (plan.cash.take === 'own') out.push(['Principal specified', (plan.runs ?? []).map((t) => (t.principal === undefined ? `${t.count} repaying the balance` : `${t.count} of ${rupee(t.principal)}`)).join(', then ')]);
   }

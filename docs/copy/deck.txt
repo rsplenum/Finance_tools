@@ -894,17 +894,17 @@ home-walls
 answer
   The moratorium interest, ₹1,34,154, is added to the loan: the instalments repay ₹26,34,154.
   The loan is repaid after 68 instalments, 10 before the tenure’s end.
-  Interest, from the cash you have ₹9,07,98,246
-  In 299 instalments from Month 61, the instalment is less than the interest, so the balance grows.
 
 cash-answer
-  During the 60-month moratorium you pay interest of ₹4,25,208 per month from other funds, because the cash you listed is counted from month 61.
+  In the 60-month moratorium you pay only the interest of ₹4,25,208 per month. It comes from other funds, because none of the cash you listed comes in before month 61.
   The loan is fully repaid in 360 months, and no instalment is more than the cash available.
-  From month 181, the instalment takes all of that month’s cash, ₹4,13,000. Nothing is left for a bad month, and banks look for a cushion. A longer tenure or a smaller loan gives you one.
-  In 299 instalments, from month 1, the cash does not cover the interest. The unpaid ₹14,80,64,742 is added to the loan, so the loan grows and interest is charged on it too. A longer moratorium, or more cash in those months, avoids it.
+  In month 181, the instalment takes all the cash you have for it, ₹4,13,000. Nothing is left for a bad month, and banks look for a cushion. A longer tenure or a smaller loan gives you one.
+  Your cash is less than the interest in 299 instalments, the first in month 1. The unpaid ₹14,80,64,742 is added to the loan, so the loan grows and interest is charged on it too. A longer moratorium, or more cash in those months, avoids it.
   An instalment cannot be more than the cash available. The first instalment’s cash is ₹5,00,000 and its interest is ₹4,25,208, which leaves at most ₹74,792 for principal. Where your principal is more than the cash allows, we have taken only what it allows.
-  The tightest month is month 1: ₹30,000 is available and ₹24,000 is paid, which leaves ₹6,000 for a bad month.
-  From month 3, the instalment takes all of that instalment’s cash, ₹90,000. Nothing is left for a bad month, and banks look for a cushion. A longer tenure or a smaller loan gives you one.
+  The least cash is left in month 61: ₹5,00,000 is available and ₹2,82,712 is paid, which leaves ₹2,17,288 for a bad month.
+  In the 60-month moratorium you pay only the interest of ₹2,33,333 per month, and the cash you listed for those months covers it.
+  The loan is fully repaid in 232 months, 128 months early, and no instalment is more than the cash available.
+  In the 60-month moratorium you pay only the interest of ₹3,79,167 per month. In every month of the moratorium your listed cash is less than this, so ₹1,07,50,020 in all has to come from other funds.
 
 cash-remove-1 read aloud
   Remove source 2, Rent or a lease
@@ -924,15 +924,15 @@ cash-shape
 
 cash-short
   Interest is paid first, and only the cash left after it reduces the loan. Your cash adds up to ₹13,43,40,000. Interest takes ₹9,46,29,291 of it, which leaves ₹3,97,10,709 to repay a loan of ₹6,50,00,000. So ₹2,52,89,291 is still unpaid after 360 months.
-  Find ₹27,300 more per month From month 61 to the end of the loan, beside the cash you listed.
+  Find ₹27,300 more per month From month 61 to the end of the loan, on top of the cash you listed.
   Repay over 444 months 84 months longer, if the last cash you listed continues.
   Borrow ₹6,14,23,000 ₹35,77,000 less; put that much in from your own funds.
   Pay ₹2,52,89,291 at the end One large last payment. The bank will ask where it will come from.
   Get the rate down to 7.15% p.a. From 7.85% p.a., with everything else the same.
-  Interest is paid first, and only the cash left after it reduces the loan. Your cash adds up to ₹13,43,40,000. The interest on a loan of ₹9,61,21,120 takes all of it, so nothing is left to repay the loan. So ₹24,53,70,245 is still unpaid after 360 months.
-  Only principal reduces a loan; interest is charged on the balance and paid on top. Your principal adds up to ₹1,00,000 × 300 = ₹3,00,00,000, and after interest your cash pays ₹2,79,09,708 of it. The loan to be repaid is ₹6,50,00,000. So ₹3,70,90,292 is still unpaid after 360 months. Your cash is the limit: even if every rupee of it repaid the loan, ₹2,52,89,291 would stay unpaid.
-  Use all the cash first It still leaves ₹2,52,89,291 unpaid, ₹1,18,01,001 less than now. You then see what would close the rest.
-  Only principal reduces a loan; interest is charged on the balance and paid on top. Your principal adds up to ₹1,00,000 × 120 + ₹2,50,000 × 180 = ₹5,70,00,000, and after interest your cash pays ₹4,42,89,910 of it. The loan to be repaid is ₹6,50,00,000. So ₹2,07,10,090 is still unpaid after 360 months. Your cash is enough to repay all of it, but not with the principal you typed.
+  Interest is paid first, and only the cash left after it reduces the loan. Your cash adds up to ₹13,43,40,000. All of it goes to the interest on a loan of ₹9,61,21,120, and it is still not enough. The unpaid interest is added to the loan. So ₹24,53,70,245 is still unpaid after 360 months.
+  Only principal reduces a loan; interest is charged on the balance and paid on top. Your principal adds up to ₹1,00,000 × 300 = ₹3,00,00,000, and after paying the interest, your cash can pay only ₹2,79,09,708 of it. The loan to be repaid is ₹6,50,00,000. So ₹3,70,90,292 is still unpaid after 360 months. Your cash is too little: even if you paid every rupee of it, ₹2,52,89,291 would stay unpaid.
+  Use all the cash first It still leaves ₹2,52,89,291 unpaid, ₹1,18,01,001 less than now. We then show how to repay the rest.
+  Only principal reduces a loan; interest is charged on the balance and paid on top. Your principal adds up to ₹1,00,000 × 120 + ₹2,50,000 × 180 = ₹5,70,00,000, and after paying the interest, your cash can pay only ₹4,42,89,910 of it. The loan to be repaid is ₹6,50,00,000. So ₹2,07,10,090 is still unpaid after 360 months. Your cash is enough to repay all of it, but not with the principal you typed.
   Take ₹84,600 more principal per month Every period’s principal rises by the same amount.
 
 fld-holiday-ask
@@ -952,8 +952,11 @@ fld-step-hint
   Like 10; −5 for a falling instalment.
 
 fld-take
-  First ₹5,00,000, highest ₹5,00,000. Interest ₹8,69,57,000, the least.
-  First ₹2,16,667, highest ₹2,16,667. No interest.
+  First and highest ₹4,89,236. Interest ₹9,07,98,246.
+  First and highest ₹5,00,000. Interest ₹8,69,57,000, the least.
+  First ₹50,000, highest ₹60,000. Interest ₹4,08,739, the least.
+  First and highest ₹2,16,667. No interest.
+  First ₹1,23,859, highest ₹3,06,922. No interest.
 
 fld-tenure-ask
   1080 months is 90 years, longer than loans run. Check the figure.
@@ -971,43 +974,51 @@ life-reading
   Month 7 · instalment 1 of 78 Outstanding ₹24,77,516
 
 most-moves
-  Repay over 420 months The loan can then be ₹6,43,14,000, ₹28,91,000 more. This counts on the last cash you listed for 60 more months.
+  Add the moratorium interest to the loan The loan can then be ₹5,32,53,000, ₹2,26,80,000 more. You then pay nothing until the moratorium ends.
+  Get the rate down to 7.35% p.a. The loan can then be ₹3,26,53,000, ₹20,80,000 more.
+  Repay over 420 months The loan can then be ₹6,43,14,000, ₹28,91,000 more. This assumes that the last cash you listed continues for 60 more months.
   Find ₹10,000 more per month The loan can then be ₹6,27,36,000, ₹13,13,000 more.
-  Get the rate down to 7.35% p.a. The loan can then be ₹6,40,10,000, ₹25,87,000 more.
   Start the instalments after month 18 The loan can then be ₹72,01,000, ₹32,01,000 more. The interest until then is added to the loan, and the cash until then is not used.
   Keep no cushion The loan can then be ₹40,00,000, ₹8,00,000 more. Nothing is then left for a bad month.
-  Pay one instalment every half year The loan can then be ₹23,56,000. Each instalment collects 6 months of cash.
+  Pay one instalment every half year The loan can then be ₹23,56,000. Each instalment can then use 6 months of your cash.
   Find ₹10,000 more per month The loan can then be ₹13,33,000.
-  Pay one instalment every year The loan can then be ₹53,33,000, ₹13,33,000 more. Each instalment collects 12 months of cash.
+  Pay one instalment every year The loan can then be ₹53,33,000, ₹13,33,000 more. Each instalment can then use 12 months of your cash.
 
 most-none
-  Each month’s interest must be paid from that month’s cash, because unpaid interest is added to the loan and the balance grows. Month 1 has no cash, so no loan can be repaid with an instalment every month.
+  Each month’s interest must be paid from that month’s cash, because unpaid interest is added to the loan and the balance grows. You have no cash in month 1, so no loan can be repaid with an instalment every month.
 
 most-ranks
-  All the cash, as it comes ₹6,14,23,000
-  An equal instalment is paid in every month, the thinnest one too, so it cannot be more than your lowest cash. Month 181 has ₹4,13,000. The cash above that in other months is not used.
-  With equal principal the first instalments are the highest, because the interest is then charged on the full loan. Each must fit its own cash. Month 61 has ₹5,00,000, which decides the loan.
-  An equal instalment is paid in every quarter, the thinnest one too, so it cannot be more than your lowest cash. Months 1 to 3 have ₹90,000. The cash above that in other months is not used.
-  With equal principal the first instalments are the highest, because the interest is then charged on the full loan. Each must fit its own cash. Months 1 to 3 have ₹90,000, which decides the loan.
+  All the cash, as it comes ₹3,05,73,000
+  You pay the moratorium interest every month from the cash you listed for those months, so it cannot be more than that cash. You have ₹2,00,000 in month 1. The interest on a larger loan would be more than that.
+  You pay the same instalment every month, even in your weakest one, so it cannot be more than your lowest cash. You have ₹4,13,000 in month 181. The cash above that in other months is not used.
+  With equal principal the first instalments are the highest, because the interest is then charged on the full loan. None of them can be more than the cash you have for it. You have ₹5,00,000 in month 61, and that decides the loan.
+  You pay the same instalment every month, even in your weakest one, so it cannot be more than your lowest cash, less your cushion. You have ₹30,000 in month 1. The cash above that in other months is not used.
+  With equal principal the first instalments are the highest, because the interest is then charged on the full loan. None of them can be more than the cash you have for it, less your cushion. You have ₹30,000 in month 1, and that decides the loan.
+  You pay the same instalment every quarter, even in your weakest one, so it cannot be more than your lowest cash. You have ₹90,000 in months 1 to 3. The cash above that in other months is not used.
+  With equal principal the first instalments are the highest, because the interest is then charged on the full loan. None of them can be more than the cash you have for it. You have ₹90,000 in months 1 to 3, and that decides the loan.
 
 most-rest
-  Use ₹6,14,23,000 as the loan amount You can then enter a smaller loan, or decide how much principal to pay.
+  Use ₹3,05,73,000 as the loan amount You can then enter a smaller loan, or decide how much principal to pay.
 
 most-sources
-  ₹5,00,000 per month, from month 61 to month 180
-  ₹4,13,000 per month, from month 181 to the end of the loan
-  Together your cash could repay ₹77,04,000, if it came evenly enough to pay the interest in every month.
-  Together your cash could repay ₹76,74,000, if it came evenly enough to pay the interest in every quarter.
+  ₹2,00,000 per month, from month 1 to month 60
+  ₹6,00,000 per month, from month 61 to the end of the loan
+  In all, your cash is enough to repay ₹7,87,49,000 with its interest. The loan is less, because in some months the cash is too little for the interest on a larger one.
+  In all, your cash is enough to repay ₹76,74,000 with its interest. The loan is less, because in some quarters the cash is too little for the interest on a larger one.
 
 most-why
-  Every instalment pays the interest first, and only the rest repays the loan. Your cash pays ₹13,43,33,603 in all: ₹7,29,10,603 is interest and ₹6,14,23,000 repays the loan.
-  Every instalment pays the interest first, and only the rest repays the loan. Your cash pays ₹13,43,32,779 in all: ₹7,29,09,902 is interest and ₹6,14,22,877 repays the loan and the ₹1,98,86,877 of moratorium interest added to it.
-  Each month’s interest must be paid from that month’s cash, because unpaid interest is added to the loan and the balance grows. Month 1 has ₹30,000. The interest on a larger loan would be more than that, so this month decides the loan, not your total cash.
+  You pay the moratorium interest every month from the cash you listed for those months, so it cannot be more than that cash. You have ₹2,00,000 in month 1. The interest on a larger loan would be more than that.
+  Every instalment pays the interest first, and only the rest repays the loan. After the moratorium your cash pays ₹13,43,33,603: ₹7,29,10,603 is interest and ₹6,14,23,000 repays the loan.
+  Every instalment pays the interest first, and only the rest repays the loan. After the moratorium your cash pays ₹13,43,32,779: ₹7,29,09,902 is interest and ₹6,14,22,877 repays the loan and the ₹1,98,86,877 of moratorium interest added to it.
+  Each month’s interest must be paid from that month’s cash, because unpaid interest is added to the loan and the balance grows. You have ₹30,000 in month 1. The interest on a larger loan would be more than that, so this month decides the loan, not your total cash.
+  Each month’s interest must be paid from that month’s cash, because unpaid interest is added to the loan and the balance grows. You have ₹30,000 in month 1. The interest on a larger loan would use up your cushion, so this month decides the loan, not your total cash.
+  The one payment pays the interest first, and only the rest repays the loan. After the moratorium your cash pays ₹19,99,888: ₹14,888 is interest and ₹19,85,000 repays the loan.
   Every instalment pays the interest first, and only the rest repays the loan. Your cash pays ₹1,27,20,000 in all, and at 0% there is no interest, so all of it repays the loan.
-  Each quarter’s interest must be paid from that quarter’s cash, because unpaid interest is added to the loan and the balance grows. Months 1 to 3 have ₹90,000. The interest on a larger loan would be more than that, so this quarter decides the loan, not your total cash.
+  Every instalment pays the interest first, and only the rest repays the loan. Your cash pays ₹49,19,120 in all: ₹12,15,120 is interest and ₹37,04,000 repays the loan.
+  Each quarter’s interest must be paid from that quarter’s cash, because unpaid interest is added to the loan and the balance grows. You have ₹90,000 in months 1 to 3. The interest on a larger loan would be more than that, so this quarter decides the loan, not your total cash.
 
 own-tally
-  300 instalments repay the loan. Equal parts would be ₹2,16,667 of principal each. The first instalment’s cash leaves at most ₹74,792 after its interest of ₹4,25,208.
+  300 instalments repay the loan. If the principal were the same every time, it would be ₹2,16,667. After the interest of ₹4,25,208, the cash for your first instalment leaves at most ₹74,792 for principal.
 
 pad
   Officer's notes · 7/7 answered · Consistent Close the notepad
@@ -1053,11 +1064,11 @@ schedule-per
   Then up to ₹52,605 in month 55, the highest
   Per month for 24 months, then ₹37,363 from instalment 25
   After 360 months, of a loan of ₹6,50,00,000
-  Repaid in 360 months, the 60-month moratorium included. The first instalment is ₹5,00,000 and the last is ₹4,06,603.
+  Per month for 299 months, then ₹2,82,449 at the last
+  Repaid in 123 months, the 60-month moratorium included. The first instalment is ₹6,00,000 and the last is ₹1,10,587.
   Repaid in 64 months. The first instalment is ₹30,000, the highest is ₹1,30,000 and the last is ₹80,714.
-  Repaid by one payment of ₹19,99,888 in month 60, after the 59-month moratorium.
+  Repaid by one payment of ₹19,99,888 in month 60, after the 59-month moratorium. You pay the interest every month until then.
   Per quarter for 25 quarters, then a last payment of ₹25,65,625
-  Per month for 299 months, then ₹2,16,567 at the last
 
 schedule-saves
   The lump sum saves ₹77,706 of interest.
@@ -1074,9 +1085,10 @@ schedule-spoken
   Still unpaid at the end: ₹2,52,89,291 after 360 months, of a loan of ₹6,50,00,000 · total interest ₹12,01,41,771
   The first instalment: ₹4,89,236 falling to ₹4,12,906 at the last · total interest ₹9,07,98,246, ₹47,73,469 less than with EMIs
   The first instalment: ₹4,26,721 then up to ₹5,00,000 in month 87, the highest · total interest ₹9,11,12,425, ₹44,59,290 less than with EMIs
-  The maximum loan your cash repays is: ₹6,14,23,000 repaid in 360 months, the 60-month moratorium included. The first instalment is ₹5,00,000 and the last is ₹4,06,603. · total interest ₹9,70,19,143, ₹60,61,698 less than with EMIs
+  The instalment: ₹2,82,712 per month for 299 months, then ₹2,82,449 at the last · total interest ₹5,88,13,317, the same as with EMIs
+  The maximum loan your cash repays is: ₹3,05,73,000 repaid in 123 months, the 60-month moratorium included. The first instalment is ₹6,00,000 and the last is ₹1,10,587. · total interest ₹1,87,37,467, ₹3,25,70,363 less than with EMIs
   The maximum loan your cash repays is: ₹40,00,000 repaid in 64 months. The first instalment is ₹30,000, the highest is ₹1,30,000 and the last is ₹80,714. · total interest ₹13,90,714, ₹6,89,673 less than with EMIs
-  The maximum loan your cash repays is: ₹19,85,000 repaid by one payment of ₹19,99,888 in month 60, after the 59-month moratorium. · total interest ₹8,93,280, the same as with EMIs
+  The maximum loan your cash repays is: ₹19,85,000 repaid by one payment of ₹19,99,888 in month 60, after the 59-month moratorium. You pay the interest every month until then. · total interest ₹8,93,280
   The EMI: ₹32,052 per month for 77 months · no interest
   The instalment: ₹96,154 per quarter for 25 quarters · no interest
   The instalment: ₹32,052 per month for the first 77 months, then one payment of ₹31,996 · no interest
@@ -1084,14 +1096,13 @@ schedule-spoken
   One payment: ₹25,00,000 at the end of the tenure · no interest
   Interest only: ₹65,625 per quarter for 25 quarters, then a last payment of ₹25,65,625 · total interest ₹18,37,500, ₹7,25,376 more than with EMIs
   The instalment: ₹2,16,667 per month for 299 months, then ₹2,16,567 at the last · no interest
-  The instalment: ₹3,40,408 per month for 299 months, then ₹3,40,359 at the last · total interest ₹4,98,78,591, the same as with EMIs
   The maximum loan your cash repays is: ₹1,27,20,000 repaid in 120 months. The first instalment is ₹30,000, the highest is ₹1,30,000 and the last is ₹1,30,000. · no interest
   The maximum loan your cash repays is: ₹37,04,000 repaid in 60 months. The first instalment is ₹30,000, the highest is ₹1,30,000 and the last is ₹1,29,120. · total interest ₹12,15,120, ₹3,05,785 more than with EMIs
 
 schedule-tool
   Example ₹25 L at 10.5% over 7 years with a 6-month moratorium, EMI. Reset
   Officer's notes · 7/7 answered · Consistent Open the notepad
-  For example, 25 means that ₹125 of cash is there for every ₹100 you pay, a DSCR of 1.25. Banks look for a cushion, because one weak month should not stop an instalment. Empty means none.
+  For example, 25 means that you have ₹125 of cash for every ₹100 of the instalment, a DSCR of 1.25. Banks look for a cushion, because one weak month should not stop an instalment. Empty means none.
   Officer's notes · 7/7 answered · No figure yet Open the notepad
 
 schedule-total
@@ -1106,10 +1117,10 @@ schedule-why
   The principal repaid is ₹2,52,89,291 less than the loan, because that much is still unpaid.
 
 step-answer-h
-  The maximum loan your cash repays is ₹6,14,23,000
+  The maximum loan your cash repays is ₹3,05,73,000
 
 take-stuck
-  This cash does not repay the loan in 360 months, whichever way the principal is taken, because interest is paid first and too little is left for the principal. ₹2,52,89,291 stays unpaid at the end. Choose one and continue to see what would close the gap.
+  This cash does not repay the loan in 360 months, however you repay the principal, because interest is paid first and too little is left for the principal. ₹2,52,89,291 stays unpaid at the end. Choose any way of repaying and continue. We then show how to repay the ₹2,52,89,291.
 
 ## estimate
 
@@ -1280,7 +1291,7 @@ report
   2 buffaloes, DSCR 1.79 Meets all 8 bank benchmarks
   Cycle follows NABARD’s dairy model; starting prices are illustrative 2026 figures. Change any figure to match your local rates and quotations.
   A part-time helper (paid for 20% of a month); the buffaloes are all bought together
-  Project cost ₹3,83,960 = Term loan ₹2,94,950 + Margin money ₹89,010 (23.2%)
+  Project cost ₹3,86,664 = Term loan ₹2,94,950 + Margin money ₹91,714 (23.7%)
   A part-time helper (paid for 50% of a month); the buffaloes are bought in two batches: 3 first, then 2 in month 7
   1 worker; the buffaloes are bought in two batches: 5 first, then 5 in month 7
   2 workers; the buffaloes are bought in two batches: 10 first, then 10 in month 7
@@ -1292,9 +1303,9 @@ case-why
   Average DSCR is 0.07, below the 1.50 banks ask for
   Current ratio: the business runs out of cash in 2031-32
   Net worth turns negative in 2028-29, so TOL/TNW and debt-equity cannot be calculated
-  Interest cover is −8.21, below the 1.50 banks ask for
+  Interest cover is −8.25, below the 1.50 banks ask for
   Cash falls short by up to ₹3,54,817, first in 2027-28
-  Fixed-asset cover is 1.10, below the 1.20 banks ask for
+  Fixed-asset cover is 1.11, below the 1.20 banks ask for
   Current ratio is 1.01, below the 1.10 banks ask for
 
 dairy-years
@@ -1315,8 +1326,8 @@ herd-year read aloud
   Batch 2 (2 buffaloes, bought M7): months 1 to 6 not yet bought, months 7 to 15 in milk, months 16 to 20 dry, months 21 to 24 in milk.
 
 yearbar-2027-28
-  2027-28: cash available ₹2,08,800, debt service ₹76,956, DSCR 2.71. 2.71
-  2027-28: cash available ₹19,800, debt service ₹76,956, DSCR 0.26, below the benchmark. 0.26
+  2027-28: cash available ₹2,08,800, debt service ₹76,955, DSCR 2.71. 2.71
+  2027-28: cash available ₹19,800, debt service ₹76,955, DSCR 0.26, below the benchmark. 0.26
 
 ## poultry
 
@@ -1326,13 +1337,13 @@ yearbar-2027-28
   A part-time helper (paid for 40% of a month); the next flock raised in its own shed
   Monthly feed for the flock: 3,168 kg
   Cost of raising a flock to its first egg: ₹2,75,000
-  Project cost ₹11,04,799 = Term loan ₹6,63,750 + Margin money ₹4,41,049 (39.9%). Cash credit limit ₹2,06,250 for working capital, outside the project cost
+  Project cost ₹11,10,884 = Term loan ₹6,63,750 + Margin money ₹4,47,134 (40.3%). Cash credit limit ₹2,06,250 for working capital, outside the project cost
   Sheds and cages last for years, so a term loan funds them and is repaid over years. A flock lasts 17 months, from chick to spent hen, and its egg sales pay for the next one. The farm therefore always has funds tied up in one flock, which a cash credit limit finances, not the term loan.
   2 workers; the next flock raised in its own shed
   1,000 birds, DSCR 1.27 Misses 1 of 8 ↓
   A part-time helper (paid for 20% of a month); 6 batches per year
   Chicks, feed and vaccines per batch: ₹1,92,120
-  Project cost ₹6,28,741 = Term loan ₹3,82,500 + Margin money ₹2,46,241 (39.2%)
+  Project cost ₹6,32,247 = Term loan ₹3,82,500 + Margin money ₹2,49,747 (39.5%)
   Misses 6 of 8 bank benchmarks, and cash runs short in 2027-28
 
 case-why
@@ -1340,9 +1351,9 @@ case-why
   Lowest DSCR is −3.35, below the 1.25 banks ask for
   Current ratio: the business runs out of cash in 2033-34
   Net worth turns negative in 2027-28, so TOL/TNW and debt-equity cannot be calculated
-  Interest cover is −14.84, below the 1.50 banks ask for
+  Interest cover is −14.85, below the 1.50 banks ask for
   Cash falls short by up to ₹39,60,730, first in 2027-28
-  Fixed-asset cover is 1.06, below the 1.20 banks ask for
+  Fixed-asset cover is 1.07, below the 1.20 banks ask for
   Current ratio is 0.92, below the 1.10 banks ask for
 
 flock-cycle
@@ -1374,21 +1385,21 @@ yearbar-2027-28
   30 guests per day, 25.5 in the first year
   Food takes ₹35 of each ₹100 of sales
   Rent ₹40,000 per month, 12.7% of sales
-  Project cost ₹22,38,991 = Term loan ₹14,51,250 + Margin money ₹7,87,741 (35.2%)
+  Project cost ₹22,52,295 = Term loan ₹14,51,250 + Margin money ₹8,01,045 (35.6%)
   Misses 3 of 8 bank benchmarks, and cash runs short in 2027-28
   60 seats, DSCR 1.38 Meets all 8 bank benchmarks
 
 case-why
   Lowest DSCR is 0.83, below the 1.25 banks ask for
   Current ratio is 0.85, below the 1.10 banks ask for
-  Interest cover is 0.44, below the 1.50 banks ask for
+  Interest cover is 0.43, below the 1.50 banks ask for
   Cash falls short by up to ₹63,104, first in 2027-28
   Average DSCR is −2.22, below the 1.50 banks ask for
   Current ratio: the business runs out of cash in 2031-32
   Net worth turns negative in 2027-28, so TOL/TNW and debt-equity cannot be calculated
-  TOL/TNW is 5.75, above the 5.00 banks allow
-  Debt-equity is 4.24, above the 4.00 banks allow
-  Fixed-asset cover is 1.12, below the 1.20 banks ask for
+  TOL/TNW is 5.47, above the 5.00 banks allow
+  Debt-equity is 4.03, above the 4.00 banks allow
+  Fixed-asset cover is 1.13, below the 1.20 banks ask for
 
 guest-line
   First year, 85% of the guests 25.5 per day
@@ -1412,7 +1423,7 @@ restaurant-years
   DSCR year by year Benchmark 1.25 ↓ 5 years fall short of the benchmark
 
 yearbar-2027-28
-  2027-28: cash available ₹3,15,540, debt service ₹3,78,645, DSCR 0.83, below the benchmark. 0.83
+  2027-28: cash available ₹3,15,540, debt service ₹3,78,644, DSCR 0.83, below the benchmark. 0.83
 
 yearbar-2028-29
   2028-29: cash available ₹6,44,400, debt service ₹3,78,644, DSCR 1.70. 1.70
@@ -1425,7 +1436,7 @@ yearbar-2028-29
   Built on the owner’s land in about a year; loan repaid over 10 years
   2,373 room nights per year, 2,017 in the first year
   The restaurant adds ₹1,225 to each room night
-  Project cost ₹1,85,33,919 = Term loan ₹1,21,20,000 + Margin money ₹64,13,919 (34.6%)
+  Project cost ₹1,86,39,969 = Term loan ₹1,21,20,000 + Margin money ₹65,19,969 (35.0%)
   15 rooms, owned, DSCR 1.99 Meets all 8 bank benchmarks
   25 rooms, leased, DSCR 2.43 Meets all 8 bank benchmarks
   Rent ₹12,000 per room per month; loan repaid over 7 years
@@ -1434,14 +1445,14 @@ yearbar-2028-29
   25 rooms, leased, DSCR −1.04 Misses 6 of 8 ↓
 
 case-why
-  Interest cover is 1.30, below the 1.50 banks ask for
+  Interest cover is 1.29, below the 1.50 banks ask for
   Lowest DSCR is −0.01, below the 1.25 banks ask for
   Average DSCR is 0.23, below the 1.50 banks ask for
   Current ratio: the business runs out of cash in 2037-38
   Net worth turns negative in 2030-31, so TOL/TNW and debt-equity cannot be calculated
   Cash falls short by up to ₹1,51,02,457, first in 2028-29
   Current ratio is 0.95, below the 1.10 banks ask for
-  Fixed-asset cover is 1.05, below the 1.20 banks ask for
+  Fixed-asset cover is 1.06, below the 1.20 banks ask for
 
 hotel-years
   DSCR year by year Benchmark 1.25 ↓ 10 years fall short of the benchmark
@@ -1734,7 +1745,7 @@ read aloud
   The owner brings 5.02% of PMFME's project cost, below the 10.00% the scheme asks for.
 
 more-options
-  3 months moratorium + 72 monthly EMIs
+  4 months moratorium + 72 monthly EMIs
 
 read aloud
   Eligible project cost equals machinery ₹8,00,000 plus building ₹2,00,000, which is ₹10,00,000

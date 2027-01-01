@@ -1,5 +1,6 @@
 /** What the copy deck reads (scripts/copy-deck.mjs): each tool's sentences on its made-up cases, and on those cases bent
  * one field at a time, so that the extremes are said too. Nobody's figures. */
+import '../day';
 import { cma, type CmaInput, type YearId } from '../../engine/cma';
 import type { DscrCase } from '../../engine/dscr-plan';
 import type { EligInput } from '../../engine/eligibility';

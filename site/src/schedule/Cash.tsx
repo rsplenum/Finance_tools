@@ -28,7 +28,7 @@ const cushionSlip = (typed: string) => { const n = Number(typed); return n > 1 &
 const Cushion = ({ f, put, slip = cushionSlip(f.cover.trim()) }: { f: Facts; put: Put; slip?: string }) => <details class="group mt-6 border-t border-line pt-2" open={!!f.cover.trim()}><summary class={FOLD}>Keep a cushion for bad months{CHEV}</summary>
       <div class="max-w-[12rem]"><TextField id="fld-cover" label="Cushion over each instalment" value={f.cover} onCommit={(cover) => put({ cover })} inputMode="decimal" unit="%" /></div>
       {slip && <p data-testid="cushion-slip" class="mt-2 flex max-w-prose flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink">{f.cover.trim()}% leaves almost no cushion. A DSCR of {f.cover.trim()} is a cushion of {slip}%.<button type="button" class={LINK_BUTTON} onClick={() => put({ cover: slip })}>Use {slip}%</button></p>}
-      <p class={HINT}>For example, 25 means that ₹125 of cash is there for every ₹100 you pay, a DSCR of 1.25. Banks look for a cushion, because one weak month should not stop an instalment. Empty means none.</p></details>;
+      <p class={HINT}>For example, 25 means that you have ₹125 of cash for every ₹100 of the instalment, a DSCR of 1.25. Banks look for a cushion, because one weak month should not stop an instalment. Empty means none.</p></details>;
 /** The sources of cash, in the order they come. `remove` and `gone` are the page's own, so Undo works as on every list. */
 export function CashRows({ f, put, remove, gone, added }: { f: Facts; put: Put; remove: (k: number, name: string) => ComponentChildren; gone: ComponentChildren; added: () => void }) {
   const rows = f.cash, H = monthsOf(f.holiday) ?? 0, T = monthsOf(f.tenure), streams = streamsOf(rows, H, T), start = startMonth(f);
@@ -74,7 +74,7 @@ export function CashRows({ f, put, remove, gone, added }: { f: Facts; put: Put; 
       <div class="mt-3 flex flex-wrap gap-2">{WHATS.map((w) => <button key={w} type="button" data-testid={`cash-add-${w}`} title={WHAT_WORDS[w].hint} class={BUTTON}
         onClick={() => { added(); const blankFirst = rows.length === 1 && !rows[0].amount.trim() && w !== 'income'; put({ cash: blankFirst ? [cashRow(w)] : [...rows, cashRow(w)] }); }}>Add {ADD[w]}</button>)}</div>
     </fieldset>
-    {seasonal && <div class="mt-6 max-w-[14rem]"><TextField id="fld-cash-start" type="month" label="Month the loan is disbursed" value={f.start} onCommit={(start) => put({ start })} hint="It places the season on the calendar." /></div>}
+    {seasonal && <div class="mt-6 max-w-[14rem]"><TextField id="fld-cash-start" type="month" label="Month the loan is disbursed" value={f.start} onCommit={(start) => put({ start })} hint="It tells us which months of the loan your seasonal income comes in." /></div>}
     {rows.some((r) => r.what !== 'once') && <Cushion f={f} put={put} />}
     <CashShape plan={planOf(f)} />
   </div>;
@@ -150,10 +150,10 @@ export function TakeChoice({ f, put, rows }: { f: Facts; put: Put; rows: Compone
   const m = (n: number) => shown(n, f.exact);
   const lefts = all.map((x) => x!.s.cash!.left), same = stuck && Math.max(...lefts) - Math.min(...lefts) < 1;
   const line = (t: Take) => { const x = seen[t]; if (!x || same) return undefined; const s = x.s, left = s.cash?.left ?? 0;
-    return left > 0 ? `Leaves ${m(left)} unpaid at the end.` : `${Math.abs(s.first - s.last) < 1 && Math.abs(s.largest - s.first) < 1 ? `${m(s.first)} every time` : `First ${m(s.first)}, highest ${m(s.largest)}`}. ${s.interest < 0.5 ? 'No interest' : `Interest ${m(s.interest)}${s.interest <= least + 1 && all.length > 1 ? ', the least' : ''}`}.`; };
+    return left > 0 ? `Leaves ${m(left)} unpaid at the end.` : `${Math.abs(s.first - s.last) < 1 && Math.abs(s.largest - s.first) < 1 ? `${m(s.first)} every time` : Math.abs(s.largest - s.first) < 1 ? `First and highest ${m(s.first)}` : `First ${m(s.first)}, highest ${m(s.largest)}`}. ${s.interest < 0.5 ? 'No interest' : `Interest ${m(s.interest)}${s.interest <= least + 1 && all.length > 1 ? ', the least' : ''}`}.`; };
   return <>
-    {stuck && <p data-testid="take-stuck" data-stop class="mt-4 max-w-prose border-l-2 border-warn pl-3 text-base text-ink text-pretty">This cash does not repay the loan in {String(plan.tenureMonths)} months, whichever way the principal is taken, because interest is paid first and too little is left for the principal. {same ? `${m(lefts[0])} stays unpaid at the end. ` : ''}Choose one and continue to see what would close the gap.</p>}
-    <Choice<Take> name="fld-take" legend="How the principal is taken" quiet value={f.take || undefined} onChange={(take) => put({ take })}
+    {stuck && <p data-testid="take-stuck" data-stop class="mt-4 max-w-prose border-l-2 border-warn pl-3 text-base text-ink text-pretty">This cash does not repay the loan in {String(plan.tenureMonths)} months, however you repay the principal, because interest is paid first and too little is left for the principal. {same ? `${m(lefts[0])} stays unpaid at the end. ` : ''}Choose any way of repaying and continue. We then show how to repay {same ? `the ${m(lefts[0])}` : 'the rest of the loan'}.</p>}
+    <Choice<Take> name="fld-take" legend="Way of repaying the principal" quiet value={f.take || undefined} onChange={(take) => put({ take })}
       options={TAKE_LIST.filter((t) => regular || t === 'own').map((t) => ({ value: t, label: TAKE_WORDS[t].label, hint: <><span class="block">{TAKE_WORDS[t].hint}</span>{line(t) && <span class="num mt-1 block text-ink">{line(t)}</span>}</>, ...(seen[t] ? { aside: <PlanShape plan={seen[t]!.p} wide /> } : {}) }))} />
     {f.take === 'own' && <fieldset class="mt-6 min-w-0 border-t border-line pt-4"><legend class="sr-only">The principal for each period</legend>
       <p class={LABEL}>Principal in each period</p>
@@ -169,8 +169,8 @@ function OwnTally({ f, plan }: { f: Facts; plan: Plan }) {
   const typed = f.runs.reduce((a, r) => a + (Number(r.count.replace(/,/g, '')) || 0), 0), left = n - typed, full = plan.amount && plan.ratePct !== undefined ? { ...plan, runs: [{ count: n, principal: 0 }] } : undefined;
   const lim = full && plan.cash?.streams.length ? cashLimits({ ...full, cash: { ...plan.cash!, take: 'own' } }) : undefined;
   const need = full ? ownPrincipal({ ...full, cash: { streams: [], ...plan.cash, take: 'own' } }) : undefined;
-  return <p data-testid="own-tally" class="mt-1 max-w-prose text-base text-ink-muted text-pretty">{inr(n)} instalments repay the loan{typed > 0 && left !== 0 ? (left > 0 ? `; ${inr(left)} still to be given` : `; you have given ${inr(-left)} too many`) : ''}.
-    {need ? ` Equal parts would be ${shown(need.level, false)} of principal each.` : ''}{lim && lim.first > 0 ? ` The first instalment’s cash leaves at most ${shown(lim.first, false)} after its interest of ${shown(lim.interest, false)}.` : ''}</p>;
+  return <p data-testid="own-tally" class="mt-1 max-w-prose text-base text-ink-muted text-pretty">{inr(n)} instalments repay the loan{typed > 0 && left !== 0 ? (left > 0 ? `; ${inr(left)} still to fill in` : `; you have filled in ${inr(-left)} too many`) : ''}.
+    {need ? ` If the principal were the same every time, it would be ${shown(need.level, false)}.` : ''}{lim && lim.first > 0 ? ` After the interest of ${shown(lim.interest, false)}, the cash for your first instalment leaves at most ${shown(lim.first, false)} for principal.` : ''}</p>;
 }
 
 /** The answer for a loan designed from the cash: does it repay, the cash against what is paid, and the ways out. */

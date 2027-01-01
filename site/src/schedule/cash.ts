@@ -4,7 +4,7 @@
  * (engine/cash.ts, engine/cash-ways.ts), only put into words here.
  */
 import { TAKES, type CashWhat, type Stream, type Take } from '../../../engine/cash';
-import { allCash, cashLimits, cashPhases, cashWays, ownPrincipal, type CashPhase, type CashWay } from '../../../engine/cash-ways';
+import { allCash, cashLimits, cashPhases, cashWays, moratoriumCash, ownPrincipal, type CashPhase, type CashWay } from '../../../engine/cash-ways';
 import { parseAmount } from '../../../engine/parse';
 import type { Plan, Schedule } from '../../../engine/schedule';
 import { inr } from '../../../engine/util';
@@ -19,18 +19,18 @@ export const cashRow = (what: CashWhat = 'income'): CashRow => ({ what, amount: 
 export const WHAT_WORDS: Record<CashWhat, { label: string; hint: string; amount: string }> = {
   income: { label: 'Monthly surplus', hint: 'What a business or a salary leaves each month.', amount: 'Available per month' },
   rent: { label: 'Rent or a lease', hint: 'Starts on a date, and can rise each year.', amount: 'Rent per month for this loan' },
-  freed: { label: 'An EMI that will end', hint: 'Its EMI becomes available once it is repaid.', amount: 'Its EMI per month' },
+  freed: { label: 'An EMI that will end', hint: 'When that loan is over, its EMI can go into this one.', amount: 'Its EMI per month' },
   season: { label: 'Seasonal income', hint: 'A harvest, a festival or a school term.', amount: 'Amount in each of those months' },
   once: { label: 'A one-time sum', hint: 'A sale, a maturity, a bonus or a subsidy.', amount: 'The amount' },
 };
 export const TAKE_WORDS: Record<Take, { label: string; hint: string }> = {
   even: { label: 'The same instalment', hint: 'One level instalment; less only in months when the cash is less.' },
-  share: { label: 'The same share of the cash', hint: 'The instalment rises and falls with your cash, so the cushion stays equal.' },
+  share: { label: 'The same share of the cash', hint: 'The instalment rises and falls with your cash, so you always keep the same share of it spare.' },
   equal: { label: 'The same principal', hint: 'Principal stays equal and the interest falls, so the instalment falls.' },
   first: { label: 'More principal at the beginning', hint: 'Higher instalments early, lower ones later; less interest in total.' },
   later: { label: 'More principal towards the end', hint: 'Lower instalments early, higher ones later; more interest in total.' },
   soonest: { label: 'All the cash, to finish early', hint: 'Every rupee available repays the loan, so the interest is the least.' },
-  own: { label: 'I will decide the principal', hint: 'You type it for each period. We check that it repays the loan and fits the cash.' },
+  own: { label: 'I decide the principal', hint: 'You type it for each period. We check that it repays the loan and fits the cash.' },
 };
 export const TAKE_LIST = TAKES;
 export const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -108,33 +108,37 @@ export function cashSaid(plan: Plan, s: Schedule): CashSaid | undefined {
   if (!c || !plan.cash) return undefined;
   const exact = Boolean(plan.exact), m = (n: number) => shown(n, exact), own = plan.cash.take === 'own' ? ownPrincipal(plan) : undefined;
   const lim = cashLimits(plan), notes: string[] = [], T = plan.tenureMonths as number, n = s.planned, streams = plan.cash.streams;
-  const per = plan.every === 1 ? 'month' : 'instalment', k1 = s.rows.find((r) => r.instalment)?.k ?? 1;
   let said: string | undefined, fits: string | undefined;
   const cut = own && own.total - (own.owed - c.left) > 1 && c.left > 0;
   const all = c.left > 0 ? allCash(plan) : undefined;
   if (c.left > 0 && own) {
     const runs = (plan.runs ?? []).map((r) => `${m(r.principal as number)} × ${r.count}`).join(' + ');
-    said = `Only principal reduces a loan; interest is charged on the balance and paid on top. Your principal adds up to ${runs} = ${m(own.total)}, ${cut ? `and after interest your cash pays ${m(own.owed - c.left)} of it. The` : 'but the'} loan to be repaid is ${m(own.owed)}. So ${m(c.left)} is still unpaid after ${T} months. ${cut && all ? (all.left > 0 ? `Your cash is the limit: even if every rupee of it repaid the loan, ${m(all.left)} would stay unpaid.` : 'Your cash is enough to repay all of it, but not with the principal you typed.') : `To repay it all in ${n} equal parts, the principal has to be ${m(own.level)} each time.`}`;
+    said = `Only principal reduces a loan; interest is charged on the balance and paid on top. Your principal adds up to ${runs} = ${m(own.total)}, ${cut ? `and after paying the interest, your cash can pay only ${m(own.owed - c.left)} of it. The` : 'but the'} loan to be repaid is ${m(own.owed)}. So ${m(c.left)} is still unpaid after ${T} months. ${cut && all ? (all.left > 0 ? `Your cash is too little: even if you paid every rupee of it, ${m(all.left)} would stay unpaid.` : 'Your cash is enough to repay all of it, but not with the principal you typed.') : `To repay it all in ${n} equal parts, the principal has to be ${m(own.level)} each time.`}`;
   } else if (c.left > 0) {
     // After the moratorium alone, whose interest the cash listed does not pay; all of the cash is used when it is too little.
     const after = s.rows.filter((r) => r.k > (plan.holidayMonths as number)), sum = (f: (r: Schedule['rows'][number]) => number) => after.reduce((a, r) => a + f(r), 0);
     const principal = sum((r) => r.principal + (r.prepaid ?? 0)), used = sum((r) => r.paid + (r.prepaid ?? 0));
-    said = `Interest is paid first, and only the cash left after it reduces the loan. Your cash${(plan.cash.cover ?? 1) > 1 ? ', less the cushion,' : ''} adds up to ${m(used)}. ${principal < 0.5 ? `The interest on a loan of ${m(s.base)} takes all of it, and nothing is left to repay the loan.` : used - principal < 0.5 ? `There is no interest at 0%, so all of it repays the loan of ${m(s.base)}.` : `Interest takes ${m(used - principal)} of it, which leaves ${m(principal)} to repay a loan of ${m(s.base)}.`} So ${m(c.left)} is still unpaid after ${T} months.`;
+    said = `Interest is paid first, and only the cash left after it reduces the loan. ${(plan.cash.cover ?? 1) > 1 ? 'After you keep your cushion aside, your cash' : 'Your cash'} adds up to ${m(used)}. ${principal < 0.5 && c.unpaid.length ? `All of it goes to the interest on a loan of ${m(s.base)}, and it is still not enough. The unpaid interest is added to the loan.` : principal < 0.5 ? `The interest on a loan of ${m(s.base)} takes all of it, and nothing is left to repay the loan.` : used - principal < 0.5 ? `There is no interest at 0%, so all of it repays the loan of ${m(s.base)}.` : `Interest takes ${m(used - principal)} of it, which leaves ${m(principal)} to repay a loan of ${m(s.base)}.`} So ${m(c.left)} is still unpaid after ${T} months.`;
   }
   if (cut && lim) notes.push(`An instalment cannot be more than the cash available. The first instalment’s cash is ${m(lim.cash)} and its interest is ${m(lim.interest)}, which leaves at most ${m(lim.first)} for principal. Where your principal is more than the cash allows, we have taken only what it allows.`);
-  if (c.unpaid.length) notes.push(`In ${c.unpaid.length === 1 ? monthName(plan.start, c.unpaid[0]) : `${c.unpaid.length} instalments, from ${monthName(plan.start, c.unpaid[0])}`}, the cash does not cover the interest. The unpaid ${m(c.unpaidInterest)} is added to the loan, so the loan grows and interest is charged on it too. A longer moratorium, or more cash in those months, avoids it.`);
+  if (c.unpaid.length) notes.push(`Your cash is less than the interest in ${c.unpaid.length === 1 ? monthName(plan.start, c.unpaid[0]) : `${c.unpaid.length} instalments, the first in ${monthName(plan.start, c.unpaid[0])}`}. The unpaid ${m(c.unpaidInterest)} is added to the loan, so the loan grows and interest is charged on it too. A longer moratorium, or more cash in those months, avoids it.`);
   if (c.left === 0) {
     const last = [...s.rows].reverse().find((r) => r.instalment), early = last && last.k < T;
     fits = `The loan is fully repaid in ${last?.k ?? T} months${early ? `, ${T - (last?.k ?? T)} months early` : ''}${streams.some((x) => x.what !== 'once') ? ', and no instalment is more than the cash available' : ''}.`;
     if (c.tightest && streams.some((x) => x.what !== 'once')) {
       const { cash, paid, k } = c.tightest, spare = cash - paid;
-      notes.push(spare < 1 ? `From ${monthName(plan.start, k)}, the instalment takes all of that ${per}’s cash, ${m(cash)}. Nothing is left for a bad month, and banks look for a cushion. A longer tenure or a smaller loan gives you one.`
-        : `The tightest ${per} is ${monthName(plan.start, k)}: ${m(cash)} is available and ${m(paid)} is paid, which leaves ${m(spare)} for a bad month.`);
+      notes.push(spare < 1 ? `In ${monthName(plan.start, k)}, the instalment takes all the cash you have for it, ${m(cash)}. Nothing is left for a bad month, and banks look for a cushion. A longer tenure or a smaller loan gives you one.`
+        : `The least cash is left in ${monthName(plan.start, k)}: ${m(cash)} is available and ${m(paid)} is paid, which leaves ${m(spare)} for a bad month.`);
     }
   }
-  const H = plan.holidayMonths as number;
-  if (H > 0 && plan.holidayInterest === 'paid' && s.rows[0] && s.rows[0].paid > 0.5) notes.push(`During the ${H}-month moratorium you pay interest of ${m(s.rows[0].paid)} per month from other funds, because the cash you listed is counted from month ${k1 - (plan.every as number) + 1}.`);
-  return { left: c.left, ...(said ? { short: said } : {}), ...(fits ? { fits } : {}), notes, ...(all && all.left > 0 ? { instead: `It still leaves ${m(all.left)} unpaid, ${m(c.left - all.left)} less than now. You then see what would close the rest.` } : {}), ways: cashWays(plan).map((way) => ({ way, ...wayWords(plan, way) })),
+  const H = plan.holidayMonths as number, wait = moratoriumCash(plan);
+  if (wait && s.rows[0] && s.rows[0].paid > 0.5) {
+    const pay = `the interest of ${m(s.rows[0].paid)} per month`, until = `In the ${H}-month moratorium you pay only ${pay}`;
+    notes.push(!wait.listed ? `${until}. It comes from other funds, because none of the cash you listed comes in before month ${H + 1}.`
+      : wait.months === 0 ? `${until}, and the cash you listed for those months covers it.`
+        : `${until}. In ${wait.months === H ? 'every month' : wait.months === 1 ? '1 month' : `${wait.months} months`} of the moratorium your listed cash is less than this, so ${m(wait.short)} in all has to come from other funds.`);
+  }
+  return { left: c.left, ...(said ? { short: said } : {}), ...(fits ? { fits } : {}), notes, ...(all && all.left > 0 ? { instead: `It still leaves ${m(all.left)} unpaid, ${m(c.left - all.left)} less than now. We then show how to repay the rest.` } : {}), ways: cashWays(plan).map((way) => ({ way, ...wayWords(plan, way) })),
     phases: cashPhases(plan).map((x) => ({ months: x.from === x.to ? `${x.from}` : `${x.from} to ${x.to}`, cash: x.cash > 0 ? m(x.cash) : '', paid: x.low === x.high || Math.abs(x.high - x.low) < 1 ? m(x.high) : `${m(x.low)} to ${m(x.high)}`,
       interest: m(x.interest), principal: m(x.principal), closing: m(x.closing), holiday: x.to <= H, n: x })) };
 }
@@ -143,7 +147,7 @@ export function cashSaid(plan: Plan, s: Schedule): CashSaid | undefined {
 function wayWords(p: Plan, w: CashWay): { text: string; does: string } {
   const short = money, own = p.cash?.take === 'own', per = p.every === 1 ? 'per month' : 'each time';
   switch (w.id) {
-    case 'more': return own ? { text: `Take ${money(w.perMonth * (p.every as number))} more principal ${per}`, does: 'Every period’s principal rises by the same amount.' } : { text: `Find ${money(w.perMonth)} more per month`, does: `From month ${w.from} to the end of the loan, beside the cash you listed.` };
+    case 'more': return own ? { text: `Take ${money(w.perMonth * (p.every as number))} more principal ${per}`, does: 'Every period’s principal rises by the same amount.' } : { text: `Find ${money(w.perMonth)} more per month`, does: `From month ${w.from} to the end of the loan, on top of the cash you listed.` };
     case 'tenure': return { text: `Repay over ${w.months} months`, does: `${w.more} months longer, if the last cash you listed continues.` };
     case 'amount': return { text: `Borrow ${short(w.amount)}`, does: `${short(w.less)} less; put that much in from your own funds.` };
     case 'lump': return { text: `Pay ${short(w.amount)} at the end`, does: 'One large last payment. The bank will ask where it will come from.' };
