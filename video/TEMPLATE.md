@@ -1,0 +1,62 @@
+# The dot language: a template for our films and pictures
+
+Flat colour, one red dot, and drawings that do the explaining. It began in version 7 of the home’s film and was built out for version 9, “The works”. Use it for a new film, a clip for a tool, a picture on a page, a post or a cover.
+
+Everything is in `src/dots/`, drawn by our own code on a plain canvas. There is no picture model and no stock art, so every figure on screen is the engine’s and every frame can be made again.
+
+![Every drawing there is](../docs/rows/film-works/catalogue.jpg)
+
+## Start a film
+
+1. Copy `src/dots/films/starter.ts` to `src/dots/films/<name>.ts` and give it that name inside (`name: '<name>'`). It is eleven seconds with everything a film does, once: a title, a scene that opens out of the dot, a camera move, an answer beside the bank’s benchmark, and the name.
+2. Write the story first, one line a scene: **what the viewer hears or reads, what is drawn, what moves, which dot opens the next scene**. `films/works.ts` is a long one to read beside it.
+3. Draw with what is in the picture above. Each drawing stands over the name that calls it. Something missing goes into `parts.ts` (small, used anywhere) or `pictures/` (a whole scene), and then into `films/catalogue.ts`.
+4. Look often. It is fast: 260 moments draw in about 3 seconds.
+5. Add the film to `FILMS` in `src/dots/Dots.tsx`, and it opens in the editor (`npm run studio`), where it can be played and scrubbed.
+
+```
+node scripts/dots.mjs look <film> <folder> 0:11:4 --sheet 8 --cell 400     # four moments a second, on one sheet
+node scripts/dots.mjs look <film> <folder> 5.1,7.6 --w 1600                # single moments, large
+node scripts/dots.mjs film <film> <folder> --sound voice.mp4 --as name     # the film: 1600 x 900 at 60 a second, a phone copy, a poster
+node scripts/dots.mjs still <film> <file.png> 7.6 --w 3200                 # one sharp picture for a page, a post or a cover
+```
+
+## The rules of the language
+
+- **A dot is an amount.** More of something is more dots or a bigger one, and areas carry the size, never widths (`Math.sqrt`).
+- **A ratio is a disc and the benchmark is a ring.** The figure passes when its disc fills the ring (`measure`). Say both figures beside it.
+- **One dot runs through the film.** It writes the first word, becomes things, opens every scene and ends as the full stop. A scene opens out of a dot that is already on screen (`x`, `y`, `r` in `scenes`), never by a fade.
+- **Depth without gradients.** Every colour has a darker partner (`red`, `red2`), laid on the lower right, the light from the upper left. No glow, no gradient, no soft shadow.
+- **Seven grounds**, home’s own tiles: `ink`, `indigo`, `green`, `red`, `amber`, `butter`, `mist`, with `mint` and `paper`. Full strength, never washed out. Two scenes side by side never share a ground.
+- **A drawing explains a mechanism.** Gears that mesh, a tank that fills, trees that grow each year. If it could stand on another company’s film, draw another. Something in it works the whole time it is on screen.
+- **One world, one camera.** Rooms and streets are larger than the frame, and the camera goes through them (`look`, `camera`, `travel`), so the film is never a row of slides.
+- **Letters**: Inter for words and figures, Anek for the name alone. On a 1600 wide frame nothing that must be read is under 40, so it holds on a phone.
+- **Time**: a line of words stays its letters ÷ 15 seconds, and one more second. A figure that pays something off holds about 2 seconds, with something still moving beside it.
+
+## Lines that do not bend
+
+- **No figure is typed.** It is read from `src/kiran.ts`, which reads it from the engine and stops if a sum does not add up. `npm test` looks for typed rupees.
+- **A running figure is read at `frame.at`**, the frame’s own time, so the shutter never lays one digit over another.
+- **Every frame comes from its own time alone**: no `Math.random`, no memory of the frame before. Use `rnd(n)` for a scatter.
+- No business, bank or person named on screen except our own name. The fictional case’s figures are shown without its name.
+
+## What is where
+
+| File | What it holds |
+|---|---|
+| `kit.ts` | Colours, time (`go`, `spring`, `track`), plain shapes, letters (`say` a line, `show` a figure, `fig` a figure inside a drawing) |
+| `parts.ts` | The small drawings: balls, gears, pipes, belts, people, trees, coins, papers, dials |
+| `stage.ts` | The scenes, the camera, the shutter |
+| `pictures/seven.ts` | One picture for each of the seven services |
+| `pictures/asking.ts` | The questions, each a small disc; the monthly schedule; the benchmarks |
+| `pictures/engine.ts` | The engine room, the desk with its sliders, and `measure`, the disc and its ring |
+| `pictures/finishing.ts` | The statements, the formulas, the scales, the three files and the weather |
+| `pictures/town.ts` | The street: factory, bank, skyline, streetlight, van |
+| `pictures/works.ts`, `street.ts` | The whole building cut open, room by room, and the street at night and in the morning |
+| `films/` | `works` (version 9), `starter` (the one to copy), `catalogue` (the picture above) |
+
+After a new drawing, make the catalogue again:
+
+```
+node scripts/dots.mjs look catalogue out/catalogue 6,16,26,36 --w 1600 --passes 1 --sheet 2 --cell 1600 && cp out/catalogue/sheet.jpg ../docs/rows/film-works/catalogue.jpg
+```

@@ -2,7 +2,14 @@
 
 Every film home has had, and which one it shows: `VERSIONS.md`.
 
-**Version 8 of the home’s film, in making,** is `src/page/`: “The blank page”, a sheet of paper in a handmade paper-and-clay world that wants to be read by the bank. `shots.ts` is the whole film in order: each shot’s picture or moving shot, its time, and the words we set over it. `Page.tsx` cuts them together and sets every word as cut-out letters, 12 steps a second like the puppet. The pictures (`public/page/`) are made by a picture model from our own description of the hero and the set: no name, figure or case ever goes into a description, and nothing readable is asked for. Every word, figure and report page on screen is set by our own code.
+**Version 9 of the home’s film** is `src/dots/`: “The works”, in version 7’s language with far more drawn in it. One red dot goes from the street at night into a building cut open, through nine rooms that each work one thing the voice names, and out to the bank in the morning. The same folder is our **template** for later films, clips and pictures: what it can do, every drawing in it and how to start one are in `TEMPLATE.md`.
+
+```
+node scripts/dots.mjs look works <folder> 5.1,33.0 --w 800                       # single moments, in seconds, while working
+node scripts/dots.mjs film works <folder> --sound ../site/public/film/v7/arthaganit.mp4 --as arthaganit   # the whole film, about 7 minutes
+```
+
+**Version 8 of the home’s film, kept and not finished,** is `src/page/`: “The blank page”, a sheet of paper in a handmade paper-and-clay world that wants to be read by the bank. `shots.ts` is the whole film in order: each shot’s picture or moving shot, its time, and the words we set over it. `Page.tsx` cuts them together and sets every word as cut-out letters, 12 steps a second like the puppet. The pictures (`public/page/`) are made by a picture model from our own description of the hero and the set: no name, figure or case ever goes into a description, and nothing readable is asked for. Every word, figure and report page on screen is set by our own code.
 
 ```
 node scripts/page-film.mjs look 5.1,33.0      # single moments, in seconds, into out/page/

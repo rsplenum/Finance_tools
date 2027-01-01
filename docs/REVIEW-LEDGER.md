@@ -31,6 +31,15 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-126 (01-01-2027), version 7's language kept, drawn in full, and made a template.** "Let's save all work done till now. The version 7 with the dot and all. I thought It had lot of promise let's not throw it away, let's use more complex and elaborate drawings to explain the product and services using the same visual and design language as in the video. That's well within your circle of competence and we can make a template out of this work to use in our future work."
+
+| # | Rahul's point | Said before | What was done | Skill | State |
+|---|---|---|---|---|---|
+| 1 | "Let's save all work done till now" | UX-122 | Versions 5, 6 and 7 untouched in their folders; version 8's cut, pictures and source kept on the branch; each listed in `video/VERSIONS.md` | brief-first | done |
+| 2 | "more complex and elaborate drawings to explain the product and services" | UX-124 (2), (3) | Version 9, "The works": the dot goes into a building cut open, and each of its nine rooms is a working machine for one line of the voice: seven services as seven machines, six questions, the schedule, the benchmarks, the engine, the sliders, the statements in three kinds of weather, the 387 formulas as lit windows, the scales and the three files. The cause of v7's thinness: it drew the figure, never the thing that makes the figure | film-craft, dot-language | waits for Rahul |
+| 3 | "using the same visual and design language as in the video" | | Same seven colours, letters, dot, disc and ring, and openings out of a dot; same voice, script and music, bit for bit | film-craft | waits for Rahul |
+| 4 | "make a template out of this work to use in our future work" | | `video/src/dots/` is the kit: 28 small drawings, 7 services, 6 questions, 3 weathers and a street, an eleven-second starter film to copy, one command for a film, a clip or a still; `video/TEMPLATE.md` is the guide and the `dot-language` skill brings it up in later sessions | dot-language | waits for Rahul |
+
 **UX-125 (01-01-2027), a home film with colour, a story and a hero.** "I don't like the washed out colors. You are weak on narrative and weak on visual art. Visual design is very weak. Not compelling, not appealing. You should do more research. Look into the attached video." (Attached: Apple’s “The Mighty Mac mini”, a clay stop-motion film.)
 
 | # | In Rahul's words | Seen before | Answer | Skill | State |

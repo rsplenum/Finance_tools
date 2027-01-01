@@ -7,7 +7,8 @@ One voice, one script, one music (64.9 seconds); each version is a new set of pi
 | v5 (Rahul also calls it 4.2), on home 29-12-2026 to 31-12-2026 | The product’s cards and pages on warm paper and deep navy | not in this repo; only the finished film is kept, with the name in the voiceover’s own words (PR #726) | `site/public/film/v5/` |
 | v6, on home from 31-12-2026 until v7 | One day at an observatory: a ratio is the shadow a ledge throws on a wall | `src/sun/`, `scripts/sun-film.mjs` | `site/public/film/v6/` |
 | v7 | One dot, flat colour: it writes the name, splits into every figure the voice names, and ends as the point in arthaganit.com | `src/dot/`, `scripts/dot-film.mjs` | `site/public/film/v7/` |
-| v8, in making | “The blank page”: a blank sheet of paper, in a handmade paper-and-clay world, wants to be read by the bank and earns its seven coloured parts | `src/page/`, `public/page/`, `scripts/page-film.mjs` | not yet: a cut in pictures and four moving shots |
+| v8, kept and not finished | “The blank page”: a blank sheet of paper, in a handmade paper-and-clay world, wants to be read by the bank and earns its seven coloured parts | `src/page/`, `public/page/`, `scripts/page-film.mjs` | the cut in pictures and four moving shots: `docs/rows/film-page/the-blank-page-cut-1.mp4` |
+| v9 | “The works”: version 7’s dot, colours and letters, with drawings that explain. One building cut open, a room for each thing the voice names, the street outside it from night to morning | `src/dots/` (`films/works.ts`), `scripts/dots.mjs`; the template for later films, `TEMPLATE.md` | `site/public/film/v9/` |
 | (not rendered) | “The run”: the dot as a red ball through a house of built rooms, set aside before it was filmed | `src/run/`, `scripts/run-film.mjs` | none |
 
 Each opens by itself at `arthaganit.com/film/<version>/arthaganit.mp4`.
