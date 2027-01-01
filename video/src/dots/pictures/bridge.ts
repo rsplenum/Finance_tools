@@ -56,9 +56,9 @@ export function water(c: C, v: View, P: Pal, t: number, chop = 1) {
   const l = v.x - 810 / v.z, r = v.x + 810 / v.z, b = v.y + 460 / v.z; c.fillStyle = P.water; c.fillRect(l, 0, r - l, b + 10);
   for (let j = 0; j * 52 < b + 30; j++) { const g = 132, run = (j % 2 ? 1 : -1) * t * (16 + j * 5) * chop, y0 = 16 + j * 52; for (let i = Math.floor((l - run) / g) - 1; i * g + run < r + g; i++) half(c, i * g + run + (j % 2) * 66, y0 + Math.sin(t * 1.6 * chop + i * 0.9 + j) * 5 * chop, 27 * (0.82 + 0.3 * rnd(i * 7 + j)) * (0.85 + 0.15 * chop), P.wave, 0); }
 }
-/** One year: a frame of two posts, its cash as balls, and the sockets that are still empty. `fall` says how far ball k has come down. */
-export function pier(c: C, i: number, y: number[], P: Pal, { fall, up = 1, alarm = 0, drop = 620 }: { fall?: (k: number) => number; up?: number; alarm?: number; drop?: number } = {}) {
-  if (up <= 0) return; const x = i * SP, n = y[0] / ONE, ask = (y[1] * ASK) / ONE, top = Math.max(high(y[0]), fall ? 0 : need(y)) * up + 12, lot = Math.ceil(Math.max(n, ask) / 4) * 30 * up + 8, h = Math.max(top, lot);
+/** One year: a frame of two posts, its cash as balls, and the sockets that are still empty. `fall` says how far ball k has come down; `tall`, the cash its frame is as high as, where a scene counts out the balls above the road itself. */
+export function pier(c: C, i: number, y: number[], P: Pal, { fall, up = 1, alarm = 0, drop = 620, tall }: { fall?: (k: number) => number; up?: number; alarm?: number; drop?: number; tall?: number } = {}) {
+  if (up <= 0) return; const x = i * SP, n = y[0] / ONE, ask = (y[1] * ASK) / ONE, top = Math.max(high(tall ?? y[0]), fall ? 0 : need(y)) * up + 12, lot = Math.ceil(Math.max(n, ask) / 4) * 30 * up + 8, h = Math.max(top, lot);
   box(c, x - 104, -14, 208, 90, 16, tint(P.base, ink, 0.45)); box(c, x - 104, -14, 208, 74, 16, P.base); box(c, x - 76, -h, 152, h, 12, P.frame); box(c, x - 62, -h + 8, 124, h - 8, 6, P.hole);
   const spot = (k: number) => [x - 45 + (k % 4) * 30, -(Math.floor(k / 4) * 30 + 15)], lid = need(y) + 4;
   for (let k = 0; k < Math.ceil(ask) && up > 0.98; k++) if (k >= n - 1) { const [X, Y] = spot(k); dot(c, X, Y, 12.6, alarm > 0 ? tint(P.hole, red3, Math.min(1, alarm) * (0.66 + 0.34 * Math.sin(alarm * 7 - (k % 4) * 0.7))) : tint(P.hole, P.frame, 0.5)); }
@@ -134,12 +134,12 @@ export function staff(c: C, x: number, due: number, p: number, cushion: number) 
 export const pass = (c: C, x: number, y: number, r: number, s: number) => { if (s <= 0) return; dot(c, x, y, r * s, green); dot(c, x, y, r * 0.84 * s, green3); tick(c, x, y, r * 0.95 * s, r * 0.2, white, at(s, 0.5, 1)); };
 
 /* ——— the whole of it ——— */
-export type World = { sun?: boolean; line?: number; v: View; P: Pal; k: Case; months: number; t: number; fall?: (i: number) => ((k: number) => number) | undefined; up?: (i: number) => number; roadTo?: number; cable?: number; lit?: number; sag?: { x: number; d: number; w?: number }; alarm?: (i: number) => number; lift?: number; door?: number; chop?: number; behind?: () => void; on?: (road: (x: number) => number) => void; before?: () => void };
-export function world(c: C, { sun = true, line: asks = 1, v, P, k, months, t, fall, up, roadTo, cable = 0, lit = 0, sag, alarm, lift = 0, door = 0, chop = 1, behind, on, before }: World) {
+export type World = { sun?: boolean; line?: number; v: View; P: Pal; k: Case; months: number; t: number; fall?: (i: number) => ((k: number) => number) | undefined; up?: (i: number) => number; roadTo?: number; cable?: number; lit?: number; sag?: { x: number; d: number; w?: number }; alarm?: (i: number) => number; held?: (i: number) => { cash: number; tall: number } | undefined; lift?: number; door?: number; chop?: number; behind?: () => void; within?: () => void; on?: (road: (x: number) => number) => void; before?: () => void };
+export function world(c: C, { sun = true, line: asks = 1, v, P, k, months, t, fall, up, roadTo, cable = 0, lit = 0, sag, alarm, held, lift = 0, door = 0, chop = 1, behind, within, on, before }: World) {
   const end = shore(months), road = roadOf(k, months, sag); backdrop(c, v, P, sun);
   look(c, v, () => {
-    behind?.(); water(c, v, P, t, chop); k.rows.forEach((y, i) => { if (i * SP < end - 90) pier(c, i, y, P, { fall: fall?.(i), up: up?.(i) ?? 1, alarm: alarm?.(i) ?? 0 }); });
-    works(c, P, t); farSide(c, end, P, lift, door); if (cable) cables(c, k, road, cable, P, t, lit);
+    behind?.(); water(c, v, P, t, chop); k.rows.forEach((y, i) => { const h = held?.(i); if (i * SP < end - 90) pier(c, i, h ? [h.cash, y[1]] : y, P, { fall: fall?.(i), up: up?.(i) ?? 1, alarm: alarm?.(i) ?? 0, tall: h?.tall }); });
+    works(c, P, t); farSide(c, end, P, lift, door); within?.(); if (cable) cables(c, k, road, cable, P, t, lit);
     deck(c, road, LEFT - 20, Math.min(end + 20, roadTo ?? 1e9), P); asked(c, k, asks, P); on?.(road); before?.();
   });
 }

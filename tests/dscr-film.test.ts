@@ -35,7 +35,8 @@ describe('FILM-DSCR: the film says what the engine says', () => {
 
   it('every figure in its words is the case’s', () => {
     const all = [film.tenures[0], film.tenures.at(-1), film.rates.at(-1), film.profits.at(-1), ...film.methods].flatMap((r: { low: number; average?: number }) => [r.low, r.average ?? r.low]).map(two);
-    const known = new Set([...all, two(film.target.minimum), two(film.target.average), ...[film.typed.profit, film.typed.loan, film.short, ...film.methods.map((m: { interest: number }) => m.interest)].map(rs),
+    const spare = [film.tenures.at(-1), film.rates.at(-1), film.profits.at(-1)].map((r: { rows: number[][] }) => r.rows[1][0] - film.target.minimum * r.rows[1][1]);
+    const known = new Set([...all, two(film.target.minimum), two(film.target.average), ...[film.typed.profit, film.typed.loan, film.short, ...spare, ...film.methods.map((m: { interest: number }) => m.interest)].map(rs),
       `${film.typed.growth}%`, `${film.typed.rate}%`, `${film.rates.at(-1).by}`, `${film.profits.at(-1).by}%`, `${Math.round(film.target.minimum * 100 - 100)}%`, `${film.typed.tenure / 12}`, `${film.plan.tenure / 12}`, film.tenures[0].year]);
     const said = words.join(' ').match(/₹[\d,]+\d|\d{4}-\d{2}|\d+(?:\.\d+)?%?/g)!;
     expect(said.length).toBeGreaterThan(20);

@@ -2,7 +2,7 @@ import { press } from '../../dscr-case';
 import { amber, amber2, at, box, butter, C, clamp, dot, fig, go, green, green2, green3, H, indigo, indigo2, ink, ink2, ink3, inn, inside, mint, mint2, mist, mist2, mix, out, paper, red, red2, red3, ring, rnd, rs, say, show, smooth, spring, tint, W, white, wide, word } from '../kit';
 import { ball, block, half, leaf, line, person, plate, poly, stars, tick } from '../parts';
 import { camera, Film, frame, look, travel, View } from '../stage';
-import { A, ASK, B, bird, board, boat, Case, gantry, high, LAND, load, loadAt, need, officer, PAL, pier, profitOff, rateUp, roadOf, shore, SP, staff, tag, tenure, truck, U, world } from '../pictures/bridge';
+import { A, ASK, B, bird, board, boat, Case, gantry, high, LAND, load, loadAt, need, officer, ONE, PAL, pier, profitOff, rateUp, roadOf, shore, SP, staff, tag, tenure, truck, U, world } from '../pictures/bridge';
 import { cabin, FADER, KNOB, PANE, PLAN } from '../pictures/cabin';
 import { measure, size } from '../pictures/engine';
 
@@ -96,10 +96,12 @@ function over(c: C, t: number) {
 const inverse = (p: number) => { let a = 0, b = 1; for (let i = 0; i < 18; i++) { const m = (a + b) / 2; if (away(m) < p) a = m; else b = m; } return a; };
 
 /* ——— 7: three ways to repay ——— */
-const SHOW: View = { x: 1160, y: -520, z: 0.5 }, TURN = [48.5, 50.3, 52.1], WAYS = ['EMI', 'Equal principal', 'Stepped'], ways = press.methods;
+const SHOW: View = { x: 1160, y: -596, z: 0.5 }, TURN = [48.5, 50.3, 52.1], WAYS = ['EMI', 'Stepped', 'Equal principal'], ways = [press.methods[0], press.methods[2], press.methods[1]];
 function methods(c: C, t: number) {
-  const p = go(t, TURN[1], TURN[1] + 0.8), q = go(t, TURN[2], TURN[2] + 0.8), back = go(t, 53.7, 54.4), w = [1 - p, p - q + back, q - back], k: Case = { ...plan, rows: plan.rows.map((_, i) => [CASH, DUE].map((j) => w.reduce((s, x, n) => s + x * ways[n].rows[i][j], 0))) }, road = roadOf(k, B), x = mix(-150, 2500, at(t, 47.0, 56.2));
-  const mid = w[1] > 0.5; world(c, { v: SHOW, P: PAL.page, k, months: B, t, cable: 1, sun: false, alarm: (i) => (i === WEAK && mid ? 1 + t : 0), on: () => truck(c, road, x, load(dueAt(k, x)), t, { shake: 0.8 }) });
+  const p = go(t, TURN[1], TURN[1] + 0.8), q = go(t, TURN[2], TURN[2] + 0.8), w = [1 - p, p - q, q], k: Case = { ...plan, rows: plan.rows.map((_, i) => [CASH, DUE].map((j) => w.reduce((s, x, n) => s + x * ways[n].rows[i][j], 0))) }, road = roadOf(k, B), x = mix(-150, 2500, at(t, 47.0, 56.2));
+  const mid = w[2] > 0.5; world(c, { v: SHOW, P: PAL.page, k, months: B, t, cable: 1, sun: false, alarm: (i) => (i === WEAK && mid ? 1 + t : 0), on: () => truck(c, road, x, load(dueAt(k, x)), t, { shake: 0.8 }) });
+  // the year that decides each way, pointed at: the smallest DSCR stands over its own pier, and the one that fails is ringed
+  ways.forEach((m, n) => { const i = m.rows.reduce((a, r, j) => (r[CASH] / r[DUE] < m.rows[a][CASH] / m.rows[a][DUE] ? j : a), 0), s = spring(t, TURN[n] + 0.95, 1.9, 9) - (n < 2 ? at(t, TURN[n + 1] - 0.15, TURN[n + 1] + 0.1) : 0); if (s <= 0) return; const p = screen(SHOW, { x: i * SP, y: -high(k.rows[i][CASH]) }); if (!m.meets) { const r = (t * 1.1) % 1; ring(c, p.x, p.y + 14, 34 + 74 * out(r), 9 * (1 - r), red); ring(c, p.x, p.y + 14, 50 * Math.min(1, s), 8, red); } c.save(); c.translate(p.x, p.y - 40); c.scale(0.86, 0.86); tag(c, 0, 0, two(m.low), s, m.meets); c.restore(); });
   say(c, 'Three ways to repay, compared', 800, 118, 88, ink, 47.7, 53.4, t, { align: 'center', step: 0.1 }); say(c, 'The cheapest one falls short', 800, 118, 88, red, 53.7, 55.8, t, { align: 'center', step: 0.1 });
   ways.forEach((m, i) => { const s = spring(t, TURN[i] - 0.15, 1.5, 7.5), on = w[i] > 0.5, X = 62 + i * 502; if (s <= 0) return; c.save(); c.translate(X + 236, mix(-300, 300, s)); block(c, -236, -142, 472, 262, 28, on ? ink : white, on ? '#0A1029' : paperShade, 12); const col = on ? white : ink; word(c, WAYS[i], -200, -74, 58, col);
     word(c, 'Interest', -200, -4, 42, on ? mist2 : ink3); word(c, rs(m.interest), -200 + wide(c, 'Interest', 42) + 18, -4, 46, col, { weight: 700 });
@@ -107,18 +109,32 @@ function methods(c: C, t: number) {
 }
 const paperShade = '#DED2BA';
 
-/* ——— 8: the storm ——— */
-const RATE = [56.6, 57.8], EASE = [59.6, 60.3], DROP = [60.4, 61.6], MOON = { x: 1330, y: 196, r: 118 };
+/* ——— 8: the storm, from close by: the weakest year, and the balls it has to spare above what the bank asks for ——— */
+/** These are seconds of the film from when the scene opens: the two questions wait for the voice, not for the story. */
+const DIVE = [0.5, 1.6], RATE = 2.1, HOLDS = 3.65, EASE = 4.6, ASK2 = 5.2, DROP = 6.7, STILL = 8.5, RISE = [9.55, 10.5], OVER = 10.67, MOON = { x: 1108, y: 168, r: 116 };
+const ALL: View = { x: 1160, y: -462, z: 0.52 }, DOWN: View = { x: SP - 92, y: -361, z: 4.2 }, pass2 = (s: number) => mix(900, 1850, at(s, 0, 11)), by2 = press.rates.at(-1)!.by, by10 = press.profits.at(-1)!.by;
+/** What the weakest year has above the cash the bank asks for; and the same in balls of a quarter of a lakh. */
+const spare = (k: Case) => k.rows[WEAK][CASH] - k.rows[WEAK][DUE] * ASK, [S0, S1, S2] = [plan, rateUp(by2), profitOff(by10)].map((k) => spare(k) / ONE), SEATS = Math.ceil(S0);
 function storm(c: C, t: number) {
-  const up = (s: number) => press.rates.at(-1)!.by * (go(s, RATE[0], RATE[1]) - go(s, EASE[0], EASE[1])), off = (s: number) => press.profits.at(-1)!.by * go(s, DROP[0], DROP[1]), at0 = (s: number) => (s < EASE[1] ? rateUp(up(s)) : profitOff(off(s))), k = at0(t), now = at0(frame.at), road = roadOf(k, B), x = mix(300, 1850, at(t, 55.2, 64.6)), v: View = { x: 1160 + Math.sin(t * 0.7) * 14, y: -462 + Math.sin(t * 1.3) * 5, z: 0.52 };
+  const s = shown(t) - shown(55.4), up = (q: number) => by2 * (go(q, RATE, RATE + 1.1) - go(q, EASE, EASE + 0.6)), off = (q: number) => by10 * go(q, DROP, DROP + 1.3), of = (q: number) => (q < ASK2 + 0.5 ? rateUp(up(q)) : profitOff(off(q))), k = of(s), now = of(shown(frame.at) - shown(55.4)), road = roadOf(k, B), near = go(s, DIVE[0], DIVE[1]) - go(s, RISE[0], RISE[1]);
+  const c0 = camera(s, ALL, [[DIVE[0], DIVE[1], DOWN], [RISE[0], RISE[1], ALL]]), v: View = { x: c0.x + Math.sin(s * 0.7) * 2.5 * near, y: c0.y - (road(SP) - need(plan.rows[WEAK])) * near + Math.sin(s * 1.3) * 1.5 * near, z: c0.z };
+  // the weakest year's cash, as far as the road; what is above the road is counted out ball by ball
+  const line1 = need(k.rows[WEAK]), seat = (n: number) => ({ x: SP - 45 + (n % 4) * 30, y: -line1 - 14.5 - Math.floor(n / 4) * 30 }), size1 = (q: number) => 13.2 * Math.sqrt(clamp(q)), falling: (() => void)[] = [];
   for (let i = 3; i > 0; i--) dot(c, MOON.x, MOON.y, MOON.r + 60 + i * 120, i % 2 ? '#16204A' : ink);
-  const sway = Math.sin(t * 3) * 0.006; c.save(); c.translate(800, 680); c.rotate(sway * 0.2); c.translate(-800, -680); world2(); c.restore();
-  function world2() { world(c, { v, P: PAL.storm, k, months: B, t, cable: 1, lit: 1, chop: 2.6, sun: false, on: () => truck(c, road, x, load(dueAt(k, x)), t, { lamp: 1, shake: 1.8 }) }); }
-  for (let i = 0; i < 5; i++) { const X = ((i * 420 + t * 70) % 2200) - 300; cloudy(c, X, 90 + (i % 2) * 54, 150 + 40 * rnd(i), '#26336B'); }
-  for (let i = 0; i < 120; i++) { const q = (t * (1.5 + rnd(i)) + rnd(i + 50)) % 1, X = rnd(i + 9) * 1900 - q * 180, Y = q * 720 - 20; line(c, [[X, Y], [X - 7, Y + 28]], 3.5, '#4C5FA8'); }
-  measure(c, MOON.x, MOON.y, MOON.r, size(now.low, ASK), 1, mist, mist2, 11, '#2B3768', green3); fig(c, two(now.low), MOON.x, MOON.y + 31, 92, ink, { align: 'center' }); word(c, `needs ${two(ASK)}`, MOON.x, MOON.y + 186, 46, white, { align: 'center' }); const ok = spring(t, 58.1, 1.6, 8) - at(t, 60.2, 60.4) + spring(t, 61.8, 1.6, 8); if (ok > 0) { dot(c, MOON.x + 118, MOON.y - 92, 42 * ok, green3); tick(c, MOON.x + 118, MOON.y - 92, 40 * ok, 9, white, 1); }
-  say(c, 'What if the rate', 80, 138, 96, white, 55.8, 59.5, t, { step: 0.1 }); say(c, `rises by ${press.rates.at(-1)!.by} points?`, 80, 246, 96, amber, 56.2, 59.5, t, { step: 0.1 }); say(c, 'It holds', 80, 354, 96, mint, 58.1, 59.5, t, { step: 0.1 });
-  say(c, 'What if profit', 80, 138, 96, white, 59.9, 63.9, t, { step: 0.1 }); say(c, `falls by ${press.profits.at(-1)!.by}%?`, 80, 246, 96, amber, 60.3, 63.9, t, { step: 0.1 }); say(c, 'It still holds', 80, 354, 96, mint, 61.8, 63.9, t, { step: 0.1 });
+  for (let i = 0; i < 120; i++) { const q = (s * (1.5 + rnd(i)) + rnd(i + 50)) % 1, X = rnd(i + 9) * 1900 - 260 + q * 180, Y = q * 960 - 20; line(c, [[X, Y], [X + 7, Y + 28]], 3.5, '#3A4B8C'); }
+  const tower = () => { box(c, SP - 62, -line1 - 62, 124, 64, 6, '#0A1029'); for (let n = 0; n < 8; n++) { const { x, y } = seat(n); dot(c, x, y, 12.6, '#1B2550'); }
+    for (let n = 0; n < SEATS; n++) { const { x, y } = seat(n), whole = clamp(S0 - n), [a, b] = [clamp(S1 - n), clamp(S2 - n)], red1 = s - RATE - (SEATS - 1 - n) * 0.35, home = spring(s, EASE + (n - S1) * 0.12, 1.7, 8), gone = s - DROP - (SEATS - 1 - n) * 0.3, first = s < ASK2 + 0.5, left = first ? a : b, go1 = first ? red1 : gone;
+      if (go1 <= 0 || left >= whole) { ball(c, x, y, size1(whole), white, mist2, 0.16); continue; }
+      const back = first ? home : 0; ring(c, x, y, 11.6, 2, '#5B6BB0'); if (left + (whole - left) * back > 0) ball(c, x, y, size1(whole) * Math.sqrt(mix(left, whole, clamp(back)) / whole) * (back > 1 ? back : 1), white, mist2, 0.16);
+      if (first) { const q = Math.max(0, go1 - 0.32), col = tint(white, red, at(go1, 0, 0.2)), Y = y + 300 * q * q - 40 * q; if (Y < -line1 + 22) ball(c, x, Y, size1(whole - left) * (1 + 0.08 * Math.sin(at(go1, 0, 0.32) * Math.PI)), col, tint(mist2, red2, at(go1, 0, 0.2)), 0.16); }
+      else falling.push(() => ball(c, x + 46 * go1 + 90 * go1 * go1, y - 95 * go1 + 420 * go1 * go1, size1(whole - left), white, mist2, 0.16)); } };
+  world(c, { v, P: PAL.storm, k, months: B, t: s, cable: 1 - go(s, DIVE[0] - 0.1, DIVE[0] + 0.5) + go(s, RISE[0] + 0.3, RISE[1] + 0.3), lit: 1, chop: 2.2, sun: false, held: (i) => (i === WEAK ? { cash: Math.floor(line1 / U) * 4 * ONE, tall: ((line1 + 54) / U) * 1e5 } : undefined), within: tower, on: () => truck(c, road, pass2(s), load(dueAt(k, pass2(s))), s, { lamp: 1, shake: 1.8 }), before: () => falling.forEach((f) => f()) });
+  for (let i = 0; i < 5; i++) { const X = ((i * 420 + s * 70) % 2200) - 300; cloudy(c, X, 46 + (i % 2) * 36, 150 + 40 * rnd(i), '#26336B'); }
+  measure(c, MOON.x, MOON.y, MOON.r, size(now.low, ASK), 1, mist, mist2, 11, '#2B3768', green3); fig(c, two(now.low), MOON.x, MOON.y + 31, 92, ink, { align: 'center' }); word(c, 'Lowest DSCR', MOON.x + 150, MOON.y - 10, 50, white); word(c, `needs ${two(ASK)}`, MOON.x + 150, MOON.y + 54, 50, mist2);
+  const ok = spring(s, HOLDS, 1.6, 8) - at(s, ASK2 - 0.3, ASK2 - 0.1) + spring(s, STILL, 1.6, 8); if (ok > 0) { dot(c, MOON.x - 104, MOON.y + 78, 42 * ok, green3); tick(c, MOON.x - 104, MOON.y + 78, 40 * ok, 9, white, 1); }
+  const n = go(s, 1.3, 1.8) * (1 - go(s, RISE[0] - 0.3, RISE[0])); if (n > 0) { const X = mix(-60, 800, out(n)); fig(c, rs(Math.round(spare(now))), X, 530, 112, white, { align: 'right', weight: 700, run: false }); word(c, 'more than banks ask for', X, 604, 54, white, { align: 'right' }); word(c, `in ${press.rates.at(-1)!.year}`, X, 670, 54, mist2, { align: 'right' }); }
+  say(c, 'What if the rate', 80, 138, 96, white, 0.3, ASK2 - 0.35, s, { step: 0.1 }); say(c, `rises by ${by2} points?`, 80, 246, 96, amber, 0.95, ASK2 - 0.35, s, { step: 0.1 }); say(c, 'It holds', 80, 354, 96, mint, HOLDS, ASK2 - 0.35, s, { step: 0.1 });
+  say(c, 'What if profit', 80, 138, 96, white, ASK2, OVER, s, { step: 0.1 }); say(c, `falls by ${by10}%?`, 80, 246, 96, amber, ASK2 + 0.7, OVER, s, { step: 0.1 }); say(c, 'It still holds', 80, 354, 96, mint, STILL, OVER, s, { step: 0.1 });
 }
 const cloudy = (c: C, x: number, y: number, s: number, col: string) => { box(c, x - s, y - s * 0.3, s * 2, s * 0.42, s * 0.21, col); dot(c, x - s * 0.5, y - s * 0.3, s * 0.34, col); dot(c, x + s * 0.02, y - s * 0.46, s * 0.46, col); dot(c, x + s * 0.55, y - s * 0.26, s * 0.3, col); };
 
@@ -135,7 +151,7 @@ function gate(c: C, t: number) {
 
 /* ——— 10: the statement, where the piers become the bars of its own year-wise chart ——— */
 const SHEET = { x: 790, y: 56, w: 740 }, PAD = 36, COL = 65, BAR0 = SHEET.x + PAD + 178.5, BASE = 638, TALL = 17, Z = (SP * WHOLE.z) / COL, FAR = WHOLE.z / Z, FILL: View = { x: 1160, y: 565, z: Z }, KEY = { x: 200, y: 600, r: 92 };
-const PAGE = 72.1, DRAW = [73.55, 74.45], PULL = [75.0, 75.9], PUSH = 76.25, DONE = 77.8, CASHBAR = '#BFC8DA';
+const PAGE = 72.1, DRAW = [73.55, 74.45], PULL = [75.0, 75.9], PUSH = 76.25, DONE = 78.5, CASHBAR = '#BFC8DA';
 function statement(c: C, t: number) {
   const L = SHEET.x + PAD, R = SHEET.x + SHEET.w - PAD, v = camera(t, FILL, [[PULL[0], PULL[1], { x: 800, y: 450, z: 1 }]]), fan = spring(t, PUSH + 0.1, 1.1, 6), dry = go(t, PULL[0], PULL[1]), X = (i: number) => BAR0 + i * COL, rows = plan.rows;
   const way = (x: number) => { const q = clamp((x - BAR0) / COL, 0, rows.length - 1), i = Math.min(rows.length - 2, Math.floor(q)); return BASE - (mix(rows[i][DUE], rows[i + 1][DUE], q - i) * ASK * TALL) / 1e5; }, at1 = mix(1550, BAR0 - 24, go(t, DRAW[0], DRAW[1]));
@@ -162,7 +178,7 @@ function statement(c: C, t: number) {
   const s = smooth(at(t, PULL[0] - 0.1, PULL[1])), down = at(t, PUSH - 0.12, PUSH) - at(t, PUSH + 0.06, PUSH + 0.3), e = screen(v, { x: at1, y: way(at1) }), x = mix(e.x, KEY.x, s), y = mix(e.y, KEY.y, s) - Math.sin(s * Math.PI) * 30, r0 = mix(9 * Z, KEY.r, s * s), k = spring(t, PULL[1] - 0.1, 1.5, 8); if (s > 0.9) dot(c, x, y + 14 * at(s, 0.9, 1), r0, green2); if (t > DRAW[0]) dot(c, x, y + down * 12, r0, red);
   if (k > 0) { const Y = KEY.y + down * 12; c.save(); c.translate(KEY.x, Y); c.scale(k, k); line(c, [[0, -42], [0, 22]], 13, white); line(c, [[-26, -4], [0, 22], [26, -4]], 13, white); line(c, [[-34, 46], [34, 46]], 13, white); c.restore(); } const r = at(t, PUSH, PUSH + 0.7); if (r > 0 && r < 1) ring(c, KEY.x, KEY.y, KEY.r + 120 * out(r), 14 * (1 - r), white);
   say(c, 'A statement ready', 90, 190, 80, white, 75.35, 99, t, { step: 0.1 }); say(c, 'for your bank', 90, 288, 80, white, 75.6, 99, t, { step: 0.1 });
-  ([['PDF', red], ['Word', indigo], ['Excel', green3]] as const).forEach(([n, b], i) => { const q = spring(t, PUSH + 0.15 + i * 0.16, 1.6, 8); if (q <= 0) return; c.save(); c.translate(540, 450 + i * 150); c.scale(q, q); plate(c, n, 0, 30, 66, white, b, tint(b, ink, 0.4)); c.restore(); });
+  ([['PDF', red], ['Word', indigo], ['Excel', green3]] as const).forEach(([n, b], i) => { const q = spring(t, PUSH + 0.15 + i * 0.6, 1.6, 8); if (q <= 0) return; c.save(); c.translate(540, 450 + i * 150); c.scale(q, q); plate(c, n, 0, 30, 66, white, b, tint(b, ink, 0.4)); c.restore(); });
 }
 
 /* ——— 11: the name ——— */
@@ -176,18 +192,18 @@ function end(c: C, t: number) {
 /** Where the load is on the frame, so the next scene opens out of it. */
 const out1 = (v: View, road: (x: number) => number, x: number, R: number) => { const p = screen(v, loadAt(road, x, R)); return { x: p.x, y: p.y, r: R * v.z }; };
 const LIFT = 47.2, o4 = out1(CLOSE, road0, HALT, FULL), o5 = out1(TIGHT, road0, HALT, FULL), o7 = out1(overView(LIFT), road1, DRIVE(LIFT), load(dueAt(plan, DRIVE(LIFT))));
-const poor: Case = { ...plan, rows: ways[1].rows as Case['rows'] }, x8 = mix(-150, 2500, at(55.4, 47.0, 56.2)), o8 = out1(SHOW, roadOf(poor, B), x8, load(dueAt(poor, x8))), x9 = mix(300, 1850, at(64.2, 55.2, 64.6)), o9 = out1({ x: 1160, y: -462, z: 0.52 }, roadOf(profitOff(press.profits.at(-1)!.by), B), x9, EASY);
+const poor: Case = { ...plan, rows: ways[2].rows as Case['rows'] }, x8 = mix(-150, 2500, at(55.4, 47.0, 56.2)), o8 = out1(SHOW, roadOf(poor, B), x8, load(dueAt(poor, x8))), o9 = out1(ALL, roadOf(profitOff(by10), B), pass2(OVER), EASY);
 /**
  * When each moment of the story is seen: [the story's second, the film's]. Scenes are written in the story's own seconds; between two
- * marks the story runs at one speed. Each scene starts on a beat of the music (0.02 s, then every 0.573 s), and the name's dot lands on
- * its last note, at 82.58 s. Where there is much to read the story runs slower. A recorded voice sets these marks again.
+ * marks the story runs at one speed. The recorded voice sets these marks: each picture comes as its words are said. Scenes open on a beat of
+ * the music where the voice allows it (0.339 s, then every 0.6667 s), and the name's dot lands on its last-but-one hit, at 82.01 s.
  */
-const MARKS: [number, number][] = [[0, 0], [3.6, 3.46], [3.7, 3.56], [5.3, 6.13], [12.8, 13.61], [18, 18.16], [19, 19.15], [25.4, 28.27], [25.8, 28.67], [31.4, 34.4], [34.5, 37.59], [41, 43.68], [42, 44.71], [47.2, 49.87], [47.8, 50.47], [55.2, 58.84], [55.4, 59.04], [56, 59.64], [63.5, 66.36], [64.2, 67.06], [65.5, 68.36], [67.9, 71.45], [72.1, 75.66], [76.1, 79.55], [77.8, 81.39], [78.95, 82.58], [200, 203.63]];
+const MARKS: [number, number][] = [[0, 0], [3.6, 3.67], [5.2, 4.95], [5.3, 5.03], [6.8, 6.35], [7.1, 6.75], [8.5, 8.05], [9.1, 8.45], [10.6, 9.8], [12.2, 11.1], [12.8, 11.5], [13.4, 12.4], [15.5, 15.0], [15.9, 15.4], [19, 17.6], [20.8, 19.3], [21, 19.5], [23.1, 21.5], [25.4, 25.2], [25.8, 25.67], [26.3, 26.1], [28, 27.8], [28.7, 29.5], [31.4, 33.67], [32, 34.2], [34, 35.5], [34.5, 36.1], [37.4, 38.2], [37.9, 38.6], [41, 41.3], [42, 42.34], [43, 43.1], [47.2, 47], [48.5, 48.1], [50.3, 49.6], [52.1, 51], [53.7, 53.4], [55.4, 55.67], [64.2, 66.34], [64.7, 66.75], [65.5, 67.5], [67.9, 70.4], [69.3, 72.8], [69.5, 73], [70.9, 74.1], [72.1, 75], [75, 77.5], [78.5, 81], [200, 202.5]];
 const along = (from: 0 | 1, q: number) => { let i = 0; while (i < MARKS.length - 2 && q > MARKS[i + 1][from]) i++; return mix(MARKS[i][1 - from], MARKS[i + 1][1 - from], (q - MARKS[i][from]) / (MARKS[i + 1][from] - MARKS[i][from])); };
 const shown = (s: number) => along(0, s), story = (t: number) => along(1, t);
 const scene = (a: number, ground: string, draw: (c: C, t: number) => void, from?: { x: number; y: number; r: number }) => ({ a: shown(a), ...from, ground, draw: (c: C, t: number) => { const was = frame.at; frame.at = story(was); draw(c, story(t)); frame.at = was; } });
 export const film: Film = {
-  name: 'dscr', soft: true, frames: Math.round(shown(DONE + 5) * 60), poster: shown(46.4),
+  name: 'dscr', soft: true, frames: Math.round(shown(DONE + 5.78) * 60), poster: shown(46.4),
   scenes: [
     scene(0, ink, title), scene(3.6, PAL.morning.sky, yard, { ...SANK, r: GAP.r }), scene(25.8, PAL.warning.sky, weak, o4), scene(31.4, indigo, control, o5), scene(42.0, PAL.clear.sky, over), scene(LIFT, paper, methods, o7), scene(55.4, ink, storm, o8),
     scene(64.2, butter, gate, o9), scene(PAGE, green, statement, { ...screen(WHOLE, { x: 7 * SP, y: -high(plan.rows[7][CASH]) - 34 }), r: 17 * WHOLE.z }), scene(DONE, mist, (c, t) => end(c, t - DONE + 77), KEY)],

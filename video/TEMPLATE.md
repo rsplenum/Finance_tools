@@ -19,7 +19,8 @@ Everything is in `src/dots/`, drawn by our own code on a plain canvas. There is 
 node scripts/dots.mjs look <film> <folder> 0:11:4 --sheet 8 --cell 400     # four moments a second, on one sheet
 node scripts/dots.mjs look <film> <folder> 5.1,7.6 --w 1600                # single moments, large
 node scripts/dots.mjs film <film> <folder> --sound voice.mp4 --as name     # the film: 1600 x 900 at 60 a second, a phone copy, a poster
-node scripts/mix.mjs music.m4a --seconds 86.43 --music public/audio/dscr-music.mp3 [--voice public/audio/dscr-voice.wav]   # a film’s own sound, for --sound
+node scripts/sound.mjs src/dots/films/dscr-sound.json   # lays each line of a recorded voice at its second of the film, and shortens the music on the beat
+node scripts/mix.mjs sound.m4a --seconds 86.78 --music public/audio/dscr-music.wav [--voice public/audio/dscr-voice.wav --at 0]   # a film’s own sound, for --sound
 node scripts/dots.mjs still <film> <file.png> 7.6 --w 3200                 # one sharp picture for a page, a post or a cover
 ```
 

@@ -37,5 +37,7 @@ test('the DSCR film: every month of tenure, both tests and two ways to repay agr
   for (const t of press.tenures) { const h = byHand(t.months); near(t.rows, h.rows); assert.ok(Math.abs(t.low - h.low) < 1e-6); }
   for (const t of press.rates) near(t.rows, byHand(press.plan.tenure, { points: t.by }).rows); for (const t of press.profits) near(t.rows, byHand(press.plan.tenure, { off: t.by }).rows);
   for (const m of press.methods.filter((x) => x.style !== 'stepped')) { const h = byHand(press.plan.tenure, { style: m.style }); near(m.rows, h.rows); assert.ok(Math.abs(m.interest - h.interest) <= 1); assert.equal(m.meets, h.low >= press.target.minimum); }
+  const over = (o) => { const [a, s] = byHand(press.plan.tenure, o).rows[1]; return Math.round(a - press.target.minimum * s); }, near2 = (v, hand) => assert.ok(Math.abs(v - hand) <= 1, `${v} against ${hand}`);
+  near2(169882, over({})); near2(129562, over({ points: 2 })); near2(67482, over({ off: 10 })); // the cash to spare in the weakest year, as the storm counts it out
   const [cash, due] = byHand(press.typed.tenure).rows[1]; assert.ok(Math.abs(press.short - (press.target.minimum * due - cash)) <= 1);
 });

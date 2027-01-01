@@ -24,7 +24,8 @@ Rahul on version 7: "monotonous and lazy in visual design. It lacks creativity a
 2. **A place, not a slide.** The rooms are one building cut open, and the camera goes from room to room. What was seen close is seen again from far, with everything in it still working.
 3. **Full colour, side by side.** Seven strong grounds in turn. Rahul: "I don't like the washed out colors" (UX-125).
 4. **The dot always has a job.** It is the eye's guide: when the scene changes, the eye is already on it.
-5. **People at work.** A few, small, doing something. They give the size of everything else.
+5. **A small change is shown from close by, and counted.** A bridge road that rose by a few pixels “goes unnoticed” (Rahul, UX-131). Move the camera to the one thing that changes, draw only the part that changes, leave the empty place of what has gone, and put its amount beside it.
+6. **People at work.** A few, small, doing something. They give the size of everything else.
 
 ## Before Rahul sees it
 
