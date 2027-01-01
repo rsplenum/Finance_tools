@@ -18,11 +18,12 @@
  * monthly while principal falls less often (principal kinds), part-prepayments and rate changes from an instalment.
  */
 import DATA from './data/schedule.json';
+import { cashByInstalment, cashIn, cashNeeds, designCash, type CashNeed, type CashPlan } from './cash';
 import { fyAfter, monthNameAfter } from './loan';
 import { leastWhole } from './util';
 
-export type Kind = 'emi' | 'equal-principal' | 'step' | 'tiered' | 'staggered' | 'balloon' | 'bullet' | 'negotiated';
-export const KINDS: Kind[] = ['emi', 'equal-principal', 'step', 'tiered', 'staggered', 'balloon', 'bullet', 'negotiated'];
+export type Kind = 'emi' | 'equal-principal' | 'step' | 'tiered' | 'staggered' | 'balloon' | 'bullet' | 'negotiated' | 'cash';
+export const KINDS: Kind[] = ['emi', 'equal-principal', 'step', 'tiered', 'staggered', 'balloon', 'bullet', 'negotiated', 'cash'];
 /** Months between instalments. */
 export type Every = 1 | 3 | 6 | 12;
 export const EVERY: Every[] = [1, 3, 6, 12];
@@ -70,6 +71,8 @@ export interface RateChange { at: number; ratePct: number }
 export interface Draw { k: number; pct: number }
 
 export interface Plan {
+  /** The cash the repayment is designed from, for the kind `cash` (UX-124, engine/cash.ts). */
+  cash?: CashPlan;
   amount?: number;
   ratePct?: number;
   /** The whole tenure in months, the holiday inside it. */
@@ -117,7 +120,7 @@ export interface Plan {
 export type Need =
   | 'amount' | 'rate' | 'tenure' | 'holiday' | 'holidayInterest' | 'every' | 'kind' | 'fit'
   | 'step' | 'tiers' | 'tierSet' | 'tierCount' | 'tierAmount' | 'tierSurplus' | 'tierOver' | 'tierFree' | 'shares' | 'sharesSum' | 'balloon' | 'runs' | 'runCount' | 'runPrincipal' | 'runsOver'
-  | 'prepay' | 'rates' | 'draws' | 'endLump';
+  | 'prepay' | 'rates' | 'draws' | 'endLump' | CashNeed;
 
 export interface Row {
   /** Month of the loan, from 1 (the month drawn). */
@@ -137,6 +140,8 @@ export interface Row {
   /** A later draw of a loan drawn in stages, joining the balance as this month starts (in `opening`). */
   drawn?: number;
   prepaid?: number;
+  /** The cash given for this loan that month (kind `cash`), before any cushion kept. */
+  cash?: number;
 }
 export interface Year { year: string; interest: number; principal: number; paid: number; closing: number; instalments: number; added?: number; prepaid?: number }
 /** One run of equal instalments in the schedule, for the read-back ("36 of ₹33,214, then 1 of ₹33,190"). */
@@ -159,6 +164,18 @@ export interface Schedule {
   tiers?: TierLine[];
   /** When a worked tier's EMI is above its surplus: what the surplus cannot repay (UX-19.2). */
   shortfall?: Shortfall;
+  /** A schedule designed from the cash (UX-124): what it solved for, and what the cash leaves unpaid. */
+  cash?: CashResult;
+}
+/** `left`: still owed after the last instalment when the cash cannot repay the loan, so the last instalment shown has to take it. */
+export interface CashResult {
+  left: number;
+  /** Each instalment's share of the cash, when the way chosen is the same share each time. */
+  share?: number;
+  /** Instalments whose cash does not cover their own interest, and the interest so added to the loan. */
+  unpaid: number[]; unpaidInterest: number;
+  /** Instalments (the last aside, when the loan is not repaid) that ask for more than the cash: none, unless the principal is one's own with no cash yet. */
+  tightest?: { j: number; k: number; cash: number; paid: number };
 }
 
 /** A tier of a tiered loan as worked out. */
@@ -243,6 +260,7 @@ export function needsOf(p: Plan): Need[] {
     else if (r.some((x) => !whole(x.count) || x.count < 1) || r.reduce((a, x) => a + x.count, 0) !== n) out.push('runCount');
     else if (r.slice(0, -1).some((x) => !ok(x.principal) || (x.principal as number) < 0)) out.push('runPrincipal');
   }
+  if (p.kind === 'cash') out.push(...cashNeeds(p));
   if ((p.prepay ?? []).some((x) => !whole(x.at) || x.at < 1 || x.at >= n || !ok(x.amount) || x.amount <= 0)) out.push('prepay');
   if ((p.rates ?? []).some((x) => !whole(x.at) || x.at < 1 || x.at > n || !ok(x.ratePct) || x.ratePct < 0 || x.ratePct > 60)) out.push('rates');
   return out;
@@ -412,6 +430,8 @@ function work(p: Plan, deep: boolean, pay?: number[]): Result {
   }
   const base = balance;
 
+  if (p.kind === 'cash') return workCash(p, rows, base, roundI);
+
   // The instalments, worked again from the balance whenever a rate change or a prepayment asks (to the same end).
   if (p.kind === 'negotiated' && (p.runs as Run[]).slice(0, -1).reduce((a, x) => a + x.count * (x.principal as number), 0) > base) return { needs: ['runsOver'] };
   // `end`: the instalment the loan is planned to end on, the tenure's last until a prepayment that keeps the instalment
@@ -520,6 +540,24 @@ function work(p: Plan, deep: boolean, pay?: number[]): Result {
     }
   }
 
+  const { years, amounts, stretches } = summed(p, rows);
+  const sum = (f: (r: Row) => number) => rows.reduce((a, r) => a + f(r), 0);
+  const tiers = p.kind === 'tiered' && !pay ? tierLines(p, dues, paidCount, lvl, roundUp) : undefined;
+  const out: Schedule = {
+    rows, years, count: paidCount, planned: n, base,
+    interest: sum((r) => r.interest), added: sum((r) => r.added ?? 0), paid: sum((r) => r.paid), prepaid: sum((r) => r.prepaid ?? 0),
+    first: amounts[0] ?? 0, last: amounts[amounts.length - 1] ?? 0, largest: Math.max(0, ...amounts),
+    stretches, grows, byFy: Boolean(p.start), ...(tiers ? { tiers } : {}),
+  };
+  if (pay) (out as Schedule & { endGap?: number }).endGap = endGap;
+  // Worked only when nothing moves the loan midway, so its closed forms can work it again (engine/schedule-check.ts).
+  const plain = !(p.prepay ?? []).length && !(p.rates ?? []).length && paidCount === n;
+  if (deep && plain && tiers?.some((t) => !t.set && t.over)) out.shortfall = shortfallOf(p, tiers);
+  return out;
+}
+
+/** The rows by year, and the instalments in runs of the same amount. */
+function summed(p: Plan, rows: Row[]) {
   // By year: the financial year when the start is given, else the loan's own years.
   const years: Year[] = [];
   for (const r of rows) {
@@ -537,19 +575,51 @@ function work(p: Plan, deep: boolean, pay?: number[]): Result {
     if (s && Math.abs(s.amount - r.paid) < (p.exact ? 0.005 : 0.5)) s.to = r.instalment as number;
     else stretches.push({ from: r.instalment as number, to: r.instalment as number, amount: r.paid });
   }
-  const sum = (f: (r: Row) => number) => rows.reduce((a, r) => a + f(r), 0);
-  const tiers = p.kind === 'tiered' && !pay ? tierLines(p, dues, paidCount, lvl, roundUp) : undefined;
-  const out: Schedule = {
-    rows, years, count: paidCount, planned: n, base,
+  return { years, amounts, stretches };
+}
+
+/** The instalments designed from the cash (UX-124): each pays the interest first, then what principal the cash and the way
+ * chosen leave. Interest the cash cannot pay joins the loan; the last instalment takes what is left. */
+function workCash(p: Plan, rows: Row[], base: number, roundI: (x: number) => number): Schedule {
+  const H = p.holidayMonths as number, every = p.every as Every, n = count(p), c = p.cash as CashPlan;
+  for (const r of rows) { const v = cashIn(c, r.k, p.start); if (v) r.cash = v; }
+  const monthI = (b: number, j: number) => roundI((b * rateAt(p, j)) / 1200);
+  const { once } = cashByInstalment(p, n), made = designCash(p, base, n, (b, j) => monthI(b, j) * every);
+  const grows: number[] = [], unpaid: number[] = [];
+  let balance = base, unpaidInterest = 0, j = 0, tightest: CashResult['tightest'];
+  while (j < n && balance > (p.exact ? 1e-7 : 0)) {
+    j++;
+    const i = monthI(balance, j), due = i * every, end = j === n;
+    const pays = end ? Math.max(0, balance + due - once[j]) : Math.min(made.pay[j], balance + due);
+    let periodCash = 0;
+    for (let m = 1; m <= every; m++) {
+      const k = H + (j - 1) * every + m, v = cashIn(c, k, p.start);
+      periodCash += v;
+      const row: Row = { k, month: monthName(p, k), year: yearName(p, k), opening: balance, interest: i, principal: 0, paid: 0, closing: balance, ratePct: rateAt(p, j), ...(c.streams.length ? { cash: v } : {}) };
+      if (m === every) {
+        const short = Math.max(0, due - pays);
+        if (short > 1e-9 && !end) { row.added = short; unpaidInterest += short; unpaid.push(j); grows.push(k); }
+        // At the last instalment a one-time sum may pay a part of the interest too: the instalment is never below it.
+        row.paid = end ? Math.max(pays, Math.min(due, balance + due)) : pays;
+        row.principal = Math.max(0, row.paid - due);
+        row.instalment = j;
+        balance = Math.max(0, balance + (row.added ?? 0) - row.principal);
+        const sum = Math.min(once[j], balance);
+        if (sum > 0) { row.prepaid = sum; balance -= sum; }
+        if (end && balance > 0) { row.paid += balance; row.principal += balance; balance = 0; }
+        if (c.streams.some((s) => s.what !== 'once') && (!tightest || periodCash - row.paid < tightest.cash - tightest.paid) && !(end && made.left > 0)) tightest = { j, k, cash: periodCash, paid: row.paid };
+      }
+      row.closing = balance;
+      rows.push(row);
+    }
+  }
+  const { years, amounts, stretches } = summed(p, rows), sum = (f: (r: Row) => number) => rows.reduce((a, r) => a + f(r), 0);
+  return {
+    rows, years, count: j, planned: n, base,
     interest: sum((r) => r.interest), added: sum((r) => r.added ?? 0), paid: sum((r) => r.paid), prepaid: sum((r) => r.prepaid ?? 0),
-    first: amounts[0] ?? 0, last: amounts[amounts.length - 1] ?? 0, largest: Math.max(0, ...amounts),
-    stretches, grows, byFy: Boolean(p.start), ...(tiers ? { tiers } : {}),
+    first: amounts[0] ?? 0, last: amounts[amounts.length - 1] ?? 0, largest: Math.max(0, ...amounts), stretches, grows, byFy: Boolean(p.start),
+    cash: { left: made.left, unpaid, unpaidInterest, ...(c.take === 'share' && made.x !== undefined ? { share: made.x / (c.cover ?? 1) } : {}), ...(tightest ? { tightest } : {}) },
   };
-  if (pay) (out as Schedule & { endGap?: number }).endGap = endGap;
-  // Worked only when nothing moves the loan midway, so its closed forms can work it again (engine/schedule-check.ts).
-  const plain = !(p.prepay ?? []).length && !(p.rates ?? []).length && paidCount === n;
-  if (deep && plain && tiers?.some((t) => !t.set && t.over)) out.shortfall = shortfallOf(p, tiers);
-  return out;
 }
 
 /** Each tier as worked: its EMI (the due at its first instalment, or as planned when the loan ended before it), set or

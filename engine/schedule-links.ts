@@ -11,7 +11,7 @@
  * the repayment years a staggered plan's shares are given for, and the instalments a lump sum or a rate change falls on;
  * the amount bounds a balloon. A flag rises only on a value the borrower typed; one left blank is a need, never a misfit.
  */
-import { count, repaymentYears, type Plan } from './schedule';
+import { count, MOST, repaymentYears, type Plan } from './schedule';
 import { inr } from './util';
 
 /** An answer that follows others. */
@@ -33,9 +33,12 @@ export interface ScheduleMisfit {
   /** The values that fit, in words ("84 or 87 months"). */
   fits: string;
   /** The fix: the tenure in months, every year's share, or the last tier's or run's count of instalments. */
-  take?: { tenure: number } | { shares: number[] } | { lastCount: number };
+  take?: ScheduleTake;
   takeText?: string;
+  /** Another value that fits, where the reader may have meant that one (a longer tenure for more instalments). */
+  also?: { take: ScheduleTake; takeText: string };
 }
+export type ScheduleTake = { tenure: number } | { shares: number[] } | { lastCount: number };
 
 const months = (n: number) => `${n} month${n === 1 ? '' : 's'}`;
 const instalments = (n: number) => `${n} instalment${n === 1 ? '' : 's'}`;
@@ -49,8 +52,9 @@ export function evenShares(y: number): number[] {
   return Array.from({ length: y }, (_, i) => (i === y - 1 ? 100 - each * (y - 1) : each));
 }
 
-/** The answers the borrower set that no longer fit the plan, in the order the walk asks them. Empty for a plan with none. */
-export function scheduleMisfits(p: Plan): ScheduleMisfit[] {
+/** The answers the borrower set that no longer fit the plan, in the order the walk asks them. Empty for a plan with none.
+ * `open` counts the tiers or periods still to be typed: while one is, instalments left over are its own, not a misfit. */
+export function scheduleMisfits(p: Plan, open: { tiers?: number; runs?: number } = {}): ScheduleMisfit[] {
   const out: ScheduleMisfit[] = [];
   const T = p.tenureMonths, H = p.holidayMonths ?? 0, e = p.every ?? 1;
   const base = whole(T) && T >= 1 && whole(H) && H >= 0 && [1, 3, 6, 12].includes(e);
@@ -85,22 +89,27 @@ export function scheduleMisfits(p: Plan): ScheduleMisfit[] {
     }
   }
 
-  // The tiers' and the runs' counts add up to every instalment.
-  const counted = (field: 'tiers' | 'runs', what: string, list: { count: number }[] | undefined, one: string) => {
-    const c = list ?? [];
-    if (n === undefined || c.length < (field === 'tiers' ? 2 : 1) || c.some((x) => !whole(x.count) || x.count < 1)) return;
+  // The tiers' and the periods' counts add up to every instalment: short of it, the last takes the rest; over it, either
+  // the last gives some up or the tenure grows to hold them all (Rahul's video, UX-124: 120 and 180 typed against 240).
+  const counted = (field: 'tiers' | 'runs', list: { count: number }[] | undefined, one: string) => {
+    const c = list ?? [], left = open[field] ?? 0;
+    if (n === undefined || c.length + left < (field === 'tiers' ? 2 : 1) || !c.length || c.some((x) => !whole(x.count) || x.count < 1)) return;
     const sum = c.reduce((a, x) => a + x.count, 0);
-    if (sum === n) return;
-    const last = n - (sum - c[c.length - 1].count);
+    if (sum === n && !left) return;
+    if (sum < n && left) return;
+    const last = n - (sum - c[c.length - 1].count), longer = H + sum * e, over = sum > n && longer <= MOST.tenureMonths;
+    const cut = last >= 1 && !left ? { take: { lastCount: last }, takeText: `Use ${instalments(last)} for the last ${one}` } : undefined;
+    const grow = over ? { take: { tenure: longer }, takeText: `Use a tenure of ${months(longer)}` } : undefined;
     out.push({
-      field, what,
-      why: `The ${one}s’ instalments add up to ${sum}; the tenure has ${n}.`,
-      fits: `counts adding up to ${n}`,
-      ...(last >= 1 ? { take: { lastCount: last }, takeText: `Use ${instalments(last)} for the last ${one}` } : {}),
+      field, what: 'The number of instalments',
+      why: sum === n ? `The ${one}s typed already take all ${instalments(n)}, so nothing is left for the empty one.`
+        : `Your ${one}s add up to ${instalments(sum)}, but the tenure of ${months(T as number)}${H ? ` less the moratorium of ${months(H)}` : ''} has ${n}.`,
+      fits: `${one}s that add up to ${n}${over ? `, or a tenure of ${months(longer)}` : ''}`,
+      ...(cut ?? grow ?? {}), ...(cut && grow ? { also: grow } : {}),
     });
   };
-  if (p.kind === 'tiered') counted('tiers', 'The tiers', p.tiers, 'tier');
-  if (p.kind === 'negotiated') counted('runs', 'The runs', p.runs, 'run');
+  if (p.kind === 'tiered') counted('tiers', p.tiers, 'tier');
+  if (p.kind === 'negotiated' || (p.kind === 'cash' && p.cash?.take === 'own')) counted('runs', p.runs, 'period');
 
   // The last payment is a part of the loan.
   if (p.kind === 'balloon' && fine(p.balloon) && fine(p.amount) && p.amount > 0 && p.balloon >= p.amount) {

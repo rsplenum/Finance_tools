@@ -1,8 +1,12 @@
 /** The schedule's first figure and its interest against an EMI's, in the screen's words. Every amount is the engine's. */
-import { shown, type Answer } from './model';
+import { peakOf, shown, type Answer } from './model';
 
 /** The first figure in the screen's words: a bullet loan pays interest until its end, and an instalment paid once is not "per month for 1 month". */
 export const heroOf = (a: Answer) => {
+  const ex = Boolean(a.plan.exact), peak = peakOf(a.s, a.plan), up = peak !== undefined ? `then up to ${shown(a.s.largest, ex)} in month ${peak}, the highest` : '';
+  if (a.cash && a.cash.left > 0) return { label: 'Still unpaid at the end', short: 'Unpaid at the end', figure: shown(a.cash.left, ex), per: `after ${a.plan.tenureMonths} months, of a loan of ${shown(a.plan.amount as number, ex)}` };
+  if ((a.kind === 'cash' || a.kind === 'negotiated') && a.s.stretches.length > 1) return { label: 'The first instalment', short: 'First instalment', figure: shown(a.s.first, ex),
+    per: up || (Math.abs(a.s.last - a.s.first) < 1 ? 'and the same at the end, with changes between' : `${a.s.last > a.s.first ? 'rising' : 'falling'} to ${shown(a.s.last, ex)} at the last`) };
   const x = a.largest === undefined && a.kind !== 'emi' && a.kind !== 'tiered' ? a.s.stretches[0] : undefined, once = x && x.to === x.from && a.s.stretches.length > 1;
   const bullet = a.kind === 'bullet' && a.s.stretches.length > 1, many = x && !once && !bullet && a.s.stretches.length > 1;
   const next = (i: number) => shown(a.s.stretches[i].amount, Boolean(a.plan.exact));

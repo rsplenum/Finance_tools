@@ -1,0 +1,212 @@
+/**
+ * Repaid from the cash there is (UX-124): the sources of cash, a row each; how the principal is taken from it, each way
+ * with its own result on this loan; and the answer drawn as the cash against what is paid. The figures are the engine's.
+ */
+import { useMemo } from 'preact/hooks';
+import { cashIn, type CashWhat, type Take } from '../../../engine/cash';
+import { cashLimits, ownPrincipal } from '../../../engine/cash-ways';
+import { isSchedule, repaymentSchedule, type Plan, type Schedule } from '../../../engine/schedule';
+import { inr } from '../../../engine/util';
+import { chartAmount, chartScale } from '../money';
+import { BUTTON, Choice, HINT, LABEL, LINK_BUTTON, TextField } from '../fields';
+import { cashRow, MONTH_NAMES, rowSaid, streamsOf, TAKE_LIST, TAKE_WORDS, WHAT_WORDS, type CashRow, type CashSaid } from './cash';
+import { monthsOf, planOf, shown, type Facts } from './model';
+import { parseAmount } from '../../../engine/parse';
+import type { CashWay } from '../../../engine/cash-ways';
+import type { ComponentChildren } from 'preact';
+
+type Put = (p: Partial<Facts>) => void;
+const WHATS = Object.keys(WHAT_WORDS) as CashWhat[];
+const startMonth = (f: Facts) => planOf(f).start;
+
+/** The sources of cash, in the order they come. `remove` and `gone` are the page's own, so Undo works as on every list. */
+export function CashRows({ f, put, remove, gone, added }: { f: Facts; put: Put; remove: (k: number, name: string) => ComponentChildren; gone: ComponentChildren; added: () => void }) {
+  const rows = f.cash, H = monthsOf(f.holiday) ?? 0, T = monthsOf(f.tenure), streams = streamsOf(rows, H, T), start = startMonth(f);
+  const set = (k: number, p: Partial<CashRow>) => put({ cash: rows.map((r, j) => (j === k ? { ...r, ...p } : r)) });
+  const seasonal = rows.some((r) => r.what === 'season');
+  return <div class="mt-4">
+    <ol class="grid gap-6">
+      {rows.map((r, k) => {
+        const w = WHAT_WORDS[r.what], id = (x: string) => `fld-cash-${k}-${x}`, said = rowSaid(r, streams[k], start), regular = r.what === 'income' || r.what === 'rent';
+        const bad = r.amount.trim() && parseAmount(r.amount) === undefined ? 'Type an amount, for example 5 L or 5,00,000.' : undefined;
+        return <li key={k} data-testid="cash-row" class="min-w-0 border-t border-line pt-4 first:border-t-0 first:pt-0">
+          <div class="flex min-h-11 items-center justify-between gap-3">
+            <p class="font-medium text-ink">{rows.length > 1 ? `${k + 1}. ` : ''}{w.label}</p>
+            {rows.length > 1 && remove(k, `${w.label.toLowerCase()} ${k + 1}`)}
+          </div>
+          <div class="grid grid-cols-[minmax(0,11rem)_minmax(0,8.5rem)] gap-x-3 gap-y-4">
+            <TextField id={id('amount')} label={w.amount} value={r.amount} onCommit={(amount) => set(k, { amount })} inputMode="decimal" unit="₹" said={bad} />
+            {regular && <TextField id={id('for')} label="For how long" value={r.for} onCommit={(t) => set(k, { for: t })} inputMode="numeric" unit="months" />}
+            {r.what === 'freed' && <TextField id={id('left')} label="EMIs left" value={r.left} onCommit={(left) => set(k, { left })} inputMode="numeric" />}
+            {r.what === 'once' && <TextField id={id('from')} label="Loan month" value={r.from} onCommit={(from) => set(k, { from })} inputMode="numeric" />}
+            {r.what === 'rent' && <>
+              <TextField id={id('from')} label="Starts in loan month" value={r.from} onCommit={(from) => set(k, { from })} inputMode="numeric" />
+              <TextField id={id('rise')} label="Rise each year" value={r.rise} onCommit={(rise) => set(k, { rise })} inputMode="decimal" unit="%" /></>}
+          </div>
+          {r.what === 'season' && <fieldset class="mt-4 min-w-0"><legend class={LABEL}>The months it comes in</legend>
+            <div id={id('months')} class="mt-2 grid max-w-[24rem] grid-cols-6 gap-1.5">{MONTH_NAMES.map((m, i) => { const on = r.months.includes(i + 1);
+              return <button key={m} type="button" aria-pressed={on} onClick={() => set(k, { months: on ? r.months.filter((x) => x !== i + 1) : [...r.months, i + 1] })}
+                class={`min-h-11 rounded-control text-sm ${on ? 'bg-ink text-canvas' : 'bg-ink/6 text-ink hover:bg-ink/12'}`}>{m}</button>; })}</div></fieldset>}
+          {r.what === 'income' && <details class="mt-2" open={!!(r.from.trim() || r.rise.trim())}><summary class="inline-flex min-h-11 cursor-pointer items-center text-sm text-ink-muted">It starts in another month, or changes each year</summary>
+            <div class="grid grid-cols-[minmax(0,11rem)_minmax(0,8.5rem)] gap-x-3">
+              <TextField id={id('from')} label="Starts in loan month" value={r.from} onCommit={(from) => set(k, { from })} inputMode="numeric" />
+              <TextField id={id('rise')} label="Rise each year" value={r.rise} onCommit={(rise) => set(k, { rise })} inputMode="text" unit="%" />
+            </div></details>}
+          {said ? <p data-testid={`cash-said-${k}`} class="mt-2 text-sm text-ink text-pretty">{said}</p>
+            : regular && <p class={`${HINT} mt-2`}>Leave “For how long” empty if it lasts to the end of the loan.</p>}
+        </li>;
+      })}
+    </ol>
+    {gone}
+    <fieldset class="mt-6 min-w-0 border-t border-line pt-4"><legend class="sr-only">Add another source of cash</legend>
+      <p class={LABEL}>Will your cash change during the loan?</p>
+      <p class={HINT}>Add each change: an income that starts or stops, a rent, an EMI that ends, a harvest or a one-time sum.</p>
+      <div class="mt-3 flex flex-wrap gap-2">{WHATS.map((w) => <button key={w} type="button" data-testid={`cash-add-${w}`} title={WHAT_WORDS[w].hint} class={BUTTON}
+        onClick={() => { added(); const blankFirst = rows.length === 1 && !rows[0].amount.trim() && w !== 'income'; put({ cash: blankFirst ? [cashRow(w)] : [...rows, cashRow(w)] }); }}>Add {ADD[w]}</button>)}</div>
+    </fieldset>
+    {seasonal && <div class="mt-6 max-w-[14rem]"><TextField id="fld-cash-start" type="month" label="Month the loan is disbursed" value={f.start} onCommit={(start) => put({ start })} hint="It places the season on the calendar." /></div>}
+    <CashShape plan={planOf(f)} />
+  </div>;
+}
+const ADD: Record<CashWhat, string> = { income: 'a later monthly surplus', rent: 'a rent', freed: 'an EMI that will end', season: 'a seasonal income', once: 'a one-time sum' };
+
+/** The cash typed so far, over the loan's life: one line, so a missing year shows before the schedule does. */
+function CashShape({ plan }: { plan: Plan }) {
+  const T = plan.tenureMonths, c = plan.cash;
+  const at = useMemo(() => (c && T && T <= 600 && c.streams.every((s) => s.amount > 0 && Number.isInteger(s.from)) && c.streams.some((s) => s.what !== 'once') ? Array.from({ length: T }, (_, i) => cashIn(c, i + 1, plan.start)) : []), [JSON.stringify([c, T, plan.start])]);
+  const top = Math.max(0, ...at);
+  if (!at.length || !(top > 0)) return null;
+  const none = at.slice(plan.holidayMonths ?? 0).filter((x) => x === 0).length, season = c!.streams.some((s) => s.what === 'season');
+  return <figure data-testid="cash-shape" class="mt-6 max-w-[32rem]">
+    <figcaption class="text-sm text-ink-muted">Your cash per month over the loan, ₹{inr(top)} at the highest</figcaption>
+    <svg aria-hidden="true" viewBox="0 0 100 40" preserveAspectRatio="none" class="mt-2 h-20 w-full"><Steps at={at} top={top} H={40} class="fill-good/15 stroke-good" /></svg>
+    <div aria-hidden="true" class="flex justify-between border-t border-line pt-1 text-xs text-ink-muted"><span>Month 1</span><span>Month {T}</span></div>
+    {none > 0 && !season && <p class="mt-2 text-sm text-ink">{none} of the {T! - (plan.holidayMonths ?? 0)} months after the moratorium have no cash yet. Add what comes in then, or the instalments of those months stay unpaid.</p>}
+  </figure>;
+}
+/** A line in steps with its light fill, one value a column. */
+function Steps({ at, top, H, class: cls }: { at: number[]; top: number; H: number; class: string }) {
+  const w = 100 / at.length, y = (v: number) => (H - 1) * (1 - v / top) + 1;
+  const d = at.reduce((p, v, i) => (i && v === at[i - 1] ? p : `${p}${i ? `H${(i * w).toFixed(3)}V${y(v).toFixed(3)}` : `M0 ${y(v).toFixed(3)}`}`), '') + 'H100';
+  return <><path d={`${d}V${H}H0Z`} class={cls.split(' ')[0]} /><path d={d} fill="none" vector-effect="non-scaling-stroke" stroke-width="2" class={cls.split(' ')[1]} /></>;
+}
+
+/** Each payment of a plan drawn small: principal in ink, interest in marigold. */
+export function PlanShape({ plan, wide }: { plan: Plan; wide?: boolean }) {
+  const key = JSON.stringify(plan);
+  const bars = useMemo(() => { const s = repaymentSchedule(plan); if (!isSchedule(s)) return [];
+    const rows = s.rows.map((r) => [r.principal + (r.prepaid ?? 0), r.paid - r.principal]).filter(([p, i], k) => p + i > 0 || (s.rows[k].k <= (plan.holidayMonths ?? 0)));
+    // A long loan is drawn by about forty bars, each the average of its months.
+    const by = Math.max(1, Math.ceil(rows.length / 40)), out: number[][] = [];
+    for (let k = 0; k < rows.length; k += by) { const g = rows.slice(k, k + by); out.push([0, 1].map((j) => g.reduce((t, x) => t + x[j], 0) / g.length)); }
+    return out; }, [key]);
+  const top = Math.max(1, ...bars.map(([p, i]) => p + i)), w = 100 / Math.max(1, bars.length);
+  return <svg aria-hidden="true" viewBox="0 0 100 24" preserveAspectRatio="none" class={`${wide ? 'h-7 w-16' : 'h-6 w-12'} shrink-0`}>
+    {bars.map(([p, i], k) => { const hp = (p / top) * 24, hi = (i / top) * 24;
+      return <g key={k}><rect x={k * w + w * 0.15} width={w * 0.7} y={24 - hp} height={hp} class="fill-ink/70" /><rect x={k * w + w * 0.15} width={w * 0.7} y={24 - hp - hi} height={hi} class="fill-marigold" /></g>; })}
+  </svg>;
+}
+
+/** How the principal is taken: seven ways, each with what it makes of this loan and this cash. */
+export function TakeChoice({ f, put, rows }: { f: Facts; put: Put; rows: ComponentChildren }) {
+  const plan = planOf(f), regular = !!plan.cash?.streams.some((s) => s.what !== 'once'), key = JSON.stringify(plan);
+  const seen = useMemo(() => Object.fromEntries(TAKE_LIST.filter((t) => t !== 'own').map((t) => {
+    const p: Plan = { ...plan, cash: { ...(plan.cash ?? { streams: [] }), take: t } }, s = repaymentSchedule(p);
+    return [t, isSchedule(s) ? { p, s } : undefined]; })) as Partial<Record<Take, { p: Plan; s: Schedule } | undefined>>, [key]);
+  const all = Object.values(seen).filter((x) => !!x), least = Math.min(...all.filter((x) => !(x!.s.cash?.left ?? 0)).map((x) => x!.s.interest));
+  const stuck = all.length > 0 && all.every((x) => (x!.s.cash?.left ?? 0) > 0);
+  const m = (n: number) => shown(n, f.exact);
+  const line = (t: Take) => { const x = seen[t]; if (!x) return undefined; const s = x.s, left = s.cash?.left ?? 0;
+    return left > 0 ? `Leaves ${m(left)} unpaid at the end.` : `${Math.abs(s.first - s.last) < 1 && Math.abs(s.largest - s.first) < 1 ? `${m(s.first)} every time` : `First ${m(s.first)}, highest ${m(s.largest)}`}. Interest ${m(s.interest)}${s.interest <= least + 1 && all.length > 1 ? ', the least' : ''}.`; };
+  return <>
+    {stuck && <p data-testid="take-stuck" data-stop class="mt-4 max-w-prose border-l-2 border-warn pl-3 text-base text-ink text-pretty">This cash does not repay the loan in {String(plan.tenureMonths)} months, whichever way the principal is taken, because interest is paid first and too little is left for the principal. Choose one to see how much is missing and what would close it.</p>}
+    <Choice<Take> name="fld-take" legend="How the principal is taken" quiet value={f.take || undefined} onChange={(take) => put({ take })}
+      options={TAKE_LIST.filter((t) => regular || t === 'own').map((t) => ({ value: t, label: TAKE_WORDS[t].label, hint: <><span class="block">{TAKE_WORDS[t].hint}</span>{line(t) && <span class="num mt-1 block text-ink">{line(t)}</span>}</>, ...(seen[t] ? { aside: <PlanShape plan={seen[t]!.p} wide /> } : {}) }))} />
+    {f.take === 'own' && <fieldset class="mt-6 min-w-0 border-t border-line pt-4"><legend class="sr-only">The principal for each period</legend>
+      <p class={LABEL}>Principal in each period</p>
+      <OwnTally f={f} plan={plan} />
+      {rows}
+    </fieldset>}
+    {regular && <details class="mt-6 border-t border-line pt-2" open={!!f.cover.trim()}><summary class="inline-flex min-h-11 cursor-pointer items-center text-ink">Keep a cushion for bad months</summary>
+      <div class="max-w-[12rem]"><TextField id="fld-cover" label="Cushion over each instalment" value={f.cover} onCommit={(cover) => put({ cover })} inputMode="decimal" unit="%" /></div>
+      <p class={HINT}>For example, 25 means that ₹125 of cash is there for every ₹100 you pay, a DSCR of 1.25. Banks look for a cushion, because one weak month should not stop an instalment. Empty means none.</p></details>}
+  </>;
+}
+/** What the periods have to cover, and the most principal the first instalment's cash leaves: said before a figure is typed. */
+function OwnTally({ f, plan }: { f: Facts; plan: Plan }) {
+  const T = plan.tenureMonths, n = T ? (T - (plan.holidayMonths ?? 0)) / (plan.every ?? 1) : NaN;
+  if (!(n >= 1)) return null;
+  const typed = f.runs.reduce((a, r) => a + (Number(r.count.replace(/,/g, '')) || 0), 0), left = n - typed, full = plan.amount && plan.ratePct !== undefined ? { ...plan, runs: [{ count: n, principal: 0 }] } : undefined;
+  const lim = full && plan.cash?.streams.length ? cashLimits({ ...full, cash: { ...plan.cash!, take: 'own' } }) : undefined;
+  const need = full ? ownPrincipal({ ...full, cash: { streams: [], ...plan.cash, take: 'own' } }) : undefined;
+  return <p data-testid="own-tally" class="mt-1 max-w-prose text-base text-ink-muted text-pretty">{inr(n)} instalments repay the loan{typed > 0 && left !== 0 ? (left > 0 ? `; ${inr(left)} still to be given` : `; you have given ${inr(-left)} too many`) : ''}.
+    {need ? ` Equal parts would be ${shown(need.level, false)} of principal each.` : ''}{lim && lim.first > 0 ? ` The first instalment’s cash leaves at most ${shown(lim.first, false)} after its interest of ${shown(lim.interest, false)}.` : ''}</p>;
+}
+
+/** The answer for a loan designed from the cash: does it repay, the cash against what is paid, and the ways out. */
+export function CashAnswer({ said, plan, s, onWay }: { said: CashSaid; plan: Plan; s: Schedule; onWay: (w: CashWay) => void }) {
+  return <div data-testid="cash-answer" class="mt-4">
+    {said.fits && <p class="max-w-prose text-base text-ink text-pretty">{said.fits}</p>}
+    {said.short && <div data-testid="cash-short" data-stop class="max-w-prose border-l-2 border-warn pl-3">
+      <p class="text-base text-ink text-pretty">{said.short}</p>
+      {said.ways.length > 0 && <><h3 class="mt-5 font-semibold text-ink">Any one of these repays the loan</h3>
+        <ul class="mt-2 grid gap-3">{said.ways.map((w) => <li key={w.way.id} class="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <button type="button" data-testid={`cash-way-${w.way.id}`} class={`${LINK_BUTTON} text-left`} onClick={() => onWay(w.way)}>{w.text}</button>
+          <span class="basis-full text-sm text-ink-muted text-pretty sm:basis-0 sm:grow">{w.does}</span></li>)}</ul></>}
+    </div>}
+    <CashChart plan={plan} s={s} />
+    {said.notes.map((t) => <p key={t} class="mt-4 max-w-prose text-base text-ink text-pretty">{t}</p>)}
+    {said.phases.length > 1 && <Phases said={said} />}
+  </div>;
+}
+
+/** The signature picture: the cash as a line in steps, and under it each payment's interest and principal. What stands
+ * between the payment and the line is the cushion; nothing may stand above it. */
+function CashChart({ plan, s }: { plan: Plan; s: Schedule }) {
+  const key = JSON.stringify(plan), every = plan.every ?? 1, T = plan.tenureMonths ?? s.rows.length, H = plan.holidayMonths ?? 0;
+  const d = useMemo(() => {
+    const cash = plan.cash!.streams.some((x) => x.what !== 'once') ? Array.from({ length: T }, (_, i) => cashIn(plan.cash!, i + 1, plan.start)) : [];
+    // A payment every few months is set against one month's cash, so both read per month.
+    const pay = Array.from({ length: T }, (_, i) => { const k = i + 1, r = s.rows.find((x) => x.k === (k <= H ? k : H + Math.ceil((k - H) / every) * every));
+      const by = k <= H ? 1 : every; return r ? [r.principal / by, (r.paid - r.principal) / by] : [0, 0]; });
+    return { cash, pay, top: Math.max(1, ...cash, ...pay.map(([p, i]) => p + i)) };
+  }, [key]);
+  const scale = chartScale([d.top]), W = 100 / T, area = (v: (i: number) => number, base: (i: number) => number) => {
+    const y = (x: number) => (60 * (1 - x / (d.top * 1.06))).toFixed(3); let up = '', down = '';
+    for (let i = 0; i < T; i++) { up += `${i ? 'L' : 'M'}${(i * W).toFixed(3)} ${y(v(i))}L${((i + 1) * W).toFixed(3)} ${y(v(i))}`; down = `L${((i + 1) * W).toFixed(3)} ${y(base(i))}L${(i * W).toFixed(3)} ${y(base(i))}` + down; }
+    return `${up}${down}Z`; };
+  const years = T / 12, gap = years > 24 ? 5 : years > 12 ? 3 : years > 6 ? 2 : 1, ticks = Array.from({ length: Math.floor(years / gap) + 1 }, (_, i) => i * gap);
+  return <figure data-testid="cash-chart" class="mt-6 max-w-[44rem]">
+    <figcaption class="font-medium text-ink">{d.cash.length ? 'Your cash against what you pay, per month' : 'What you pay, per month'}</figcaption>
+    <div class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-muted">
+      {d.cash.length > 0 && <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="inline-block h-0.5 w-4 bg-good" />Cash available</span>}
+      <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="inline-block size-2.5 rounded-sm bg-marigold" />Interest</span>
+      <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="inline-block size-2.5 rounded-sm bg-ink/45" />Principal</span>
+    </div>
+    <div aria-hidden="true" class="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-2">
+      <div class="num relative h-44 w-16 text-right text-xs text-ink-muted">{[1, 0.5, 0].map((t) => <span key={t} class="absolute right-0 -translate-y-1/2 whitespace-nowrap" style={{ top: `${(1 - t / 1.06) * 100}%` }}>{t ? chartAmount(d.top * t, scale) : '0'}</span>)}</div>
+      <div class="relative h-44 border-b border-line">
+        {H > 0 && <span class="absolute inset-y-0 left-0 border-r border-dashed border-line bg-ink/4" style={{ width: `${H * W}%` }}>{H * W > 14 && <span class="absolute left-1.5 top-1 text-xs text-ink-muted">Moratorium</span>}</span>}
+        <svg viewBox="0 0 100 60" preserveAspectRatio="none" class="absolute inset-0 size-full">
+          <path d={area((i) => d.pay[i][1], () => 0)} class="fill-marigold" />
+          <path d={area((i) => d.pay[i][1] + d.pay[i][0], (i) => d.pay[i][1])} class="fill-ink/45" />
+          {d.cash.length > 0 && <Steps at={d.cash} top={d.top * 1.06} H={60} class="fill-transparent stroke-good" />}
+        </svg>
+      </div>
+      <span />
+      <div class="num relative h-5 text-xs text-ink-muted">{ticks.map((y) => <span key={y} class={`absolute top-1 whitespace-nowrap ${y === 0 ? '' : y * 12 >= T ? '-translate-x-full' : '-translate-x-1/2'}`} style={{ left: `${(y * 12 * 100) / T}%` }}>{y === 0 ? 'Year 0' : y}</span>)}</div>
+    </div>
+  </figure>;
+}
+
+/** The stretches over which the cash stays the same: four columns on a phone, the two parts of the payment where there is room. */
+function Phases({ said }: { said: CashSaid }) {
+  const t = (x: string) => x.replace(/₹/g, ''), cashOn = said.phases.some((x) => x.cash), c = 'py-2 pl-3 text-right align-top';
+  return <div class="mt-6 max-w-[44rem]"><table data-testid="cash-phases" class="num w-full border-collapse text-sm">
+    <caption class="pb-2 text-left text-base font-medium text-ink">Period by period, in rupees</caption>
+    <thead><tr class="border-b border-line text-ink-muted"><th scope="col" class="py-2 text-left font-normal">Months</th>{cashOn && <th scope="col" class={`${c} font-normal`}>Cash per month</th>}<th scope="col" class={`${c} font-normal`}>Instalment</th>
+      <th scope="col" class={`${c} hidden font-normal sm:table-cell`}>Interest paid</th><th scope="col" class={`${c} hidden font-normal sm:table-cell`}>Principal paid</th><th scope="col" class={`${c} font-normal`}>Balance</th></tr></thead>
+    <tbody>{said.phases.map((x) => <tr key={x.months} class="border-b border-line text-ink"><th scope="row" class="whitespace-nowrap py-2 text-left align-top font-normal">{x.months}{x.holiday && <span class="block text-ink-muted">Moratorium</span>}</th>{cashOn && <td class={c}>{t(x.cash)}</td>}<td class={c}>{t(x.paid)}</td>
+      <td class={`${c} hidden sm:table-cell`}>{t(x.interest)}</td><td class={`${c} hidden sm:table-cell`}>{t(x.principal)}</td><td class={c}>{t(x.closing)}</td></tr>)}</tbody>
+  </table></div>;
+}
