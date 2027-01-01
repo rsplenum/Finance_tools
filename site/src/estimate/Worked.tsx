@@ -180,6 +180,7 @@ export function EstimateWorked({ open }: { open?: PlanState }) {
   const toWay = (on: boolean) => keepPlace(desk.root.current, () => setPro(on));
 
   const missing = heads.flatMap((h) => asksOf(s, h)).filter((id) => !given(s, id));
+  const misread = s.area.trim() && !v ? areaProblem(s.area, s.kind) : undefined;
   // The engine stopped once every question was answered (EDGE1, UX-49.1): its own reason is said where the cost goes, with
   // the box that settles it, and the steps that draw from the cost say why they wait. Never "Working it out" once loaded.
   const stopNeeds = !v && !p.working && !missing.length ? p.needs : [], stopped = !v && (!!p.blocked || stopNeeds.length > 0);
@@ -342,7 +343,7 @@ export function EstimateWorked({ open }: { open?: PlanState }) {
   const pages = useMemo(() => (made ? reportPages(made.doc, true) : undefined), [made]);
   const rows = v ? assumedRows(v) : (p.early ?? []).map((a, i) => ({ id: String(i), what: a.what, value: a.brief, reason: a.reason }));
   const pane = desk.pane({
-    queries, parts, left: missing.length, figures: !!v, ...(stopped ? { stuck: p.blocked ?? stopNeeds[0] } : {}), ...(v ? { verdict: `${E.about} ${v.headline}` } : {}),
+    queries, parts, left: missing.length, figures: !!v, ...(stopped ? { stuck: p.blocked ?? stopNeeds[0] } : misread ? { stuck: misread } : {}), ...(v ? { verdict: `${E.about} ${v.headline}` } : {}),
     toNext: () => (missing.length ? goAsk(missing[0]) : desk.go(LAST)),
     known: { kpis: knownOf((['work', 'city', 'area', 'level'] as const).map((id) => [id, E.named[id], given(s, id) ? saidOf(s, id) : undefined])) },
     assumed: { lines: [], rows: padAssumed(rows, v?.drawn, boxAt), editLine: () => undefined, editRow: () => undefined },

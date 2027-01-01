@@ -46,7 +46,9 @@ export interface Lit { id: string; n: number }
 export interface OfficerNote { id: string; box: string; says?: string; question: string; tone: OfficerAsked['tone'] }
 
 /** One answer in the case notes: changed where it stands, or by the step that asks it. */
-export interface NoteLine extends ReviewLine { inline?: Edit; asks: OfficerAsked[] }
+export interface NoteLine extends ReviewLine { inline?: Edit; asks: OfficerAsked[];
+  /** Not counted as an answer: worked out from the others (the estimate's rooms), or a figure no one can read, which is still asked. */
+  told?: boolean }
 /** A field left blank. `wanted`: the figures wait on it. */
 export interface NoteBlank { key: string; label: string; wanted: boolean; inline?: Edit; go: () => void }
 /** A part of the case notes; `steps` are the ones that ask its answers. */

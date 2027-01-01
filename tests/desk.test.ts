@@ -8,6 +8,7 @@ import { h, type VNode } from 'preact';
 import { renderToString } from 'preact-render-to-string';
 import { describe, expect, it } from 'vitest';
 import { brief, DeskFoot, hintsOn, inLakhs, monthRead, monthSaid, monthsText, officerSays, padTabs, tabAt, useDesk, viability, type DeskConfig, type OfficerAdapter, type OfficerAsked } from '../site/src/desk';
+import { Notepad } from '../site/src/desk/Notepad';
 import { CockpitDesk, keepsOn, openSaid, type CockpitAdapter } from '../site/src/desk/Cockpit';
 
 const LITE: DeskConfig<'loan' | 'terms' | 'answer'> = { pre: 'lite', steps: ['loan', 'terms', 'answer'], answer: 'answer', pages: ['notes', 'glance'] };
@@ -50,6 +51,32 @@ describe('the officer’s bar on a phone', () => {
     expect(drawn({ stuck: 'No surplus is left.' })).not.toContain('Consistent');
     expect(officerSays(officer({ verdict: 'EMI ₹53,118' }), true).status).toBe('EMI ₹53,118');
     expect(officerSays(officer({ verdict: 'EMI ₹53,118' }), false).status).toContain('answered');
+  });
+});
+
+describe('a tool whose picture stands before its answer (DESK-EST)', () => {
+  const live = () => h('p', { 'data-testid': 'lite-live' }, 'The home, drawn');
+  it('leads with At a glance on the steps it names, once there are figures, and never over the reader’s own pick', () => {
+    const at = { pages: LITE.pages, atAnswer: false, figures: true, gated: false, lead: true };
+    expect([tabAt(at), tabAt({ ...at, figures: false }), tabAt({ ...at, picked: 'notes' })]).toEqual(['glance', 'notes', 'notes']);
+    expect(drawn({ figures: true, live, lead: true })).toContain('data-testid="lite-live"');
+    expect(drawn({ figures: true, live })).not.toContain('data-testid="lite-live"');
+  });
+  it('says the figure on the phone’s bar from the first step that has one', () => {
+    expect(officerSays(officer({ live, verdict: 'About ₹13.07 lakh' }), false).status).toBe('About ₹13.07 lakh');
+    expect(officerSays(officer({ live }), false).status).toContain('1/2 answered');
+  });
+  it('counts answers alone: not what is worked out from them, nor a figure it cannot read', () => {
+    const [p] = officer().parts, told = { ...p.lines[0], key: 'rooms', told: true };
+    expect(officerSays(officer({ parts: [{ ...p, lines: [...p.lines, told] }] }), false)).toMatchObject({ answered: 1, of: 2 });
+  });
+  it('opens an assumption’s whole reason and source on a tap, and says so once', () => {
+    const row = (id: string, more?: string) => ({ id, what: 'Ceiling height', value: '10 ft', reason: 'Most homes are built to it.', ...(more ? { more } : {}) });
+    const page = (rows: object[]) => renderToString(h(Notepad as (p: object) => VNode, { tab: 'assumed', onTab: () => {}, page: '', onPage: () => {}, open: true, onClose: () => {}, head: null, tabs: padTabs(['notes', 'assumed']), step: 'loan', answered: 1, of: 2, onLit: () => {},
+      officer: officer({ assumed: { lines: [], rows: rows as never, editLine: () => undefined, editRow: () => undefined } }) }));
+    const html = page([row('a', 'NBC 2016'), row('b', 'IS 456')]);
+    expect(html.match(/class="pad-cue"/g)).toHaveLength(1); expect(html).not.toContain('NBC 2016');
+    expect(page([row('a')])).not.toContain('pad-cue');
   });
 });
 
@@ -148,12 +175,18 @@ describe('what every box shares', () => {
 
 describe('every tool on the desk keeps to it (DESK-ELIG)', () => {
   const TOOLS = { dscr: 'dscr', cma: 'cma', report: 'report', eligibility: 'eligibility' };
+  /** A cost or a plan has no ratio to hold to, so these two take the desk without a cockpit (docs/DESK-ROLLOUT.md). */
+  const PLAIN = ['schedule', 'estimate'];
   const of = (dir: string) => readdirSync(`site/src/${dir}`).filter((f) => /\.tsx?$/.test(f)).map((f) => [f, readFileSync(`site/src/${dir}/${f}`, 'utf8')] as const);
   it.each(Object.keys(TOOLS))('%s mounts the shared desk and its cockpit', (dir) => {
     const all = of(dir).map(([, t]) => t).join('\n');
     expect(all).toMatch(/useDesk[<(]/); expect(all).toContain('<CockpitDesk'); expect(all).toContain('<DeskFoot');
   });
-  it('eligibility has no rail, sheet, bar, notepad or board of its own', () => {
-    for (const [f, t] of of('eligibility')) expect(t, f).not.toMatch(/StepBar|usePull|LedgerPile|GlancePage|CoverPick|<PaperPages|canvas\.css|class="(officer-bar|cock-card|cock-lever|pad-tab)/);
+  it.each(PLAIN)('%s mounts the shared desk, with no cockpit', (dir) => {
+    const all = of(dir).map(([, t]) => t).join('\n');
+    expect(all).toMatch(/useDesk[<(]/); expect(all).toContain('<DeskFoot'); expect(all).not.toContain('<CockpitDesk');
+  });
+  it.each(['eligibility', ...PLAIN])('%s has no rail, sheet, bar, notepad or board of its own', (dir) => {
+    for (const [f, t] of of(dir)) expect(t, f).not.toMatch(/StepBar|usePull|LedgerPile|GlancePage|CoverPick|<PaperPages|canvas\.css|class="(officer-bar|cock-card|cock-lever|pad-tab)/);
   });
 });

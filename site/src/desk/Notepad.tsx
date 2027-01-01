@@ -83,7 +83,7 @@ function CaseNotes({ parts, answered, of, queries, stuck, step, lit, onLit, leav
   }, [lit?.n]);
   return <LitId.Provider value={lit?.id}><div ref={box} data-testid="pad-notes">
     <div class="pad-top">
-      <p data-testid="pad-count"><strong class="num">{SAY.answered(answered, of)}</strong>{answered > 0 && <> · <span data-tone={queries || stuck ? 'ask' : 'good'}>{queries ? SAY.queries(queries) : stuck ? SAY.stuck : SAY.consistent}</span></>}</p>
+      <p data-testid="pad-count" data-stop={answered < of || stuck ? '' : undefined}><strong class="num">{SAY.answered(answered, of)}</strong>{answered > 0 && <> · <span data-tone={queries || stuck ? 'ask' : 'good'}>{queries ? SAY.queries(queries) : stuck ? SAY.stuck : SAY.consistent}</span></>}</p>
       {(answered > 0 || !first) && <button type="button" class="pad-quiet-button" aria-pressed={empty} data-testid="pad-empty" onClick={() => setEmpty(!empty)}>{SAY.empty(empty)}</button>}
     </div>
     {!shown.length && (answered === 0 && first ? first(leave) : <p class="pad-lead">{SAY.noAnswers}</p>)}

@@ -37,7 +37,7 @@ export function tabAt({ pages, picked, atAnswer, figures, gated, lead }: { pages
 }
 /** The phone's bar: the first question when there is one, else the answer at its step, else how far the notes have come. */
 export function officerSays(o: Pick<OfficerAdapter, 'queries' | 'parts' | 'left' | 'verdict' | 'stuck' | 'live'>, atAnswer: boolean) {
-  const answered = o.parts.reduce((n, x) => n + x.lines.length, 0), first = o.queries[0];
+  const answered = o.parts.reduce((n, x) => n + x.lines.filter((l) => !l.told).length, 0), first = o.queries[0];
   return { answered, of: answered + o.left, ...(first ? { alert: first.brief, tone: first.tone } : {}),
     status: (atAnswer || o.live) && o.verdict ? o.verdict : ["Officer's notes", `${answered}/${answered + o.left} answered`, ...(o.stuck ? ['No figure yet'] : answered ? ['Consistent'] : [])].join(' · ') };
 }

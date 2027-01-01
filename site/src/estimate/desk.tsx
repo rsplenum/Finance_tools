@@ -45,7 +45,7 @@ export const officerQueries = (misfits: Misfit[], take: (m: Misfit) => void): Of
 /** One step's part of the notes: its answers, its empty boxes, and the officer's questions on it. */
 export const notePart = (p: { id: string; name: string; left: number; lines: ReviewLine[]; wanted: { key: string; label: string; go: () => void; inline?: ReviewLine['inline'] }[]; asks?: OfficerAsked[]; total?: NotePart['total'] }): NotePart => ({
   id: p.id, name: p.name, steps: [p.id], left: p.left, added: [],
-  lines: p.lines.map((l) => ({ ...l, asks: [] })),
+  lines: p.lines.map((l) => ({ ...l, asks: [], ...(p.id === 'rooms' || l.counted ? { told: true } : {}) })),
   blanks: p.wanted.map((w) => ({ ...w, wanted: true })),
   loose: p.asks ?? [], ...(p.total ? { total: p.total } : {}),
 });
