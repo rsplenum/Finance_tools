@@ -154,6 +154,8 @@ export interface Schedule {
   /** The balance when the holiday ends: what the instalments repay. */
   base: number;
   interest: number; added: number; paid: number; prepaid: number;
+  /** All the principal the instalments repay, prepayments apart. */
+  principal: number;
   first: number; last: number; largest: number;
   /** The instalments in runs of the same amount. */
   stretches: Stretch[];
@@ -545,7 +547,7 @@ function work(p: Plan, deep: boolean, pay?: number[]): Result {
   const tiers = p.kind === 'tiered' && !pay ? tierLines(p, dues, paidCount, lvl, roundUp) : undefined;
   const out: Schedule = {
     rows, years, count: paidCount, planned: n, base,
-    interest: sum((r) => r.interest), added: sum((r) => r.added ?? 0), paid: sum((r) => r.paid), prepaid: sum((r) => r.prepaid ?? 0),
+    interest: sum((r) => r.interest), added: sum((r) => r.added ?? 0), paid: sum((r) => r.paid), prepaid: sum((r) => r.prepaid ?? 0), principal: sum((r) => r.principal),
     first: amounts[0] ?? 0, last: amounts[amounts.length - 1] ?? 0, largest: Math.max(0, ...amounts),
     stretches, grows, byFy: Boolean(p.start), ...(tiers ? { tiers } : {}),
   };
@@ -616,7 +618,7 @@ function workCash(p: Plan, rows: Row[], base: number, roundI: (x: number) => num
   const { years, amounts, stretches } = summed(p, rows), sum = (f: (r: Row) => number) => rows.reduce((a, r) => a + f(r), 0);
   return {
     rows, years, count: j, planned: n, base,
-    interest: sum((r) => r.interest), added: sum((r) => r.added ?? 0), paid: sum((r) => r.paid), prepaid: sum((r) => r.prepaid ?? 0),
+    interest: sum((r) => r.interest), added: sum((r) => r.added ?? 0), paid: sum((r) => r.paid), prepaid: sum((r) => r.prepaid ?? 0), principal: sum((r) => r.principal),
     first: amounts[0] ?? 0, last: amounts[amounts.length - 1] ?? 0, largest: Math.max(0, ...amounts), stretches, grows, byFy: Boolean(p.start),
     cash: { left: made.left, unpaid, unpaidInterest, ...(c.take === 'share' && made.x !== undefined ? { share: made.x / (c.cover ?? 1) } : {}), ...(tightest ? { tightest } : {}) },
   };
@@ -629,7 +631,7 @@ export function asPaid(p: Plan, s: Schedule): Schedule {
   if (!(left > 0)) return s;
   const rows = s.rows.map((r, i) => (i < s.rows.length - 1 ? r : { ...r, principal: Math.max(0, r.principal - left), paid: r.paid - left, closing: left }));
   const { years, amounts, stretches } = summed(p, rows);
-  return { ...s, rows, years, stretches, paid: s.paid - left, last: amounts[amounts.length - 1] ?? 0, largest: Math.max(0, ...amounts) };
+  return { ...s, rows, years, stretches, paid: s.paid - left, principal: s.principal - left, last: amounts[amounts.length - 1] ?? 0, largest: Math.max(0, ...amounts) };
 }
 
 /** Each tier as worked: its EMI (the due at its first instalment, or as planned when the loan ended before it), set or

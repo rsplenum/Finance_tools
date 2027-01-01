@@ -4,7 +4,7 @@
  * (engine/cash.ts, engine/cash-ways.ts), only put into words here.
  */
 import { TAKES, type CashWhat, type Stream, type Take } from '../../../engine/cash';
-import { allCash, cashLimits, cashPhases, cashWays, ownPrincipal, type CashWay } from '../../../engine/cash-ways';
+import { allCash, cashLimits, cashPhases, cashWays, ownPrincipal, type CashPhase, type CashWay } from '../../../engine/cash-ways';
 import { parseAmount } from '../../../engine/parse';
 import type { Plan, Schedule } from '../../../engine/schedule';
 import { inr } from '../../../engine/util';
@@ -99,7 +99,7 @@ export interface CashSaid {
   /** Cautions, each whole. */
   notes: string[];
   ways: { way: CashWay; text: string; does: string }[];
-  phases: { months: string; cash: string; paid: string; interest: string; principal: string; closing: string; holiday: boolean }[];
+  phases: { months: string; cash: string; paid: string; interest: string; principal: string; closing: string; holiday: boolean; n: CashPhase }[];
 }
 
 export function cashSaid(plan: Plan, s: Schedule): CashSaid | undefined {
@@ -135,7 +135,7 @@ export function cashSaid(plan: Plan, s: Schedule): CashSaid | undefined {
   if (H > 0 && plan.holidayInterest === 'paid' && s.rows[0]) notes.push(`During the ${H}-month moratorium you pay interest of ${m(s.rows[0].paid)} per month from other funds, because the cash you listed is counted from month ${k1 - (plan.every as number) + 1}.`);
   return { left: c.left, ...(said ? { short: said } : {}), ...(fits ? { fits } : {}), notes, ...(all && all.left > 0 ? { instead: `It still leaves ${m(all.left)} unpaid, ${m(c.left - all.left)} less than now. You then see what would close the rest.` } : {}), ways: cashWays(plan).map((way) => ({ way, ...wayWords(plan, way) })),
     phases: cashPhases(plan).map((x) => ({ months: x.from === x.to ? `${x.from}` : `${x.from} to ${x.to}`, cash: x.cash > 0 ? m(x.cash) : '', paid: x.low === x.high || Math.abs(x.high - x.low) < 1 ? m(x.high) : `${m(x.low)} to ${m(x.high)}`,
-      interest: m(x.interest), principal: m(x.principal), closing: m(x.closing), holiday: x.to <= H })) };
+      interest: m(x.interest), principal: m(x.principal), closing: m(x.closing), holiday: x.to <= H, n: x })) };
 }
 
 /** One way out: the button's words, and what it does to this loan. */
