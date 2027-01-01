@@ -1,5 +1,5 @@
 {
-  "seconds": 86,
+  "seconds": 90,
   "sound": true,
   "width": 1600,
   "height": 900,
@@ -8,10 +8,10 @@
       "text": "Can your business repay the loan, every year?"
     },
     {
-      "text": "The tool asks a few questions. The sample business answers: profit before tax last year ₹12,00,000, growth of 5% per year, and a new loan of ₹40,00,000 at 11% p.a. over 5 years."
+      "text": "Think of the loan as a bridge. The figures entered for a sample business are last year’s profit before tax, ₹12,00,000, sales growth of 5% per year, and a new loan of ₹40,00,000 at 11% p.a. over 5 years."
     },
     {
-      "text": "The loan is drawn as a bridge, with one pier for each year. Each pier is one year’s cash. Red is that year’s instalments. White is the 25% cushion banks ask for."
+      "text": "The bridge has one pier for each year. Each pier is one year’s cash. On the scale beside it, the red part is that year’s instalments and the white part is the extra 25% banks ask for, as a cushion for a bad year."
     },
     {
       "text": "In 2027-28, the year’s cash is ₹1,13,620 less than banks ask for, which is the instalments plus a 25% cushion. The DSCR that year is 1.14, and banks ask for 1.25."
@@ -23,19 +23,19 @@
       "text": "Repaid over 7 years instead of 5, every year reaches the DSCR banks ask for."
     },
     {
-      "text": "Three ways to repay, compared. EMI: interest ₹17,53,139, lowest DSCR 1.46. Equal principal: interest ₹15,58,333, lowest DSCR 1.24. Stepped: interest ₹19,97,268, lowest DSCR 1.33. Equal principal costs the least interest, but its lowest DSCR is below the 1.25 banks ask for."
+      "text": "Three ways to repay, compared. EMI: interest ₹17,53,139, lowest DSCR 1.46. Stepped: interest ₹19,97,268, lowest DSCR 1.33. Equal principal: interest ₹15,58,333, lowest DSCR 1.24. Equal principal costs the least interest, but its lowest DSCR is below the 1.25 banks ask for."
     },
     {
-      "text": "What if the rate rises by 2 points? The loan still passes: the lowest DSCR is 1.40."
+      "text": "What if the rate rises by 2 points? Banks ask for a DSCR of 1.25. In 2027-28, the year with the lowest DSCR, the business has ₹1,69,882 more cash than it needs to reach that. A higher rate raises the EMI, so the extra cash falls to ₹1,29,562 and the DSCR falls to 1.40. The loan still passes."
     },
     {
-      "text": "What if profit falls by 10%? The loan still passes: the lowest DSCR is 1.33."
+      "text": "What if profit falls by 10% instead, and the rate stays at 11%? Less profit means less cash for the EMI, so the extra ₹1,69,882 falls to ₹67,482 and the DSCR falls to 1.33. The loan still passes, because banks ask for 1.25."
     },
     {
-      "text": "The tool lists questions the bank may ask, such as “What do the partners take out each month?”"
+      "text": "The loan now waits at the bank, before the bridge, because the bank checks all the years of the loan before it lends. The tool lists questions the bank may ask, such as “What do the partners take out each month?”"
     },
     {
-      "text": "The lowest DSCR is 1.46, and banks ask for 1.25. The average is 1.69, and they ask for 1.50. The loan meets both."
+      "text": "Over 7 years, the lowest DSCR is 1.46, and banks ask for at least 1.25. The average is 1.69, and they ask for 1.50. Both tests are met, so the barrier lifts and the loan starts across the bridge, one year at a time."
     },
     {
       "text": "A statement is ready for your bank, showing each year’s cash available, debt service and DSCR. You can download it as a PDF, a Word file or an Excel file."

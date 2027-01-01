@@ -31,6 +31,24 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-132 (01-01-2027), “The bridge”, its end, its joins and its music.** "The ending with the user being accepted in the bank, what does that represent ? / The what if analysis ends and directly cuts to the truck having already arrived at the end even though it was on one side. / The answer a few questions in the beginning is skipped by the voiceover and it looks odd. / The music is very boring."
+
+| # | In Rahul’s words | Seen before | What was done | Skill | State |
+|---|---|---|---|---|---|
+| 1 | "The ending with the user being accepted in the bank, what does that represent ?" | | It stood for the bank’s check: both DSCR tests met, so the loan may be lent. It was in the wrong place, after the last year, and the building had no name. The bank, now named “Bank”, stands before the bridge: the loan waits there, the officer asks, both tests are met, the barrier lifts, and the loan sets out across the years. The far side says “Loan repaid”. Answered in chat too | film-craft, dot-language | done; Rahul’s eye decides |
+| 2 | "The what if analysis ends and directly cuts to the truck having already arrived at the end even though it was on one side" | | The storm’s camera pulls back along the bridge to the truck waiting at the barrier; the sun comes out on that same truck, in that same place. Same fault, same film: the three ways to repay ended with the truck half across; it now finishes its crossing | film-craft | done |
+| 3 | "The answer a few questions in the beginning is skipped by the voiceover and it looks odd" | | Gone. In its place the voice’s own words, “Think of the loan as a bridge”, as they are spoken, and the dot draws that bridge in the air. Every other headline was held against the voice: each says what is being said | film-craft | done |
+| 4 | "The music is very boring" | **Again**: UX-131 point 2. “Little Bells” was chosen by its description and its beat, and it lay so low that it was hardly heard between the lines | “Gimme that Groove!” (Michael Ramir C., Mixkit 872, free on web and social), funk, 112 beats a minute, cut on the beat; its second half comes in with the storm, it is held back in the storm and opens at sunrise. It comes up between the spoken lines now. Two others, a jazz and an Indian one, sent on the same film to choose by ear | film-craft | done; Rahul’s ear decides |
+
+**UX-131 (01-01-2027), “The bridge” with its voice.** "The sensitivity depicting portion needs to be more visually communicative as the slight change in the height of the pillars goes unnoticed and user is hard pressed to understand what's happening. The music, can we try something else different. The voice over is attached, it's not aparna. I have attached a screenshot. Can you tell me the settings?"
+
+| # | In Rahul’s words | Seen before | What was done | Skill | State |
+|---|---|---|---|---|---|
+| 1 | "The sensitivity depicting portion needs to be more visually communicative as the slight change in the height of the pillars goes unnoticed" | | The two tests are seen from close by, on the weakest year alone. The cash it has above what banks ask for stands on the road as balls, with its amount beside it. A higher rate turns balls red and the loan takes them; a lower profit tips them off. Empty rings stay where they were, and the amount reads “more than banks ask for”: ₹1,69,882, then ₹1,29,562, then ₹67,482. Same fault, same film: in the three ways to repay, the year that decides each way is now pointed at, and the one that fails is ringed in red | film-craft, dot-language | done |
+| 2 | "The music, can we try something else different" | | “Little Bells” (Diego Nava, Mixkit 506, free on web and social), 90 beats a minute, shortened on the beat to 86.8 s. The mixer now measures the track and keeps it 10 dB under the voice. Two others sent as samples | film-craft | Turned down: UX-132 point 4 |
+| 3 | "The voice over is attached, it's not aparna" | UX-121: used as spoken | Used as spoken, word for word. Its 24 lines are placed at their pictures, cut only in the quiet between them (`video/src/dots/films/dscr-sound.json`, `video/scripts/sound.mjs`), and every scene is timed to them. The page’s sentence says there is a voice | film-craft | done |
+| 4 | "I have attached a screenshot. Can you tell me the settings?" | | Answered in chat from Sarvam’s own pages: pace 0.9, pitch 0, loudness 1, 24 kHz, WAV, as the screen has them | | done |
+
 **UX-130 (01-01-2027), an outside review of “The bridge”, judged point by point.** "Here is gemini critical review: pasted on the attachment. Don't take it on face value and instead critically analyse it and implement only what you agree with. But first give me the script for sarvam AI so that I can convert to voiceover." Each point was held against the film’s own frames. Skill film-craft.
 
 | # | The review’s point | Judged | What was done |
