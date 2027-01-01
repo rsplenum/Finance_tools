@@ -235,14 +235,14 @@ function CashChart({ plan, s }: { plan: Plan; s: Schedule }) {
   </figure>;
 }
 
-/** The stretches over which the cash stays the same: four columns on a phone, the two parts of the payment where there is room. */
+/** The stretches over which the cash stays the same: four columns on a phone and beside the paper, the two parts of the payment where the table itself has room. */
 function Phases({ said }: { said: CashSaid }) {
   const t = (x: string) => x.replace(/₹/g, ''), cashOn = said.phases.some((x) => x.cash), c = 'py-2 pl-2 text-right align-top';
-  return <div class="mt-6 max-w-[44rem]"><table data-testid="cash-phases" class="num w-full border-collapse text-sm">
+  return <div class="@container mt-6 max-w-[44rem]"><table data-testid="cash-phases" class="num w-full border-collapse text-sm">
     <caption class="pb-2 text-left text-base font-medium text-ink">Period by period, in rupees</caption>
     <thead><tr class="border-b border-line text-ink-muted"><th scope="col" class="py-2 text-left font-normal">Months</th>{cashOn && <th scope="col" class={`${c} font-normal`}>Cash per month</th>}<th scope="col" class={`${c} font-normal`}>Instalment</th>
-      <th scope="col" class={`${c} hidden font-normal sm:table-cell`}>Interest</th><th scope="col" class={`${c} hidden font-normal sm:table-cell`}>Principal</th><th scope="col" class={`${c} font-normal`}>Balance</th></tr></thead>
+      <th scope="col" class={`${c} hidden font-normal @xl:table-cell`}>Interest</th><th scope="col" class={`${c} hidden font-normal @xl:table-cell`}>Principal</th><th scope="col" class={`${c} font-normal`}>Balance</th></tr></thead>
     <tbody>{said.phases.map((x) => <tr key={x.months} class="border-b border-line text-ink"><th scope="row" class="whitespace-nowrap py-2 text-left align-top font-normal">{x.months}{x.holiday && <span class="block text-ink-muted">Moratorium</span>}</th>{cashOn && <td class={c}>{t(x.cash)}</td>}<td class={c}>{t(x.paid)}</td>
-      <td class={`${c} hidden sm:table-cell`}>{t(x.interest)}</td><td class={`${c} hidden sm:table-cell`}>{t(x.principal)}</td><td class={c}>{t(x.closing)}</td></tr>)}</tbody>
+      <td class={`${c} hidden @xl:table-cell`}>{t(x.interest)}</td><td class={`${c} hidden @xl:table-cell`}>{t(x.principal)}</td><td class={c}>{t(x.closing)}</td></tr>)}</tbody>
   </table></div>;
 }
