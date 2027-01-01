@@ -39,7 +39,7 @@ import { Asked } from '../worked/answer/parts';
 import { TierBlocks } from '../worked/TierBlocks';
 import { fileName, scheduleDoc } from './document';
 import { carriedOf } from './carry';
-import { askedOf, FirstOpen, notePart, ScheduleFiles, scheduleGlance, useSchedulePaper } from './desk';
+import { askedOf, FirstOpen, notePart, ScheduleFiles, scheduleGlance, useSchedulePaper, type TakeFix } from './desk';
 import { fitsSaid, heroOf, vsEmiSaid, vsShort } from './hero';
 import { termWords } from '../term';
 import { CashAnswer, CashRows, PlanShape, TakeChoice } from './Cash';
@@ -356,7 +356,6 @@ function MisfitNote({ m, take, onGo, pre = "sched-misfit" }: { m: ScheduleMisfit
     {!m.take && onGo && <button type="button" data-testid={`${pre}-${m.field}-change`} class={`mt-2 ${LINK_BUTTON}`} onClick={() => onGo(askedOf(m, '').box)}>Change<span class="sr-only"> {m.what}</span></button>}
   </div>;
 }
-type TakeFix = (m: ScheduleMisfit, fix?: ScheduleMisfit['take']) => void;
 /** Every misfit on the answer page, with one tap for every fix there is. */
 function Misfits({ ms, take, onGo, all }: { ms: ScheduleMisfit[]; take: TakeFix; onGo: (to: string) => void; all: () => void }) {
   if (!ms.length) return null;
@@ -509,7 +508,7 @@ export function RepaySchedule(p: { open?: Facts }) {
     ...(!f.exact ? [{ id: 'exact', step: 'instalments' as AskId, a: ASSUMED.rounding, to: 'fld-exact' }] : []),
   ];
   // The officer's desk (UX-123): the case notes, the summary, what is assumed and the paper, one pad for every tool.
-  const parts = railIds.map((id) => notePart({ id, name: nameOf(id), lines: entries[id], wanted: leftsOf(id), misfits: misfitsOn(id), go: box, inline: schedInline }));
+  const parts = railIds.map((id) => notePart({ id, name: nameOf(id), lines: entries[id], wanted: leftsOf(id), misfits: misfitsOn(id), take, go: box, inline: schedInline }));
   const blanks = parts.reduce((n, x) => n + x.blanks.length, 0), misreads = rest.length - blanks;
   const good = ok && !('needs' in a) ? a : undefined;
   const kpis: SheetKpi[] = [
@@ -522,7 +521,7 @@ export function RepaySchedule(p: { open?: Facts }) {
   const made = useSchedulePaper(() => (good ? scheduleDoc(good, isoDate(new Date())) : undefined), [a], { ready: !!good, example: ex.on, wait: last ? 120 : 600 });
   const pages = useMemo(() => (made ? reportPages(made.doc, true) : undefined), [made]), glance = useMemo(() => (good ? scheduleGlance(good) : undefined), [good]);
   const pane = desk.pane({
-    queries: misfits.map((m) => askedOf(m, MISFIT_STEP[m.field])), parts, left: blanks, figures: !!good,
+    queries: misfits.map((m) => askedOf(m, MISFIT_STEP[m.field], take)), parts, left: blanks, figures: !!good,
     stuck: misreads > 0 || misfits.length ? 'The schedule cannot be shown yet. Please correct what is marked under Case notes.' : 'needs' in a || ok ? undefined : 'We work out every schedule twice. The two results did not match, so it is not shown. Please write to us from the Contact page.',
     toNext: () => { const w = said[0]?.[1]; if (w) box(w)(); else desk.go('answer'); },
     known: { kpis },

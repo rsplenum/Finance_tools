@@ -3,7 +3,7 @@
  * never by a formula beside it. And for the principal a borrower decides themselves: what it adds up to against the loan.
  * Pure, no DOM; engine/cash-check.ts works the largest loan and the amount left a second way.
  */
-import { MOST, count, isSchedule, repaymentSchedule, type Plan } from './schedule';
+import { asPaid, MOST, count, isSchedule, repaymentSchedule, type Plan } from './schedule';
 import type { CashPlan } from './cash';
 
 export type CashWay =
@@ -120,8 +120,9 @@ export interface CashPhase { from: number; to: number; cash: number; low: number
 /** The stretches the cash itself makes, the moratorium first when there is one; none when the cash changes too often to
  * list (a rise every year, a season), where the year-wise table says it. Sums of the schedule's own rows. */
 export function cashPhases(p: Plan, most = 8): CashPhase[] {
-  const s = repaymentSchedule(p);
-  if (!isSchedule(s) || p.kind !== 'cash') return [];
+  const made = repaymentSchedule(p);
+  if (!isSchedule(made) || p.kind !== 'cash') return [];
+  const s = asPaid(p, made);
   const out: CashPhase[] = [], H = p.holidayMonths as number;
   for (const r of s.rows) {
     const cash = r.cash ?? 0, z = out[out.length - 1];

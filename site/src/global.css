@@ -933,9 +933,9 @@ summary.tune-row::after { content: ''; flex: none; width: 0.5rem; height: 0.5rem
 /* The loan's life (dscr/Schedule.tsx, Rahul's eighth review, point 3): once well in view, the balance is drawn from the
    first month to the last and the months' payments rise after it, then all rests. Still under reduced motion (no `js`). */
 .js .life[data-settle] { opacity: 1; transform: none; }
-.js .life .life-land { clip-path: inset(0 100% 0 0); transition: clip-path 1.6s cubic-bezier(0.22, 1, 0.36, 1) 0.1s; }
+.js .life .life-land { clip-path: inset(0 100% 0 0); transition: clip-path 0.7s cubic-bezier(0.22, 1, 0.36, 1); }
 .js .life.settled .life-land { clip-path: inset(0 0 0 0); }
-.js .life .life-pay { transform: scaleY(0); transform-origin: 50% 100%; transform-box: fill-box; transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.9s; }
+.js .life .life-pay { transform: scaleY(0); transform-origin: 50% 100%; transform-box: fill-box; transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.15s; }
 .js .life.settled .life-pay { transform: none; }
 
 /* Words that type themselves (write.ts, HOME3, after antigravity.google): only a line marked `data-type` (a page's lead
@@ -3100,3 +3100,10 @@ html[data-account='in'] [data-account-out] { display: none !important; }
   .many-tabs > button[aria-selected='true'] { border-color: var(--line); }
 }
 @media (hover: hover) { .pin-table > tbody > tr:hover > * { background-color: var(--surface); } }
+
+/* The year table's heads stay over their columns while its rows pass: under the site's bar, and on a phone under the notes bar too. */
+.sched-heads { position: sticky; top: calc(var(--pin, 0px) + 3.25rem); z-index: 10; }
+@media (width >= 64rem) { .sched-heads { top: var(--pin, 0px); } }
+
+/* The schedule's walk (UX-124): the links to other pages stand on its first step and its answer, never under a question. */
+body:has([data-step]:not([data-step='kind'], [data-step='answer'], [hidden])) [data-after-walk] { display: none; }

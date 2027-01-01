@@ -32,6 +32,7 @@ function Asked({ q, onChange }: { q: OfficerAsked; onChange?: () => void }) {
   return <div class="pad-ask" data-tone={q.tone} data-ask={q.id} data-lit={lit || undefined} tabIndex={-1} data-testid={`pad-ask-${q.id}`}>
     {q.eq && <p class="pad-ask-eq">{q.eq}</p>}
     <p>{q.says} {q.question}</p>
+    {q.fixes?.map((x) => <button key={x.label} type="button" class="pad-ask-fix mr-2" onClick={x.go}>{x.label}</button>)}
     {onChange && <button type="button" class="pad-ask-fix" onClick={onChange}>Change</button>}
   </div>;
 }

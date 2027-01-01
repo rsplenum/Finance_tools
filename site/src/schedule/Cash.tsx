@@ -5,9 +5,9 @@
 import { useMemo } from 'preact/hooks';
 import { cashIn, type CashWhat, type Take } from '../../../engine/cash';
 import { cashLimits, ownPrincipal } from '../../../engine/cash-ways';
-import { isSchedule, repaymentSchedule, type Plan, type Schedule } from '../../../engine/schedule';
+import { asPaid, isSchedule, repaymentSchedule, type Plan, type Schedule } from '../../../engine/schedule';
 import { inr } from '../../../engine/util';
-import { chartAmount, chartScale } from '../money';
+import { chartScale } from '../money';
 import { BUTTON, Choice, HINT, LABEL, LINK_BUTTON, TextField } from '../fields';
 import { cashRow, MONTH_NAMES, rowSaid, streamsOf, TAKE_LIST, TAKE_WORDS, WHAT_WORDS, type CashRow, type CashSaid } from './cash';
 import { monthsOf, planOf, shown, type Facts } from './model';
@@ -16,6 +16,9 @@ import type { CashWay } from '../../../engine/cash-ways';
 import type { ComponentChildren } from 'preact';
 
 type Put = (p: Partial<Facts>) => void;
+/** A closed extra beside its question: words and an arrow, so it reads as something to open. */
+const FOLD = 'inline-flex min-h-11 cursor-pointer list-none items-center gap-2 text-ink [&::-webkit-details-marker]:hidden';
+const CHEV = <svg aria-hidden="true" viewBox="0 0 16 16" class="size-4 shrink-0 text-ink-muted group-open:rotate-180" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M3 6l5 5 5-5" /></svg>;
 const WHATS = Object.keys(WHAT_WORDS) as CashWhat[];
 const startMonth = (f: Facts) => planOf(f).start;
 
@@ -47,7 +50,7 @@ export function CashRows({ f, put, remove, gone, added }: { f: Facts; put: Put; 
             <div id={id('months')} class="mt-2 grid max-w-[24rem] grid-cols-6 gap-1.5">{MONTH_NAMES.map((m, i) => { const on = r.months.includes(i + 1);
               return <button key={m} type="button" aria-pressed={on} onClick={() => set(k, { months: on ? r.months.filter((x) => x !== i + 1) : [...r.months, i + 1] })}
                 class={`min-h-11 rounded-control text-sm ${on ? 'bg-ink text-canvas' : 'bg-ink/6 text-ink hover:bg-ink/12'}`}>{m}</button>; })}</div></fieldset>}
-          {r.what === 'income' && <details class="mt-2" open={!!(r.from.trim() || r.rise.trim())}><summary class="inline-flex min-h-11 cursor-pointer items-center text-sm text-ink-muted">It starts in another month, or changes each year</summary>
+          {r.what === 'income' && <details class="group mt-2" open={!!(r.from.trim() || r.rise.trim())}><summary class={FOLD}>A different start, or a yearly rise{CHEV}</summary>
             <div class="grid grid-cols-[minmax(0,11rem)_minmax(0,8.5rem)] gap-x-3">
               <TextField id={id('from')} label="Starts in loan month" value={r.from} onCommit={(from) => set(k, { from })} inputMode="numeric" />
               <TextField id={id('rise')} label="Rise each year" value={r.rise} onCommit={(rise) => set(k, { rise })} inputMode="text" unit="%" />
@@ -94,8 +97,8 @@ function Steps({ at, top, H, class: cls }: { at: number[]; top: number; H: numbe
 /** Each payment of a plan drawn small: principal in ink, interest in marigold. */
 export function PlanShape({ plan, wide }: { plan: Plan; wide?: boolean }) {
   const key = JSON.stringify(plan);
-  const bars = useMemo(() => { const s = repaymentSchedule(plan); if (!isSchedule(s)) return [];
-    const rows = s.rows.map((r) => [r.principal + (r.prepaid ?? 0), r.paid - r.principal]).filter(([p, i], k) => p + i > 0 || (s.rows[k].k <= (plan.holidayMonths ?? 0)));
+  const bars = useMemo(() => { const made = repaymentSchedule(plan); if (!isSchedule(made)) return [];
+    const s = asPaid(plan, made), rows = s.rows.map((r) => [r.principal + (r.prepaid ?? 0), Math.max(0, r.paid - r.principal)]).filter(([p, i], k) => p + i > 0 || (s.rows[k].k <= (plan.holidayMonths ?? 0)));
     // A long loan is drawn by about forty bars, each the average of its months.
     const by = Math.max(1, Math.ceil(rows.length / 40)), out: number[][] = [];
     for (let k = 0; k < rows.length; k += by) { const g = rows.slice(k, k + by); out.push([0, 1].map((j) => g.reduce((t, x) => t + x[j], 0) / g.length)); }
@@ -116,10 +119,11 @@ export function TakeChoice({ f, put, rows }: { f: Facts; put: Put; rows: Compone
   const all = Object.values(seen).filter((x) => !!x), least = Math.min(...all.filter((x) => !(x!.s.cash?.left ?? 0)).map((x) => x!.s.interest));
   const stuck = all.length > 0 && all.every((x) => (x!.s.cash?.left ?? 0) > 0);
   const m = (n: number) => shown(n, f.exact);
-  const line = (t: Take) => { const x = seen[t]; if (!x) return undefined; const s = x.s, left = s.cash?.left ?? 0;
+  const lefts = all.map((x) => x!.s.cash!.left), same = stuck && Math.max(...lefts) - Math.min(...lefts) < 1;
+  const line = (t: Take) => { const x = seen[t]; if (!x || same) return undefined; const s = x.s, left = s.cash?.left ?? 0;
     return left > 0 ? `Leaves ${m(left)} unpaid at the end.` : `${Math.abs(s.first - s.last) < 1 && Math.abs(s.largest - s.first) < 1 ? `${m(s.first)} every time` : `First ${m(s.first)}, highest ${m(s.largest)}`}. Interest ${m(s.interest)}${s.interest <= least + 1 && all.length > 1 ? ', the least' : ''}.`; };
   return <>
-    {stuck && <p data-testid="take-stuck" data-stop class="mt-4 max-w-prose border-l-2 border-warn pl-3 text-base text-ink text-pretty">This cash does not repay the loan in {String(plan.tenureMonths)} months, whichever way the principal is taken, because interest is paid first and too little is left for the principal. Choose one to see how much is missing and what would close it.</p>}
+    {stuck && <p data-testid="take-stuck" data-stop class="mt-4 max-w-prose border-l-2 border-warn pl-3 text-base text-ink text-pretty">This cash does not repay the loan in {String(plan.tenureMonths)} months, whichever way the principal is taken, because interest is paid first and too little is left for the principal. {same ? `${m(lefts[0])} stays unpaid at the end. ` : ''}Choose one and continue to see what would close the gap.</p>}
     <Choice<Take> name="fld-take" legend="How the principal is taken" quiet value={f.take || undefined} onChange={(take) => put({ take })}
       options={TAKE_LIST.filter((t) => regular || t === 'own').map((t) => ({ value: t, label: TAKE_WORDS[t].label, hint: <><span class="block">{TAKE_WORDS[t].hint}</span>{line(t) && <span class="num mt-1 block text-ink">{line(t)}</span>}</>, ...(seen[t] ? { aside: <PlanShape plan={seen[t]!.p} wide /> } : {}) }))} />
     {f.take === 'own' && <fieldset class="mt-6 min-w-0 border-t border-line pt-4"><legend class="sr-only">The principal for each period</legend>
@@ -127,7 +131,7 @@ export function TakeChoice({ f, put, rows }: { f: Facts; put: Put; rows: Compone
       <OwnTally f={f} plan={plan} />
       {rows}
     </fieldset>}
-    {regular && <details class="mt-6 border-t border-line pt-2" open={!!f.cover.trim()}><summary class="inline-flex min-h-11 cursor-pointer items-center text-ink">Keep a cushion for bad months</summary>
+    {regular && <details class="group mt-6 border-t border-line pt-2" open={!!f.cover.trim()}><summary class={FOLD}>Keep a cushion for bad months{CHEV}</summary>
       <div class="max-w-[12rem]"><TextField id="fld-cover" label="Cushion over each instalment" value={f.cover} onCommit={(cover) => put({ cover })} inputMode="decimal" unit="%" /></div>
       <p class={HINT}>For example, 25 means that ₹125 of cash is there for every ₹100 you pay, a DSCR of 1.25. Banks look for a cushion, because one weak month should not stop an instalment. Empty means none.</p></details>}
   </>;
@@ -168,23 +172,26 @@ function CashChart({ plan, s }: { plan: Plan; s: Schedule }) {
     const cash = plan.cash!.streams.some((x) => x.what !== 'once') ? Array.from({ length: T }, (_, i) => cashIn(plan.cash!, i + 1, plan.start)) : [];
     // A payment every few months is set against one month's cash, so both read per month.
     const pay = Array.from({ length: T }, (_, i) => { const k = i + 1, r = s.rows.find((x) => x.k === (k <= H ? k : H + Math.ceil((k - H) / every) * every));
-      const by = k <= H ? 1 : every; return r ? [r.principal / by, (r.paid - r.principal) / by] : [0, 0]; });
+      const by = k <= H ? 1 : every; return r ? [r.principal / by, Math.max(0, r.paid - r.principal) / by] : [0, 0]; });
     return { cash, pay, top: Math.max(1, ...cash, ...pay.map(([p, i]) => p + i)) };
   }, [key]);
-  const scale = chartScale([d.top]), W = 100 / T, area = (v: (i: number) => number, base: (i: number) => number) => {
+  // Three or four round marks on the scale, its unit said once in the caption.
+  const unit = chartScale([d.top]).unit, one = unit === 'crore' ? 1e7 : unit === 'lakh' ? 1e5 : 1e3, raw = d.top / one / 3, ten = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 2.5, 5, 10].map((x) => x * ten).find((x) => x >= raw)!, marks = Array.from({ length: Math.floor(d.top / one / step) + 1 }, (_, i) => +(i * step).toPrecision(6));
+  const W = 100 / T, area = (v: (i: number) => number, base: (i: number) => number) => {
     const y = (x: number) => (60 * (1 - x / (d.top * 1.06))).toFixed(3); let up = '', down = '';
     for (let i = 0; i < T; i++) { up += `${i ? 'L' : 'M'}${(i * W).toFixed(3)} ${y(v(i))}L${((i + 1) * W).toFixed(3)} ${y(v(i))}`; down = `L${((i + 1) * W).toFixed(3)} ${y(base(i))}L${(i * W).toFixed(3)} ${y(base(i))}` + down; }
     return `${up}${down}Z`; };
   const years = T / 12, gap = years > 24 ? 5 : years > 12 ? 3 : years > 6 ? 2 : 1, ticks = Array.from({ length: Math.floor(years / gap) + 1 }, (_, i) => i * gap);
   return <figure data-testid="cash-chart" class="mt-6 max-w-[44rem]">
-    <figcaption class="font-medium text-ink">{d.cash.length ? 'Your cash against what you pay, per month' : 'What you pay, per month'}</figcaption>
+    <figcaption class="font-medium text-ink">{d.cash.length ? 'Your cash against what you pay' : 'What you pay'}, in ₹ {unit} per month</figcaption>
     <div class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-muted">
       {d.cash.length > 0 && <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="inline-block h-0.5 w-4 bg-good" />Cash available</span>}
       <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="inline-block size-2.5 rounded-sm bg-marigold" />Interest</span>
       <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="inline-block size-2.5 rounded-sm bg-ink/45" />Principal</span>
     </div>
     <div aria-hidden="true" class="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-2">
-      <div class="num relative h-44 w-16 text-right text-xs text-ink-muted">{[1, 0.5, 0].map((t) => <span key={t} class="absolute right-0 -translate-y-1/2 whitespace-nowrap" style={{ top: `${(1 - t / 1.06) * 100}%` }}>{t ? chartAmount(d.top * t, scale) : '0'}</span>)}</div>
+      <div class="num relative h-44 w-8 text-right text-xs text-ink-muted">{marks.map((t) => <span key={t} class="absolute right-0 -translate-y-1/2 whitespace-nowrap" style={{ top: `${(1 - (t * one) / (d.top * 1.06)) * 100}%` }}>{t}</span>)}</div>
       <div class="relative h-44 border-b border-line">
         {H > 0 && <span class="absolute inset-y-0 left-0 border-r border-dashed border-line bg-ink/4" style={{ width: `${H * W}%` }}>{H * W > 14 && <span class="absolute left-1.5 top-1 text-xs text-ink-muted">Moratorium</span>}</span>}
         <svg viewBox="0 0 100 60" preserveAspectRatio="none" class="absolute inset-0 size-full">

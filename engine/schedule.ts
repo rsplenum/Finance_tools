@@ -622,6 +622,16 @@ function workCash(p: Plan, rows: Row[], base: number, roundI: (x: number) => num
   };
 }
 
+/** The schedule as it is truly paid when the cash cannot repay the loan: the last instalment pays what its cash allows and
+ * the rest stays as the closing balance (`cash.left`). The schedule itself when nothing is left. */
+export function asPaid(p: Plan, s: Schedule): Schedule {
+  const left = s.cash?.left ?? 0;
+  if (!(left > 0)) return s;
+  const rows = s.rows.map((r, i) => (i < s.rows.length - 1 ? r : { ...r, principal: Math.max(0, r.principal - left), paid: r.paid - left, closing: left }));
+  const { years, amounts, stretches } = summed(p, rows);
+  return { ...s, rows, years, stretches, paid: s.paid - left, last: amounts[amounts.length - 1] ?? 0, largest: Math.max(0, ...amounts) };
+}
+
 /** Each tier as worked: its EMI (the due at its first instalment, or as planned when the loan ended before it), set or
  * worked out, and its largest due above its surplus. */
 function tierLines(p: Plan, dues: number[], paid: number, lvl: number, roundUp: (x: number) => number): TierLine[] {

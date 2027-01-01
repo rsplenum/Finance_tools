@@ -37,6 +37,8 @@ export interface OfficerAsked<Id extends string = string, Q extends string = str
   id: Q; step: Id; box: string; tone: 'stop' | 'ask'; brief: string; eq?: string; says: string; question: string;
   /** Said again under the means of finance on At a glance: a limit on the loan's share that the case passes. */
   glance?: string;
+  /** What puts it right, one tap each, before Change (UX-124). */
+  fixes?: { label: string; go: () => void }[];
 }
 /** The query a tap on Review goes to: its card in the case notes, scrolled to and lit; `n` counts the taps. */
 export interface Lit { id: string; n: number }

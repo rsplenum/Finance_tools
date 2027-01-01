@@ -16,7 +16,7 @@ type Money<K extends string> = Record<K, string> & { n: Record<K, number> };
 /** `holiday`: one of the loan's holiday months, by the holiday asked, never by "no instalment yet": a quarterly loan's
  * first instalment can fall up to two months after its holiday ends (review of #327). */
 export type MonthView = Money<'opening' | 'interest' | 'principal' | 'paid' | 'closing'> & { ym: string; month: string; instalment?: number; holiday?: true };
-export type ScheduleYear = Money<'interest' | 'principal' | 'closing'> & { fy: string; months: MonthView[] };
+export type ScheduleYear = Money<'interest' | 'principal' | 'closing'> & { fy: string; months: MonthView[]; paid?: string };
 /** A month the loan's life turns on (Rahul's eighth review, point 3): its first instalment, the first month the
  * instalment repays more of the loan than it pays in interest, the month the balance is first half the loan or less,
  * and the last instalment. Months chosen from the engine's rows, never a figure worked out. */
@@ -27,9 +27,11 @@ export interface ScheduleView {
   level: string; years: ScheduleYear[];
   loan: string; interest: string; n: { loan: number; interest: number };
   /** The year table's ruled total (POL3): what is repaid and the interest over the loan, the years' printed figures adding to it. */
-  total: { principal: string; interest: string };
+  total: { principal: string; interest: string; paid?: string };
   /** Everything paid over the loan, instalments and lump sums, from the engine (the schedule tool's Total paid). */
   paid?: string;
+  /** Under the year table's total, when the principal repaid is not the loan borrowed: why (UX-124). */
+  why?: string;
   /** Instalments in all. */
   count: number;
   marks: ScheduleMark[];

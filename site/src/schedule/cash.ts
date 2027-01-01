@@ -98,8 +98,10 @@ export function cashSaid(plan: Plan, s: Schedule): CashSaid | undefined {
     const runs = (plan.runs ?? []).map((r) => `${m(r.principal as number)} × ${r.count}`).join(' + ');
     said = `Only principal reduces a loan; interest is charged on the balance and paid on top. Your principal adds up to ${runs} = ${m(own.total)}, but the loan to be repaid is ${m(own.owed)}. So ${m(c.left)} is still unpaid after ${T} months. To repay it all in ${n} equal parts, the principal has to be ${m(own.level)} each time.`;
   } else if (c.left > 0) {
-    const cash = s.rows.reduce((a, r) => a + (r.cash ?? 0), 0) + streams.reduce((a, x) => a + (x.what === 'once' ? x.amount : 0), 0);
-    said = `Interest is paid first, and only the cash left after it reduces the loan. Your cash over the loan is ${m(cash)}, but ${m(s.interest)} goes to interest, so ${m(c.left)} is still unpaid after ${T} months.`;
+    // After the moratorium alone, whose interest the cash listed does not pay; all of the cash is used when it is too little.
+    const after = s.rows.filter((r) => r.k > (plan.holidayMonths as number)), sum = (f: (r: Schedule['rows'][number]) => number) => after.reduce((a, r) => a + f(r), 0);
+    const principal = sum((r) => r.principal + (r.prepaid ?? 0)), used = sum((r) => r.paid + (r.prepaid ?? 0));
+    said = `Interest is paid first, and only the cash left after it reduces the loan. Your cash${(plan.cash.cover ?? 1) > 1 ? ', less the cushion,' : ''} adds up to ${m(used)}. Interest takes ${m(used - principal)} of it, which leaves ${m(principal)} to repay a loan of ${m(s.base)}. So ${m(c.left)} is still unpaid after ${T} months.`;
   }
   if (cut && lim) notes.push(`An instalment cannot be more than the cash available. The first instalment’s cash is ${m(lim.cash)} and its interest is ${m(lim.interest)}, which leaves at most ${m(lim.first)} for principal. Where your principal is more than the cash allows, we have taken only what it allows.`);
   if (c.unpaid.length) notes.push(`In ${c.unpaid.length === 1 ? monthName(plan.start, c.unpaid[0]) : `${c.unpaid.length} instalments, from ${monthName(plan.start, c.unpaid[0])}`}, the cash does not cover the interest. The unpaid ${m(c.unpaidInterest)} is added to the loan, so the loan grows and interest is charged on it too. A longer moratorium, or more cash in those months, avoids it.`);

@@ -4,7 +4,7 @@
  * engine's, only formatted (rule 12).
  */
 import { parseAmount } from '../../../engine/parse';
-import { compared, count, isSchedule, isLevel, repaymentSchedule, repaymentYears, tierAim, tierLargest, type Every, type Kind, type TierAim, tierTyped, type Need, type Plan, type Schedule, type TierLine, type TierSet } from '../../../engine/schedule';
+import { asPaid, compared, count, isSchedule, isLevel, repaymentSchedule, repaymentYears, tierAim, tierLargest, type Every, type Kind, type TierAim, tierTyped, type Need, type Plan, type Schedule, type TierLine, type TierSet } from '../../../engine/schedule';
 import { checkLargest, checkSchedule } from '../../../engine/schedule-check';
 import { scheduleMisfits, type ScheduleMisfit } from '../../../engine/schedule-links';
 import { castWithTotal, sum } from '../../../engine/cast';
@@ -330,10 +330,11 @@ export function answerOf(f: Facts): Answer | { needs: Need[]; plan: Plan } {
     if (r && 'needs' in r && r.needs.some((x) => x !== 'tierSurplus')) return { needs: r.needs, plan };
     if (r && 'amount' in r && r.amount > 0) { largest = r.amount; more = checkLargest(r.plan, r.amount, r.pay); plan = { ...r.plan, exact: plan.exact }; }
   }
-  const s = repaymentSchedule(plan);
-  if (!isSchedule(s)) return { needs: s.needs, plan };
-  const m = mostOf(f);
-  const blocked = [...more, ...(m?.blocked ?? []), ...checkSchedule(plan, s)], exact = Boolean(plan.exact), kind = plan.kind as Kind, every = EVERY_WORD[plan.every as Every];
+  const made = repaymentSchedule(plan);
+  if (!isSchedule(made)) return { needs: made.needs, plan };
+  // Checked as worked, then shown as it is paid: what the cash leaves unpaid is a balance, never a last instalment.
+  const m = mostOf(f), s = asPaid(plan, made);
+  const blocked = [...more, ...(m?.blocked ?? []), ...checkSchedule(plan, made)], exact = Boolean(plan.exact), kind = plan.kind as Kind, every = EVERY_WORD[plan.every as Every];
   const st = s.stretches, many = (n: number) => (n === 1 ? `1 ${every}` : `${n} ${every === 'half year' ? 'half years' : `${every}s`}`);
   const instalments = st.length <= 4
     ? st.map((x, i) => `${shown(x.amount, exact)}${i === 0 ? ` per ${every}` : ''}${x.to > x.from || i === 0 ? ` for ${many(x.to - x.from + 1)}` : ''}`).join(', then ')
@@ -345,7 +346,7 @@ export function answerOf(f: Facts): Answer | { needs: Need[]; plan: Plan } {
   if (s.added) notes.push(`The moratorium interest, ${shown(s.added, exact)}, is added to the loan: the instalments repay ${shown(s.base, exact)}.`);
   if (plan.interestMonthly && !isLevel(kind) && (plan.every as number) > 1) notes.push('Interest is paid every month; the principal falls with each instalment.');
   // Against an EMI and without the prepayments: the engine's differences (engine/schedule.ts `compared`), only said here.
-  const c = compared(plan, s), e = c.emi, changes = plan.prepay?.length || plan.rates?.length ? ', with the same lump sums and rate changes' : '';
+  const c = compared(plan, made), e = s.cash?.left ? undefined : c.emi, changes = plan.prepay?.length || plan.rates?.length ? ', with the same lump sums and rate changes' : '';
   const vsEmi = e && {
     interest: e.interest,
     text: Math.abs(e.more) < 0.5 ? `The same interest as an EMI on this loan${changes}.`
@@ -362,25 +363,30 @@ export function viewOf(s: Schedule, plan: Plan, level: string): ScheduleView {
   const exact = Boolean(plan.exact), ym = (k: number) => String(k);
   const m = (r: Schedule['rows'][number]) => ({
     ym: ym(r.k), month: r.month ? monthShort(r.month) : `Month ${r.k}`,
-    opening: words(r.opening, exact), interest: words(r.interest, exact), principal: words(r.principal, exact), paid: words(r.paid, exact), closing: words(r.closing, exact),
-    n: { opening: r.opening, interest: r.interest, principal: r.principal, paid: r.paid, closing: r.closing },
+    opening: words(r.opening, exact), interest: words(r.interest, exact), principal: words(r.principal + (r.prepaid ?? 0), exact), paid: words(r.paid + (r.prepaid ?? 0), exact), closing: words(r.closing, exact),
+    n: { opening: r.opening, interest: r.interest, principal: r.principal + (r.prepaid ?? 0), paid: r.paid + (r.prepaid ?? 0), closing: r.closing },
     ...(r.instalment ? { instalment: r.instalment } : {}), ...(r.k <= (plan.holidayMonths ?? 0) ? { holiday: true as const } : {}),
   });
   const paying = s.rows.filter((r) => r.instalment), loan = plan.amount as number;
   const mark = (kind: ScheduleMark['kind'], r?: Schedule['rows'][number]): ScheduleMark[] => (r ? [{ kind, ym: ym(r.k), month: r.month ? monthShort(r.month) : `Month ${r.k}` }] : []);
   const first = paying[0], cross = paying.find((r) => r.principal > r.interest), half = paying.find((r) => r.closing <= loan / 2);
   // The ruled total (POL3): to the rupee the years cast (engine/cast.ts) and add to it; to the paisa when asked exact.
-  const rp = castWithTotal(s.years.map((y) => y.principal)), ip = castWithTotal(s.years.map((y) => y.interest));
+  // A lump sum repays the loan too, so it is in the year's principal and in what the year paid: each balance follows.
+  const ps = s.years.map((y) => y.principal + (y.prepaid ?? 0)), is = s.years.map((y) => y.interest), pd = s.years.map((y) => y.paid + (y.prepaid ?? 0));
+  const rp = castWithTotal(ps), ip = castWithTotal(s.years.map((y) => y.interest));
   const col = (c: { parts: number[]; total: number }, xs: number[], k?: number) => (exact ? words(k === undefined ? sum(xs) : xs[k], true) : inr(k === undefined ? c.total : c.parts[k]));
-  const ps = s.years.map((y) => y.principal), is = s.years.map((y) => y.interest);
+  const pp = castWithTotal(pd), left = s.cash?.left ?? 0;
+  const why = left > 0 ? `The principal repaid is ${shown(left, exact)} less than the loan, because that much is still unpaid.`
+    : s.added > 0 ? `The principal repaid is ${shown(s.added, exact)} more than the ${shown(loan, exact)} borrowed, because the moratorium’s interest was added to the loan.` : undefined;
   return {
+    ...(why ? { why } : {}),
     level: `${level}.`, loan: words(loan, exact), interest: words(s.interest, exact), paid: words(s.paid + s.prepaid, exact), n: { loan, interest: s.interest }, count: s.count,
-    total: { principal: col(rp, ps), interest: col(ip, is) },
+    total: { principal: col(rp, ps), interest: col(ip, is), paid: col(pp, pd) },
     marks: [...mark('first', first), ...(cross && cross !== first ? mark('cross', cross) : []), ...mark('half', half), ...mark('last', paying[paying.length - 1])]
       .sort((a, b) => Number(a.ym) - Number(b.ym)),
     years: s.years.map((y, k) => ({
-      fy: y.year, interest: col(ip, is, k), principal: col(rp, ps, k), closing: words(y.closing, exact),
-      n: { interest: y.interest, principal: y.principal, closing: y.closing },
+      fy: y.year, interest: col(ip, is, k), principal: col(rp, ps, k), paid: col(pp, pd, k), closing: words(y.closing, exact),
+      n: { interest: y.interest, principal: ps[k], closing: y.closing },
       months: s.rows.filter((r) => r.year === y.year).map(m),
     })),
   };
