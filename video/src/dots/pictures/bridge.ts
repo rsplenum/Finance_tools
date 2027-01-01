@@ -97,12 +97,16 @@ export const loadAt = (road: (x: number) => number, x: number, R: number) => { c
 
 /* ——— the two banks of the river ——— */
 /** The near bank and the printing works that wants the loan: rollers turn, paper runs through, sheets pile up. */
-export function works(c: C, P: Pal, t: number, sheets = 6, dx = 0) {
-  box(c, -3000, -LAND, 3000 + LEFT, 700, 40, P.land); box(c, -3000, -LAND, 3000 + LEFT, 34, 17, P.grass); const x = -960 + dx, y = -LAND + 6;
+export function works(c: C, P: Pal, t: number, sheets = 6, dx = 0) { bank(c, P); plant(c, t, sheets, dx); trees(c, P, dx); }
+/** The near bank: the land and its grass. */
+function bank(c: C, P: Pal) { box(c, -3000, -LAND, 3000 + LEFT, 700, 40, P.land); box(c, -3000, -LAND, 3000 + LEFT, 34, 17, P.grass); }
+const trees = (c: C, P: Pal, dx: number) => { const y = -LAND + 6; tree(c, -350 + dx, y, 210, P.near === mint2 ? green3 : P.grass, green2); tree(c, -1050 + dx, y, 260, P.grass, green2); };
+function plant(c: C, t: number, sheets: number, dx: number) {
+  const x = -960 + dx, y = -LAND + 6;
   for (let i = 0; i < 4; i++) poly(c, [[x + i * 130, y - 300], [x + i * 130 + 130, y - 300], [x + i * 130 + 130, y - 384]], i % 2 ? indigo3 : indigo2); block(c, x, y - 306, 520, 306, 10, indigo, indigo2, 14); box(c, x + 62, y - 262, 396, 204, 102, ink);
   inside(c, () => c.roundRect(x + 62, y - 262, 396, 204, 102), () => { box(c, x + 62, y - 92, 396, 40, 0, ink3); const a = t * 3, roll = (X: number, Y: number, r: number, k: number, col: string, dk: string) => { ball(c, X, Y, r, col, dk, 0.14); for (let i = 0; i < 5; i++) dot(c, X + Math.cos(a * k + (i / 5) * TAU) * r * 0.62, Y + Math.sin(a * k + (i / 5) * TAU) * r * 0.62, r * 0.11, dk); dot(c, X, Y, r * 0.2, ink); };
     line(c, [[x + 130, y - 218], [x + 232, y - 166], [x + 340, y - 166], [x + 420, y - 112]], 8, white); roll(x + 128, y - 168, 50, 1, mist, mist2); roll(x + 236, y - 206, 36, -1.4, amber, amber2); roll(x + 236, y - 130, 36, 1.4, mint, mint2); roll(x + 322, y - 200, 28, -1.8, '#EC6455', red2); roll(x + 322, y - 138, 28, 1.8, mist, mist2); for (let i = 0; i < sheets; i++) box(c, x + 378, y - 96 - i * 8, 62, 5, 2, i % 2 ? white : mist); });
-  box(c, x + 470, y - 120, 2, 120, 0, indigo2); tree(c, -350 + dx, y, 210, P.near === mint2 ? green3 : P.grass, green2); tree(c, -1050 + dx, y, 260, P.grass, green2);
+  box(c, x + 470, y - 120, 2, 120, 0, indigo2);
 }
 /** The far bank, with the bank itself: a round hall of pillars, and the barrier that lifts when the figures pass. */
 export function farSide(c: C, x: number, P: Pal, lift = 0, door = 0) {
@@ -122,7 +126,7 @@ export function landing(c: C, x: number, P: Pal, says: string) {
 /** The bank before the bridge: the works that wants the loan, then the bank, then the barrier across the way on to the road. */
 export const GATEWAY = { hall: -1165, officer: -872, wait: -660, bar: -296 };
 export function nearGate(c: C, P: Pal, t: number, lift: number, door: number) {
-  works(c, P, t, 6, -980); const y = -LAND + 6; hall(c, GATEWAY.hall, y, door, 'Bank'); c.save(); c.translate(GATEWAY.bar, y); c.scale(0.72, 0.72); barrier(c, -74, 0, lift); c.restore();
+  bank(c, P); trees(c, P, -1010); const y = -LAND + 6; hall(c, GATEWAY.hall, y, door, 'Bank'); c.save(); c.translate(GATEWAY.bar, y); c.scale(0.72, 0.72); barrier(c, -74, 0, lift); c.restore();
 }
 /** The barrier at the bank's end: a striped arm on a post. */
 export function barrier(c: C, x: number, y: number, lift: number) {
@@ -160,7 +164,7 @@ export function world(c: C, { sun = true, line: asks = 1, v, P, k, months, t, fa
 export function tag(c: C, x: number, y: number, s: string, k: number, ok = true) { if (k <= 0) return; c.save(); c.translate(x, y); c.scale(k, k); line(c, [[0, 0], [0, 34]], 5, ink); block(c, -72, -72, 144, 82, 22, ok ? green3 : red, ok ? green : red2, 9); fig(c, s, 0, -18, 56, white, { align: 'center', weight: 700, run: false }); c.restore(); }
 /** One of the tool's questions on a board let down from the top of the frame: what it asks, and the answer as it is typed. */
 export function board(c: C, x: number, y: number, w: number, ask: string, said: string[], typed: number, t: number, on: number, off: number, step: number) {
-  if (t < on || t > off + 0.5) return { x: 0, y: 0 }; const d = spring(t, on, 0.95, 5), up = at(t, off, off + 0.45), Y = mix(-340, y, d) - 520 * up ** 2, a = Math.sin((t - on) * 4.2) * 0.02 * Math.exp(-(t - on) * 1.5), h = 236; c.save(); c.translate(x + w / 2, -60); c.rotate(a); c.translate(-x - w / 2, 60);
+  if (t < on || t > off + 1.5) return { x: 0, y: 0 }; const d = spring(t, on, 0.95, 5), up = at(t, off, off + 0.45), Y = mix(-340, y, d) - 520 * up ** 2, a = Math.sin((t - on) * 4.2) * 0.02 * Math.exp(-(t - on) * 1.5), h = 236; c.save(); c.translate(x + w / 2, -60); c.rotate(a); c.translate(-x - w / 2, 60);
   for (const q of [x + 90, x + w - 90]) { box(c, q - 4, -700, 8, 700 + Y + 16, 0, ink); dot(c, q, Y + 20, 13, ink); } block(c, x, Y, w, h, 30, white, mist2, 12); box(c, x, Y, w, 82, 30, indigo); box(c, x, Y + 40, w, 42, 0, indigo); word(c, ask, x + 40, Y + 57, 48, white); for (let i = 0; i < 3; i++) { const q = x + w - 52 - (2 - i) * 40; dot(c, q, Y + 41, 14, i < step ? mint : indigo2); if (i < step) tick(c, q, Y + 41, 13, 4, green, 1); else if (i === step) dot(c, q, Y + 41, 7, white); }
   let X = x + 40, left = typed, cur = X; const S = 104; for (const q of said) { const n = Math.min(q.length, Math.max(0, Math.floor(left))); left -= q.length; if (n > 0) { cur = X + fig(c, q.slice(0, n), X, Y + 184, S, ink, { run: false }) + 14; } X += fig(c, q, X, -9000, S, ink, { run: false }) + 84; } c.restore(); return { x: cur, y: Y + 148 };
 }

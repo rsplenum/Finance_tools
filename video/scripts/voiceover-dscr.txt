@@ -1,43 +1,21 @@
-Can your business repay the loan, every year?
+Can your business repay a loan every single year?
 
-Think of the loan as a bridge.
+Think of a term loan as a bridge.
 
-Enter last year's profit, and the first pier fills with cash.
+Enter last year's profit and the first pier fills with cash. Add expected growth and the later years build out too. Now bring in the loan: 40 lakh at 11% for 5 years.
 
-Add your growth, and the later years fill too.
+Each pier is one year's cash. Red is that year's instalments, white is the 25% cushion banks insist on.
 
-Then the loan. Forty lakh, at eleven percent, over five years.
+Here, year 2 falls short by over 1 lakh rupees at 1.14, below the 1.25 benchmark.
 
-Each pier is one year's cash.
+One tap fixes the structure, 7 years instead of 5, or slide any lever and watch the bridge respond. Now every year holds with the tightest year at 1.46.
 
-Red is what you must repay that year.
+Compare EMI, stepped and equal principal side by side. Equal principal saves the most interest, yet still breaks the benchmark in year 2.
 
-White is the cushion banks ask for, in case a year goes badly.
+Now stress test the plan. Rates rise two points, it holds. Profit drops 10%, it still holds.
 
-Here, the second year falls short, by over one lakh rupees.
+Numbers alone do not clear the gate. Before signing off, a credit officer checks what sits outside the P&L, like monthly partner drawings. ArthaGanit flags those questions upfront, so both your lowest and average DSCR clear the benchmark.
 
-Its DSCR is one point one four. Banks ask for one point two five.
+As the loan crosses, every pier turns into a bank-ready DSCR statement, ready to download in PDF, Word or editable Excel.
 
-One tap finds a plan that works. Seven years, instead of five.
-
-Or slide any figure, and watch the bridge change.
-
-Now every year passes. The lowest is one point four six.
-
-Here are three ways to repay, side by side.
-
-Equal principal costs the least interest. But one year falls short.
-
-What if the rate rises by two points? It holds.
-
-What if profit falls by ten percent? It still holds.
-
-The tool lists what your bank may ask, so you can prepare your answers.
-
-The lowest year and the average both meet what banks ask for.
-
-Your statement is ready for the bank, in PDF, Word and Excel.
-
-Artha Ganit dot com.
-
-Test your loan before the bank does.
+arthaganit.com. Know your loan before the bank does.

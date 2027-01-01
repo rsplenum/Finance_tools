@@ -20,7 +20,7 @@ node scripts/dots.mjs look <film> <folder> 0:11:4 --sheet 8 --cell 400     # fou
 node scripts/dots.mjs look <film> <folder> 5.1,7.6 --w 1600                # single moments, large
 node scripts/dots.mjs film <film> <folder> --sound voice.mp4 --as name     # the film: 1600 x 900 at 60 a second, a phone copy, a poster
 node scripts/sound.mjs src/dots/films/dscr-sound.json   # lays each line of a recorded voice at its second of the film, and shortens the music on the beat
-node scripts/mix.mjs sound.m4a --seconds 89.83 --under 6 --duck 1.5 --music public/audio/dscr-music.wav [--voice public/audio/dscr-voice.wav --at 0]   # a film’s own sound, for --sound
+node scripts/mix.mjs sound.m4a --seconds 88 --music public/audio/dscr-music.wav [--voice public/audio/dscr-voice.wav --at 0 --sheet src/dots/films/dscr-sound.json]   # a film’s own sound, for --sound; the sheet’s `levels` say how loud the music is under the voice and before and after it
 node scripts/dots.mjs still <film> <file.png> 7.6 --w 3200                 # one sharp picture for a page, a post or a cover
 ```
 
@@ -35,6 +35,7 @@ node scripts/dots.mjs still <film> <file.png> 7.6 --w 3200                 # one
 - **One world, one camera.** Rooms and streets are larger than the frame, and the camera goes through them (`look`, `camera`, `travel`), so the film is never a row of slides.
 - **No captions, and nothing over the picture** (Rahul, 01-01-2027). A film’s words are drawn in it, at the top or beside the thing they name, never along the bottom. No subtitle file is given to a player, and a page’s buttons stand under the picture.
 - **Letters**: Inter for words and figures, Anek for the name alone. On a 1600 wide frame nothing that must be read is under 40, so it holds on a phone.
+- **How words come and go**: a film sets `manner.soft = true`, and each word rises a little and fades whole. Nothing is masked, so a stopped frame never shows half a letter. The line before is gone (0.24 s after its `off`) before the next one starts, and before anything passes where it stood (Rahul, 01-01-2027, UX-133).
 - **Time**: a line of words stays its letters ÷ 15 seconds, and one more second. A figure that pays something off holds about 2 seconds, with something still moving beside it.
 
 ## Lines that do not bend

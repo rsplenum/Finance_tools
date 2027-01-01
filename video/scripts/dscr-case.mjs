@@ -11,7 +11,7 @@ import { engine } from './engine.mjs';
 const e = await engine(), [ex, model, officer, plan, dscr] = await Promise.all(['site/src/dscr/examples.ts', 'site/src/dscr/model.ts', 'engine/dscr-officer.ts', 'engine/dscr-plan.ts', 'engine/dscr.ts'].map(e.load));
 const c = model.dscrCaseOf(ex.running(ex.PRESS, '2026-12').s), was = officer.seatRead(c), stance = officer.dscrMakeItWork(c).find((s) => s.id === 'balanced'), seat = stance.seat;
 if (stance.moves.length !== 1 || stance.moves[0].id !== 'tenure' || !stance.works) throw new Error('the plan moves more than the tenure: the film\'s story no longer fits');
-const read = (r) => ({ rows: r.statement.rows.map((y) => [Math.round(y.available), Math.round(y.service)]), low: r.statement.minimum.dscr, year: r.statement.minimum.fy, average: dscr.testedAverage(r.statement) });
+const read = (r) => ({ rows: r.statement.rows.map((y) => [Math.round(y.available), Math.round(y.service)]), low: r.statement.minimum.dscr, year: r.statement.minimum.fy, average: r.statement.average });
 const run = (s, press) => read(officer.runSeat(c, s, press)), end = officer.runSeat(c, seat), span = (n, f) => Array.from({ length: n }, (_, i) => f(i));
 const all = {
   typed: { profit: Number(ex.PRESS.books.pbt.replace(/,/g, '')), growth: was.growth, loan: was.amount, rate: was.ratePct, tenure: was.tenure },

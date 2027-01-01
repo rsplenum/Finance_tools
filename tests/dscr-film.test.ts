@@ -6,7 +6,6 @@
  */
 import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync, statSync } from 'node:fs';
-import { testedAverage } from '../engine/dscr';
 import { dscrMakeItWork, dscrMethods, dscrOfficerQueries, runSeat, seatRead } from '../engine/dscr-officer';
 import { cashShort } from '../engine/dscr-plan';
 import { PRESS, running } from '../site/src/dscr/examples';
@@ -25,8 +24,9 @@ describe('FILM-DSCR: the film says what the engine says', () => {
     expect(film.typed).toMatchObject({ loan: seatRead(c).amount, rate: seatRead(c).ratePct, tenure: seatRead(c).tenure, growth: seatRead(c).growth });
     expect(film.plan).toEqual({ name: plan.label, tenure: plan.seat.tenure });
     expect(film.short).toBe(Math.round(cashShort(was.statement, c.target, c.def)!.lowest!.amount));
+    // The average is the one its statement prints: all the cash over all the instalments of the years in its table (Rahul, UX-133).
     for (const [run, t] of [[was, film.tenures[0]], [end, film.tenures.at(-1)], [runSeat(c, plan.seat, { ratePoints: 2 })!, film.rates.at(-1)], [runSeat(c, plan.seat, { profitPct: 10 })!, film.profits.at(-1)]] as const) {
-      expect(t.low).toBeCloseTo(run.statement.minimum!.dscr, 9); expect(t.average).toBeCloseTo(testedAverage(run.statement)!, 9);
+      expect(t.low).toBeCloseTo(run.statement.minimum!.dscr, 9); expect(t.average).toBeCloseTo(run.statement.average!, 9); expect(t.average).toBeCloseTo(t.rows.reduce((n: number, r: number[]) => n + r[0], 0) / t.rows.reduce((n: number, r: number[]) => n + r[1], 0), 5);
       expect(t.rows).toEqual(run.statement.rows.map((y) => [Math.round(y.available), Math.round(y.service)]));
     }
     expect(film.methods.map((m: { style: string; interest: number; meets: boolean }) => [m.style, m.interest, m.meets])).toEqual(dscrMethods(c, plan.seat).map((m) => [m.style, Math.round(m.interest), m.meets]));

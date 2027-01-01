@@ -4,7 +4,7 @@
  * heard as if through a wall, and comes back whole on the moment it ends. `even` brings a track’s soft parts up towards its loud ones.
  *
  *   node scripts/sound.mjs src/dots/films/dscr-sound.json
- *   node scripts/mix.mjs <out.m4a> --seconds 89.83 --music public/audio/dscr-music.wav --voice public/audio/dscr-voice.wav --at 0
+ *   node scripts/mix.mjs <out.m4a> --seconds 88 --music public/audio/dscr-music.wav --voice public/audio/dscr-voice.wav --at 0 --sheet src/dots/films/dscr-sound.json
  *
  * A cut falls in the quiet between two lines, with 0.1 s of it kept on each side and faded, so no word is touched (UX-121). The
  * recordings stay in `public/audio/`, which git leaves out.
