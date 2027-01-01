@@ -69,7 +69,7 @@ export const renewalState = (s: CmaState): CmaState => ({ ...typedIn(s, RENEWAL,
 export { ASSUMED_SET, ASSUMPTIONS, HEADS, YEARS };
 
 export const amountOf = (t: string) => (t.trim() ? parseAmount(t) : undefined);
-export const tidyAmount = (t: string) => { const n = amountOf(t); return n === undefined ? t : inr(n, Number.isInteger(n) ? 0 : 2); };
+export { tidyAmount } from '../money';
 /** The years as the page heads its columns: the year, and audited, estimate or projection. */
 export const columnsOf = (startYear: number) => { const fy = fyLabels(startYear); return YEARS.map((y) => ({ id: y.id, fy: fy[y.id], kind: y.kind as YearKind })); };
 

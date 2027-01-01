@@ -7,7 +7,7 @@ import { cashIn, streamAt, type CashWhat, type Take } from '../../../engine/cash
 import { cashLimits, ownPrincipal } from '../../../engine/cash-ways';
 import { asPaid, isSchedule, repaymentSchedule, type Plan, type Schedule } from '../../../engine/schedule';
 import { inr } from '../../../engine/util';
-import { chartScale } from '../money';
+import { chartScale, tidyAmount } from '../money';
 import { BUTTON, Choice, HINT, LABEL, LINK_BUTTON, TextField } from '../fields';
 import { cashRow, MONTH_NAMES, rowSaid, streamsOf, TAKE_LIST, TAKE_WORDS, WHAT_WORDS, type CashRow, type CashSaid } from './cash';
 import { monthsOf, planOf, shown, type Facts } from './model';
@@ -22,6 +22,10 @@ export const CHEV = <svg aria-hidden="true" viewBox="0 0 16 16" class="size-4 sh
 const WHATS = Object.keys(WHAT_WORDS) as CashWhat[];
 const startMonth = (f: Facts) => planOf(f).start;
 
+/** How much of the cash to leave unused, for every way of finding the schedule or the loan. */
+const Cushion = ({ f, put }: { f: Facts; put: Put }) => <details class="group mt-6 border-t border-line pt-2" open={!!f.cover.trim()}><summary class={FOLD}>Keep a cushion for bad months{CHEV}</summary>
+      <div class="max-w-[12rem]"><TextField id="fld-cover" label="Cushion over each instalment" value={f.cover} onCommit={(cover) => put({ cover })} inputMode="decimal" unit="%" /></div>
+      <p class={HINT}>For example, 25 means that ₹125 of cash is there for every ₹100 you pay, a DSCR of 1.25. Banks look for a cushion, because one weak month should not stop an instalment. Empty means none.</p></details>;
 /** The sources of cash, in the order they come. `remove` and `gone` are the page's own, so Undo works as on every list. */
 export function CashRows({ f, put, remove, gone, added }: { f: Facts; put: Put; remove: (k: number, name: string) => ComponentChildren; gone: ComponentChildren; added: () => void }) {
   const rows = f.cash, H = monthsOf(f.holiday) ?? 0, T = monthsOf(f.tenure), streams = streamsOf(rows, H, T), start = startMonth(f);
@@ -38,7 +42,7 @@ export function CashRows({ f, put, remove, gone, added }: { f: Facts; put: Put; 
             {rows.length > 1 && remove(k, `${w.label.toLowerCase()} ${k + 1}`)}
           </div>
           <div class="grid grid-cols-[minmax(0,11rem)_minmax(0,8.5rem)] gap-x-3 gap-y-4">
-            <TextField id={id('amount')} label={w.amount} value={r.amount} onCommit={(amount) => set(k, { amount })} inputMode="decimal" unit="₹" said={bad} />
+            <TextField id={id('amount')} label={w.amount} value={r.amount} onCommit={(amount) => set(k, { amount })} inputMode="decimal" unit="₹" tidy={tidyAmount} said={bad} />
             {regular && <TextField id={id('for')} label="For how long" value={r.for} onCommit={(t) => set(k, { for: t })} inputMode="numeric" unit="months" />}
             {r.what === 'freed' && <TextField id={id('left')} label="EMIs left" value={r.left} onCommit={(left) => set(k, { left })} inputMode="numeric" />}
             {r.what === 'once' && <TextField id={id('from')} label="Loan month" value={r.from} onCommit={(from) => set(k, { from })} inputMode="numeric" />}
@@ -68,6 +72,7 @@ export function CashRows({ f, put, remove, gone, added }: { f: Facts; put: Put; 
         onClick={() => { added(); const blankFirst = rows.length === 1 && !rows[0].amount.trim() && w !== 'income'; put({ cash: blankFirst ? [cashRow(w)] : [...rows, cashRow(w)] }); }}>Add {ADD[w]}</button>)}</div>
     </fieldset>
     {seasonal && <div class="mt-6 max-w-[14rem]"><TextField id="fld-cash-start" type="month" label="Month the loan is disbursed" value={f.start} onCommit={(start) => put({ start })} hint="It places the season on the calendar." /></div>}
+    {rows.some((r) => r.what !== 'once') && <Cushion f={f} put={put} />}
     <CashShape plan={planOf(f)} />
   </div>;
 }
@@ -152,9 +157,6 @@ export function TakeChoice({ f, put, rows }: { f: Facts; put: Put; rows: Compone
       <OwnTally f={f} plan={plan} />
       {rows}
     </fieldset>}
-    {regular && <details class="group mt-6 border-t border-line pt-2" open={!!f.cover.trim()}><summary class={FOLD}>Keep a cushion for bad months{CHEV}</summary>
-      <div class="max-w-[12rem]"><TextField id="fld-cover" label="Cushion over each instalment" value={f.cover} onCommit={(cover) => put({ cover })} inputMode="decimal" unit="%" /></div>
-      <p class={HINT}>For example, 25 means that ₹125 of cash is there for every ₹100 you pay, a DSCR of 1.25. Banks look for a cushion, because one weak month should not stop an instalment. Empty means none.</p></details>}
   </>;
 }
 /** What the periods have to cover, and the most principal the first instalment's cash leaves: said before a figure is typed. */

@@ -20,8 +20,8 @@ const Line = ({ part, whole, on }: { part: number; whole: number; on: boolean })
 /** The ways of paying the same cash, each with its largest loan: one tap shows that way's schedule. */
 export function MostRanks({ said, put }: { said: MostSaid; put: Set }) {
   const top = Math.max(...said.ranks.map((r) => r.amount));
-  return <fieldset data-testid="most-ranks" class="min-w-0"><legend class={H3}>The maximum loan, by how you repay</legend>
-    <p class="mt-1 max-w-prose text-sm text-ink-muted text-pretty">The cash is the same in each. Choose one to see its schedule.</p>
+  return <fieldset data-testid="most-ranks" class="mt-10 min-w-0"><legend class="text-lg font-semibold text-ink">The maximum loan, by how you repay</legend>
+    <p class="mt-1 max-w-prose text-sm text-ink-muted text-pretty">The same cash repays a different loan under each method. Choose one to see its schedule.</p>
     <div class="mt-3 grid max-w-[36rem] gap-2">{said.ranks.map((r) => <label key={r.take} class={`block cursor-pointer rounded-card border bg-field px-4 py-3 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus ${r.take === said.take ? 'border-ink' : 'border-line hover:border-ink'}`}>
       <input type="radio" name="most-take" value={r.take} checked={r.take === said.take} onChange={() => put((x) => ({ ...x, take: r.take }))} class="sr-only" />
       <span class="flex flex-wrap items-baseline justify-between gap-x-4"><span class="text-ink">{r.label}</span><span class="num font-semibold text-ink">₹{inr(r.amount)}</span></span>
@@ -35,7 +35,7 @@ function Sources({ said }: { said: MostSaid }) {
   if (said.sources.length < 2) return null;
   const top = Math.max(...said.sources.map((x) => x.worth));
   return <section data-testid="most-sources"><h3 class={H3}>What each source of cash supports</h3>
-    <p class="mt-1 max-w-prose text-sm text-ink-muted text-pretty">This is the loan each one repays with its interest. Cash that comes later supports less, because the loan is charged interest until then.</p>
+    <p class="mt-1 max-w-prose text-sm text-ink-muted text-pretty">This is the loan each source can repay, with interest. The same cash supports a smaller loan when it starts later, because interest is charged until then.</p>
     <ul class="mt-3 grid max-w-[36rem] gap-4">{said.sources.map((x, i) => <li key={i}>
       <p class="flex flex-wrap items-baseline justify-between gap-x-4 text-ink"><span>{x.label}</span><span class="num font-semibold">₹{inr(x.worth)}</span></p>
       <p class="text-sm text-ink-muted">{x.what}</p><Line part={x.worth} whole={top} on={false} /></li>)}</ul>
@@ -54,9 +54,9 @@ function Moves({ said, f, plan, put, head }: On & { head: string }) {
 export function MostRest(x: On) {
   return <div data-testid="most-rest">
     <Sources said={x.said} />
-    <Moves {...x} head="What would raise it" />
+    <Moves {...x} head="How to get a larger loan" />
     <p class="mt-10 flex flex-wrap items-center gap-x-3 gap-y-1"><button type="button" data-testid="most-keep" class={LINK_BUTTON} onClick={() => x.put((f) => ({ ...f, amount: inr(x.said.amount), take: x.said.take, find: '' }))}>Use ₹{inr(x.said.amount)} as the loan amount</button>
-      <span class="basis-full text-sm text-ink-muted text-pretty sm:basis-0 sm:grow">You can then borrow less, or change how the principal is paid.</span></p>
+      <span class="basis-full text-sm text-ink-muted text-pretty sm:basis-0 sm:grow">You can then enter a smaller loan, or decide how much principal to pay.</span></p>
   </div>;
 }
 

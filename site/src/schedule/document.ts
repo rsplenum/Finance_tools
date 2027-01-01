@@ -57,7 +57,7 @@ function scheduleDocWhole(a: Answer | undefined, today: string): Doc | undefined
   if (!a || a.blocked.length) return undefined;
   const { s, plan } = a, exact = Boolean(plan.exact), every = EVERY_WORD[plan.every as 1];
   const facts: [string, string][] = [
-    ['Loan amount', `₹${inr(plan.amount as number)}${a.largest !== undefined ? ', the maximum repayable in tiers' : ''}`], ['Rate of interest', `${plan.ratePct}% p.a.`],
+    ['Loan amount', `₹${inr(plan.amount as number)}${a.cashMost ? ', the maximum loan supported by the cash available' : a.largest !== undefined ? ', the maximum repayable in tiers' : ''}`], ['Rate of interest', `${plan.ratePct}% p.a.`],
     ['Total tenure', `${plan.tenureMonths} months, including any moratorium`],
     ['Moratorium', plan.holidayMonths ? `${plan.holidayMonths} months, interest ${plan.holidayInterest === 'added' ? 'capitalised' : 'serviced monthly'}` : 'None'],
     ['Mode of repayment', `${MODE(a.kind)}, one instalment every ${every}${plan.interestMonthly && every !== 'month' && !isLevel(a.kind) ? ', interest serviced monthly' : ''}`],

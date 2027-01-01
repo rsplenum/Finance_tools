@@ -18,7 +18,7 @@ import { termWords } from '../term';
 import { scheduleChart } from '../worked/schedule';
 import type { ReviewLine } from '../worked/Review';
 import type { ScheduleMisfit } from '../../../engine/schedule-links';
-import { answerOf, example, KIND_WORDS, monthsOf, shown, type Answer, type Facts } from './model';
+import { answerOf, example, KIND_WORDS, monthsOf, peakOf, shown, type Answer, type Facts } from './model';
 
 /** The answer a misfit is said under, and its first box. */
 const MISFIT_LINE: Record<ScheduleMisfit['field'], [line: string, box: string]> = {
@@ -69,9 +69,11 @@ export function scheduleGlance(a: Answer): Part {
   const blocks: Block[] = [
     { kind: 'title', text: 'Schedule at a glance', small: true },
     { kind: 'figures', items: [
+      ...(a.cashMost ? [{ label: 'Maximum loan', value: shown(a.cashMost.amount, exact) }] : a.cash && a.cash.left > 0 ? [{ label: 'Unpaid at the end', value: shown(a.cash.left, exact) }] : []),
       { label: 'Total interest', value: `₹${a.view.interest}` },
       ...(a.view.paid ? [{ label: 'Total repayment', value: `₹${a.view.paid}` }] : []),
       { label: 'Number of instalments', value: String(a.view.count) },
+      ...(peakOf(a.s, p) !== undefined ? [{ label: 'Largest instalment', value: shown(a.s.largest, exact) }] : []),
       ...(a.s.last !== a.s.first ? [{ label: 'Last instalment', value: shown(a.s.last, exact) }] : []),
     ] },
     { kind: 'chart', chart },
