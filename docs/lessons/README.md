@@ -7,7 +7,8 @@ A lesson says what happened and what we took from it. It is there to make the ne
 | Working on | Read |
 | --- | --- |
 | Anything Rahul will look at: a page, a flow, a paper, a film | `rahul.md` (Rahul's own words) |
-| Anything that moves by itself: a film, a hero loop, a page's animation (a loop is a film) | the `film-craft` skill, and `dot-language` for our own drawings and the film to start from; Rahul's words in `rahul.md`, its film sections; in the studio, `motion-craft` |
+| A film | `docs/rows/FILMS.md`, how one is made, and nothing else until Rahul likes a draft (D-UX-469); then `films.md`, what the home and DSCR films taught us, and the `film-craft` skill |
+| Anything else that moves by itself: a hero loop, a page's animation (a loop is a film) | the `film-craft` skill, and `dot-language` for our own drawings and the film to start from; Rahul's words in `rahul.md`, its film sections; in the studio, `motion-craft` |
 | A page's layout, look or flow | the `walk-and-space` skill (binds every screen); `design.md`; for a tool's page, `docs/PATTERNS.md` (the project report's settled patterns, to reuse) |
 | The words on a page | the `plain-finance-copy` skill (mandatory for every word on the website, D-UX-463); `words.md`; the `no-slop` skill (page marks, the issued papers’ voice, `npm run slop`) |
 | A check, a test, or a finding from a review | `checks.md` |

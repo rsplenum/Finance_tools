@@ -33,4 +33,6 @@ The merge line is in Rahul's own message, so the session never stops to ask whet
 
 ## A film row, in addition
 
-First attach the studio: `add_repo` (owner rsplenum, repo video-studio, access push), clone it as the result says beside this repo, then `register_repo_root`. Its CLAUDE.md and skills load from it; the film gate needs its main.
+A film for a module or for Arthametic (D-UX-469) is made in this repo, in `video/`, as `docs/rows/FILMS.md` says, and needs no studio; it waits for Rahul’s word at the draft and again at the end, so its prompt carries no merge line.
+
+For an older film made in the studio, first attach it: `add_repo` (owner rsplenum, repo video-studio, access push), clone it as the result says beside this repo, then `register_repo_root`. Its CLAUDE.md and skills load from it; the film gate needs its main.

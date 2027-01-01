@@ -1,17 +1,19 @@
 ---
 name: dot-language
-description: Our own drawing language and its ready drawings - flat colour, one red dot, gears, pipes, people, buildings, the seven services as pictures, a disc against the bank's ring - and the rig that makes a film, a clip or a still picture from them. Use it whenever a film, a tool's clip, an illustration for a page, a post, a cover or a poster is wanted for Arthaganit, whenever Rahul says "the dot", "version 7", "version 9", "The works" or "the same visual language", and before drawing any new illustration, so that it is built from this and not started from nothing.
+description: Our own drawing language and its ready drawings - flat colour, one red dot, gears, pipes, people, buildings, the seven services as pictures, a disc against the bank's ring - and the rig that makes a film, a clip or a still picture from them. Not needed for a film's first draft, which is free (D-UX-469, docs/rows/FILMS.md), and never for Arthametic's films. Use it whenever a film in this language, a tool's clip, an illustration for a page, a post, a cover or a poster is wanted for Arthaganit, whenever Rahul says "the dot", "version 7", "version 9", "The works" or "the same visual language", and before drawing any new illustration, so that it is built from this and not started from nothing.
 ---
 
 # The dot language
 
 Rahul, 01-01-2027, on version 7 of the home's film: "I thought It had lot of promise let's not throw it away, let's use more complex and elaborate drawings to explain the product and services using the same visual and design language … and we can make a template out of this work to use in our future work." This is that template. It lives in `video/src/dots/`; the full guide is `video/TEMPLATE.md`. Read that first, then open the picture of every drawing there is, `docs/rows/film-works/catalogue.jpg`.
 
+**A film’s first draft is free** (Rahul, 01-01-2027, D-UX-469; `docs/rows/FILMS.md`). This kit is there for it to use or to leave alone, and nothing below binds it until Rahul likes the draft. Arthametic’s films never use this language: they get their own.
+
 ## What to make with what
 
 | Wanted | Do |
 |---|---|
-| A film or a clip | First its own place and idea: "every film should be unique" (Rahul, 01-01-2027, UX-129). The kit is the language, never the story; the DSCR’s is a bridge with a pier for each year, the home’s a building cut open, and neither is used twice. Then copy `video/src/dots/films/starter.ts`, rename it, write the story one line a scene, and draw. A tool’s film shows the tool’s features at a pace a first-time viewer follows, as long as that takes. `film-craft` still holds for the idea, the pace and the check before Rahul sees it. |
+| A film or a clip, once its draft is liked | Its own place and idea: "every film should be unique" (Rahul, 01-01-2027, UX-129). The kit is the language, never the story; the DSCR’s is a bridge with a pier for each year, the home’s a building cut open, and neither is used twice. Then copy `video/src/dots/films/starter.ts`, rename it, write the story one line a scene, and draw. A tool’s film shows the tool’s features at a pace a first-time viewer follows, as long as that takes. `film-craft` still holds for the idea, the pace and the check before Rahul sees it. |
 | A picture for a page, a post or a cover | One scene in a file under `films/`, then `node scripts/dots.mjs still <film> <file.png> <time> --w 3200`. On a page, give it an `alt` that says what it shows. |
 | A drawing that is missing | A small one in `parts.ts`, a whole scene in `pictures/`; then its place in `films/catalogue.ts`, and the catalogue made again. |
 | A new version of the home's film | Its own number and folder (`video/VERSIONS.md`). A finished version is never changed or removed. |
