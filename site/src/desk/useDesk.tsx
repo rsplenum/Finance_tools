@@ -31,15 +31,15 @@ export interface DeskWalk<Id extends string> {
 }
 
 /** The page the notepad is on: the reader's own pick, else the answer's page at the answer and the case notes before it. */
-export function tabAt({ pages, picked, atAnswer, figures, gated }: { pages: readonly PadTab[]; picked?: PadTab; atAnswer: boolean; figures: boolean; gated: boolean }): PadTab {
+export function tabAt({ pages, picked, atAnswer, figures, gated, lead }: { pages: readonly PadTab[]; picked?: PadTab; atAnswer: boolean; figures: boolean; gated: boolean; lead?: boolean }): PadTab {
   if (picked && pages.includes(picked) && !(gated && picked === 'report')) return picked;
-  return atAnswer && figures && pages.includes('glance') ? 'glance' : 'notes';
+  return (atAnswer || lead) && figures && pages.includes('glance') ? 'glance' : 'notes';
 }
 /** The phone's bar: the first question when there is one, else the answer at its step, else how far the notes have come. */
-export function officerSays(o: Pick<OfficerAdapter, 'queries' | 'parts' | 'left' | 'verdict' | 'stuck'>, atAnswer: boolean) {
+export function officerSays(o: Pick<OfficerAdapter, 'queries' | 'parts' | 'left' | 'verdict' | 'stuck' | 'live'>, atAnswer: boolean) {
   const answered = o.parts.reduce((n, x) => n + x.lines.length, 0), first = o.queries[0];
   return { answered, of: answered + o.left, ...(first ? { alert: first.brief, tone: first.tone } : {}),
-    status: atAnswer && o.verdict ? o.verdict : ["Officer's notes", `${answered}/${answered + o.left} answered`, ...(o.stuck ? ['No figure yet'] : answered ? ['Consistent'] : [])].join(' · ') };
+    status: (atAnswer || o.live) && o.verdict ? o.verdict : ["Officer's notes", `${answered}/${answered + o.left} answered`, ...(o.stuck ? ['No figure yet'] : answered ? ['Consistent'] : [])].join(' · ') };
 }
 
 export function useDesk<Id extends string>(c: DeskConfig<Id>, walk: DeskWalk<Id>) {
@@ -101,6 +101,9 @@ export function useDesk<Id extends string>(c: DeskConfig<Id>, walk: DeskWalk<Id>
   const openReport = (id?: string) => { if (gated.current) return; setPicked('report'); if (id) setPage(id); if (!matchMedia('(width >= 64rem)').matches) setOpen(true);
     else afterDraw(() => document.getElementById('pad-tab-report')?.focus({ preventScroll: true })); };
 
+  /** To At a glance: opened on a phone, turned to beside the question on a desktop. */
+  const openGlance = () => { setPicked('glance'); if (!matchMedia('(width >= 64rem)').matches) setOpen(true); };
+
   /** To the case notes, at the query the officer's bar names (or `id`): opened on a phone, turned to beside the answer on a desktop. */
   const first = useRef<string>();
   const review = (id = first.current) => { setPicked('notes'); if (id) setLit((x) => ({ id, n: (x?.n ?? 0) + 1 })); if (!matchMedia('(width >= 64rem)').matches) setOpen(true); };
@@ -109,7 +112,7 @@ export function useDesk<Id extends string>(c: DeskConfig<Id>, walk: DeskWalk<Id>
   const pane = (o: OfficerAdapter) => {
     gated.current = !!o.gate; first.current = o.queries[0]?.id;
     const atAnswer = step === c.answer, says = officerSays(o, atAnswer), doc = o.paper?.doc;
-    const tab = tabAt({ pages: c.pages, picked, atAnswer, figures: o.figures, gated: !!o.gate });
+    const tab = tabAt({ pages: c.pages, picked, atAnswer, figures: o.figures, gated: !!o.gate, lead: o.lead });
     const front = atAnswer ? doc?.parts.find((x) => x.blocks.some((b) => b.kind === 'cover')) : undefined;
     const thumb = doc && front && <span class="officer-cover" aria-hidden="true"><SheetPage r={o.paper!.report} n={1} small /></span>;
     const bar = (inPad?: boolean) => <OfficerBar status={says.status} alert={says.alert} tone={says.tone} thumb={thumb} open={open} onOpen={() => (says.alert ? review() : setOpen(true))} onClose={() => setOpen(false)} inPad={inPad} />;
@@ -117,7 +120,7 @@ export function useDesk<Id extends string>(c: DeskConfig<Id>, walk: DeskWalk<Id>
       lit={lit} onLit={(n) => setLit((x) => (x?.n === n ? undefined : x))} step={step} answered={says.answered} of={says.of} officer={o} /> };
   };
 
-  return { root, step, far, flip, go, press, warned, needed, onEnter, openReport, review, pane, empties: (): EmptyBox[] => (warned === step ? live.current.empty() : []) };
+  return { root, step, far, flip, go, press, warned, needed, onEnter, openReport, openGlance, review, pane, empties: (): EmptyBox[] => (warned === step ? live.current.empty() : []) };
 }
 
 /** Goes to an empty box from its name: the box, or the first thing to answer in its group. */

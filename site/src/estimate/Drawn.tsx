@@ -15,7 +15,7 @@ import { LAYOUT, check, layoutOf, moved, stepped, swapped, turned, type Home, ty
 import { Sketch, mark, paint } from './sketch';
 import type { ShedDrawn } from './shed-drawing';
 import type { BlockDrawn } from './block-drawing';
-import { NARROW, WIDE, floorNames, placed, planDrawing, sidesText, type Drawing, type DrawnView, type Finish, type Mark, type Paint, type PlanDrawing, type RoomsPlan } from './drawing';
+import { NARROW, WIDE, floorNames, planDrawing, sidesText, type DrawnView, type Finish, type Mark, type Paint, type PlanDrawing, type RoomsPlan } from './drawing';
 
 const D = {
   rooms: 'The rooms', height: 'The height', plot: 'The plot',
@@ -25,7 +25,7 @@ const D = {
   partNote: (what: string) => `${what} in colour, the rest of the home faint.`,
   heightNote: (house: boolean) => (house ? 'Drawn to scale; the tanks are symbols.' : 'Drawn to scale.'),
   plotNote: 'To scale from above, the front at the bottom.',
-  full: 'Full screen', close: 'Close', changeRooms: 'Change the rooms',
+  full: 'Full screen', close: 'Close',
   on: 'In', off: 'Left out',
   average: '× 1 is the average labour cost of these cities. Labour costs less in a city below × 1, and more in a city above it.',
   each: 'For each sq ft built',
@@ -52,9 +52,8 @@ function floorOf(f: Finish | undefined, id: string, x: number, y: number, w: num
 }
 
 /** A drawing's part of the block: its title, what it shows in a line, the drawing, a note under it. */
-function Panel(p: { testid: string; title: string; facts?: string; act?: ComponentChildren; note?: string; children: ComponentChildren; class?: string; full?: boolean }) {
-  return <section data-testid={p.testid} aria-labelledby={`${p.testid}-h`} role={p.full ? 'dialog' : undefined} aria-modal={p.full ? true : undefined}
-    class={`min-w-0 bg-surface p-3 sm:p-4 ${p.full ? 'fixed inset-0 z-50 overflow-auto' : ''} ${p.class ?? ''}`}>
+function Panel(p: { testid: string; title: string; facts?: string; act?: ComponentChildren; note?: string; children: ComponentChildren; class?: string }) {
+  return <section data-testid={p.testid} aria-labelledby={`${p.testid}-h`} class={`min-w-0 ${p.class ?? ''}`}>
     <div class="flex flex-wrap items-baseline justify-between gap-x-3">
       <h3 id={`${p.testid}-h`} class="font-heading text-base font-semibold text-ink">{p.title}</h3>{p.act}
     </div>
@@ -96,17 +95,6 @@ function StageList({ st }: { st: NonNullable<DrawnView['stages']> }) {
   </ol>;
 }
 
-/** One more thing assumed, as a line of the block: what, its value, and its small picture under them. */
-function Tile({ r, testid, children, class: cls }: { r: AssumedRow; testid: string; children?: ComponentChildren; class?: string }) {
-  return <section data-testid={testid} class={`min-w-0 px-3 py-3 sm:px-4 ${cls ?? ''}`}>
-    {/* Named as the panels beside it are, the value under its name in a smaller line (UX-19.4: a heading never smaller
-        than the line it heads; it was 14 px over 16). */}
-    <h3 class="font-heading text-base font-semibold text-ink">{r.what}</h3>
-    <p class="text-sm text-ink">{r.value}</p>
-    {children && <div class="mt-2">{children}</div>}
-  </section>;
-}
-
 // ---- The plan the user can move (NEW4, Rahul's points 5 and 6) ----
 
 const B = {
@@ -141,14 +129,14 @@ function startWorker(): Worker | null {
  * The home's layout, worked out off the page's thread (a large home takes a second), the latest asked only: a change of
  * rooms while one is being worked out stops it. Until the first comes, none; while a new one is worked out, the last.
  */
-function useLaid(home: Home): { laid: Laid | null; key: string } {
-  const key = useMemo(() => JSON.stringify(home), [home]);
+function useLaid(home: Home | undefined): { laid: Laid | null; key: string } {
+  const key = useMemo(() => (home ? JSON.stringify(home) : ''), [home]);
   // A home laid out before (a worked example's, kept ahead, or one met earlier this visit) shows at once.
-  const [laid, setLaid] = useState<Laid | null>(() => { const l = knownLayout(key); return l ? { key, home, l } : null; });
+  const [laid, setLaid] = useState<Laid | null>(() => { const l = home && knownLayout(key); return l ? { key, home, l } : null; });
   const lane = useRef<{ w: Worker | null; busy: boolean }>({ w: null, busy: false });
   useEffect(() => () => lane.current.w?.terminate(), []);
   useEffect(() => {
-    if (laid?.key === key) return;
+    if (!home || laid?.key === key) return;
     const known = knownLayout(key);
     if (known) { setLaid({ key, home, l: known }); return; }
     let live = true;
@@ -166,6 +154,20 @@ function useLaid(home: Home): { laid: Laid | null; key: string } {
     return () => { live = false; clearTimeout(t); };
   }, [key]);
   return { laid, key };
+}
+
+/**
+ * The plan as the reader has it: the rooms laid out, the moves made on them and the floor in view. Held by the tool, not by
+ * the drawing, so the notepad's page, the full screen and the document all show one plan, and turning a page loses no move.
+ */
+export interface PlanHeld { laid: Laid | null; moves: { key: string; l: Layout } | null; setMoves: (m: { key: string; l: Layout } | null) => void; floor: number; setFloor: (n: number) => void;
+  /** As it stands, moves and all: none while the rooms are being laid out again. */
+  now: Laid | null }
+export function usePlan(home: Home | undefined): PlanHeld {
+  const { laid, key } = useLaid(home);
+  const [moves, setMoves] = useState<PlanHeld['moves']>(null), [floor, setFloor] = useState(0);
+  const now = useMemo(() => (home && laid?.key === key ? { ...laid, l: moves?.key === key ? moves.l : laid.l } : null), [laid, key, moves]);
+  return { laid: home ? laid : null, moves, setMoves, floor, setFloor, now };
 }
 
 const theName = (n: string) => (/\d/.test(n) ? n : `the ${n.toLowerCase()}`);
@@ -194,11 +196,9 @@ const HOLD = 180, SLOP = 8, NUDGE = 3;
  * never its size, the counts in the key or the price (CLAUDE.md 12).
  */
 /** `full`: the plan on the whole screen, as large as the screen lets it be. */
-function PlanBoard({ plan, t, full = false, onLaid }: { plan: RoomsPlan; t: string; full?: boolean; onLaid?: (x: Laid | null) => void }) {
-  const { laid, key } = useLaid(plan.home);
-  const [moves, setMoves] = useState<{ key: string; l: Layout } | null>(null);
+function PlanBoard({ plan, t, full = false, held }: { plan: RoomsPlan; t: string; full?: boolean; held: PlanHeld }) {
+  const { laid, moves, setMoves, floor, setFloor } = held;
   const [sel, setSel] = useState<string | null>(null);
-  const [floor, setFloor] = useState(0);
   const [hue, setHue] = useState(lookKept);
   const [lift, setLift] = useState<Lift | null>(null);
   const [swapFor, setSwapFor] = useState<string | null>(null);
@@ -215,9 +215,6 @@ function PlanBoard({ plan, t, full = false, onLaid }: { plan: RoomsPlan; t: stri
     el.addEventListener('contextmenu', menu);
     return () => { el.removeEventListener('touchmove', still); el.removeEventListener('contextmenu', menu); clearTimeout(press.current?.timer); };
   }, [!!laid]);
-  // The plan as it stands, moves and all, for "Your estimate" and the papers (PLAN1): none while the rooms are being laid out again.
-  const shown = laid && laid.key === key ? (moves?.key === laid.key ? moves.l : laid.l) : null;
-  useEffect(() => { onLaid?.(shown && laid ? { key: laid.key, home: laid.home, l: shown } : null); }, [shown]);
   if (!laid) return <p data-testid={`${t}-plan-laying`} aria-busy="true" class="flex min-h-48 items-center justify-center text-sm text-ink-muted">{B.laying}</p>;
 
   const home = laid.home, mine = moves?.key === laid.key ? moves.l : null, l = mine ?? laid.l, bad = check(l, home);
@@ -374,7 +371,8 @@ function PlanBoard({ plan, t, full = false, onLaid }: { plan: RoomsPlan; t: stri
   const chip = (on: boolean) => `inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-sm ${on ? 'border-ink bg-ink text-surface' : 'border-line text-ink'}`;
   // While a room is lifted the line under the plan says what dropping it there does; while one waits to swap, what to tap.
   const said = lift ? (lift.over ? B.trade(theName(nameOf(lift.over)), lift.n) : B.here(lift.n)) : swapFor ? B.swapping(theName(nameOf(swapFor))) : B.hint;
-  return <div ref={wrap} aria-busy={laid.key !== key} class={laid.key !== key ? 'opacity-60 transition-opacity' : undefined}>
+  // A drag here moves a room: the notepad's own swipe leaves it alone (`data-own-drag`).
+  return <div ref={wrap} data-own-drag aria-busy={!held.now} class={!held.now ? 'opacity-60 transition-opacity' : undefined}>
     <div class="mb-2 flex flex-wrap items-center justify-between gap-1.5">
       {names.length > 0 ? <div role="group" aria-label={B.floors} class="flex flex-wrap gap-1.5">
         {names.map((n, i) => <button key={n + i} type="button" aria-pressed={f === i} data-testid={`${t}-plan-floor-${i}`} onClick={() => { setFloor(i); setSel(null); setSwapFor(null); }}
@@ -414,61 +412,57 @@ function lifted(r: Rect, dx: number, dy: number, o: { ox: number; oy: number }):
   return `translate(${+(cx + dx).toFixed(4)} ${+(cy + dy).toFixed(4)}) scale(1.04) translate(${+(-cx).toFixed(4)} ${+(-cy).toFixed(4)})`;
 }
 
-const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+/**
+ * What an assumption comes from, where it has a shape (Rahul, 27-11-2026: "you have dimensions"): a city among its peers, a
+ * house's stages for its loan, a structure's materials for each sq ft. Shown under its row in the assumptions.
+ */
+export function assumedPicture(v: DrawnView, what: string): ComponentChildren {
+  return what === 'City' && v.city ? <CityFactors c={v.city} />
+    : what === 'Stages' && v.stages ? <StageList st={v.stages} />
+      : what === 'Structure' && v.thumb ? <div><p class="text-xs text-ink-muted">{D.each}</p>
+        <ul class="mt-1 grid max-w-72 grid-cols-2 gap-x-3 gap-y-0.5 text-xs text-ink">{v.thumb.map((x) => <li key={x.what}><span class="num font-medium">{x.n}</span> {x.unit && `${x.unit} `}{x.what}</li>)}</ul></div>
+        : undefined;
+}
 
 /**
- * The drawings and tiles as one block (Rahul, 27-11-2026: "the dispersed islands of information with so much wasted space
- * in between"): the plan across the top, then the height, the plot and the rest in columns that fill from the top, a
- * hairline between each. `rows` are the assumptions as the list had them; each lands in one part by what it is, so none is
- * lost. `act` puts a box's Change beside a part's title and `extra` its fields under the drawing (Expert's height,
- * plot and sewer). The plan opens full screen (Rahul: "a full-screen plan on a phone"), turned sideways it shows its floors
- * side by side.
+ * The home drawn, on the notepad's At a glance (DESK-EST): the plan across the top, then the height and the plot side by side
+ * where the page is wide enough. The other assumptions are rows on their own page of the notepad. `act` puts a box's Change
+ * beside a part's title. The plan opens full screen (Rahul: "a full-screen plan on a phone") in the browser's top layer, so
+ * the notepad's own frame never holds or cuts it; turned sideways it shows its floors side by side.
  */
-export function Drawn(p: { v: DrawnView; rows: AssumedRow[]; testid: string; part?: string; act?: Partial<Record<'height' | 'plot', ComponentChildren>>; extra?: Partial<Record<'height' | 'plot', ComponentChildren>>; onLaid?: (x: Laid | null) => void }) {
-  const { v, rows, testid: t } = p, by = (names: string[]) => rows.filter((r) => names.includes(r.what)), one = (what: string) => rows.find((r) => r.what === what);
-  const at = placed(rows.map((r) => r.what), !!v.plot);
-  const rooms = one('Rooms'), house = one('The house') ?? one('The new floors'), outside = one('Outside works');
+export function Drawn(p: { v: DrawnView; rows: AssumedRow[]; testid: string; part?: string; act?: Partial<Record<'height' | 'plot', ComponentChildren>>; held: PlanHeld }) {
+  const { v, rows, testid: t } = p, one = (what: string) => rows.find((r) => r.what === what)?.value;
+  const house = one('The house') ?? one('The new floors');
   const [full, setFull] = useState(false);
-  const opener = useRef<HTMLButtonElement>(null), closer = useRef<HTMLButtonElement>(null);
+  const opener = useRef<HTMLButtonElement>(null), box = useRef<HTMLDialogElement>(null);
   // Straight after the render, not after the next frame: Escape and the focus work from the first moment.
   useLayoutEffect(() => {
     if (!full) return;
     const root = document.documentElement, was = root.style.overflow;
     root.style.overflow = 'hidden';
-    closer.current?.focus();
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setFull(false); };
-    addEventListener('keydown', esc);
-    return () => { root.style.overflow = was; removeEventListener('keydown', esc); opener.current?.focus(); };
+    if (!box.current?.open) box.current?.showModal();
+    return () => { root.style.overflow = was; opener.current?.focus(); };
   }, [full]);
-  const item = 'break-inside-avoid border-t border-line';
-  const tile = (r: AssumedRow) => <Tile key={r.id} r={r} testid={`${t}-tile-${slug(r.what)}`} class={item}>{picture(r)}</Tile>;
   const join = (xs: (string | undefined | false)[]) => xs.filter(Boolean).join(' · ');
-  // The sections are the cost page's ledger, in both modes (POL7): here only their count, never their names again.
-  const picture = (r: AssumedRow) => r.what === 'City' && v.city ? <CityFactors c={v.city} />
-      : r.what === 'Stages' && v.stages ? <StageList st={v.stages} />
-        : r.what === 'Structure' && v.thumb ? <div><p class="text-xs text-ink-muted">{D.each}</p>
-          <ul class="mt-1 grid grid-cols-2 gap-x-3 gap-y-0.5 text-sm text-ink">{v.thumb.map((x) => <li key={x.what}><span class="num font-medium">{x.n}</span> {x.unit && `${x.unit} `}{x.what}</li>)}</ul></div>
-          : null;
-  const link = LINK_BUTTON;
-  return <div data-drawn data-testid={t} class="@container overflow-hidden rounded-card border border-line bg-surface">
-    <Panel testid={`${t}-plan`} title={D.rooms} full={full} class="@container"
-      act={full ? <button type="button" ref={closer} data-testid={`${t}-plan-close`} onClick={() => setFull(false)} class={link}>{D.close}</button>
-        : <button type="button" ref={opener} data-testid={`${t}-plan-full`} onClick={() => setFull(true)} class={link}>{D.full}</button>}
-      facts={rooms?.value} note={p.part ? `${D.partNote(p.part)} ${D.planNote}` : D.planNote}>
-      <PlanBoard plan={v.plan} t={t} full={full} onLaid={p.onLaid} />
-      <Key v={v} testid={`${t}-key`} />
-    </Panel>
-    <div class="@lg:columns-2 @lg:gap-0 @3xl:columns-3 [column-rule:1px_solid_var(--color-line)]">
-      <Panel testid={`${t}-height`} title={D.height} act={p.act?.height} note={D.heightNote(!!house)} class={item}
-        facts={join([house?.value, v.words.height])}>
+  const item = 'break-inside-avoid pt-5', note = p.part ? `${D.partNote(p.part)} ${D.planNote}` : D.planNote;
+  const plan = (act: ComponentChildren) => <Panel testid={`${t}-plan`} title={D.rooms} class="@container" act={act} facts={one('Rooms')} note={note}>
+    <PlanBoard plan={v.plan} t={t} full={full} held={p.held} />
+    <Key v={v} testid={`${t}-key`} />
+  </Panel>;
+  return <div data-drawn data-testid={t} class="@container min-w-0">
+    {full
+      // Escape is the dialog's own: kept from the notepad, which would close with it on a phone.
+      ? <dialog ref={box} data-own-drag aria-labelledby={`${t}-plan-h`} onKeyDown={(e) => { if (e.key === 'Escape') e.stopPropagation(); }} onClose={() => setFull(false)}
+        class="m-0 h-dvh max-h-none w-screen max-w-none overflow-auto border-0 bg-surface p-3 text-ink sm:p-4">
+        {plan(<button type="button" data-testid={`${t}-plan-close`} onClick={() => box.current?.close()} class={LINK_BUTTON}>{D.close}</button>)}</dialog>
+      : plan(<button type="button" ref={opener} data-testid={`${t}-plan-full`} onClick={() => setFull(true)} class={LINK_BUTTON}>{D.full}</button>)}
+    <div class="@lg:columns-2 @lg:gap-6">
+      <Panel testid={`${t}-height`} title={D.height} act={p.act?.height} note={D.heightNote(!!house)} class={item} facts={join([house, v.words.height])}>
         <Sketch d={v.section} id={`${t}-section`} />
-        {p.extra?.height}
       </Panel>
-      {v.plot && <Panel testid={`${t}-plot`} title={D.plot} act={p.act?.plot} note={D.plotNote} facts={join([v.words.plot, outside?.value])} class={item}>
+      {v.plot && <Panel testid={`${t}-plot`} title={D.plot} act={p.act?.plot} note={D.plotNote} facts={join([v.words.plot, one('Outside works')])} class={item}>
         <Sketch d={v.plot} id={`${t}-plot-sketch`} />
-        {p.extra?.plot}
       </Panel>}
-      {by(at.tiles).map(tile)}
     </div>
   </div>;
 }
@@ -492,45 +486,14 @@ export const BD: DrawnWords = {
  */
 export function ShedDrawnBlock({ v, testid: t, words: SD_ = SD }: { v: ShedDrawn | BlockDrawn; testid: string; words?: DrawnWords }) {
   const SD = SD_;
-  return <div data-drawn data-testid={t} class="@container overflow-hidden rounded-card border border-line bg-surface">
+  return <div data-drawn data-testid={t} class="@container min-w-0">
     <Panel testid={`${t}-plan`} title={SD.plan} facts={v.facts.plan} note={SD.planNote}>
       <Sketch d={v.plan} id={`${t}-plan-narrow`} class="block @lg:hidden" />
       <Sketch d={v.planWide} id={`${t}-plan-wide`} class="hidden @lg:block" />
     </Panel>
-    <Panel testid={`${t}-cut`} title={SD.cut} facts={v.facts.cut} note={SD.cutNote} class="border-t border-line">
+    <Panel testid={`${t}-cut`} title={SD.cut} facts={v.facts.cut} note={SD.cutNote} class="pt-5">
       <Sketch d={v.cut} id={`${t}-cut-narrow`} class="block @lg:hidden" />
       <Sketch d={v.cutWide} id={`${t}-cut-wide`} class="hidden @lg:block" />
     </Panel>
   </div>;
-}
-
-/**
- * The plan on "Your estimate" (PLAN1, Rahul 14-12-2026: "put it on Your estimate"): the rooms as they stand on the rooms
- * step, moves and all, in the same marks, to look at only; "Change the rooms" goes back to that step. A floor at a time,
- * picked as on the rooms step, each to the same scale.
- */
-export function PlanShown({ v, laid: given, testid: t, change }: { v: DrawnView; laid: Laid | null; testid: string; change: () => void }) {
-  const [floor, setFloor] = useState(0);
-  // Until the rooms step's board says how it stands, the layout already known for these rooms (an example's, at once).
-  const key = useMemo(() => JSON.stringify(v.plan.home), [v.plan.home]);
-  const known = given ? undefined : knownLayout(key);
-  const laid = given ?? (known ? { key, home: v.plan.home, l: known } : null);
-  const act = <button type="button" data-testid={`${t}-change`} onClick={change} class={LINK_BUTTON}>{D.changeRooms}</button>;
-  if (!laid) return <Panel testid={t} title={D.rooms} act={act} class="rounded-card border border-line">
-    <p data-testid={`${t}-laying`} aria-busy="true" class="flex min-h-32 items-center justify-center text-sm text-ink-muted">{B.laying}</p>
-  </Panel>;
-  const { l, home } = laid, on = new Set(v.plan.on), bad = check(l, home), names = floorNames(l), ft = v.plan.ft, f = Math.min(floor, l.floors - 1);
-  const chip = (x: boolean) => `inline-flex min-h-11 items-center rounded-full border px-3 text-sm ${x ? 'border-ink bg-ink text-surface' : 'border-line text-ink'}`;
-  return <div class="@container"><Panel testid={t} title={D.rooms} act={act} class="rounded-card border border-line">
-    {names.length > 0 && <div role="group" aria-label={B.floors} class="mb-2 flex flex-wrap gap-1.5">
-      {names.map((n, i) => <button key={n + i} type="button" aria-pressed={f === i} data-testid={`${t}-floor-${i}`} onClick={() => setFloor(i)} class={chip(f === i)}>{n}</button>)}
-    </div>}
-    <Sketch d={planDrawing(l, home, on, ft, NARROW, f, bad)} id={`${t}-narrow`} class="block @lg:hidden" />
-    <Sketch d={planDrawing(l, home, on, ft, WIDE, f, bad, 620)} id={`${t}-wide`} class="hidden @lg:block" />
-    <Key v={v} testid={`${t}-key`} />
-    {bad.length > 0 && <div role="status" data-testid={`${t}-rules`} class="mt-2 text-sm text-ink">
-      <p class="font-medium">{B.cannot(bad.length)}</p>
-      <ul class="mt-1 space-y-0.5 pl-5">{bad.map((b) => <li key={b.text} class="list-disc marker:text-bad">{b.text}</li>)}</ul>
-    </div>}
-  </Panel></div>;
 }

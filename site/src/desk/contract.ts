@@ -59,7 +59,9 @@ export interface NotePart {
 
 /** One thing assumed until changed (D-UX-32): what, its value in a few words, the whole of it, why in one sentence (the
  * data file's `reason`) and why in full. */
-export interface Assumption { id: string; what: string; brief?: string; shown: string; reason?: string; why: string; to?: string; go?: (e: Event) => void }
+export interface Assumption { id: string; what: string; brief?: string; shown: string; reason?: string; why: string; to?: string; go?: (e: Event) => void;
+  /** The rest of it, one tap under the row: its source, or the figures it comes from drawn. */
+  more?: ComponentChildren }
 /** A line of the document's own page of assumptions, with the box that changes it. */
 export interface AssumedLine { what: string; value: string; basis: string; box?: string }
 
@@ -111,6 +113,11 @@ export interface OfficerAdapter {
   paper?: { doc: Doc; report: Report; marks: PadMark[]; files?: ComponentChildren; glance?: Part };
   /** What the case notes show while nothing is answered, in place of their one line; `leave` closes the pad on a phone first. */
   first?: (leave: (go: () => void) => void) => ComponentChildren;
+  /** At a glance drawn from the case itself, at every step that has a figure, in place of the document's one page (the
+   * estimate's plan, which the reader moves rooms on). Its `verdict` is then on the phone's bar at every step too. */
+  live?: (leave: (go: () => void) => void) => ComponentChildren;
+  /** The step in hand is read beside At a glance, so the notepad opens there, as it does at the answer. */
+  lead?: boolean;
   /** The drawings the document's cover can wear; left out, the cover is its typeset page. */
   cover?: { picked?: CoverPicked; guess: Trade; /** What is typed onto the cover, over the choice of covers. */ details?: ComponentChildren; onPick: (c: CoverPicked | undefined) => void };
 }

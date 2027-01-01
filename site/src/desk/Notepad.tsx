@@ -21,7 +21,7 @@ const SAY = {
   noAnswers: 'Your answers appear here as you give them, and you can change them at any time.',
   empty: (on: boolean) => (on ? 'Hide empty fields' : 'Show empty fields'), answered: (n: number, of: number) => `${n}/${of} answered`, consistent: 'Consistent', stuck: 'No figure yet',
   queries: (n: number) => `${n} ${n === 1 ? 'query' : 'queries'}`, wait: (n: number) => `This page fills once ${n === 1 ? '1 more answer is' : `${n} more answers are`} in.`, toNext: 'Go to the next question',
-  preview: 'Previewing changes', previewNotes: 'Showing your entered figures · checks reflect the trial', noPage: 'No figures yet for this page.', soFar: 'Known so far', alsoAssumed: 'Also assumed', cost: 'Cost of project', finance: 'Means of finance',
+  preview: 'Previewing changes', previewNotes: 'Showing your entered figures · checks reflect the trial', noPage: 'No figures yet for this page.', soFar: 'Known so far', alsoAssumed: 'Also assumed', tapMore: 'Tap a row to see its source or change it.', cost: 'Cost of project', finance: 'Means of finance',
 };
 
 /** The query a tap on Review asked for, while it is lit. */
@@ -121,16 +121,18 @@ function Waiting({ left, stuck, kpis, sides, under, onNext }: { under?: Componen
 function Assumed({ lines, rows, editLine, editRow, leave }: NonNullable<OfficerAdapter['assumed']> & { leave: (go: () => void) => void }) {
   const [editing, edit] = useState<string | null>(null), held = new Set(lines.map((l) => l.box).filter(Boolean));
   const rest = rows.filter((a) => !a.to || !held.has(a.to));
-  const row = (key: string, what: string, value: string, basis: string | undefined, inline: Edit | undefined, go?: () => void) => <li key={key} data-editing={editing === key || undefined}>
-    {inline || go ? <button type="button" class="pad-row pad-wide" aria-expanded={inline ? editing === key : undefined} onClick={() => (inline ? edit(editing === key ? null : key) : go && leave(go))}>
+  const row = (key: string, what: string, value: string, basis: string | undefined, inline: Edit | undefined, go?: () => void, more?: ComponentChildren) => <li key={key} data-editing={editing === key || undefined}>
+    {inline || go || more ? <button type="button" class="pad-row pad-wide" aria-expanded={inline || more ? editing === key : undefined} onClick={() => (inline || more ? edit(editing === key ? null : key) : go && leave(go))}>
       <span class="pad-what">{what}</span><span class="pad-value">{value}</span>{basis && <span class="pad-sub">{basis}</span>}</button>
       : <p class="pad-row pad-wide pad-added"><span class="pad-what">{what}</span><span class="pad-value">{value}</span>{basis && <span class="pad-sub">{basis}</span>}</p>}
+    {editing === key && more && <div class="pad-more" data-testid={`more-${key}`}>{more}{!inline && go && <button type="button" class="pad-ask-fix" onClick={() => leave(go)}>Change</button>}</div>}
     {editing === key && inline && <div class="ls-inline-edit" data-testid={`inline-${key}`}>{inline(() => edit(null))}</div>}
   </li>;
   return <div data-testid="pad-assumed">
+    {rest.some((a) => a.more) && <p class="pad-cue">{SAY.tapMore}</p>}
     {lines.length > 0 && <ul class="pad-rows">{lines.map((l, i) => row(`line-${i}`, l.what, l.value, l.basis === 'Assumed' ? undefined : l.basis, l.box ? editLine(l.box) : undefined))}</ul>}
     {rest.length > 0 && <>{lines.length > 0 && <h3 class="pad-head"><span>{SAY.alsoAssumed}</span></h3>}
-      <ul class="pad-rows">{rest.map((a) => row(a.id, a.what, a.shown, a.brief, editRow(a), a.go ? () => a.go!(new Event('click')) : undefined))}</ul></>}
+      <ul class="pad-rows">{rest.map((a) => row(a.id, a.what, a.shown, a.brief, editRow(a), a.go ? () => a.go!(new Event('click')) : undefined, a.more))}</ul></>}
   </div>;
 }
 
@@ -217,12 +219,13 @@ export function Notepad(p: NotepadProps) {
     return () => { box.removeEventListener('wheel', wheel); box.removeEventListener('pointerdown', down); removeEventListener('pointermove', move); removeEventListener('pointerup', up); };
   }, [marks.length > 0, gate]);
 
+  // A drawing the reader drags things on (`data-own-drag`) keeps the swipe for itself.
   // A swipe turns the page and the page follows the finger; a mouse drags the report's pages, whose words are not for typing in.
   const drag = useRef<{ id: number; x: number; y: number; on: boolean }>();
   const step = (n: 1 | -1, from = 0) => { const to = seq[here + n]; if (to) go(to, from); };
   const onDown = (e: PointerEvent) => {
     if (e.pointerType === 'mouse' && (e.button !== 0 || p.tab !== 'report' || (e.target as HTMLElement).closest('button, a, input, select, textarea, label'))) return;
-    if ((e.target as HTMLElement).closest('input, select, textarea') || (page.current && scrolls(e.target, page.current))) return;
+    if ((e.target as HTMLElement).closest('input, select, textarea, [data-own-drag]') || (page.current && scrolls(e.target, page.current))) return;
     drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, on: false };
   };
   const onMove = (e: PointerEvent) => {
@@ -252,7 +255,7 @@ export function Notepad(p: NotepadProps) {
     if (!el) return;
     let sum = 0, held = false, idle = 0;
     const f = (e: WheelEvent) => {
-      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) || (page.current && scrolls(e.target, page.current))) return;
+      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) || (e.target as HTMLElement).closest('[data-own-drag]') || (page.current && scrolls(e.target, page.current))) return;
       e.preventDefault();
       clearTimeout(idle); idle = window.setTimeout(() => { sum = 0; held = false; }, 220);
       if (held) return;
@@ -291,7 +294,7 @@ export function Notepad(p: NotepadProps) {
   const glancePage = shown && doc ? <div class="pad-glance"><PartSheet doc={{ ...doc, parts: [shown] }} part={shown.name} testid="pad-glance" under={under} /></div> : undefined;
   const waiting = <Waiting left={left} stuck={stuck} kpis={known.kpis} sides={known.sides} under={under} onNext={() => leave(p.officer.toNext)} />;
   const body = p.tab === 'notes' ? <CaseNotes parts={parts} answered={p.answered} of={p.of} queries={queries.length} stuck={stuck} step={p.step} lit={p.lit} onLit={p.onLit} leave={leave} first={p.officer.first} />
-    : p.tab === 'glance' ? (glancePage ?? waiting)
+    : p.tab === 'glance' ? (p.officer.live && p.officer.figures ? p.officer.live(leave) : glancePage ?? waiting)
     : p.tab === 'assumed' && assumed ? <Assumed {...assumed} leave={leave} />
     : !now || !doc || !report ? waiting
     : now.n === 1 && cover && marks[0]?.mark === 'Cover' ? <CoverPage doc={doc} report={report} cover={cover.picked} guess={cover.guess} details={cover.details} onCover={cover.onPick} onGo={turnPage} />

@@ -28,7 +28,7 @@
   box-shadow: var(--shadow-sheet-night);
 }
 /* Never the report's own: its pages are set by doc/sheets.css alone (UX-100). */
-.pad :is(p, ul, ol, dl, h3):where(:not(.sheet *)) { margin: 0; }
+.pad :is(p, ul, ol, dl, h3):where(:not(.sheet *, [data-drawn] *)) { margin: 0; }
 .pad :is(ul, ol):where(:not(.sheet *)) { padding: 0; list-style: none; }
 .pad :is(button, select, a, summary, [tabindex]):focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 
@@ -84,6 +84,11 @@ button.pad-row:hover .pad-value { text-decoration: underline; text-decoration-st
 .pad-wide > .pad-what { grid-row: 1 / span 2; }
 .pad-wide > .pad-sub { grid-column: 2; }
 .pad .ls-inline-edit { margin: 0.25rem 0 0.5rem; }
+/* One cue for a list whose rows open, never a mark on each. */
+.pad .pad-cue { margin: 0 0 0.5rem; padding: 0 0.25rem; font-size: 0.75rem; color: var(--ink-muted); }
+/* The rest of an assumption, opened under its row: its source, or the figures it comes from. */
+.pad-more { margin: 0.125rem 0 0.625rem; padding: 0 0.25rem; font-size: 0.75rem; line-height: 1.45; color: var(--ink); text-wrap: pretty; }
+.pad-more > * + * { margin-top: 0.375rem; }
 
 /* The officer's query: a note against the line, in the margin's colour. */
 .pad-ask { margin: 0.1875rem 0 0.5rem; padding: 0.4375rem 0.625rem 0.5rem; border-left: 3px solid var(--marigold); background: color-mix(in oklab, var(--marigold) 15%, var(--pad-bg)); font-size: 0.75rem; line-height: 1.45; text-wrap: pretty; }

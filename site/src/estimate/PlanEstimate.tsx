@@ -15,7 +15,7 @@ import { questionsLeft } from '../verdict';
 import type { PlanSheet } from '../doc/plan-sheet';
 import { Fragment } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { autofill, afterDraw, answerRule, BAR_ARROW, BUTTON, Choice, Counter, docLink, FILLED, Folded, goTo, HINT, How, LABEL, Section, SelectField, SourceNote, STATE, TextField, Tick, SEE, seeOr, useAnswerPlace, InAppNote, useKept, KeptLine, LINK_BUTTON, type AssumedRow } from '../fields';
+import { autofill, afterDraw, answerRule, BAR_ARROW, BUTTON, Choice, Counter, docLink, FILLED, Folded, goTo, HINT, How, LABEL, Section, SelectField, SourceNote, STATE, TextField, Tick, SEE, seeOr, useAnswerPlace, useKept, KeptLine, LINK_BUTTON, type AssumedRow } from '../fields';
 import { ProSlot } from '../worked/Assumed';
 import { LevelMini } from './Craft';
 import { W } from './words';
@@ -24,13 +24,13 @@ import { plain, SHARED, beyond, fault, misread } from '../words';
 import { boxSaid } from '../ids';
 import { BRAND_NOTICE } from '../site';
 import { isoDate, save, type FileKind } from '../download';
-import { Downloads, useFirm } from '../Downloads';
+import { useFirm } from '../Downloads';
 import { planHeld } from '../account/plan';
 import { unmarked } from '../doc/firm';
-import { Stack } from '../worked/Stack';
+import { E } from './worked-words';
 import { useExampleOn } from '../LoadExample';
 import { sharePlan } from './shared';
-import { billDoc, billFileName, planDoc, planDocNeeds, planDocStatus, planFileName } from './plan-document';
+import { billDoc, billFileName, planDocNeeds, planDocStatus } from './plan-document';
 import {
   BHK_CHOICES, CITY_CHOICES, OTHER_CITY, EMPTY_PLAN, HOME_CHOICES, LEVEL_CHOICES, LEVEL_NAMES, RULE_HEIGHT, WORD_CHOICES, WORK_CHOICES, PART_CHOICES, areaLabel, builds, checkedLine, floorsQuestion, heightOf, plainOf, sideUnit,
   withItem, withKind, withPart, withLevel, withPlotReset, withPlotSide, withAttached, withBalcony, withExtra, withBathAdded, withBathTakenOut, withBedroomAdded, withBedroomTakenOut, withBhk, withRoomLevel, withRoomReset, withRoomSide, withRoomWord, withSection, withSewer, withSlider, withUnit, withHeight, withWidth, withWorkers, shedSaid, RULE_EAVE, HOLDS_CHOICES, RULE_STOREY, blockSaid, basementsHint, boxRules, withBasements, withHolds, withStoreys, withFloors, withLift, withSteel, withTake, steelOf, qtyText, withBlockOwn, type BlockOwnKey,
@@ -171,7 +171,7 @@ export function LevelColumns({ strip, pick }: { strip: PlanView['strip']; pick: 
   </>;
   {/* Edged, never filled: the chosen level takes an edge in ink (UX7: the accent is for links alone) (principle 6; F4 asks a filled control to be a pill).
       The five totals read as a chart's labels: 12 px on a phone, where "Standard" at 14 px overflows its fifth of 360 px; never under 12 (WS2). */}
-  return <div role="group" aria-label="The total at each level; choose one to switch the package" class="-mx-1 mt-4 grid grid-cols-5 gap-0.5 sm:mx-0 sm:gap-1">
+  return <div role="group" aria-label="The total at each level; choose one to switch the package" class="mt-4 grid grid-cols-5 gap-0.5 sm:gap-1">
       {strip.map((x) => <button key={x.level} type="button" data-testid={`pl-strip-${x.level}`} aria-pressed={x.current} onClick={() => pick(x.level)}
         title={x.floor ?? undefined} class={`min-h-11 min-w-0 overflow-hidden rounded-control px-1 pb-1 text-center ${x.current ? 'border-2 border-ink pt-1' : 'border border-edge pt-1.25'}`}>{inside(x)}</button>)}
     </div>;
@@ -184,7 +184,7 @@ export function LevelColumns({ strip, pick }: { strip: PlanView['strip']; pick: 
  * each box is the button that takes the tier. None for one part of a renovation, which is its own extent.
  */
 export function ExtentColumns({ tiers, pick }: { tiers: PlanView['extent']; pick: (id: string) => void }) {
-  return <div role="group" aria-label="The total for each extent of work; choose one to take it" class="-mx-1 mt-2 grid gap-0.5 sm:mx-0 sm:gap-1" style={{ gridTemplateColumns: `repeat(${tiers.length}, minmax(0, 1fr))` }}>
+  return <div role="group" aria-label="The total for each extent of work; choose one to take it" class="mt-2 grid gap-0.5 sm:gap-1" style={{ gridTemplateColumns: `repeat(${tiers.length}, minmax(0, 1fr))` }}>
     {tiers.map((x) => <button key={x.id} type="button" data-testid={`pl-extent-${x.id}`} aria-pressed={x.current} title={x.means} onClick={() => pick(x.id)}
       class={`min-h-11 min-w-0 overflow-hidden rounded-control px-1 pb-1 text-center ${x.current ? 'border-2 border-ink pt-1' : 'border border-edge pt-1.25'}`}>
       <TierGlyph on={x.on} adds={x.adds} current={x.current} />
@@ -504,11 +504,12 @@ export function Rooms({ s, v, update, simple }: { s: PlanState; v: PlanView; upd
   /** Simple's rooms (FLOW3, the STEP1 demo): each room with its planned size, to take out or add; the sizes, the levels and
    * the attached bathrooms are Expert's. */
   simple?: boolean }) {
+  const [open, setOpen] = useState<Record<string, boolean>>({});
   const unit = sideUnit(s.unit);
   const levels = [{ value: '', label: 'Same as the sections' }, ...LEVEL_CHOICES.map((l) => ({ value: l.value, label: l.label }))];
   // Each field is named by its room for a screen reader; on screen the room's name is the heading above.
   const named = (r: RoomView, what: string) => <><span class="sr-only">{r.name}, </span>{what}</>;
-  const side = (r: RoomView, which: 'l' | 'b') => <TextField id={`fld-room-${r.id}-${which}`} class="w-24" label={named(r, `${which === 'l' ? 'Length' : 'Breadth'}, ${unit}`)} inputMode="decimal"
+  const side = (r: RoomView, which: 'l' | 'b') => <TextField id={`fld-room-${r.id}-${which}`} label={named(r, `${which === 'l' ? 'Length' : 'Breadth'}, ${unit}`)} inputMode="decimal"
     value={r[which]} placeholder={r.planned[which]} invalid={!!r.bad} onCommit={(t) => update((x) => withRoomSide(x, r.id, which, t, r.name))} />;
   // Add a room, in both views: one row of the rooms the plan can take.
   const adds = (v.add.bedroom || v.add.bath || v.add.balcony || v.add.extras.length > 0) && <div data-testid="pl-room-add" class="mt-2 flex flex-wrap gap-2">
@@ -526,58 +527,69 @@ export function Rooms({ s, v, update, simple }: { s: PlanState; v: PlanView; upd
         <span data-testid={`pl-room-size-${r.id}`} class={`text-sm num ${MUTED}`}>{r.area}</span>
         {r.out ? <button type="button" data-testid={`pl-room-out-${r.id}`} aria-label={`Remove ${r.name}`} title={`Remove ${r.name}`}
           class="grid size-11 shrink-0 place-items-center rounded-full text-lg text-ink-muted hover:bg-ink/6 hover:text-ink"
-          onClick={() => update((x) => (r.id.startsWith('bedroom-') ? withBedroomTakenOut(x, r.id, r.name) : r.id.startsWith('bath-') ? withBathTakenOut(x, r.id, r.name) : r.id === 'balcony' ? withBalcony(x, false) : withExtra(x, r.id as ExtraKind, false)))}>
+          onClick={() => update((x) => roomOut(x, r))}>
           <span aria-hidden="true">×</span></button> : <span class="size-11 shrink-0" />}
       </li>)}
     </ul>
     {adds}
   </div>;
-  return <div id="pl-rooms" data-testid="pl-rooms">
-      {!simple && <p class={`text-sm ${MUTED}`}>{roomsLead(s)}</p>}
-      {/* GFX1: no bar of shares here; the plan above draws each room to scale and each row says its size. */}
-      {v.roomsNote && <p data-testid="pl-rooms-note" class="mt-3 text-sm text-warn">{v.roomsNote}</p>}
-      <ul class="mt-2 divide-y divide-line">
-        {v.rooms.map((r) => <li key={r.id} data-testid={`pl-room-${r.id}`} class="py-3">
-          <div class="flex flex-wrap items-baseline justify-between gap-x-3">
-            <h3 class={`font-medium ${INK}`}>{r.name}</h3>
-            <p data-testid={`pl-room-size-${r.id}`} class={`text-sm num ${MUTED}`}>{r.size}, {r.area}{r.typed ? ', your size' : ''}{r.level ? `, ${LEVEL_NAMES[r.level - 1]}` : ''}</p>
+  // Expert (DESK-EST): the rooms by the part of the home they serve, a line each with its size, and the boxes of the room
+  // tapped. A room's words stand once, in the room that is open; one whose size cannot be used opens by itself.
+  const room = (r: RoomView) => <li key={r.id} data-testid={`pl-room-${r.id}`}>
+    <details data-testid={`pl-room-more-${r.id}`} class="group" open={open[r.id] ?? !!(r.bad || r.below)} onToggle={(e) => { const on = e.currentTarget.open; setOpen((x) => (x[r.id] === on ? x : { ...x, [r.id]: on })); }}>
+      <summary class="flex min-h-12 cursor-pointer list-none items-center gap-3 py-2 [&::-webkit-details-marker]:hidden">
+        <span class={`min-w-0 flex-1 ${INK}`}>{r.name}</span>
+        <span data-testid={`pl-room-size-${r.id}`} class={`text-right text-sm num ${MUTED}`}>{r.size}, {r.area}{r.typed ? ', your size' : ''}{r.level ? `, ${LEVEL_NAMES[r.level - 1]}` : ''}</span>
+        {CHEVRON}
+      </summary>
+      <div class="grid gap-4 pb-5 pt-1">
+        {r.word && <fieldset data-testid={`pl-room-words-${r.id}`} class="min-w-0">
+          <legend class="sr-only">{r.name}, size{r.typed ? ': your size for now' : ''}</legend>
+          <div class="grid grid-cols-4 gap-1">
+            {WORD_CHOICES.map((w) => <label key={w.value} for={`fld-roomword-${r.id}-${w.value}`} class={SEG}>
+              <input type="radio" class="sr-only" id={`fld-roomword-${r.id}-${w.value}`} name={`fld-roomword-${r.id}`} value={w.value}
+                checked={!r.typed && r.word === w.value} onChange={() => update((x) => withRoomWord(x, r.id, w.value, r.name))} />
+              {w.label}
+            </label>)}
           </div>
-          {!simple && r.word && <fieldset data-testid={`pl-room-words-${r.id}`} class="mt-2 min-w-0">
-            <legend class="sr-only">{r.name}, size{r.typed ? ': your size for now' : ''}</legend>
-            <div class="grid grid-cols-4 gap-1">
-              {WORD_CHOICES.map((w) => <label key={w.value} for={`fld-roomword-${r.id}-${w.value}`} class={SEG}>
-                <input type="radio" class="sr-only" id={`fld-roomword-${r.id}-${w.value}`} name={`fld-roomword-${r.id}`} value={w.value}
-                  checked={!r.typed && r.word === w.value} onChange={() => update((x) => withRoomWord(x, r.id, w.value, r.name))} />
-                {w.label}
-              </label>)}
-            </div>
-          </fieldset>}
-          {r.below && <p data-testid={`pl-room-below-${r.id}`} class="mt-1 text-sm text-warn">{r.below}</p>}
-          {(simple ? r.out : r.bedroom || r.out) && <div class="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-            {r.bedroom && !simple ? <label for={`fld-attached-${r.id}`} class={`flex min-h-11 cursor-pointer items-center gap-2 text-sm ${INK}`}>
-              <input type="checkbox" id={`fld-attached-${r.id}`} checked={r.attached} class={RADIO}
-                onChange={(ev) => update((x) => withAttached(x, r.id, (ev.currentTarget as HTMLInputElement).checked, r.name))} />
-              <span><span class="sr-only">{r.name}: </span>Attached bathroom</span>
-            </label> : <span />}
-            {r.out && <button type="button" data-testid={`pl-room-out-${r.id}`} class={BUTTON} aria-label={`Remove ${r.name}`}
-              onClick={() => update((x) => (r.id.startsWith('bedroom-') ? withBedroomTakenOut(x, r.id, r.name) : r.id.startsWith('bath-') ? withBathTakenOut(x, r.id, r.name) : r.id === 'balcony' ? withBalcony(x, false) : withExtra(x, r.id as ExtraKind, false)))}>× Remove</button>}
-          </div>}
-          {/* A size typed and a level of the room's own, behind one line (R1): open when either is set. */}
-          {!simple && <details data-testid={`pl-room-more-${r.id}`} class="mt-2" open={r.typed || !!r.bad || r.level !== null}>
-            <summary class={SUMMARY}><span class="sr-only">{r.name}: </span>Your own size or level</summary>
-            <div class="mt-1 flex flex-wrap items-end gap-x-3 gap-y-2">
-              {side(r, 'l')}{side(r, 'b')}
-              <SelectField id={`fld-roomlevel-${r.id}`} class="w-40" label={named(r, 'Level')} value={r.level ? String(r.level) : ''} options={levels}
-                onChange={(lv) => update((x) => withRoomLevel(x, r.id, lv ? (Number(lv) as Level) : null, r.name))} />
-              {r.typed && <button type="button" data-testid={`pl-room-reset-${r.id}`} class={BUTTON} onClick={() => update((x) => withRoomReset(x, r.id, r.name))}>Planned size</button>}
-            </div>
-            {r.bad && <p data-testid={`pl-room-bad-${r.id}`} class="mt-1 text-sm text-bad">{r.bad} Until then the planned size is used.</p>}
-          </details>}
-        </li>)}
-      </ul>
-      {adds}
+        </fieldset>}
+        {r.below && <p data-testid={`pl-room-below-${r.id}`} class="text-sm text-warn">{r.below}</p>}
+        <div class="grid grid-cols-2 gap-3">{side(r, 'l')}{side(r, 'b')}</div>
+        {r.bad && <p data-testid={`pl-room-bad-${r.id}`} class="text-sm text-bad">{r.bad} Until then the planned size is used.</p>}
+        <SelectField id={`fld-roomlevel-${r.id}`} class="max-w-[16rem]" label={named(r, 'Level')} value={r.level ? String(r.level) : ''} options={levels}
+          onChange={(lv) => update((x) => withRoomLevel(x, r.id, lv ? (Number(lv) as Level) : null, r.name))} />
+        {r.bedroom && <label for={`fld-attached-${r.id}`} class={`flex min-h-11 cursor-pointer items-center gap-2 text-sm ${INK}`}>
+          <input type="checkbox" id={`fld-attached-${r.id}`} checked={r.attached} class={RADIO}
+            onChange={(ev) => update((x) => withAttached(x, r.id, (ev.currentTarget as HTMLInputElement).checked, r.name))} />
+          <span><span class="sr-only">{r.name}: </span>Attached bathroom</span>
+        </label>}
+        {(r.typed || r.out) && <div class="flex flex-wrap gap-2">
+          {r.typed && <button type="button" data-testid={`pl-room-reset-${r.id}`} class={BUTTON} onClick={() => update((x) => withRoomReset(x, r.id, r.name))}>Planned size</button>}
+          {r.out && <button type="button" data-testid={`pl-room-out-${r.id}`} class={BUTTON} aria-label={`Remove ${r.name}`} onClick={() => update((x) => roomOut(x, r))}>Remove</button>}
+        </div>}
+      </div>
+    </details>
+  </li>;
+  const groups = ROOM_GROUPS.map(([id, name, has]) => ({ id, name, rooms: v.rooms.filter((r) => has(r.id)) })).filter((g) => g.rooms.length);
+  return <div id="pl-rooms" data-testid="pl-rooms">
+      <p class={`text-sm ${MUTED}`}>{roomsLead(s)}</p>
+      {v.roomsNote && <p data-testid="pl-rooms-note" class="mt-3 text-sm text-warn">{v.roomsNote}</p>}
+      {groups.map((g) => <section key={g.id} data-testid={`pl-rooms-${g.id}`} aria-label={g.name} class="mt-6">
+        {groups.length > 1 && <h3 class={`text-sm font-semibold ${INK}`}>{g.name}</h3>}
+        <ul class="mt-1 divide-y divide-line border-y border-line">{g.rooms.map(room)}</ul>
+      </section>)}
+      <div class="mt-4">{adds}</div>
   </div>;
 }
+/** A room taken out of the plan, whichever kind it is. */
+const roomOut = (x: PlanState, r: RoomView): PlanState => (r.id.startsWith('bedroom-') ? withBedroomTakenOut(x, r.id, r.name) : r.id.startsWith('bath-') ? withBathTakenOut(x, r.id, r.name) : r.id === 'balcony' ? withBalcony(x, false) : withExtra(x, r.id as ExtraKind, false));
+/** The rooms by the part of the home they serve, in the order a person walks it; a room of no group here stands with the living rooms. */
+const isBed = (id: string) => id.startsWith('bedroom'), isService = (id: string) => /^(kitchen|bath|utility|store)/.test(id);
+const ROOM_GROUPS: readonly [string, string, (id: string) => boolean][] = [
+  ['living', 'Living and common rooms', (id) => !isBed(id) && !isService(id)],
+  ['bedrooms', 'Bedrooms', isBed],
+  ['service', 'Kitchen, bathrooms and service', isService],
+];
 
 /**
  * What the estimate assumes, each with its reason (D-UX-08, D-UX-18), behind one line with its count (V1, the owner's
@@ -711,7 +723,7 @@ export const IMPORTANT = 'Important information';
 const DOC_LINK = docLink([['The owner', 'fld-pl-owner'], ['The property', 'fld-pl-property'], ['The bank', 'fld-pl-lender'],
   ['Prepared by', 'fld-pl-preparedBy']]);
 /** `plan`: the rooms as drawn, for the papers' plan annex (PLAN1). */
-export function PlanDownload({ s, p, update, bare, plan }: { s: PlanState; p: PlanPreview; update: Update; bare?: boolean; plan?: PlanSheet }) {
+export function PlanDownload({ s, p, update, sample, plan }: { s: PlanState; p: PlanPreview; update: Update; /** A worked example is loaded: its sample names stay on its report, never in a box here. */ sample?: boolean; plan?: PlanSheet }) {
   const f = s.doc, set = (patch: Partial<PlanFacts>) => update((x) => ({ ...x, doc: { ...x.doc, ...patch } }));
   const own = planDocNeeds(f), firm = useFirm();
   const bill = (kind: FileKind) => {
@@ -722,7 +734,7 @@ export function PlanDownload({ s, p, update, bare, plan }: { s: PlanState; p: Pl
   const field = (id: keyof PlanFacts, label: string, hint?: string) =>
     <TextField id={`fld-pl-${id}`} autoComplete={autofill(id)} label={label} hint={hint} value={f[id]} said={boxSaid(f[id])} invalid={!!boxSaid(f[id])} onCommit={(t) => set({ [id]: t })} />;
   const body = <>
-    <p class={`mt-2 ${HINT}`}>{SHARED.files}</p>
+    {sample ? <p data-testid="pl-sample" class={`mt-2 ${HINT}`}>{E.onSample}</p> : <>
     <div class="mt-4 grid gap-4 sm:grid-cols-2">
       {field('owner', W.owner)}
       {field('property', W.property)}
@@ -732,23 +744,16 @@ export function PlanDownload({ s, p, update, bare, plan }: { s: PlanState; p: Pl
     <div class="mt-6">
       <p data-testid="pl-doc-status" class={`${STATE} ${own.length ? 'text-warn' : 'text-ink'}`}>{!own.length && <Tick />}{planDocStatus(s, p)}</p>
       {own.length > 0 && <ul data-testid="pl-doc-needs" class="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink">{own.map(DOC_LINK)}</ul>}
-      <Stack
-        doc={planDoc(s, p, isoDate(new Date()), plan)}
-        tid="est-stack"
-      >
-        <Downloads pre="pl" cards doc={(today) => planDoc(s, p, today, plan)} name={(kind) => planFileName(s, p, kind)} />
-        <InAppNote id="pl-in-app" />
-      </Stack>
-    </div>
+    </div></>}
     <div class="mt-6">
       <p class={HINT}>{W.bill}</p>
-      <div class="mt-3 flex w-fit flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap">
-        <button type="button" data-testid="pl-bill-pdf" class={BUTTON} onClick={() => bill('pdf')}>Bill as PDF</button>
-        <button type="button" data-testid="pl-bill-xlsx" class={BUTTON} onClick={() => bill('xlsx')}>Bill as Excel</button>
-        <button type="button" data-testid="pl-bill-docx" class={BUTTON} onClick={() => bill('docx')}>Bill as Word</button>
+      <div role="group" aria-label="Bill of quantities" class="mt-3 flex flex-wrap gap-2">
+        <button type="button" data-testid="pl-bill-pdf" class={BUTTON} onClick={() => bill('pdf')}>PDF</button>
+        <button type="button" data-testid="pl-bill-xlsx" class={BUTTON} onClick={() => bill('xlsx')}>Excel</button>
+        <button type="button" data-testid="pl-bill-docx" class={BUTTON} onClick={() => bill('docx')}>Word</button>
       </div>
     </div>
   </>;
-  return bare ? <div id="pl-download">{body}</div> : <Section id="pl-download" title="Download the planning estimate">{body}</Section>;
+  return <div id="pl-download">{body}</div>;
 }
 

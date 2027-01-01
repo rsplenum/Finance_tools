@@ -56,7 +56,10 @@ const CHIPS: Record<string, string> = {
   // The repayment schedule's four sections: "1 2 3 4" read as four pages of a ten-page paper (UX-128).
   '1. Terms and summary': 'Terms', '2. Year-wise schedule': 'Years', '3. Month-wise schedule': 'Months', '4. Basis of computation': 'Basis',
 };
-const chipOf = (title: string) => CHIPS[title] ?? (/^Documents to submit\b/.test(title) ? 'Documents' : undefined);
+/** The estimate's pages by their opening words: its work and its annexes' numbers change with the case. */
+const OPENING: [RegExp, string][] = [[/^Documents to submit\b/, 'Documents'], [/^Estimate of cost of\b/, 'Estimate'], [/^Annex \d+\. Detailed estimate/, 'Items'],
+  [/^Annex \d+\. Stages of construction/, 'Stages'], [/^Annex \d+\. What the estimate assumes/, 'Basis'], [/^Annex \d+\. Plan of the rooms/, 'Plan']];
+const chipOf = (title: string) => CHIPS[title] ?? OPENING.find(([at]) => at.test(title))?.[1];
 const markOf = (title: string) => GLANCE.has(title) ? 'Glance' : /^(\d+)\.\s/.exec(title)?.[1] ?? /^Annexure ([A-Z]+)\b/.exec(title)?.[1] ?? title;
 const bareName = (title: string) => title.replace(/^\d+\.\s+/, '').replace(/^Annexure [A-Z]+\s*·\s*/, '');
 /** The download's pages, one for one, and the ways into them in order: the cover, the contents, the glance, each chapter, each annexure. */
