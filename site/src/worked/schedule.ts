@@ -62,7 +62,9 @@ export function scheduleView(a: Amortization, repayment?: RepaymentWay, step = 0
   const loan = a.months[0]?.opening ?? 0, inHoliday = new Set(a.months.slice(0, Math.max(0, holiday)).map((m) => m.month)), paying = a.months.filter((m) => m.instalment);
   const mark = (kind: ScheduleMark['kind'], m: MonthRow | undefined): ScheduleMark[] => (m ? [{ kind, ym: m.month, month: monthShort(m.month) }] : []);
   const first = paying[0], cross = paying.find((m) => m.principal > m.interest), half = paying.find((m) => m.closing <= loan / 2);
-  const marks = [...mark('first', first), ...(cross && cross !== first ? mark('cross', cross) : []), ...mark('half', half), ...mark('last', paying[paying.length - 1])]
+  const one = first !== undefined && first === paying[paying.length - 1];
+  // A loan repaid by one payment has one mark, not three on the same month.
+  const marks = one ? mark('last', first) : [...mark('first', first), ...(cross && cross !== first ? mark('cross', cross) : []), ...mark('half', half), ...mark('last', paying[paying.length - 1])]
     .sort((x, y) => x.ym.localeCompare(y.ym));
   // The years' repaid and interest cast (engine/cast.ts): each a whole rupee, adding to the ruled total under them.
   const repaid = castWithTotal((printed ?? a.years).map((y) => y.principal)), paidIn = castWithTotal((printed ?? a.years).map((y) => y.interest));

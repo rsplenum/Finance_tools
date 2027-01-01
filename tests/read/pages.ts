@@ -63,6 +63,7 @@ import { RESTAURANT_SLIDERS, RESTAURANT_START, SEAT_SIZES } from '../../site/src
 import { showPlace } from '../../site/src/report/restaurant-store';
 import SeasonChart from '../../site/src/report/SeasonChart';
 import { example } from '../../site/src/schedule/model';
+import { cashRow } from '../../site/src/schedule/cash';
 import { RepaySchedule } from '../../site/src/schedule/RepaySchedule';
 import { sentencesIn } from './rendered';
 
@@ -120,12 +121,23 @@ const loan = example() as unknown as Case;
 const month = GUIDE_MONTH;
 const years = L.yearsProps();
 
+/** A schedule built from monthly cash, and the largest loan that cash repays (ledger UX-124). */
+const two = { ...loan, kind: 'cash', amount: '6.5 Cr', rate: '7.85', tenure: '360', holiday: '60', holidayInterest: 'paid', cash: [{ ...cashRow('income'), amount: '5 L', for: '120' }, { ...cashRow('income'), amount: '4.13 L', for: '180' }] };
+const later = { ...loan, kind: 'cash', amount: '', find: 'most', rate: '9', tenure: '120', holiday: '', holidayInterest: '', cash: [{ ...cashRow('income'), amount: '30000' }, { ...cashRow('freed'), amount: '40000', left: '18' }, { ...cashRow('rent'), amount: '60000', from: '37' }] };
+const season = { ...loan, kind: 'cash', amount: '', find: 'most', rate: '9', tenure: '60', holiday: '', holidayInterest: '', start: '2027-05', cash: [{ ...cashRow('season'), amount: '2 L', months: [4, 10, 11] }] };
+const CASH: Record<string, Case> = {
+  'cash, two phases': { ...two, take: 'even' }, 'cash, repaid in time': { ...two, take: 'even', rate: '7' }, 'cash, the same share': { ...two, take: 'share' }, 'cash, all of it': { ...two, take: 'soonest' }, 'cash, more first': { ...two, rate: '7', take: 'first' }, 'cash, more later': { ...two, rate: '7', take: 'later' }, 'cash, interest added': { ...two, take: 'even', holidayInterest: 'added' },
+  'cash, own principal': { ...two, take: 'own', runs: [{ count: '300', amount: '1 L' }] }, 'cash, own principal in two steps': { ...two, rate: '7', take: 'own', runs: [{ count: '120', amount: '1 L' }, { count: '180', amount: '2.5 L' }] },
+  'cash under the interest': { ...two, take: 'even', cash: [{ ...cashRow('income'), amount: '3 L' }] }, 'cash, a gap': { ...two, amount: '20 L', take: 'even', tenure: '60', holiday: '', holidayInterest: '', cash: [{ ...cashRow('income'), amount: '50000', for: '24' }, { ...cashRow('rent'), amount: '60000', from: '37' }] },
+  'maximum loan, two phases': { ...two, amount: '', find: 'most' }, 'maximum loan, interest added': { ...two, amount: '', find: 'most', holidayInterest: 'added' }, 'maximum loan, sources opening later': later, 'maximum loan, a cushion': { ...later, cover: '25' }, 'maximum loan, seasonal': season, 'maximum loan, one sum': { ...later, tenure: '60', holiday: '59', holidayInterest: 'paid', cash: [{ ...cashRow('once'), amount: '20 L', from: '60' }] },
+} as Record<string, Case>;
+
 export const PAGES: Record<string, () => Page> = {
   'home-loan': () => ({ cases: { ...home, 'other EMIs': { ...home['a salary of ₹50,000'], otherEmi: 10000 }, 'little cash': { ...home['a home of ₹1 crore'], down: 500000 }, 'a short tenure': { ...home['a loan of ₹50 lakh'], years: 10 } },
     draw: (start) => [el(HomeSliders, { presets: [{ id: 'a', label: 'a', start: start as unknown as HomeSliderIn }], address: base, id: 'calc' })],
     ends: (c) => ({ monthly: [10000, 25000, 500000], years: [1, 15], ratePct: [6, 14], foirPct: [FOIR_SHOWN.range.min, FOIR_SHOWN.range.max], otherEmi: [500, 25000, 100000], value: [Math.max(500000, c.down as number), 50000000], down: [0, (c.value as number) / 2, c.value as number] }) }),
   schedule: () => ({ cases: { 'the example': loan, 'no holiday': { ...loan, holiday: '', holidayInterest: '' }, 'interest added': { ...loan, holidayInterest: 'added' }, quarterly: { ...loan, every: '3' }, yearly: { ...loan, every: '12' }, 'equal principal': { ...loan, kind: 'equal-principal' },
-    bullet: { ...loan, kind: 'bullet' }, balloon: { ...loan, kind: 'balloon', balloon: '5 L' }, stepped: { ...loan, kind: 'step', step: '5' }, staggered: { ...loan, kind: 'staggered', shares: '10, 10, 15, 15, 20, 20, 10' }, 'a smaller EMI': { ...loan, prepay: [{ at: '24', amount: '3 L', then: 'smaller' }] }, 'a prepayment': { ...loan, prepay: [{ at: '24', amount: '3 L', then: 'sooner' }] }, 'a new rate': { ...loan, rates: [{ at: '24', rate: '11.5' }] } }, only: ['the example', 'equal principal', 'bullet', 'quarterly'], by: [0, 0.5, 3], draw: (c) => [el(RepaySchedule, { open: c })] }),
+    bullet: { ...loan, kind: 'bullet' }, balloon: { ...loan, kind: 'balloon', balloon: '5 L' }, stepped: { ...loan, kind: 'step', step: '5' }, staggered: { ...loan, kind: 'staggered', shares: '10, 10, 15, 15, 20, 20, 10' }, 'a smaller EMI': { ...loan, prepay: [{ at: '24', amount: '3 L', then: 'smaller' }] }, 'a prepayment': { ...loan, prepay: [{ at: '24', amount: '3 L', then: 'sooner' }] }, 'a new rate': { ...loan, rates: [{ at: '24', rate: '11.5' }] }, ...CASH }, only: ['the example', 'equal principal', 'bullet', 'quarterly', 'cash, two phases', 'maximum loan, sources opening later'], by: [0, 0.5, 3], draw: (c) => [el(RepaySchedule, { open: c })] }),
   estimate: () => ({ cases: Object.fromEntries(ESTIMATE_EXAMPLES.map((x) => [x.case.id, x.make() as unknown as Case])), draw: (c) => [el(EstimateWorked, { open: c as unknown as PlanState })], skip: /doc\./, by: [0.5, 3] }),
   dairy: () => ({ cases: Object.fromEntries(HERD_SIZES.map((herd) => [`${herd} buffaloes`, { ...DAIRY_START, herd }])), draw: (v) => { showHerd(v as never); return [el(DairyCase, { month, open: v }), el(HerdYear, {})]; }, ends: () => railEnds(DAIRY_SLIDERS) }),
   poultry: () => ({ cases: Object.fromEntries(FLOCK_KINDS.flatMap((k) => FLOCK_SIZES.map((birds) => [`${k}, ${birds}`, { ...poultryStart(k), birds }]))), draw: (v) => { showFlock(v as never); return [el(PoultryCase, { month, open: v }), el(FlockCycle, {})]; }, ends: (c) => railEnds(POULTRY_SLIDERS[c.kind as 'layer']) }),

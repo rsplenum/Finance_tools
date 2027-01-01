@@ -34,4 +34,4 @@ export const vsEmiSaid = (a: Answer) => {
   return Math.abs(d) < 0.5 ? a.vsEmi!.text : `The total interest is ${shown(own, exact)}, ${shown(Math.abs(d), exact)} ${d < 0 ? 'less' : 'more'} than the ${shown(emi, exact)} an EMI on this loan${same} would cost.`;
 };
 /** ", ₹x less than with EMIs" from the engine's difference, or nothing. */
-export const vsShort = (a: Answer) => { const e = a.s.interest - (a.vsEmi?.interest ?? a.s.interest); return Math.abs(e) < 0.5 ? ', the same as with EMIs' : `, ${shown(Math.abs(e), Boolean(a.plan.exact))} ${e < 0 ? 'less' : 'more'} than with EMIs`; };
+export const vsShort = (a: Answer) => { const e = a.s.interest - (a.vsEmi?.interest ?? a.s.interest); return a.s.planned === 1 ? '' : Math.abs(e) < 0.5 ? ', the same as with EMIs' : `, ${shown(Math.abs(e), Boolean(a.plan.exact))} ${e < 0 ? 'less' : 'more'} than with EMIs`; };

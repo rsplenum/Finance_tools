@@ -68,7 +68,8 @@ export function rowSaid(r: CashRow, s: Stream | undefined, start?: string): stri
   if (!Number.isInteger(s.from)) return r.what === 'freed' ? 'Type how many EMIs are left.' : r.what === 'once' ? 'Type the loan month it comes in.' : 'The cash in the row before this one lasts to the end of the loan. Type the loan month this one starts in.';
   const from = monthName(start, s.from), rise = s.risePct ? `, ${s.risePct > 0 ? 'rising' : 'falling'} ${Math.abs(s.risePct)}% every 12 months` : '';
   if (r.what === 'once') return `${money(s.amount)} once, in ${from}`;
-  if (r.what === 'season') return `${money(s.amount)} in each ${r.months.slice().sort((a, b) => a - b).map((m) => MONTH_NAMES[m - 1]).join(', ')}, from ${from}${rise}`;
+  if (r.what === 'season') return `${money(s.amount)} in each of ${new Intl.ListFormat('en-GB').format(r.months.slice().sort((a, b) => a - b).map((m) => MONTH_NAMES[m - 1]))}, from ${from}${rise}`;
+  if (s.to !== undefined && s.to < s.from) return 'Type how many months it comes in, 1 or more.';
   return `${money(s.amount)} per month, from ${from} ${s.to === undefined ? 'to the end of the loan' : `to ${monthName(start, s.to)}`}${rise}`;
 }
 
@@ -118,7 +119,7 @@ export function cashSaid(plan: Plan, s: Schedule): CashSaid | undefined {
     // After the moratorium alone, whose interest the cash listed does not pay; all of the cash is used when it is too little.
     const after = s.rows.filter((r) => r.k > (plan.holidayMonths as number)), sum = (f: (r: Schedule['rows'][number]) => number) => after.reduce((a, r) => a + f(r), 0);
     const principal = sum((r) => r.principal + (r.prepaid ?? 0)), used = sum((r) => r.paid + (r.prepaid ?? 0));
-    said = `Interest is paid first, and only the cash left after it reduces the loan. Your cash${(plan.cash.cover ?? 1) > 1 ? ', less the cushion,' : ''} adds up to ${m(used)}. Interest takes ${m(used - principal)} of it, which leaves ${m(principal)} to repay a loan of ${m(s.base)}. So ${m(c.left)} is still unpaid after ${T} months.`;
+    said = `Interest is paid first, and only the cash left after it reduces the loan. Your cash${(plan.cash.cover ?? 1) > 1 ? ', less the cushion,' : ''} adds up to ${m(used)}. ${principal < 0.5 ? `The interest on a loan of ${m(s.base)} takes all of it, and nothing is left to repay the loan.` : used - principal < 0.5 ? `There is no interest at 0%, so all of it repays the loan of ${m(s.base)}.` : `Interest takes ${m(used - principal)} of it, which leaves ${m(principal)} to repay a loan of ${m(s.base)}.`} So ${m(c.left)} is still unpaid after ${T} months.`;
   }
   if (cut && lim) notes.push(`An instalment cannot be more than the cash available. The first instalment’s cash is ${m(lim.cash)} and its interest is ${m(lim.interest)}, which leaves at most ${m(lim.first)} for principal. Where your principal is more than the cash allows, we have taken only what it allows.`);
   if (c.unpaid.length) notes.push(`In ${c.unpaid.length === 1 ? monthName(plan.start, c.unpaid[0]) : `${c.unpaid.length} instalments, from ${monthName(plan.start, c.unpaid[0])}`}, the cash does not cover the interest. The unpaid ${m(c.unpaidInterest)} is added to the loan, so the loan grows and interest is charged on it too. A longer moratorium, or more cash in those months, avoids it.`);
@@ -132,7 +133,7 @@ export function cashSaid(plan: Plan, s: Schedule): CashSaid | undefined {
     }
   }
   const H = plan.holidayMonths as number;
-  if (H > 0 && plan.holidayInterest === 'paid' && s.rows[0]) notes.push(`During the ${H}-month moratorium you pay interest of ${m(s.rows[0].paid)} per month from other funds, because the cash you listed is counted from month ${k1 - (plan.every as number) + 1}.`);
+  if (H > 0 && plan.holidayInterest === 'paid' && s.rows[0] && s.rows[0].paid > 0.5) notes.push(`During the ${H}-month moratorium you pay interest of ${m(s.rows[0].paid)} per month from other funds, because the cash you listed is counted from month ${k1 - (plan.every as number) + 1}.`);
   return { left: c.left, ...(said ? { short: said } : {}), ...(fits ? { fits } : {}), notes, ...(all && all.left > 0 ? { instead: `It still leaves ${m(all.left)} unpaid, ${m(c.left - all.left)} less than now. You then see what would close the rest.` } : {}), ways: cashWays(plan).map((way) => ({ way, ...wayWords(plan, way) })),
     phases: cashPhases(plan).map((x) => ({ months: x.from === x.to ? `${x.from}` : `${x.from} to ${x.to}`, cash: x.cash > 0 ? m(x.cash) : '', paid: x.low === x.high || Math.abs(x.high - x.low) < 1 ? m(x.high) : `${m(x.low)} to ${m(x.high)}`,
       interest: m(x.interest), principal: m(x.principal), closing: m(x.closing), holiday: x.to <= H, n: x })) };

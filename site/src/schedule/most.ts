@@ -47,7 +47,7 @@ function whyOf(p: Plan, m: CashMost, take: MostTake): string {
   // After the moratorium alone: the cash used, and how it splits. The three amounts add up, to the rupee.
   const after = s.rows.filter((r) => r.k > H), repaid = after.reduce((a, r) => a + r.principal + (r.prepaid ?? 0), 0), used = after.reduce((a, r) => a + r.paid + (r.prepaid ?? 0), 0);
   const added = s.base - m.amount;
-  return `Every instalment pays the interest first, and only the rest repays the loan. Your cash pays ${money(used)} in all: ${money(used - repaid)} is interest and ${money(repaid)} repays ${added >= 1 ? `the loan and the ${money(added)} of moratorium interest added to it` : 'the loan'}.`;
+  return `${after.filter((r) => r.instalment).length === 1 ? 'The one payment' : 'Every instalment'} pays the interest first, and only the rest repays the loan. Your cash pays ${money(used)} in all${used - repaid < 0.5 ? ', and at 0% there is no interest, so all of it repays ' : `: ${money(used - repaid)} is interest and ${money(repaid)} repays `}${added >= 1 ? `the loan and the ${money(added)} of moratorium interest added to it` : 'the loan'}.`;
 }
 
 export function mostSaid(p: Plan, take: MostTake): MostSaid | undefined {

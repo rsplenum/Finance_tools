@@ -255,7 +255,7 @@ function Against({ a }: { a: Answer }) {
       {rows([['This loan', loan, 'bg-ink'], ['The most the surplus repays', most, 'bg-marigold']])}</div>}
     {a.vsEmi && <div class="mt-6">
       <p data-testid="schedule-vs-emi" class="text-lg font-medium text-ink">{vsEmiSaid(a)}</p>
-      {emi !== undefined && rows([[`Interest, ${KIND_WORDS[a.kind].label.toLowerCase()}`, a.s.interest, 'bg-ink'], ['Interest, an EMI', emi, 'bg-ink-muted']])}
+      {emi !== undefined && (emi > 0.5 || a.s.interest > 0.5) && rows([[`Interest, ${KIND_WORDS[a.kind].label.toLowerCase()}`, a.s.interest, 'bg-ink'], ['Interest, an EMI', emi, 'bg-ink-muted']])}
     </div>}
     {a.saves && <p data-testid="schedule-saves" class="mt-4 text-lg font-medium text-ink">{a.saves}</p>}
   </>;

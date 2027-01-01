@@ -43,6 +43,19 @@ const SHAPES: Record<string, Partial<Facts>> = {
   'as agreed': { kind: 'negotiated', runs: [{ count: '40', amount: '25000' }, { count: '44', amount: '' }] },
   'a prepayment, a rate change, exact paise': { prepay: [{ at: '12', amount: '2 L', then: 'smaller' }], rates: [{ at: '24', rate: '11.5' }], exact: true, start: '2027-01' },
 };
+/** The schedules built from monthly cash (ledger UX-124). Not asked of a base that is older than them: there they are simply new. */
+const row = (what: string, x: Record<string, unknown>) => ({ what, amount: '', for: '', from: '', rise: '', left: '', months: [], ...x });
+const TWO_RUNS = [row('income', { amount: '5 L', for: '120' }), row('income', { amount: '4.13 L', for: '180' })];
+const TWO_PHASES = { kind: 'cash', amount: '6.5 Cr', rate: '7.85', tenure: '360', holiday: '60', holidayInterest: 'paid', cash: TWO_RUNS };
+const CASH_SHAPES: Record<string, unknown> = {
+  'cash in two phases, part unpaid': { ...TWO_PHASES, take: 'even' },
+  'cash in two phases, repaid': { ...TWO_PHASES, take: 'even', rate: '7' },
+  'the maximum loan from cash': { ...TWO_PHASES, amount: '', find: 'most' },
+  'the maximum loan, sources opening later': { kind: 'cash', amount: '', find: 'most', rate: '9', tenure: '120', cash: [row('income', { amount: '30000' }), row('freed', { amount: '40000', left: '18' }), row('rent', { amount: '60000', from: '37' })] },
+  'principal the borrower sets': { ...TWO_PHASES, take: 'own', runs: [{ count: '300', amount: '1 L' }] },
+  'seasonal cash, a one-time sum, rent that rises': { kind: 'cash', amount: '50 L', rate: '9', tenure: '60', take: 'share', start: '2027-04', cash: [row('season', { amount: '6 L', months: [4, 10, 11] }), row('once', { amount: '5 L', from: '24' }), row('rent', { amount: '40000', rise: '5', from: '13' })] },
+};
+if ('cash' in blank()) Object.assign(SHAPES, CASH_SHAPES);
 const shaped = (name: string): Doc => {
   const a = answerOf({ ...LOAN, ...SHAPES[name] });
   if ('needs' in a) throw new Error(`the schedule "${name}" still needs ${a.needs.join(', ')}`);

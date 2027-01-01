@@ -42,7 +42,7 @@ export function CashRows({ f, put, remove, gone, added }: { f: Facts; put: Put; 
         return <li key={k} data-testid="cash-row" class="min-w-0 border-t border-line pt-4 first:border-t-0 first:pt-0">
           <div class="flex min-h-11 items-center justify-between gap-3">
             <p class="font-medium text-ink">{rows.length > 1 ? `${k + 1}. ` : ''}{w.label}</p>
-            {rows.length > 1 && remove(k, `${w.label.toLowerCase()} ${k + 1}`)}
+            {rows.length > 1 && remove(k, `source ${k + 1}, ${w.label}`)}
           </div>
           <div class="grid grid-cols-[minmax(0,11rem)_minmax(0,8.5rem)] gap-x-3 gap-y-4">
             <TextField id={id('amount')} label={w.amount} value={r.amount} onCommit={(amount) => set(k, { amount })} inputMode="decimal" unit="₹" tidy={tidyAmount} said={bad} />
@@ -150,7 +150,7 @@ export function TakeChoice({ f, put, rows }: { f: Facts; put: Put; rows: Compone
   const m = (n: number) => shown(n, f.exact);
   const lefts = all.map((x) => x!.s.cash!.left), same = stuck && Math.max(...lefts) - Math.min(...lefts) < 1;
   const line = (t: Take) => { const x = seen[t]; if (!x || same) return undefined; const s = x.s, left = s.cash?.left ?? 0;
-    return left > 0 ? `Leaves ${m(left)} unpaid at the end.` : `${Math.abs(s.first - s.last) < 1 && Math.abs(s.largest - s.first) < 1 ? `${m(s.first)} every time` : `First ${m(s.first)}, highest ${m(s.largest)}`}. Interest ${m(s.interest)}${s.interest <= least + 1 && all.length > 1 ? ', the least' : ''}.`; };
+    return left > 0 ? `Leaves ${m(left)} unpaid at the end.` : `${Math.abs(s.first - s.last) < 1 && Math.abs(s.largest - s.first) < 1 ? `${m(s.first)} every time` : `First ${m(s.first)}, highest ${m(s.largest)}`}. ${s.interest < 0.5 ? 'No interest' : `Interest ${m(s.interest)}${s.interest <= least + 1 && all.length > 1 ? ', the least' : ''}`}.`; };
   return <>
     {stuck && <p data-testid="take-stuck" data-stop class="mt-4 max-w-prose border-l-2 border-warn pl-3 text-base text-ink text-pretty">This cash does not repay the loan in {String(plan.tenureMonths)} months, whichever way the principal is taken, because interest is paid first and too little is left for the principal. {same ? `${m(lefts[0])} stays unpaid at the end. ` : ''}Choose one and continue to see what would close the gap.</p>}
     <Choice<Take> name="fld-take" legend="How the principal is taken" quiet value={f.take || undefined} onChange={(take) => put({ take })}
