@@ -44,6 +44,8 @@ Whenever the app explains a limit, haircut, shortfall, or bank check, follow thi
 | **Repayment modes** | `graduated pay`, `declining pay` | `PMI / negotiated repayment / ballooning` | **`Standard EMI`**, **`Equal principal`**, **`Step-up EMI`**, **`Overdraft (reducing drawing power)`** | Plain names that immediately tell the borrower how their monthly cash outflow behaves from Month 1 to the final month. |
 | **Rate-hike cushion** | `rate shock margin`, `buffer room` | `adequate headroom for elongation of tenor` | **`Headroom for rate hikes`** (floating **`Repo-linked`** rate) | Floating home-loan rates move with RBI's Repo Rate; banks check whether income and remaining tenure can absorb a rate rise. |
 | **Refinancing** | `refinance swap`, `loan switch` | `takeover of standard borrowal account` | **`Loan takeover (balance transfer)`** of a **`Standard`** (regular, no-overdue) loan | Banks only take over loans with clean repayment history (typically 6–12 EMIs paid) and zero overdues. |
+| **Bank's promise to pay a third party** | `payment shield`, `trade cover` | `non-fund based exposure` | **`Letter of credit (LC)`**, **`Bank guarantee (BG)`** | No money leaves the bank on the day it is issued, but the bank must pay if the borrower does not, so it counts within the borrower's limits. |
+| **Loan used for another purpose** | `misallocated capital` | `diversion of funds` with no cause given | **`Short-term funds used for long-term assets`** (**`diversion`** on a report) | A machine earns back its cost over years; a working-capital limit must come back from sales within months. |
 | **Running obligations** | `Loan 1`, `Loan 2`, `debt item 1` | `existing borrowal liabilities` | **Named/typed loans:** `Personal loan 1 (₹10,956/mo)`, `Vehicle loan 1` | Borrowers think in terms of *their* car loan or personal loan—never abstract database indices like `Loan 1`. |
 | **Property & legal checks** | `house inspection`, `title check` | `obtention of LSR / EVR / EC / CERSAI / EM` | **`Legal Scrutiny Report (LSR)`**, **`Valuation Report (EVR)`**, **`Encumbrance Certificate (EC)`**, **`Equitable Mortgage (EM)`**, **`residual building life`** | Standard Indian legal and technical due diligence proving the borrower owns clear, marketable title and the building will outlast the loan. |
 
@@ -119,6 +121,24 @@ Every secured loan amount in Indian banking is the **lowest of three independent
   * Eligible loan = **lower of** `(NPV of Net Monthly Rent after TDS, minus 10%–20% margin)` and `(Realizable Sale Value of property, minus 20%–40% margin)`.
   * **Advance rent / security deposit** is not deducted from the loan; instead, the **repayment tenure is shortened by those many months** so EMIs finish before the tenant adjusts the advance at the end of the lease.
   * Surplus monthly rent above the EMI must be sufficient to cover annual property taxes.
+  * `engine/lrd.ts` works this out as Rahul does (D-POL-69): both margins are the borrower's to enter, because each bank sets its own.
+
+### 3.9 Loan Takeover (Balance Transfer)
+No number here is a rule: each bank sets its own, so ask the reader for it or say that it varies.
+* **What happens:** the new bank pays the old bank directly, and the old bank releases the property papers to the new one. The money never passes through the borrower, so that it closes the old loan and nothing else.
+* **Repayment record:** banks read the old loan's statement for EMIs paid late or a loan rescheduled, because a borrower may be moving a loan that they can no longer repay.
+* **All the loans together:** where one property secures several loans at the old bank, the new bank usually takes over all of them, because the old bank will not release the property while one is unpaid.
+* **Tenure:** usually no longer than what was left on the old loan. A longer one lowers the EMI, and can hide that the income no longer supports it.
+* **Extra loan on top:** assessed as a new loan, on its own purpose and its own repayment.
+* **The saving is net:** interest saved, less the old bank's pre-payment charge, the new bank's processing fee and stamp duty on the new mortgage. Where RBI allows no pre-payment charge is in `engine/data/scheme-rules.json` (the RBI pre-payment rows); never quote a charge without reading them.
+
+### 3.10 Letters of Credit and Bank Guarantees
+* **Letter of credit (LC):** the bank promises to pay the supplier when the supplier presents the right documents. **Bank guarantee (BG):** the bank promises to pay the other party if the borrower does not perform or pay.
+* **The cost** is a commission, not interest, because the bank has not lent money yet. Banks also hold a **cash margin**, so that a part is already in hand if they have to pay.
+* **If the borrower does not pay an LC on its due date** the bank pays the supplier, and the amount becomes money the borrower owes at once (**devolvement**). Banks treat it as an early sign that cash is short.
+* **Due date against the cash cycle:** an LC due before the stock is sold and paid for must be met from other cash. One due long after gives the business the sale money first, and banks ask that it stays available for the LC.
+* **A working-capital LC buys stock, not machinery.** Machinery earns back its cost over years, so its LC is paid from the term loan and the borrower's margin.
+* **The claim period of a BG** is the time after expiry in which the other party may still ask for payment. **Never write that the law requires 12 months.** Section 28 of the Indian Contract Act, 1872 is about the time to enforce a right before a court, and "does not deal with the said claim period" (Delhi High Court, W.P.(C) 7677/2019, 28-07-2021, paras 48 and 49). Write: "Many banks ask for 12 months, and keep the cash margin and charge commission until it ends. Ask the bank for the period before you agree the guarantee's wording."
 
 ---
 

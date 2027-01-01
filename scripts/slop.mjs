@@ -53,6 +53,11 @@ export const STOCK = [
   'paper', 'papers', 'fictional', 'covers every angle', 'zero guesswork', 'ready in minutes', 'worked out in the open',
   'lives at this address', 'not given yet', 'it sets the tax', 'to weigh it', 'a lender weighs', 'weighs every', 'weighing ways',
   'the most they can', 'start my own', 'worth weighing',
+  // The credit notes of 01-01-2027: the stems their phrases turn on, since a whole phrase misses its next form
+  // ("streamlining your loan", "a holistic view"). "Unlocked" stays plain: a tool is unlocked once it is paid for.
+  'streamlining', 'streamlined', 'unlocking', 'elevating', 'harnessing', 'empowered', 'empowerment', 'holistic', 'holistically',
+  'frictionless', 'next-generation', 'next-gen', 'synergy', 'synergies', 'bank-friendly', 'healthy financials',
+  'financial wellness', 'smart financial', 'optimise your', 'optimize your',
 ];
 const STOCK_RE = new RegExp(`(?<![\\p{L}-])(${STOCK.map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?![\\p{L}\\p{N}-])`, 'giu');
 /** Paper the stuff a box is made of (a box maker's report: kraft paper, the paper dealer), plain words and never a document. */

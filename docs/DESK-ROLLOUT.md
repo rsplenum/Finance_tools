@@ -10,7 +10,7 @@ One kit, `site/src/desk/`, taken from the project report (ARCH3, D-TECH-156). On
 4. **`<CockpitDesk>`** (from `desk/Cockpit`, loaded at the answer), from a `CockpitAdapter`: `levers`, `checks`, `benchmarks`, and where the tool has them `stances`, `versions`, `cushion`, `asks`.
    - `asks: { n: queries.length, onReview: desk.review }` says the officer's open checks under a full pass.
    - Each lock in `stances.keeps` names its `levers`; the kit hides a lock with none of them on the desk (D-UX-460). Pass a locked slider as `held: true`, at 0, so it stays in view and does not move.
-5. **Shared words**: `viability`, `paperOpen`, `inLakhs`, `monthRead`, `HintsTick`, `OfficerAsks`. Never a second copy in a tool.
+5. **Shared words**: `viability`, `paperOpen`, `inLakhs`, `monthRead`, `HintsTick`, `OfficerAsks`. Never a second copy in a tool. A term, and the reason behind a bank's rule, comes from `docs/copy/indian-credit-language-reference.md`, the one source of both (loan takeover 3.9, letters of credit and bank guarantees 3.10), before a query, a lever or a note is worded.
 
 6. **The Report tab is the kit's, never the tool's** (UX-100, D-DOC-49). Pass `paper: { doc }` and the tab draws the paper by itself: the section below.
 
