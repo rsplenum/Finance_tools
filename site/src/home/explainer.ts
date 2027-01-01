@@ -30,7 +30,8 @@ export function explainer() {
 
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const saving = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
-  // Ours in place of the browser's: they keep their size while the picture grows.
+  const says = (b: HTMLElement, text: string) => { b.querySelector('[data-says]')!.textContent = text; };
+  // Ours in place of the browser's: a line under the picture, which keeps its size while the picture grows.
   video.controls = false;
   video.muted = true;
   bar.hidden = false;
@@ -38,21 +39,21 @@ export function explainer() {
   let held = false, running = false, at = -1, raf = 0, near = false;
   const start = () => { video.play().catch(() => {}); };
   const say = () => {
-    play.setAttribute('aria-label', video.paused ? 'Play' : 'Pause');
-    sound.setAttribute('aria-label', video.muted ? 'Turn sound on' : 'Turn sound off');
+    says(play, video.paused ? 'Play' : 'Pause');
+    says(sound, video.muted ? 'Turn sound on' : 'Turn sound off');
     root.toggleAttribute('data-playing', !video.paused);
     root.toggleAttribute('data-sounding', !video.muted);
   };
 
   const paint = () => {
     raf = 0;
-    if (still.matches) { frame.style.setProperty('--s', '1'); at = 1; return; }
+    if (still.matches) { room.style.setProperty('--s', '1'); at = 1; return; }
     const { top, height, width } = room.getBoundingClientRect(), vh = innerHeight || 800;
     const goal = grown(top, height, vh);
     // The first frame stands where the scroll already is; after that the size eases towards it.
     at = at < 0 ? goal : Math.abs(goal - at) < 0.002 ? goal : at + (goal - at) * 0.2;
     const s = smallest(width);
-    frame.style.setProperty('--s', (s + (1 - s) * at).toFixed(4));
+    room.style.setProperty('--s', (s + (1 - s) * at).toFixed(4));
     const seen = clamp((Math.min(top + height, vh) - Math.max(top, 0)) / height);
     const run = runs(running, goal, seen);
     if (run !== running) {

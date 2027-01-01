@@ -1,4 +1,4 @@
-import { at, C, H, mix, smooth, TAU, W, ink } from './kit';
+import { at, C, H, manner, mix, smooth, TAU, W, ink } from './kit';
 
 /**
  * The dot language, part 3 of 3: the stage. A film is a list of scenes; each opens out of a dot of the scene before it. A
@@ -12,7 +12,7 @@ export const pics: Record<string, HTMLImageElement> = {};
 
 /** One scene: it opens at `a` over `d` seconds from a dot at x, y of radius r, or on the cut when it has no `r`. */
 export type Scene = { a: number; d?: number; x?: number | (() => number); y?: number | (() => number); r?: number; ground: string; draw: (c: C, t: number) => void };
-export type Film = { name: string; frames: number; poster: number; pictures?: string[]; scenes: Scene[]; sound?: string };
+export type Film = { name: string; frames: number; poster: number; pictures?: string[]; scenes: Scene[]; sound?: string; soft?: boolean };
 
 /** What the camera looks at: the world's point in the middle of the frame, and how close. */
 export type View = { x: number; y: number; z: number };
@@ -27,6 +27,7 @@ export const seen = (v: View, x: number, y: number, w: number, h: number) => Mat
 const num = (v: number | (() => number) | undefined, d: number) => (typeof v === 'function' ? v() : v ?? d);
 /** Draws a film's frame at any time. */
 export function paint(c: C, f: Film, t: number) {
+  manner.soft = !!f.soft;
   let k = 0; f.scenes.forEach((s, i) => { if (t >= s.a) k = i; }); const now = f.scenes[k], from = Math.max(0, now.r && t < now.a + (now.d ?? 0.56) ? k - 1 : k);
   for (let i = from; i <= k; i++) {
     const s = f.scenes[i], x = num(s.x, W / 2), y = num(s.y, H / 2), p = s.r ? at(t, s.a, s.a + (s.d ?? 0.56)) : 1, all = () => { c.fillStyle = s.ground; c.fillRect(0, 0, W, H); s.draw(c, t); }; c.save();
