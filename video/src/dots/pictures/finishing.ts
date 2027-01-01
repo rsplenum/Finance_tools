@@ -1,5 +1,5 @@
 import { kiran } from '../../kiran';
-import { amber, amber2, amber3, at, box, butter, butter2, C, clamp, dot, fig, go, green, green2, green3, indigo, indigo2, indigo3, ink, ink2, ink3, inside, mint, mint2, mist, mist2, mix, out, red, red2, red3, ring, rnd, rs, say, show, smooth, spring, TAU, tint, white, wide, word } from '../kit';
+import { amber, amber2, amber3, at, box, butter, butter2, C, clamp, dot, fig, go, green, green2, green3, indigo, indigo2, indigo3, ink, ink2, ink3, inside, mint, mint2, mist, mist2, mix, red, red2, red3, ring, rnd, rs, say, show, smooth, spring, TAU, tint, white, wide, word } from '../kit';
 import { ball, bar, belt, block, cloud, coins, collar, folder, gear, half, lamp, line, mesh, person, poly, rivets, tick, tree } from '../parts';
 import { frame, pics } from '../stage';
 import { breath, stop } from './engine';
@@ -50,10 +50,10 @@ export function formulas(c: C, t: number) {
     say(c, 'Variance: zero', 800, 262, 124, white, 51.0, 99, t, { align: 'center', times: [51.04, 51.32] });
   }
   // the shutter: a wall of 387 cells that light as the count runs, and rolls up
-  const S = 74, D = 812 * (1 - up) + S, run = out(at(t, 47.95, 49.2)), lit = run * N; if (up < 1) inside(c, () => c.rect(0, 0, 1600, D), () => {
+  const S = 74, D = 812 * (1 - up) + S, COUNT = [46.2, 48.95], run = smooth(at(t, COUNT[0], COUNT[1])), lit = run * N; if (up < 1) inside(c, () => c.rect(0, 0, 1600, D), () => {
     const oy = D - 812 - S; box(c, 0, oy - 900, 1600, 900 + S + 812, 0, green2); for (let i = 0; i < 12; i++) box(c, 0, oy + S + i * 74, 1600, 4, 0, '#0B5239'); box(c, 0, D - 26, 1600, 26, 0, amber2); box(c, 0, D - 26, 1600, 15, 0, amber);
-    box(c, 64, oy + 102, 1472, CH * 9 + 24, 16, '#063523'); for (let i = 0; i < N; i++) { const col = i % COLS, row = Math.floor(i / COLS), wave = spring(t, 47.95 + ((i * 97) % N) / N * 1.2, 2.2, 9), on = ((i * 97) % N) < lit, x = 82 + col * CW, y = oy + 114 + row * CH; box(c, x + 2, y + 2, CW - 5, CH - 6, 5, on ? (i % 9 === 0 ? amber : i % 4 === 1 ? white : mint) : t < 47.95 && (i * 53 + Math.floor(t * 7 + rnd(i) * 9)) % 11 < 2 ? (i % 3 ? mint : amber) : '#17704F'); if (on && wave < 1.0 && wave > 0) { const k = 1.5 - 0.5 * wave; box(c, x + CW / 2 - (CW / 2 - 2) * k, y + CH / 2 - (CH / 2 - 3) * k, (CW - 4) * k, (CH - 6) * k, 7, white); } }
-    const n = Math.min(N, Math.round(N * out(at(frame.at, 47.95, 49.2)))); if (t > 47.9) fig(c, String(n), 80, oy + 786, 330, white); say(c, 'live formulas', 720, oy + 660, 104, white, 48.58, 99, t, { times: [48.58, 48.96] }); say(c, 'in Excel', 720, oy + 776, 104, mint, 49.3, 99, t, { times: [49.3, 49.66] });
+    box(c, 64, oy + 102, 1472, CH * 9 + 24, 16, '#063523'); for (let i = 0; i < N; i++) { const col = i % COLS, row = Math.floor(i / COLS), turn = (i * 97) % N, on = turn < lit, wave = clamp((lit - turn) / 26), x = 82 + col * CW, y = oy + 114 + row * CH; box(c, x + 2, y + 2, CW - 5, CH - 6, 5, on ? (i % 9 === 0 ? amber : i % 4 === 1 ? white : mint) : (i * 53 + Math.floor(t * 7 + rnd(i) * 9)) % 11 < 2 ? (i % 3 ? mint : amber) : '#17704F'); if (on && wave < 1.0 && wave > 0) { const k = 1.5 - 0.5 * wave; box(c, x + CW / 2 - (CW / 2 - 2) * k, y + CH / 2 - (CH / 2 - 3) * k, (CW - 4) * k, (CH - 6) * k, 7, white); } }
+    const n = Math.round(N * smooth(at(frame.at, COUNT[0], COUNT[1]))); fig(c, String(n), 80, oy + 786, 330, white); say(c, 'live formulas', 720, oy + 660, 104, white, 48.58, 99, t, { times: [48.58, 48.96] }); say(c, 'in Excel', 720, oy + 776, 104, mint, 49.3, 99, t, { times: [49.3, 49.66] });
   });
   const R = 46 + 20 * up; box(c, -20, 20, 1640, 34 + R * 0.9, 20, amber2); box(c, -20, 16, 1640, 26 + R * 0.72, 20, amber); for (let i = 0; i < 24; i++) dot(c, 34 + i * 68, 42 + (((g * 6) % 1 + 1) % 1) * 4, 6, amber2);
 }
@@ -61,9 +61,11 @@ export function formulas(c: C, t: number) {
 /* ——— room 8: three machines, three files ——— */
 const BAYS = [{ x: 286, col: red, dark: red2, n: 'PDF', s: 'Print-ready', a: 52.1, b: 52.62 }, { x: 800, col: green3, dark: green, n: 'Excel', s: 'Formula-checked', a: 53.32, b: 54.1 }, { x: 1314, col: indigo, dark: indigo2, n: 'Word', s: 'For your letterhead', a: 54.98, b: 55.14 }];
 function cells(c: C, x: number, y: number, w: number, t: number) {
-  const S = kiran.sheet as Record<string, { v: string | number; f?: string }>, rows = [16, 17, 18, 19, 20, 21, 22, 26, 32], h = 47; box(c, x, y, w, 520, 8, white); box(c, x, y, w, 50, 8, '#DDF3E6'); word(c, S.B32.f!, x + 14, y + 34, 23, green, { weight: 600 });
+  const S = kiran.sheet as Record<string, { v: string | number; f?: string }>, rows = [16, 17, 18, 19, 20, 21, 22, 26, 32], h = 44.5; box(c, x, y, w, 520, 8, white); box(c, x, y, w, 50, 8, '#DDF3E6'); word(c, S.B32.f!, x + 14, y + 34, 23, green, { weight: 600 });
   rows.forEach((r, i) => { const Y = y + 50 + i * h, a = S[`A${r}`]?.v, b = S[`B${r}`]?.v, bold = b === undefined || r === 22 || r === 26, ok = go(t, 53.5 + i * 0.07, 53.66 + i * 0.07); if (r === 32) box(c, x, Y, w, h, 0, mint); else if (ok > 0 && ok < 1) box(c, x, Y, w, h, 0, '#DDF3E6'); box(c, x, Y + h - 1, w, 1.5, 0, '#D5DDD9'); inside(c, () => c.rect(x, Y, w - 124, h), () => { const n = String(a).replace(/ \(.*/, ''), f = Math.min(21, (21 * (w - 150)) / wide(c, n, 21, bold ? 600 : 500)); word(c, n, x + 14, Y + 32, f, ink, { weight: bold ? 600 : 500 }); }); if (b !== undefined) word(c, r === 32 ? '0' : typeof b === 'number' ? Math.round(b).toLocaleString('en-IN') : String(b), x + w - 14, Y + 32, 21, r === 32 ? green : ink, { align: 'right', weight: bold ? 700 : 500 }); });
 }
+/** The parts of each real page that are shown, cut between its lines: [from, to, where on the paper], on a page 900 wide. */
+const BANDS = [[[54, 484, 0]], [[76, 112, 112], [144, 220, 150], [272, 464, 226]]];
 export function files(c: C, t: number) {
   const pdf = pics['pdf-glance'], doc = pics['word-glance'];
   for (let i = 0; i < 6; i++) box(c, i * 280 - 30, 0, 140, 900, 0, '#C6D2F4');
@@ -74,7 +76,7 @@ export function files(c: C, t: number) {
     gear(c, d.x - 168, 84, 54, 9, g, amber, { dark: amber2, hub: ink, holes: 4 }); gear(c, d.x - 78, 62, 42, 7, mesh(d.x - 168, 84, 9, g, d.x - 78, 62, 7), white, { dark: mist2, hub: ink, holes: 4 });
     // the file comes down out of the machine
     inside(c, () => c.rect(x - 40, y - 20, w + 80, h + 62), () => {
-      const Y = y - 20 - (h + 30) * (1 - Math.min(1.02, feed)); if (feed <= 0) return; box(c, x + 9, Y + 11, w, h, 10, '#9DB0E6'); if (i === 1) inside(c, () => c.roundRect(x, Y, w, h, 10), () => cells(c, x, Y, w, t)); else { box(c, x, Y, w, h, 10, white); const sw = im.width * (i ? 0.39 : 0.437), sh = sw * (h / w), press = go(t, 55.56, 55.66), head = i ? 128 : 0; inside(c, () => c.roundRect(x, Y, w, h, 10), () => { c.drawImage(im, im.width * (i ? 0.076 : 0.066), im.height * (i ? 0.061 : 0.174), sw, sh, x, Y + head, w, h); if (head) { box(c, x, Y, w, head, 0, white); if (press > 0.5) { ball(c, x + 62, Y + 54, 34, red, red2); dot(c, x + 62, Y + 54, 13, white); box(c, x + 112, Y + 34, 214, 18, 9, ink); box(c, x + 112, Y + 64, 150, 12, 6, mist2); box(c, x + 20, Y + 102, w - 40, 5, 2, red); } } }); }
+      const Y = y - 20 - (h + 30) * (1 - Math.min(1.02, feed)); if (feed <= 0) return; box(c, x + 9, Y + 11, w, h, 10, '#9DB0E6'); if (i === 1) inside(c, () => c.roundRect(x, Y, w, h, 10), () => cells(c, x, Y, w, t)); else { box(c, x, Y, w, h, 10, white); const q = im.width / 900, press = go(t, 55.56, 55.66), head = i > 0; inside(c, () => c.roundRect(x, Y, w, h, 10), () => { BANDS[i ? 1 : 0].forEach(([a, b, d]) => c.drawImage(im, 62 * q, a * q, 388 * q, (b - a) * q, x, Y + d, w, ((b - a) * w) / 388)); if (head) { if (press > 0.5) { ball(c, x + 62, Y + 54, 34, red, red2); dot(c, x + 62, Y + 54, 13, white); box(c, x + 112, Y + 34, 214, 18, 9, ink); box(c, x + 112, Y + 64, 150, 12, 6, mist2); box(c, x + 20, Y + 102, w - 40, 5, 2, red); } } }); }
     });
     if (i === 1) [[-1, 0], [1, 1.4]].forEach(([q, o]) => { const Y = y + 40 + 360 * (0.5 + 0.5 * Math.sin(t * 3 + o)); if (feed > 0.9) ball(c, d.x + q * (w / 2 + 2), Y, 15, mint, mint2); });
     if (i === 2 && t > 55.3 && t < 56.1) { const p = spring(t, 55.5, 2.4, 9) * (1 - go(t, 55.78, 56.0)), A = 246 + 30 * p; box(c, d.x - 14, 190, 28, A - 180, 4, mist2); block(c, d.x - 150, A, 300, 44, 10, amber, amber2, 10); }

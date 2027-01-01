@@ -1,6 +1,6 @@
 import { kiran } from '../../kiran';
-import { amber, amber2, amber3, at, box, butter, butter2, C, clamp, dot, fig, go, green, green2, green3, indigo, indigo2, indigo3, ink, ink2, ink3, inn, inside, mint, mint2, mist, mist2, mix, out, paper, paper2, red, red2, red3, ring, rnd, rs, say, show, slice, smooth, spring, TAU, tint, white, word } from '../kit';
-import { ball, bar, block, coin, collar, dial, flow, gear, half, lamp, line, mesh, needle, poly, rivets, tick, way } from '../parts';
+import { amber, amber2, amber3, at, box, butter, C, clamp, dot, fig, go, green, green3, indigo, indigo2, indigo3, ink, ink2, ink3, inn, mint, mint2, mist, mist2, mix, out, paper2, red, red2, red3, ring, rs, say, show, slice, smooth, spring, TAU, white, word } from '../kit';
+import { ball, bar, block, coin, collar, dial, flow, gear, half, lamp, line, mesh, needle, poly, rivets, way } from '../parts';
 import { frame } from '../stage';
 
 /** Rooms one to three of the works: the questions, the EMI schedule, the bank's benchmarks. Each room is 1600 by 900. */

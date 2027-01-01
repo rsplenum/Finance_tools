@@ -1,5 +1,5 @@
-import { amber, amber2, amber3, at, box, butter, butter2, C, clamp, dot, go, green, green2, green3, indigo, indigo2, indigo3, ink, ink2, ink3, mint, mist, mist2, mix, paper, paper2, paper3, red, red2, red3, ring, rnd, spring, TAU, tint, W, white, word } from '../kit';
-import { ball, bar, block, cloud, half, lamp, person, poly, rivets, smoke, stars, tree } from '../parts';
+import { amber, amber2, amber3, box, butter, C, dot, green, green2, green3, indigo, indigo2, indigo3, ink, ink3, mist, mist2, paper2, red, red2, ring, rnd, tint, white, word } from '../kit';
+import { ball, bar, half, lamp, poly, smoke, stars } from '../parts';
 
 /** The street: the owner's factory, its windows one for every lakh of the project's cost, and the bank across the road. */
 export const WIN = { cols: 9, rows: 6, dx: 62, dy: 58, r: 21 };
@@ -10,9 +10,9 @@ type Day = { night: number };
 const pick = (d: Day, day: string, night: string) => tint(day, night, d.night);
 
 /** The factory, its foot at x, y. `lit(i)` is the colour of window i, or nothing for a dark one. */
-export function factory(c: C, x: number, y: number, t: number, lit: (i: number) => string | null, { night = 1 }: Partial<Day> = {}) {
+export function factory(c: C, x: number, y: number, t: number, lit: (i: number) => string | null, { night = 1, puff = 1 }: Partial<Day> & { puff?: number } = {}) {
   const d = { night }, wall = pick(d, red, '#8E1F24'), dark = pick(d, red2, '#6B161D'), roof = pick(d, indigo2, '#222E66'), glass = pick(d, mist, '#4A59A0'); c.save(); c.translate(x, y);
-  ([[520, 250], [610, 196]] as const).forEach(([X, h], k) => { poly(c, [[X - 26, -440], [X - 20, -440 - h], [X + 20, -440 - h], [X + 26, -440]], dark); poly(c, [[X - 26, -440], [X - 20, -440 - h], [X + 6, -440 - h], [X + 8, -440]], wall); box(c, X - 27, -452 - h, 54, 20, 6, pick(d, butter, '#B9A873')); box(c, X - 23, -400 - h, 46, 14, 0, pick(d, butter, '#B9A873')); smoke(c, X, -462 - h, t + k * 1.7, pick(d, '#FFFFFF', '#46538F'), { n: 7, high: 190, r: 27, drift: -120, rate: 0.2 }); });
+  ([[520, 250], [610, 196]] as const).forEach(([X, h], k) => { poly(c, [[X - 26, -440], [X - 20, -440 - h], [X + 20, -440 - h], [X + 26, -440]], dark); poly(c, [[X - 26, -440], [X - 20, -440 - h], [X + 6, -440 - h], [X + 8, -440]], wall); box(c, X - 27, -452 - h, 54, 20, 6, pick(d, butter, '#B9A873')); box(c, X - 23, -400 - h, 46, 14, 0, pick(d, butter, '#B9A873')); smoke(c, X, -462 - h, t + k * 1.7, pick(d, '#FFFFFF', '#46538F'), { n: 7, high: 190 * puff, r: 27 * Math.sqrt(puff), drift: -120, rate: 0.2 }); });
   for (let i = 0; i < 4; i++) { const X = 24 + i * 152; poly(c, [[X, -436], [X, -526], [X + 152, -436]], roof); poly(c, [[X + 14, -450], [X + 14, -502], [X + 100, -450]], glass); }
   box(c, 24, -440, 608, 440, 0, dark); box(c, 24, -440, 584, 440, 0, wall); box(c, 10, -446, 636, 18, 5, pick(d, butter, '#B9A873'));
   for (let i = 0; i < 54; i++) { const p = pane(i), l = lit(i); dot(c, p.x, p.y, WIN.r + 5, dark); dot(c, p.x, p.y, WIN.r, l ?? pick(d, '#5D1013', '#3A1030')); if (l) { dot(c, p.x - 6, p.y - 6, 5, white); } }

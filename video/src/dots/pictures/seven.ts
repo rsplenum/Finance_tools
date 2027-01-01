@@ -1,5 +1,6 @@
-import { amber, amber2, amber3, at, box, butter, butter2, C, clamp, dot, go, green, green2, green3, indigo, indigo2, indigo3, ink, ink2, ink3, mint, mint2, mist, mist2, mix, out, paper, paper2, paper3, red, red2, red3, ring, rnd, slice, spring, TAU, white, word } from '../kit';
-import { ball, bar, block, cloud, coin, coins, collar, dial, flow, folder, gear, half, lamp, leaf, line, on, person, poly, rivets, tick, tree, way } from '../parts';
+import { amber, amber2, amber3, at, box, butter, butter2, C, clamp, dot, go, green, green2, green3, indigo, indigo2, indigo3, ink, ink2, ink3, mint, mint2, mist, mist2, mix, out, paper, paper2, paper3, red, red2, red3, ring, slice, spring, TAU, white, word } from '../kit';
+import { kiran } from '../../kiran';
+import { ball, bar, block, cloud, coins, collar, dial, flow, gear, half, line, person, poly, rivets, tick, tree, way } from '../parts';
 
 /**
  * The seven parts of a loan file, each a drawing in a disc of its tile's colour. Measured from the disc's middle, whose radius is 292.
@@ -9,7 +10,7 @@ export type Picture = { name: string; ground: string; dark: string; inside: (c: 
 const up = (s: number, a: number, f = 2.2, d = 10) => spring(s, a, f, d);
 
 /* cash flow: what comes in, what goes out, and what is left in the tank */
-const IN = way([[-420, -150], [-196, -150], [-196, -210], [-64, -210], [-64, -130]], 40), OUT = way([[64, 196], [64, 232], [210, 232], [210, 150], [420, 150]], 40);
+const IN = way([[-900, -150], [-196, -150], [-196, -210], [-64, -210], [-64, -130]], 40), OUT = way([[64, 196], [64, 232], [210, 232], [210, 150], [900, 150]], 40);
 const cashflow: Picture = {
   name: 'Cash flow', ground: green, dark: green2,
   inside: (c, s, t) => {
@@ -27,6 +28,7 @@ const cashflow: Picture = {
   },
 };
 
+const AVERAGE = kiran.rules.find((r) => r.label === 'Average DSCR')!.value;
 /* ratios: a caliper closes on the disc and reads it against the ring */
 const ratios: Picture = {
   name: 'Ratios', ground: ink, dark: '#0B1029',
@@ -36,7 +38,7 @@ const ratios: Picture = {
     ball(c, -40, 56, r, amber, amber2, 0.14); ring(c, -40, 56, 88 * k, 12, white); dot(c, -40, 56, 10, ink);
     c.save(); c.translate(0, -34 * (1 - k)); box(c, -262, -178, 660 * clamp(k), 76, 10, mist2); box(c, -262, -178, 652 * clamp(k), 62, 10, mist); for (let i = 0; i < 24; i++) if (-236 + i * 26 < -262 + 640 * k) dot(c, -236 + i * 26, -138, i % 5 === 0 ? 8 : 4.5, i % 5 === 0 ? red : ink3);
     poly(c, [[-262, -170], [-158, -170], [-158, 76], [-176, 110], [-262, -60]], mist2); poly(c, [[-262, -170], [-176, -170], [-176, 104], [-262, -60]], mist); rivets(c, -226, -84, -226, -50, 2, 8, ink3);
-    const X = 78 + shut; poly(c, [[X, 76], [X + 18, 110], [X + 104, -60], [X + 104, -196], [X, -196]], mist2); poly(c, [[X + 18, 104], [X + 104, -60], [X + 104, -196], [X + 18, -196]], mist); block(c, X - 20, -208, 168, 128, 16, red, red2, 12); box(c, X, -190, 128, 78, 10, ink); word(c, '1.68', X + 64, -130, 52, amber3, { align: 'center', weight: 700 }); dot(c, X + 126, -214, 22, red2); dot(c, X + 122, -218, 18, red3); c.restore();
+    const X = 78 + shut; poly(c, [[X, 76], [X + 18, 110], [X + 104, -60], [X + 104, -196], [X, -196]], mist2); poly(c, [[X + 18, 104], [X + 104, -60], [X + 104, -196], [X + 18, -196]], mist); block(c, X - 20, -208, 168, 128, 16, red, red2, 12); box(c, X, -190, 128, 78, 10, ink); word(c, AVERAGE, X + 64, -130, 52, amber3, { align: 'center', weight: 700 }); dot(c, X + 126, -214, 22, red2); dot(c, X + 122, -218, 18, red3); c.restore();
   },
 };
 
@@ -70,9 +72,9 @@ const schedules: Picture = {
   name: 'Schedules', ground: butter, dark: butter2,
   inside: (c, s, t) => { for (let i = 0; i < 6; i++) ring(c, 300, -300, 120 + i * 90, 34, '#F8D98C'); box(c, -300, 210, 600, 100, 0, butter2); },
   over: (c, s, t) => {
-    const n = 8, w = 66, X = (i: number) => -284 + i * 72, h = (i: number) => 372 - i * 45; for (let i = 0; i < n; i++) { const k = clamp(up(s, 0.02 + i * 0.05, 2, 10), 0, 1.08), H = h(i) * k, q = H * (0.34 - i * 0.034); box(c, X(i), 214 - H, w, H, 8, ink); box(c, X(i), 214 - H, w * 0.76, H, 8, ink2); box(c, X(i), 214 - H, w, q, 8, red2); box(c, X(i), 214 - H, w * 0.76, q, 8, red); }
+    const n = 8, w = 58, X = (i: number) => -244 + i * 64, h = (i: number) => 346 - i * 41; for (let i = 0; i < n; i++) { const k = clamp(up(s, 0.02 + i * 0.05, 2, 10), 0, 1.08), H = h(i) * k, q = H * (0.34 - i * 0.034); box(c, X(i), 214 - H, w, H, 8, ink); box(c, X(i), 214 - H, w * 0.76, H, 8, ink2); box(c, X(i), 214 - H, w, q, 8, red2); box(c, X(i), 214 - H, w * 0.76, q, 8, red); }
     const p = clamp((s - 0.35) / 0.19, 0, n - 1 + 0.0001), i = Math.min(n - 2, Math.floor(p)), q = p - i, x = mix(X(i), X(i + 1), q) + w / 2, y = 214 - mix(h(i), h(i + 1), q) - 26 - Math.sin(q * Math.PI) * 56, sq = p >= n - 1 ? 0 : Math.max(0, 1 - Math.min(q, 1 - q) * 6) * 0.22; c.save(); c.translate(x, y + 26 * sq); c.scale(1 + sq, 1 - sq); ball(c, 0, 0, 27 * up(s, 0.08), green3, green); c.restore();
-    const f = up(s, 0.5, 1.8, 8); box(c, 284, 214 - 200 * f, 9, 200 * f, 3, ink); if (f > 0.3) { const a = Math.sin(t * 5) * 8; c.fillStyle = green3; c.beginPath(); c.moveTo(293, 214 - 196 * f); c.quadraticCurveTo(340, 214 - 210 * f + a, 384, 214 - 190 * f); c.lineTo(384, 214 - 124 * f); c.quadraticCurveTo(340, 214 - 140 * f + a, 293, 214 - 126 * f); c.closePath(); c.fill(); tick(c, 338, 214 - 160 * f + a * 0.4, 34, 9, white, at(s, 0.7, 1.0)); } half(c, 288, 216, 24, ink);
+    const f = up(s, 0.5, 1.8, 8); box(c, 284, 214 - 200 * f, 9, 200 * f, 3, ink); if (f > 0.3) { const a = Math.sin(t * 5) * 8; c.fillStyle = green3; c.beginPath(); c.moveTo(293, 214 - 196 * f); c.quadraticCurveTo(328, 214 - 210 * f + a, 362, 214 - 190 * f); c.lineTo(362, 214 - 124 * f); c.quadraticCurveTo(328, 214 - 140 * f + a, 293, 214 - 126 * f); c.closePath(); c.fill(); tick(c, 328, 214 - 160 * f + a * 0.4, 34, 9, white, at(s, 0.7, 1.0)); } half(c, 288, 216, 24, ink);
   },
 };
 
@@ -81,9 +83,9 @@ const eligibility: Picture = {
   name: 'Eligibility', ground: indigo, dark: indigo2,
   inside: (c, s, t) => { for (let i = 0; i < 24; i += 2) slice(c, 0, 130, 420, Math.PI + (i / 24) * Math.PI, Math.PI + ((i + 1) / 24) * Math.PI, indigo2); dot(c, 0, 130, 176, indigo2); box(c, -300, 196, 600, 110, 0, indigo2); },
   over: (c, s, t) => {
-    const v = clamp(up(s, 0.14, 1.2, 6) * 0.74, 0, 1), k = up(s, 0.02, 2, 10); dial(c, 0, 130, 286 * k, v, { n: 19, size: 21, cut: 0, good: amber, off: indigo3 }); { const a = Math.PI * (1 + v); poly(c, [[Math.cos(a) * 250, 130 + Math.sin(a) * 250], [Math.cos(a + 0.09) * 196, 130 + Math.sin(a + 0.09) * 196], [Math.cos(a - 0.09) * 196, 130 + Math.sin(a - 0.09) * 196]], white); }
+    const v = clamp(up(s, 0.14, 1.2, 6) * 0.74, 0, 1), k = up(s, 0.02, 2, 10); dial(c, 0, 130, 286 * k, v, { n: 19, size: 21, cut: 0, good: amber, off: indigo3 }); { const a = Math.PI * (1 + v); line(c, [[Math.cos(a) * 128, 130 + Math.sin(a) * 128], [Math.cos(a) * 205, 130 + Math.sin(a) * 205]], 14, white); poly(c, [[Math.cos(a) * 250, 130 + Math.sin(a) * 250], [Math.cos(a + 0.09) * 196, 130 + Math.sin(a + 0.09) * 196], [Math.cos(a - 0.09) * 196, 130 + Math.sin(a - 0.09) * 196]], white); }
     block(c, -84, 176, 168, 40, 10, red, red2, 12); person(c, 0, 178, 262 * clamp(up(s, 0.05, 2, 10), 0, 1.06), { body: amber, dark: amber2, legs: ink, cut: 0, l: [-0.19, -0.16], r: [0.19, -0.16] });
-    coins(c, -176, 216, 7 * out(at(s, 0.15, 0.8)), 92); coins(c, -270, 216, 4 * out(at(s, 0.3, 0.8)), 84);
+    coins(c, -172, 216, Math.round(5 * out(at(s, 0.15, 0.8))), 92);
     const h = up(s, 0.3, 1.8, 8); c.save(); c.translate(196, 216); c.scale(h, h); box(c, -66, -104, 132, 104, 4, paper2); box(c, -66, -104, 108, 104, 4, white); poly(c, [[-92, -98], [0, -182], [92, -98]], red2); poly(c, [[-92, -98], [0, -182], [52, -98]], red); box(c, -20, -62, 40, 62, 4, green3); dot(c, 10, -30, 4, amber); dot(c, 0, -124, 14, amber3); box(c, 38, -176, 20, 46, 2, red2); c.restore();
   },
 };
@@ -96,7 +98,7 @@ const estimates: Picture = {
     const n = 40, k = (i: number) => out(at(s, 0.02 + i * 0.018, 0.2 + i * 0.018)); box(c, -214, 186, 330, 18, 4, paper3);
     for (let i = 0; i < n; i++) { const row = Math.floor(i / 8), col = i % 8; if (row > 0 && row < 3 && (col === 1 || col === 2)) continue; if (row < 3 && (col === 5 || col === 6)) continue; const q = k(i); if (q > 0) ball(c, -192 + col * 41, 166 - row * 41 - (1 - q) * 300, 20, butter, butter2, 0.14); }
     if (s > 0.3) { const d = out(at(s, 0.35, 0.6)); box(c, -176 + 0, 64, 86 * d, 84, 4, mist); box(c, -136, 64, 5, 84 * d, 0, ink3); box(c, -176, 103, 86 * d, 5, 0, ink3); half(c, 33, 106, 40 * d, indigo3); box(c, -7, 105, 80 * d, 81, 0, indigo3); dot(c, 58, 150, 5, amber); }
-    const a = -0.05 + 0.03 * Math.sin(t * 1.3), lift = clamp(up(s, 0.45, 1.3, 7), 0, 1.06), hook = mix(-250, -136, lift); // the crane
+    const a = -0.05 + 0.03 * Math.sin(t * 1.3), lift = clamp(up(s, 0.45, 1.3, 7), 0, 1.06), hook = mix(-250, -78, lift); // the crane
     for (let i = 0; i < 9; i++) { const y = 200 - i * 56; line(c, [[190, y], [226, y - 56], [226, y], [190, y - 56]], 6, amber2, 'miter'); } box(c, 184, -318, 9, 520, 0, amber); box(c, 223, -318, 9, 520, 0, amber); block(c, 158, 184, 100, 30, 5, ink2, ink, 8);
     c.save(); c.translate(208, -318); c.rotate(a); for (let i = 0; i < 9; i++) line(c, [[-40 - i * 44, 0], [-62 - i * 44, -30], [-84 - i * 44, 0]], 5, amber2); box(c, -440, -5, 580, 10, 2, amber); box(c, -430, -34, 480, 8, 2, amber); block(c, 92, 2, 52, 50, 5, ink2, ink, 8); c.restore(); block(c, 180, -310, 58, 56, 8, white, mist2, 8); box(c, 188, -300, 30, 26, 4, indigo);
     const X = -50 + Math.sin(t * 1.3) * 5; box(c, X - 2, -322, 4, hook + 322, 0, ink); poly(c, [[X, hook], [X - 176, hook + 58], [X + 176, hook + 58]], indigo2); poly(c, [[X, hook], [X - 176, hook + 58], [X + 96, hook + 58]], indigo); dot(c, X, hook, 9, ink);

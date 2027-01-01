@@ -1,6 +1,6 @@
 import { kiran } from '../../kiran';
-import { amber, amber2, amber3, at, box, butter, butter2, C, clamp, dot, fig, go, green, green2, green3, indigo, indigo2, indigo3, ink, ink2, ink3, inn, mint, mint2, mist, mist2, mix, out, paper, paper2, red, red2, red3, ring, rs, say, show, smooth, spring, TAU, tint, white, wide, word } from '../kit';
-import { ball, bar, belt, block, bulb, coins, collar, dial, flow, gear, half, lamp, line, mesh, on, person, poly, rivets, smoke, tick, way } from '../parts';
+import { amber, amber2, at, box, C, clamp, dot, fig, go, green, green3, indigo, indigo2, indigo3, ink, ink3, inn, mint, mint2, mist, mist2, mix, paper2, red, red2, red3, ring, rs, say, show, spring, TAU, tint, white, word } from '../kit';
+import { ball, bar, belt, block, bulb, coins, collar, dial, flow, gear, lamp, line, mesh, on, person, poly, rivets, tick, way } from '../parts';
 import { frame } from '../stage';
 import { asks, LOW, num, SIX } from './asking';
 
@@ -51,7 +51,7 @@ export function gapWords(c: C, t: number) {
   say(c, 'Lowest DSCR', 762, 250, 54, ink, 33.62, 35.3, t, { align: 'right', weight: 600 }); show(c, first.low, 768, 470, 250, ink, 33.68, 35.3, t, { align: 'right' }); say(c, 'Benchmark', 972, 250, 54, white, 33.9, 35.3, t, { weight: 600 }); show(c, marks.low.toFixed(2), 964, 470, 250, white, 33.96, 35.3, t); say(c, 'Too low: banks may refuse', 972, 570, 46, '#FFB1A8', 34.24, 35.3, t, { weight: 600, step: 0.05 });
   const a = clamp(spring(t, 33.55, 1.6, 9)) * (1 - inn(at(t, 35.18, 35.42))), push = Math.sin(t * 7) * 5; if (a <= 0) return; const Y = 900 + 330 * (1 - a);
   box(c, 560, Y - 24, 330, 40, 10, ink); c.save(); c.translate(742 + push, Y - 24); c.rotate(0.14); person(c, 0, 0, 300, { body: red, dark: red2, legs: ink, l: [0.32, -0.04], r: [0.27, 0.04], step: 0.9 }); c.restore();
-  box(c, 1120, Y - 24, 430, 40, 10, ink3); person(c, 1216, Y - 24, 290, { body: indigo3, dark: indigo, legs: mist2, cut: 1, face: '#DDA577', l: [0.14, 0.14], r: [0.2, 0.1] }); box(c, 1246, Y - 222, 74, 96, 6, amber2); box(c, 1252, Y - 212, 62, 80, 4, white); for (let i = 0; i < 3; i++) { dot(c, 1264, Y - 196 + i * 23, 6, i < 2 ? green3 : red); box(c, 1276, Y - 199 + i * 23, 30, 6, 3, mist2); }
+  box(c, 1120, Y - 24, 430, 40, 10, ink3); person(c, 1216, Y - 24, 290, { body: indigo3, dark: indigo, legs: mist2, cut: 1, hair: '#8E9CD8', face: '#DDA577', l: [0.14, 0.14], r: [0.2, 0.1] }); box(c, 1246, Y - 222, 74, 96, 6, amber2); box(c, 1252, Y - 212, 62, 80, 4, white); for (let i = 0; i < 3; i++) { dot(c, 1264, Y - 196 + i * 23, 6, i < 2 ? green3 : red); box(c, 1276, Y - 199 + i * 23, 30, 6, 3, mist2); }
 }
 
 /* ——— room 5: the desk ——— */
