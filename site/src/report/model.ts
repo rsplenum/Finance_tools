@@ -640,7 +640,7 @@ export function withMode(s: ReportState, mode: Mode): ReportState {
  * so the pill (Simple or Expert) only chooses which boxes show and never rewrites an answer. A case kept the old
  * Professional way (a draft on a device, a client's card) is carried over once: nothing typed is lost and no figure moves. */
 export const canon = (s: ReportState): ReportState => {
-  const { asOf: _, ...x } = withMode(s, 'simple');
+  const way = withMode(s, 'simple'), { asOf, ...bare } = way, x: ReportState = asOf === undefined ? way : bare;
   // A subsidy typed before the schemes were named (PR-05): kept as one of the reader's own, so no figure of the case moves.
   // One whose PMEGP or PMFME the case itself sets aside (an expansion, a trader) stands without a scheme too.
   return fitted(x).scheme === '' && !x.otherScheme && x.subsidy.trim() && !/^[0.]+$/.test(x.subsidy.trim()) ? { ...x, scheme: 'other', otherScheme: 'custom' } : x;

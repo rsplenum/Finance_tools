@@ -5,7 +5,7 @@
  */
 import { REPORT_HOME } from '../site/src/report/home-case';
 import { reportExample } from '../site/src/report/example';
-import { EMPTY } from '../site/src/report/model';
+import { EMPTY, canon } from '../site/src/report/model';
 import { ESTIMATE_HOME } from '../site/src/estimate/home-case';
 import { EMPTY_PLAN } from '../site/src/estimate/plan-state';
 import { CMA_HOME } from '../site/src/cma/home-case';
@@ -27,8 +27,8 @@ export const draftSeeds = () => {
   return {
     /** Home's case R, 70 lakh of sales, every question answered (tests/viable.test.ts). */
     reportHome: draft({ ...EMPTY, mode: undefined }, { ...EMPTY, ...REPORT_HOME }),
-    /** The report's worked example, which passes every check (D-UX-342). */
-    reportExample: draft({ ...EMPTY, mode: 'simple' as const }, reportExample(SEED_DAY)),
+    /** The report's worked example, which passes every check (D-UX-342), as the page keeps it. */
+    reportExample: draft({ ...EMPTY, mode: 'simple' as const }, canon(reportExample(SEED_DAY))),
     /** Home's Pune flat. */
     estimateHome: draft(EMPTY_PLAN, ESTIMATE_HOME),
     /** Home's case W (tests/home-story.test.ts). */
