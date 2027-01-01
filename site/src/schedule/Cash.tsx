@@ -17,8 +17,8 @@ import type { ComponentChildren } from 'preact';
 
 type Put = (p: Partial<Facts>) => void;
 /** A closed extra beside its question: words and an arrow, so it reads as something to open. */
-const FOLD = 'inline-flex min-h-11 cursor-pointer list-none items-center gap-2 text-ink [&::-webkit-details-marker]:hidden';
-const CHEV = <svg aria-hidden="true" viewBox="0 0 16 16" class="size-4 shrink-0 text-ink-muted group-open:rotate-180" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M3 6l5 5 5-5" /></svg>;
+export const FOLD = 'inline-flex min-h-11 cursor-pointer list-none items-center gap-2 text-ink [&::-webkit-details-marker]:hidden';
+export const CHEV = <svg aria-hidden="true" viewBox="0 0 16 16" class="size-4 shrink-0 text-ink-muted group-open:rotate-180" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M3 6l5 5 5-5" /></svg>;
 const WHATS = Object.keys(WHAT_WORDS) as CashWhat[];
 const startMonth = (f: Facts) => planOf(f).start;
 

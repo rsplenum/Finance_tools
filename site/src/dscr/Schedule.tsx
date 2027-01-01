@@ -15,7 +15,8 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { ScheduleView } from './model';
 import { W } from './words';
-import { IN_RUPEES, chartAmount, chartScale } from '../money';
+import { IN_RUPEES } from '../money';
+import { shortRs } from '../../../engine/util';
 
 const MUTED = 'text-ink-muted';
 const HINT = 'mt-1 text-sm text-ink-muted';
@@ -100,7 +101,7 @@ export function Schedule({ sch, yearly }: { sch: ScheduleView; yearly?: true }) 
   const pct = (k: number) => `${(k / N) * 100}%`;
   const step = Math.max(1, Math.ceil(sch.years.length / 6));
   // The scale in words, once on each band: the highest balance, and the most paid in a year.
-  const shortRs = (v: number) => { const s = chartScale([v]); return chartAmount(v, s); };
+  const short = (v: number) => shortRs(v) ?? `₹${Math.round(v).toLocaleString('en-IN')}`;
   const highest = Math.max(1, ...months.map((x) => Math.max(x.n.opening, x.n.closing))), heavy = Math.max(1, ...sch.years.map((y) => y.n.principal + y.n.interest));
   const numbered = sch.years.every((y) => /^Year \d+$/.test(y.fy)), cols = yearly ? PAID_COLS(!numbered) : YEAR_COLS, hollow = months.some((x) => !x.instalment && !(x.n.paid > 0) && x.n.interest > 0);
 
@@ -148,8 +149,8 @@ export function Schedule({ sch, yearly }: { sch: ScheduleView; yearly?: true }) 
       onPointerUp={() => { drag.current = false; }} onPointerCancel={() => { drag.current = false; }} onPointerLeave={() => { drag.current = false; }}
       class={`life relative h-56 cursor-ew-resize touch-pan-y rounded-card outline-offset-4 select-none ${yearly ? 'mt-4' : 'mt-6 lg:h-80'}`}>
       {/* The two bands' names, on a little of the page's own ground so the moving line never cuts through them. */}
-      <span aria-hidden="true" class={`absolute top-0 right-0 z-10 rounded bg-canvas/85 px-1 text-xs ${MUTED}`}>{W.life.owed}{yearly && `, up to ${shortRs(highest)}`}</span>
-      <span aria-hidden="true" class={`absolute right-0 z-10 rounded bg-canvas/85 px-1 text-xs ${MUTED}`} style={{ top: `${UP + 1}%` }}>{yearly ? `${W.life.eachYear}, up to ${shortRs(heavy)}` : W.life.each}</span>
+      <span aria-hidden="true" class={`absolute top-0 right-0 z-10 rounded bg-canvas/85 px-1 text-xs ${MUTED}`}>{W.life.owed}{yearly && `, up to ${short(highest)}`}</span>
+      <span aria-hidden="true" class={`absolute right-0 z-10 rounded bg-canvas/85 px-1 text-xs ${MUTED}`} style={{ top: `${UP + 1}%` }}>{yearly ? `${W.life.eachYear}, up to ${short(heavy)}` : W.life.each}</span>
       <LifeBands sch={sch} months={months} at={i} yearly={yearly} />
       {sch.marks.map((k, j) => {
         const n = months.findIndex((x) => x.ym === k.ym);
@@ -212,8 +213,8 @@ export function Schedule({ sch, yearly }: { sch: ScheduleView; yearly?: true }) 
               <tr class={`border-b border-line ${MUTED}`}>
                 <th scope="col" class="py-1 pr-2 text-left font-medium">Month</th>
                 <th scope="col" class="px-1 py-1 text-right font-medium max-sm:hidden">Balance at start</th>
-                <th scope="col" class="px-1 py-1 text-right font-medium">Interest</th>
-                <th scope="col" class="px-1 py-1 text-right font-medium">Principal</th>
+                {/* the yearly heads stay pinned above the months, so the months keep their order (UX-124) */}
+                {(yearly ? ['Principal', 'Interest'] : ['Interest', 'Principal']).map((h) => <th key={h} scope="col" class="px-1 py-1 text-right font-medium">{h}</th>)}
                 <th scope="col" class={`px-1 py-1 text-right font-medium ${yearly ? '' : 'max-sm:hidden'}`}>Paid</th>
                 <th scope="col" class="py-1 pl-1 text-right font-medium">Balance at end</th>
               </tr>
@@ -223,8 +224,7 @@ export function Schedule({ sch, yearly }: { sch: ScheduleView; yearly?: true }) 
                 class={`cursor-pointer border-b border-line text-ink ${x.ym === m.ym ? 'bg-marigold/15' : ''}`}>
                 <th scope="row" class="py-1 pr-2 text-left font-normal whitespace-nowrap">{x.month}{x.instalment && <span class={`ml-1 ${yearly ? 'max-sm:hidden' : ''} ${MUTED}`}>#{x.instalment}</span>}</th>
                 <td class="px-1 py-1 text-right max-sm:hidden">{x.opening}</td>
-                <td class="px-1 py-1 text-right">{x.interest}</td>
-                <td class="px-1 py-1 text-right">{x.principal}</td>
+                {(yearly ? [x.principal, x.interest] : [x.interest, x.principal]).map((v, k) => <td key={k} class="px-1 py-1 text-right">{v}</td>)}
                 <td class={`px-1 py-1 text-right ${yearly ? '' : 'max-sm:hidden'}`}>{x.paid}</td>
                 <td class="py-1 pl-1 text-right">{x.closing}</td>
               </tr>)}

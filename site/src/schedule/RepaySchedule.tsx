@@ -42,8 +42,8 @@ import { carriedOf } from './carry';
 import { askedOf, FirstOpen, notePart, ScheduleFiles, scheduleGlance, useSchedulePaper, type TakeFix } from './desk';
 import { fitsSaid, heroOf, vsEmiSaid, vsShort } from './hero';
 import { termWords } from '../term';
-import { CashAnswer, CashRows, PlanShape, TakeChoice } from './Cash';
-import { rowSaid, streamsOf, takeWay, TAKE_WORDS, WHAT_WORDS } from './cash';
+import { CashAnswer, CashRows, CHEV, FOLD, PlanShape, TakeChoice } from './Cash';
+import { rowGap, rowSaid, streamsOf, takeWay, TAKE_WORDS, WHAT_WORDS } from './cash';
 import { choose, entryOf, GROUPS, SHAPE_PLAN, typeLabel } from './library';
 
 const say = (s: string) => { const n = s.trim() ? parseAmount(s) : undefined; return n !== undefined && Number.isFinite(n) && n > 0 ? `₹${inr(n)}` : undefined; };
@@ -166,7 +166,8 @@ function Tiers({ f, put, a, onLoan, lists }: { f: Facts; put: (p: Partial<Facts>
     if (!p) { setNote(`${PRESET_WORDS[x].label}: not possible for this loan; the surpluses cannot repay it.`); return; }
     setNote(''); put(p);
   };
-  return <fieldset class="mt-6 min-w-0"><legend class={LABEL}>The tiers</legend>
+  return <fieldset class="mt-6 min-w-0"><legend class="sr-only">The tiers</legend>
+    <details class="group" open={set !== 'every' || !!aim}><summary data-testid="tier-ways" class={FOLD}>Set the EMIs another way{CHEV}</summary>
     <Choice name="fld-tierSet" legend="Set the EMI of" value={set} onChange={(v) => put({ aim: '', tierSet: v })}
       options={TIER_SETS.map((v) => ({ value: v, label: TIER_SET_WORDS[v], hint: TIER_SET_HINTS[v] }))} />
     <div data-testid="tier-presets" class="mt-6" role="group" aria-labelledby="tier-presets-h">
@@ -181,7 +182,8 @@ function Tiers({ f, put, a, onLoan, lists }: { f: Facts; put: (p: Partial<Facts>
       </div>
       <p class={`${HINT} mt-2`}>{!ready ? 'Each needs every tier’s instalments and surplus.' : 'Then move any tier’s EMI on its slider: the loan follows. Type a loan amount and the EMIs follow.'}</p>
       {note && <p data-testid="preset-note" class="mt-2 text-sm text-bad">{note}</p>}
-    </div>
+    </div></details>
+    {set === 'every' && <p class={`${HINT} mt-3`}>Type each tier’s EMI. The last tier’s is calculated, so that the loan is repaid in full.</p>}
     <p class={`${HINT} mt-4`}>Surplus: the most the tier’s income leaves for the EMI.{set === 'every' ? ' Optional here.' : ''}</p>
     {ok && <LiveStrip a={ok} onLoan={onLoan} />}
     {rows.map((r, k) => {
@@ -445,8 +447,9 @@ export function RepaySchedule(p: { open?: Facts }) {
   // What is left, said once: a figure that no longer fits is a misfit with its fix, never also a chip (D-UX-435).
   const covered = new Set(misfits.map((m) => MISFIT_NEED[m.field]));
   const rest = 'needs' in a ? a.needs.filter((n) => !covered.has(n)) : [];
-  const said = 'needs' in a ? rest.map((n) => [(n === 'amount' ? (f.amount.trim() ? amountFix(f.kind) : undefined) : TYPED_FIX[n]) ?? needWords(n, a.plan)[0], needWords(n, a.plan)[1]] as [string, string]) : [];
-  const leftsOf = (id: StepId) => (id === 'answer' ? [] : said.filter(([, to]) => headOf(to) === id).map(([what, to]) => ({ what, to })));
+  const gap = f.kind === 'cash' ? rowGap(f.cash, streamsOf(f.cash, holiday, monthsOf(f.tenure))) : undefined;
+  const said = 'needs' in a ? rest.map((n) => [(n === 'amount' ? (f.amount.trim() ? amountFix(f.kind) : undefined) : TYPED_FIX[n]) ?? (n === 'cashRow' && gap ? gap[0] : needWords(n, a.plan)[0]), n === 'cashRow' && gap ? gap[1] : needWords(n, a.plan)[1]] as [string, string]) : [];
+  const leftsOf = (id: StepId) => (id === 'answer' ? [] : said.filter(([, to]) => headOf(to) === id).map(([what, to]) => ({ what, to, ...(to === gap?.[1] ? { empty: true } : {}) })));
   const misfitsOn = (id: StepId) => misfits.filter((m) => MISFIT_STEP[m.field] === id);
 
   const box = (id: string) => () => {

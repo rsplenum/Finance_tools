@@ -72,6 +72,20 @@ export function rowSaid(r: CashRow, s: Stream | undefined, start?: string): stri
   return `${money(s.amount)} per month, from ${from} ${s.to === undefined ? 'to the end of the loan' : `to ${monthName(start, s.to)}`}${rise}`;
 }
 
+/** The first thing a source of cash still wants: what it is, in words, and its box. Said at the box, so the step is never left without it. */
+export function rowGap(rows: CashRow[], streams: (Stream | undefined)[]): [string, string] | undefined {
+  for (const [k, r] of rows.entries()) {
+    const box = (x: string) => `fld-cash-${k}-${x}`, who = `${rows.length > 1 ? `${k + 1}. ` : ''}${WHAT_WORDS[r.what].label}`;
+    if (!typedRow(r)) continue;
+    if (!r.amount.trim()) return [`${who}: the amount`, box('amount')];
+    if (r.what === 'season' && !r.months.length) return [`${who}: the months it comes in`, box('months')];
+    if (r.what === 'freed' && !r.left.trim()) return [`${who}: how many EMIs are left`, box('left')];
+    if (r.what === 'once' && !r.from.trim()) return [`${who}: the loan month it comes in`, box('from')];
+    if (streams[k] && !Number.isInteger(streams[k]!.from) && !r.from.trim()) return [`${who}: the loan month it starts in`, box('from')];
+  }
+  return undefined;
+}
+
 /** What a cash schedule says beyond its figures: whether the loan is repaid, why not, and what the reader can change. */
 export interface CashSaid {
   /** The loan is still unpaid at its end: this much. */

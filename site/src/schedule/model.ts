@@ -318,7 +318,15 @@ export const peakOf = (s: Schedule, plan: Plan): number | undefined => {
   return s.rows.find((r) => r.k > H && r.instalment && Math.abs(r.paid - s.largest) < 0.01)?.k;
 };
 
+/** A type chosen for its rate change or its lump sum asks for it: without one it would be a plain EMI. */
+const wantedByType = (f: Facts): Need | undefined => (f.type === 'rates' && f.rates.length && !f.rates.some((x) => x.at.trim() || x.rate.trim()) ? 'rates'
+  : f.type === 'lumps' && f.prepay.length && !f.prepay.some((x) => x.at.trim() || x.amount.trim()) ? 'prepay' : undefined);
+
 export function answerOf(f: Facts): Answer | { needs: Need[]; plan: Plan } {
+  const want = wantedByType(f), a = worked(f);
+  return !want || ('needs' in a && a.needs.includes(want)) ? a : { needs: [...('needs' in a ? a.needs : []), want], plan: a.plan };
+}
+function worked(f: Facts): Answer | { needs: Need[]; plan: Plan } {
   let plan = planOf(f), largest: number | undefined, more: string[] = [];
   // Tiered with the loan amount left empty (UX-20.13): the largest loan the tiers repay, each at its surplus or set EMI.
   if (plan.kind === 'tiered' && plan.amount === undefined) {

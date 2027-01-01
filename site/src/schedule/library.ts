@@ -24,7 +24,7 @@ export const GROUPS: Group[] = [
   ] },
   { id: 'steps', name: 'Rising instalments, or a different one in each period', entries: [
     { id: 'step-up', label: 'Step-up instalment', line: 'The instalment rises by the same percentage every year.', suits: 'Young earners and growing businesses', sets: { kind: 'step', step: '5' }, draw: { kind: 'step', stepPct: 15 } },
-    { id: 'tiered', label: 'A set instalment for each period', line: KIND_WORDS.tiered.hint, suits: 'Income that changes on known dates', sets: { kind: 'tiered' }, draw: { kind: 'tiered', tiers: [{ count: 8, instalment: 50000 }, { count: 8 }] } },
+    { id: 'tiered', label: 'A set instalment for each period', line: KIND_WORDS.tiered.hint, suits: 'Income that changes on known dates', sets: { kind: 'tiered', tierSet: 'every' }, draw: { kind: 'tiered', tiers: [{ count: 8, instalment: 50000 }, { count: 8 }] } },
     { id: 'staggered', label: 'A share of the loan each year', line: 'For example 10%, 20%, 30% and 40% of the principal in four years, with interest on the balance.', suits: 'New units whose sales build up over some years', sets: { kind: 'staggered' }, draw: { kind: 'staggered', shares: [10, 20, 30, 40] } },
     { id: 'negotiated', label: 'Principal agreed for each period', line: KIND_WORDS.negotiated.hint, suits: 'A schedule written in a sanction letter', sets: { kind: 'negotiated' }, draw: { kind: 'negotiated', runs: [{ count: 6, principal: 30000 }, { count: 10 }] } },
   ] },

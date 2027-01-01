@@ -34,13 +34,13 @@ export const askedOf = (m: ScheduleMisfit, step: string, take?: TakeFix): Office
 /** The line a box belongs to: a tier's or a run's boxes share one. */
 const lineOf = (box: string) => box.replace(/^fld-/, '').replace(/(-\d+)-(count|amount|surplus|at|rate|for|from|rise|left|months)$/, '$1');
 /** One step of the walk on the pad: each answer as typed, changed where it stands, and what is still empty. */
-export function notePart(x: { id: string; name: string; lines: ReviewLine[]; wanted: { what: string; to: string }[]; misfits: ScheduleMisfit[]; take?: TakeFix;
+export function notePart(x: { id: string; name: string; lines: ReviewLine[]; wanted: { what: string; to: string; empty?: boolean }[]; misfits: ScheduleMisfit[]; take?: TakeFix;
   go: (box: string) => () => void; inline: (key: string) => NoteBlank['inline'] }): NotePart {
   const at = (m: ScheduleMisfit) => MISFIT_LINE[m.field][0], has = new Set(x.lines.map((l) => l.key));
   return { id: x.id, name: x.name, steps: [x.id], left: x.wanted.length + x.misfits.length, added: [],
     lines: x.lines.map((l) => ({ ...l, inline: x.inline(l.key), asks: x.misfits.filter((m) => at(m) === l.key).map((m) => askedOf(m, x.id, x.take)) })),
     // A figure typed but not readable is on its line, with what to type; only an empty box is a blank.
-    blanks: x.wanted.filter((w) => !has.has(lineOf(w.to))).map((w) => ({ key: lineOf(w.to), label: w.what, wanted: true, inline: x.inline(lineOf(w.to)), go: x.go(w.to) })),
+    blanks: x.wanted.filter((w) => w.empty || !has.has(lineOf(w.to))).map((w) => ({ key: lineOf(w.to), label: w.what, wanted: true, inline: x.inline(lineOf(w.to)), go: x.go(w.to) })),
     loose: x.misfits.filter((m) => !has.has(at(m))).map((m) => askedOf(m, x.id, x.take)) };
 }
 
