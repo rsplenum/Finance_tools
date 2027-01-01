@@ -8,6 +8,8 @@ Everything is in `src/dots/`, drawn by our own code on a plain canvas. There is 
 
 ## Start a film
 
+A film’s first draft is free (Rahul, 01-01-2027, D-UX-469; how each film is made, its two shapes and its sound: `../docs/rows/FILMS.md`). Use what helps from here. The rules of the language further down hold for a film made in it, once Rahul likes the draft; a draft may break any of them but the lines that do not bend.
+
 1. Copy `src/dots/films/starter.ts` to `src/dots/films/<name>.ts` and give it that name inside (`name: '<name>'`). It is eleven seconds with everything a film does, once: a title, a scene that opens out of the dot, a camera move, an answer beside the bank’s benchmark, and the name.
 2. **Every film is its own** (Rahul, 01-01-2027: "every film should be unique"). The kit is the language, never the story: find the one place that this tool’s job looks like, and set the whole film there. The home’s film is a building cut open; the DSCR’s is a bridge with a pier for each year, where a year short of cash is a pier too low for its road. A new film never borrows another’s place or its order of scenes.
    Then write the story, one line a scene: **what the viewer hears or reads, what is drawn, what moves, which dot opens the next scene**. `films/works.ts` and `films/dscr.ts` are long ones to read beside it. A tool’s film shows what the tool does for its user: the few questions, the answer, the fix in one tap, the figure that slides, the tests, the paper. It takes the time that needs (the DSCR’s is 89 seconds); a line that cannot be read twice is cut or held longer.
@@ -21,6 +23,7 @@ node scripts/dots.mjs look <film> <folder> 5.1,7.6 --w 1600                # sin
 node scripts/dots.mjs film <film> <folder> --sound voice.mp4 --as name     # the film: 1600 x 900 at 60 a second, a phone copy, a poster
 node scripts/sound.mjs src/dots/films/dscr-sound.json   # lays each line of a recorded voice at its second of the film, and shortens the music on the beat
 node scripts/mix.mjs sound.m4a --seconds 88 --music public/audio/dscr-music.wav [--voice public/audio/dscr-voice.wav --at 0 --sheet src/dots/films/dscr-sound.json]   # a film’s own sound, for --sound; the sheet’s `levels` say how loud the music is under the voice and before and after it
+node scripts/music.mjs scripts/music-<film>.txt public/audio/<film>-music.wav --takes 2   # the film’s own music, made by Google’s Lyria from a written brief
 node scripts/dots.mjs still <film> <file.png> 7.6 --w 3200                 # one sharp picture for a page, a post or a cover
 ```
 
