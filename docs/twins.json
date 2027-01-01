@@ -4378,6 +4378,11 @@
       ],
       "places": [
         {
+          "file": "engine/lrd.ts",
+          "where": "lrdLoan, lease rental discounting (ELIG15c): the net rent's worth today and the instalment, from loan.ts's annuityFactor and annuity",
+          "kind": "shared"
+        },
+        {
           "file": "engine/loan.ts",
           "kind": "part",
           "where": "every loan on its terms: the instalment, the balance after a month",

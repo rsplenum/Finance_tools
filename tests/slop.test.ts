@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 // @ts-expect-error a plain ES module with no types
 import { ANSWER_LONG, ANSWER_PARA, KNOWN, PAPER_VOICE, SOURCE, addedStrings, answerNotes, flowText, pointSpaces, splitWord, branchStrings, bareRoomNights, brokenWords, bundleViolations, isWords, mixedPaise, newWords, pageCountViolations, paperVoiceHits, scriptQuestions, scriptStrings, serviceUnitHit, sourceLabels, sourceQuestions, slopViolations, sourceStrings, spaceBeforePoint, stackedPossessive, stalePages, stockHit, wordHits, workerViolations } from '../scripts/slop.mjs';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -26,6 +26,20 @@ describe('the slop check', () => {
     expect(run('/x/', '<p>Unlock a lever to search</p>')).toEqual([]);
     expect(run('/x/', '<p>Unlock a better loan</p>')[0]).toMatch(/"Unlock" in its text/);
   });
+  it('finds the sales words of the credit notes of 01-01-2027, in any form', () => {
+    for (const s of ['Streamlining your loan', 'A holistic view of your credit', 'Frictionless approvals', 'Bank-friendly numbers today', 'Next-generation clarity', 'We optimise your borrowing', 'Smart financial decisions', 'Financial wellness for MSMEs', 'Healthy financials', 'Risk mitigation synergy', 'Unlocking your potential']) expect([s, stockHit(s) !== undefined]).toEqual([s, true]);
+    for (const s of ['The report is unlocked once you pay.', 'The optimum stock level', 'Your financials are signed by a CA.']) expect([s, stockHit(s)]).toEqual([s, undefined]);
+  });
+  it('no string of the source, and no finished note, holds a stock phrase: every question, note, label and report heading, on every test run', () => {
+    // The built pages are read in CI (`npm run slop`). engine/prove is our own examiner's log, which no reader sees.
+    const files = spawnSync('git', ['ls-files'], { encoding: 'utf8' }).stdout.split('\n').filter((f) => SOURCE.test(f) && !/^engine\/(?:data\/)?prove\//.test(f));
+    expect(files.length).toBeGreaterThan(300);
+    let read = 0;
+    const held = files.flatMap((f) => sourceStrings(f, readFileSync(f, 'utf8')).filter((s: string) => isWords(s)).flatMap((s: string) => { read++; const m = stockHit(s); return m ? [`${f}: "${m}" in "${s.slice(0, 80)}"`] : []; }));
+    expect(read).toBeGreaterThan(5000);
+    expect(held).toEqual([]);
+    expect(readFileSync('docs/copy/deck.txt', 'utf8').split('\n').filter((l) => stockHit(l))).toEqual([]);
+  }, 60_000);
   it("finds the whole-site review's words: a paper for a document, a fictional case (UXR2, UX-51 C)", () => {
     expect(run('/x/', '<p>Download the paper.</p>')[0]).toMatch(/"paper" in its text/);
     expect(run('/x/', '<p>A fictional snack maker.</p>')[0]).toMatch(/"fictional" in its text/);
