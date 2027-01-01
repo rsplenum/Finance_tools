@@ -3,7 +3,7 @@
  * query under any figure that no longer fits, its one-page summary, its paper, and the example the empty pad opens on.
  * Every figure is the engine's; nothing here works one out.
  */
-import { fitsSaid } from './hero';
+import { fitsSaid, notFit } from './hero';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { Downloads, useFirm } from '../Downloads';
 import { markExample } from '../LoadExample';
@@ -28,7 +28,7 @@ const MISFIT_LINE: Record<ScheduleMisfit['field'], [line: string, box: string]> 
 /** A figure a later answer left behind, as the officer reads it back: why it no longer fits, then what would. */
 export type TakeFix = (m: ScheduleMisfit, fix?: ScheduleMisfit['take']) => void;
 export const askedOf = (m: ScheduleMisfit, step: string, take?: TakeFix): OfficerAsked => ({ id: `misfit-${m.field}`, step, box: MISFIT_LINE[m.field][1], tone: 'stop',
-  brief: `${m.what} ${/s$/.test(m.what) ? 'do' : 'does'} not fit`, says: m.why, question: fitsSaid(m.fits),
+  brief: notFit(m.what), says: m.why, question: fitsSaid(m.fits),
   ...(take && (m.take || m.also) ? { fixes: [...(m.take ? [{ label: m.takeText ?? 'Use it', go: () => take(m) }] : []), ...(m.also ? [{ label: m.also.takeText, go: () => take(m, m.also!.take) }] : [])] } : {}) });
 
 /** The line a box belongs to: a tier's or a run's boxes share one. */

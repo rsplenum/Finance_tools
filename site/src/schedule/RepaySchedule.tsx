@@ -40,7 +40,7 @@ import { TierBlocks } from '../worked/TierBlocks';
 import { fileName, scheduleDoc } from './document';
 import { carriedOf } from './carry';
 import { askedOf, FirstOpen, notePart, ScheduleFiles, scheduleGlance, useSchedulePaper, type TakeFix } from './desk';
-import { fitsSaid, heroOf, vsEmiSaid, vsShort } from './hero';
+import { fitsSaid, heroOf, notFit, vsEmiSaid, vsShort } from './hero';
 import { termWords } from '../term';
 import { CashAnswer, CashRows, CHEV, FOLD, PlanShape, TakeChoice } from './Cash';
 import { rowGap, rowSaid, streamsOf, takeWay, TAKE_WORDS, WHAT_WORDS } from './cash';
@@ -351,10 +351,10 @@ function caseOf(f: Facts, needs: [string, string][], box: (id: string) => () => 
  * and one tap that puts a fitting figure in where there is one. Never enforced: the schedule waits for a figure that fits. */
 function MisfitNote({ m, take, onGo, pre = "sched-misfit" }: { m: ScheduleMisfit; take: TakeFix; onGo?: (to: string) => void; pre?: string }) {
   return <div role="status" data-testid={`${pre}-${m.field}`} class="mt-4 max-w-prose border-l-2 border-warn pl-3 text-sm">
-    <p class="font-medium text-ink">{m.what} {/s$/.test(m.what) ? 'do' : 'does'} not fit your other answers</p>
+    <p class="font-medium text-ink">{notFit(m.what)} your other answers</p>
     <p class="mt-1 text-pretty text-ink-muted">{m.why} {fitsSaid(m.fits)}</p>
     {m.take && <button type="button" data-testid={`${pre}-${m.field}-take`} class={`mt-2 ${LINK_BUTTON}`} onClick={() => take(m)}>{m.takeText}</button>}
-    {m.also && <button type="button" data-testid={`${pre}-${m.field}-also`} class={`mt-2 ${m.take ? 'ml-2 ' : ''}${LINK_BUTTON}`} onClick={() => take(m, m.also!.take)}>{m.also.takeText}</button>}
+    {m.also && <button type="button" data-testid={`${pre}-${m.field}-also`} class={`mt-2 ${LINK_BUTTON}`} onClick={() => take(m, m.also!.take)}>{m.also.takeText}</button>}
     {!m.take && onGo && <button type="button" data-testid={`${pre}-${m.field}-change`} class={`mt-2 ${LINK_BUTTON}`} onClick={() => onGo(askedOf(m, '').box)}>Change<span class="sr-only"> {m.what}</span></button>}
   </div>;
 }
@@ -445,7 +445,7 @@ export function RepaySchedule(p: { open?: Facts }) {
   const ok = !('needs' in a) && !a.blocked.length;
 
   // What is left, said once: a figure that no longer fits is a misfit with its fix, never also a chip (D-UX-435).
-  const covered = new Set(misfits.map((m) => MISFIT_NEED[m.field]));
+  const covered = new Set<Need>(misfits.flatMap((m) => [MISFIT_NEED[m.field], ...(m.field === 'runs' ? ['own' as const] : [])]));
   const rest = 'needs' in a ? a.needs.filter((n) => !covered.has(n)) : [];
   const gap = f.kind === 'cash' ? rowGap(f.cash, streamsOf(f.cash, holiday, monthsOf(f.tenure))) : undefined;
   const said = 'needs' in a ? rest.map((n) => [(n === 'amount' ? (f.amount.trim() ? amountFix(f.kind) : undefined) : TYPED_FIX[n]) ?? (n === 'cashRow' && gap ? gap[0] : needWords(n, a.plan)[0]), n === 'cashRow' && gap ? gap[1] : needWords(n, a.plan)[1]] as [string, string]) : [];

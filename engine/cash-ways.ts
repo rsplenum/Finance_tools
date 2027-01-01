@@ -14,6 +14,8 @@ export type CashWay =
   | { id: 'rate'; ratePct: number }
   | { id: 'holidayPaid'; added: number }
   | { id: 'cover' }
+  /** One's own principal given up for every rupee the cash allows. */
+  | { id: 'take' }
   /** One's own periods: the last one's principal raised to repay what the earlier ones leave. */
   | { id: 'rest'; principal: number };
 
@@ -42,6 +44,16 @@ export function withTenure(p: Plan, months: number): Plan {
   return { ...q, runs: p.runs.map((r, i) => (i === p.runs!.length - 1 ? { ...r, count: n - before } : r)) };
 }
 
+/** The same cash with every rupee of it repaying the loan, whatever principal was typed. */
+const soonest = (p: Plan): Plan => ({ ...p, runs: undefined, cash: { ...(p.cash as CashPlan), take: 'soonest' } });
+/** What stays unpaid when one's own principal is given up for all of the cash, where that leaves less; the most this cash
+ * can do, so a borrower sees whether the principal or the cash is the limit. */
+export function allCash(p: Plan): { left: number } | undefined {
+  if (p.cash?.take !== 'own' || !p.cash.streams.some((x) => x.what !== 'once')) return undefined;
+  const left = leftOf(soonest(p)), now = leftOf(p);
+  return left !== undefined && now !== undefined && left < now - 1 ? { left } : undefined;
+}
+
 /**
  * The changes that repay the loan, each alone and each verified by its own run, in the order a borrower can act on them;
  * none when the loan is repaid already. A way is left out when it does not exist within the page's limits.
@@ -51,6 +63,7 @@ export function cashWays(p: Plan): CashWay[] {
   if (!left) return [];
   const out: CashWay[] = [], c = p.cash as CashPlan, every = p.every as number, n = count(p), H = p.holidayMonths as number;
   // More a month, to the next ₹100: an equal share of what is left is more than enough once interest stops growing on it.
+  if (c.take === 'own' && allCash(p)?.left === 0) out.push({ id: 'take' });
   const step = 100, top = Math.ceil((left / (n * every) + left) / step) + 1;
   const more = least(0, top, (x) => repays(withMore(p, x * step)));
   // One's own principal with cash given is held to the cash: more principal alone may not fit in it.
@@ -92,6 +105,7 @@ export function withWay(p: Plan, w: CashWay): Plan {
     case 'holidayPaid': return { ...p, holidayInterest: 'paid' };
     case 'rest': return { ...p, runs: (p.runs ?? []).map((r, i, a) => (i === a.length - 1 ? { ...r, principal: w.principal } : r)) };
     case 'cover': return { ...p, cash: { ...c, cover: undefined } };
+    case 'take': return soonest(p);
   }
 }
 

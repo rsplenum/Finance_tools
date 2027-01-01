@@ -4,7 +4,7 @@
  * (engine/cash.ts, engine/cash-ways.ts), only put into words here.
  */
 import { TAKES, type CashWhat, type Stream, type Take } from '../../../engine/cash';
-import { cashLimits, cashPhases, cashWays, ownPrincipal, type CashWay } from '../../../engine/cash-ways';
+import { allCash, cashLimits, cashPhases, cashWays, ownPrincipal, type CashWay } from '../../../engine/cash-ways';
 import { parseAmount } from '../../../engine/parse';
 import type { Plan, Schedule } from '../../../engine/schedule';
 import { inr } from '../../../engine/util';
@@ -88,6 +88,8 @@ export function rowGap(rows: CashRow[], streams: (Stream | undefined)[]): [strin
 
 /** What a cash schedule says beyond its figures: whether the loan is repaid, why not, and what the reader can change. */
 export interface CashSaid {
+  /** One's own principal that even all the cash could not complete: what using all of it does. */
+  instead?: string;
   /** The loan is still unpaid at its end: this much. */
   left: number;
   /** The rule, its reason and the figures, for a loan the cash or the principal does not repay. */
@@ -108,9 +110,10 @@ export function cashSaid(plan: Plan, s: Schedule): CashSaid | undefined {
   const per = plan.every === 1 ? 'month' : 'instalment', k1 = s.rows.find((r) => r.instalment)?.k ?? 1;
   let said: string | undefined, fits: string | undefined;
   const cut = own && own.total - (own.owed - c.left) > 1 && c.left > 0;
-  if (c.left > 0 && own && !cut) {
+  const all = c.left > 0 ? allCash(plan) : undefined;
+  if (c.left > 0 && own) {
     const runs = (plan.runs ?? []).map((r) => `${m(r.principal as number)} × ${r.count}`).join(' + ');
-    said = `Only principal reduces a loan; interest is charged on the balance and paid on top. Your principal adds up to ${runs} = ${m(own.total)}, but the loan to be repaid is ${m(own.owed)}. So ${m(c.left)} is still unpaid after ${T} months. To repay it all in ${n} equal parts, the principal has to be ${m(own.level)} each time.`;
+    said = `Only principal reduces a loan; interest is charged on the balance and paid on top. Your principal adds up to ${runs} = ${m(own.total)}, ${cut ? `and after interest your cash pays ${m(own.owed - c.left)} of it. The` : 'but the'} loan to be repaid is ${m(own.owed)}. So ${m(c.left)} is still unpaid after ${T} months. ${cut && all ? (all.left > 0 ? `Your cash is the limit: even if every rupee of it repaid the loan, ${m(all.left)} would stay unpaid.` : 'Your cash is enough to repay all of it, but not with the principal you typed.') : `To repay it all in ${n} equal parts, the principal has to be ${m(own.level)} each time.`}`;
   } else if (c.left > 0) {
     // After the moratorium alone, whose interest the cash listed does not pay; all of the cash is used when it is too little.
     const after = s.rows.filter((r) => r.k > (plan.holidayMonths as number)), sum = (f: (r: Schedule['rows'][number]) => number) => after.reduce((a, r) => a + f(r), 0);
@@ -130,7 +133,7 @@ export function cashSaid(plan: Plan, s: Schedule): CashSaid | undefined {
   }
   const H = plan.holidayMonths as number;
   if (H > 0 && plan.holidayInterest === 'paid' && s.rows[0]) notes.push(`During the ${H}-month moratorium you pay interest of ${m(s.rows[0].paid)} per month from other funds, because the cash you listed is counted from month ${k1 - (plan.every as number) + 1}.`);
-  return { left: c.left, ...(said ? { short: said } : {}), ...(fits ? { fits } : {}), notes, ways: cashWays(plan).map((way) => ({ way, ...wayWords(plan, way) })),
+  return { left: c.left, ...(said ? { short: said } : {}), ...(fits ? { fits } : {}), notes, ...(all && all.left > 0 ? { instead: `It still leaves ${m(all.left)} unpaid, ${m(c.left - all.left)} less than now. You then see what would close the rest.` } : {}), ways: cashWays(plan).map((way) => ({ way, ...wayWords(plan, way) })),
     phases: cashPhases(plan).map((x) => ({ months: x.from === x.to ? `${x.from}` : `${x.from} to ${x.to}`, cash: x.cash > 0 ? m(x.cash) : '', paid: x.low === x.high || Math.abs(x.high - x.low) < 1 ? m(x.high) : `${m(x.low)} to ${m(x.high)}`,
       interest: m(x.interest), principal: m(x.principal), closing: m(x.closing), holiday: x.to <= H })) };
 }
@@ -146,6 +149,7 @@ function wayWords(p: Plan, w: CashWay): { text: string; does: string } {
     case 'rate': return { text: `Get the rate down to ${w.ratePct}% p.a.`, does: `From ${p.ratePct}% p.a., with everything else the same.` };
     case 'holidayPaid': return { text: 'Pay the moratorium interest monthly', does: `${short(w.added)} is then not added to the loan.` };
     case 'rest': return { text: `Take ${money(w.principal)} in the last period`, does: 'The last period then repays everything the earlier ones leave.' };
+    case 'take': return { text: 'Use all the cash', does: 'Every rupee available then repays the loan, in place of the principal you typed.' };
     case 'cover': return { text: 'Keep no cushion', does: 'All the cash may then be paid. Nothing is left for a bad month.' };
   }
 }
@@ -169,5 +173,6 @@ export function takeWay(f: Facts, p: Plan, w: CashWay): Facts {
     case 'holidayPaid': return { ...f, holidayInterest: 'paid' };
     case 'rest': return { ...f, runs: runs.map((r, i) => (i === last ? { ...r, amount: inr(w.principal) } : r)) };
     case 'cover': return { ...f, cover: '' };
+    case 'take': return { ...f, take: 'soonest' };
   }
 }

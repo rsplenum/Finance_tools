@@ -88,9 +88,11 @@ function CashShape({ plan }: { plan: Plan }) {
   </figure>;
 }
 /** A line in steps with its light fill, one value a column. */
-function Steps({ at, top, H, class: cls }: { at: number[]; top: number; H: number; class: string }) {
+/** `late` begins the line where the cash does, so a moratorium shows no climb from nil. */
+function Steps({ at, top, H, class: cls, late }: { at: number[]; top: number; H: number; class: string; late?: boolean }) {
   const w = 100 / at.length, y = (v: number) => (H - 1) * (1 - v / top) + 1;
-  const d = at.reduce((p, v, i) => (i && v === at[i - 1] ? p : `${p}${i ? `H${(i * w).toFixed(3)}V${y(v).toFixed(3)}` : `M0 ${y(v).toFixed(3)}`}`), '') + 'H100';
+  const a = late ? Math.max(0, at.findIndex((v) => v > 0)) : 0;
+  const d = at.reduce((p, v, i) => (i < a || (i > a && v === at[i - 1]) ? p : `${p}${i > a ? `H${(i * w).toFixed(3)}V${y(v).toFixed(3)}` : `M${(i * w).toFixed(3)} ${y(v).toFixed(3)}`}`), '') + 'H100';
   return <><path d={`${d}V${H}H0Z`} class={cls.split(' ')[0]} /><path d={d} fill="none" vector-effect="non-scaling-stroke" stroke-width="2" class={cls.split(' ')[1]} /></>;
 }
 
@@ -157,6 +159,8 @@ export function CashAnswer({ said, plan, s, onWay }: { said: CashSaid; plan: Pla
         <ul class="mt-2 grid gap-3">{said.ways.map((w) => <li key={w.way.id} class="flex flex-wrap items-center gap-x-3 gap-y-1">
           <button type="button" data-testid={`cash-way-${w.way.id}`} class={`${LINK_BUTTON} text-left`} onClick={() => onWay(w.way)}>{w.text}</button>
           <span class="basis-full text-sm text-ink-muted text-pretty sm:basis-0 sm:grow">{w.does}</span></li>)}</ul></>}
+      {said.instead && <p class="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1"><button type="button" data-testid="cash-instead" class={`${LINK_BUTTON} text-left`} onClick={() => onWay({ id: 'take' })}>Use all the cash first</button>
+        <span class="basis-full text-sm text-ink-muted text-pretty sm:basis-0 sm:grow">{said.instead}</span></p>}
     </div>}
     <CashChart plan={plan} s={s} />
     {said.notes.map((t) => <p key={t} class="mt-4 max-w-prose text-base text-ink text-pretty">{t}</p>)}
@@ -189,15 +193,16 @@ function CashChart({ plan, s }: { plan: Plan; s: Schedule }) {
       {d.cash.length > 0 && <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="inline-block h-0.5 w-4 bg-good" />Cash available</span>}
       <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="inline-block size-2.5 rounded-sm bg-marigold" />Interest</span>
       <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="inline-block size-2.5 rounded-sm bg-ink/45" />Principal</span>
+      {H > 0 && <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="inline-block size-2.5 border-r border-dashed border-ink-muted bg-ink/10" />Moratorium</span>}
     </div>
     <div aria-hidden="true" class="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-2">
       <div class="num relative h-44 w-8 text-right text-xs text-ink-muted">{marks.map((t) => <span key={t} class="absolute right-0 -translate-y-1/2 whitespace-nowrap" style={{ top: `${(1 - (t * one) / (d.top * 1.06)) * 100}%` }}>{t}</span>)}</div>
       <div class="relative h-44 border-b border-line">
-        {H > 0 && <span class="absolute inset-y-0 left-0 border-r border-dashed border-line bg-ink/4" style={{ width: `${H * W}%` }}>{H * W > 14 && <span class="absolute left-1.5 top-1 text-xs text-ink-muted">Moratorium</span>}</span>}
+        {H > 0 && <span class="absolute inset-y-0 left-0 border-r border-dashed border-line bg-ink/4" style={{ width: `${H * W}%` }}></span>}
         <svg viewBox="0 0 100 60" preserveAspectRatio="none" class="absolute inset-0 size-full">
           <path d={area((i) => d.pay[i][1], () => 0)} class="fill-marigold" />
           <path d={area((i) => d.pay[i][1] + d.pay[i][0], (i) => d.pay[i][1])} class="fill-ink/45" />
-          {d.cash.length > 0 && <Steps at={d.cash} top={d.top * 1.06} H={60} class="fill-transparent stroke-good" />}
+          {d.cash.length > 0 && <Steps at={d.cash} late top={d.top * 1.06} H={60} class="fill-transparent stroke-good" />}
         </svg>
       </div>
       <span />
@@ -208,11 +213,11 @@ function CashChart({ plan, s }: { plan: Plan; s: Schedule }) {
 
 /** The stretches over which the cash stays the same: four columns on a phone, the two parts of the payment where there is room. */
 function Phases({ said }: { said: CashSaid }) {
-  const t = (x: string) => x.replace(/₹/g, ''), cashOn = said.phases.some((x) => x.cash), c = 'py-2 pl-3 text-right align-top';
+  const t = (x: string) => x.replace(/₹/g, ''), cashOn = said.phases.some((x) => x.cash), c = 'py-2 pl-2 text-right align-top';
   return <div class="mt-6 max-w-[44rem]"><table data-testid="cash-phases" class="num w-full border-collapse text-sm">
     <caption class="pb-2 text-left text-base font-medium text-ink">Period by period, in rupees</caption>
     <thead><tr class="border-b border-line text-ink-muted"><th scope="col" class="py-2 text-left font-normal">Months</th>{cashOn && <th scope="col" class={`${c} font-normal`}>Cash per month</th>}<th scope="col" class={`${c} font-normal`}>Instalment</th>
-      <th scope="col" class={`${c} hidden font-normal sm:table-cell`}>Interest paid</th><th scope="col" class={`${c} hidden font-normal sm:table-cell`}>Principal paid</th><th scope="col" class={`${c} font-normal`}>Balance</th></tr></thead>
+      <th scope="col" class={`${c} hidden font-normal sm:table-cell`}>Interest</th><th scope="col" class={`${c} hidden font-normal sm:table-cell`}>Principal</th><th scope="col" class={`${c} font-normal`}>Balance</th></tr></thead>
     <tbody>{said.phases.map((x) => <tr key={x.months} class="border-b border-line text-ink"><th scope="row" class="whitespace-nowrap py-2 text-left align-top font-normal">{x.months}{x.holiday && <span class="block text-ink-muted">Moratorium</span>}</th>{cashOn && <td class={c}>{t(x.cash)}</td>}<td class={c}>{t(x.paid)}</td>
       <td class={`${c} hidden sm:table-cell`}>{t(x.interest)}</td><td class={`${c} hidden sm:table-cell`}>{t(x.principal)}</td><td class={c}>{t(x.closing)}</td></tr>)}</tbody>
   </table></div>;

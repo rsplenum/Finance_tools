@@ -95,7 +95,8 @@ export function scheduleMisfits(p: Plan, open: { tiers?: number; runs?: number }
     const c = list ?? [], left = open[field] ?? 0;
     if (n === undefined || c.length + left < (field === 'tiers' ? 2 : 1) || !c.length || c.some((x) => !whole(x.count) || x.count < 1)) return;
     const sum = c.reduce((a, x) => a + x.count, 0);
-    if (sum === n && !left) return;
+    // A period left wholly empty once the others take every instalment is not needed, so it is not a misfit.
+    if (sum === n && (!left || field === 'runs')) return;
     if (sum < n && left) return;
     const last = n - (sum - c[c.length - 1].count), longer = H + sum * e, over = sum > n && longer <= MOST.tenureMonths;
     const cut = last >= 1 && !left ? { take: { lastCount: last }, takeText: `Use ${instalments(last)} for the last ${one}` } : undefined;

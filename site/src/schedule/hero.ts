@@ -23,6 +23,8 @@ export const heroOf = (a: Answer) => {
   return { label: many ? 'The instalment' : label, short: many ? a.hero.label : label, figure: a.hero.figure,
     per: bullet ? `${a.hero.per}, then ${a.s.stretches.length === 2 ? `a last payment of ${next(1)}` : 'the loan is repaid'}` : once ? (a.kind === 'equal-principal' && a.s.last < a.s.first ? `and less every ${a.every} after it` : 'and a different amount after it') : many ? `${a.hero.per.replace(' for ', ' for the first ')}, then ${a.s.stretches.length === 2 ? (a.s.stretches[1].to > a.s.stretches[1].from ? `${next(1)} per ${a.every}` : `one payment of ${next(1)}`) : 'the amount changes'}` : a.hero.per + after };
 };
+/** "does not fit" for one thing, "do not fit" for several: "The number of instalments" is one. */
+export const notFit = (what: string) => `${what} ${/^The number|[^s]$/.test(what) ? 'does' : 'do'} not fit`;
 /** What to do about a figure that does not fit: the figure that will, or its removal where none can. */
 export const fitsSaid = (fits: string) => (fits.startsWith('none') ? 'Remove the lump sum, because this loan has only one instalment.' : `This will work: ${fits}.`);
 /** The interest against an EMI's, all three amounts said. */
