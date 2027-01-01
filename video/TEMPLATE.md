@@ -12,7 +12,7 @@ Everything is in `src/dots/`, drawn by our own code on a plain canvas. There is 
 2. Write the story first, one line a scene: **what the viewer hears or reads, what is drawn, what moves, which dot opens the next scene**. `films/works.ts` is a long one to read beside it.
 3. Draw with what is in the picture above. Each drawing stands over the name that calls it. Something missing goes into `parts.ts` (small, used anywhere) or `pictures/` (a whole scene), and then into `films/catalogue.ts`.
 4. Look often. It is fast: 260 moments draw in about 3 seconds.
-5. Add the film to `FILMS` in `src/dots/Dots.tsx`, and it opens in the editor (`npm run studio`), where it can be played and scrubbed.
+5. Add the film to `FILMS` in `src/dots/Dots.tsx`, and it opens in the editor (`npm run studio`), where it can be played and scrubbed. To hear the home film there, make its sound file once (audio stays out of git): `ffmpeg -i ../site/public/film/v7/arthaganit.mp4 -vn public/audio/home-film.wav`, then turn `sound` on.
 
 ```
 node scripts/dots.mjs look <film> <folder> 0:11:4 --sheet 8 --cell 400     # four moments a second, on one sheet
