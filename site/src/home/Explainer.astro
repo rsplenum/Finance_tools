@@ -4,23 +4,27 @@
  * between "…a few simple questions." and "Explore the tools". It stands small under the words and grows to the page's column
  * as the reader scrolls to it, plays without sound once it is large, and shrinks and stops on the way back up (explainer.ts).
  * The full size is held in the layout from the first paint and only a transform changes, so nothing on the page moves.
- * No subtitles are drawn under it (Rahul, 29-12-2026); the captions stay in the file, off, so a device set to show captions
- * still can.
+ * No subtitles, on any device (Rahul, 29-12-2026 and 01-01-2027: "there is not need of that"): the film shows its own words.
+ * A subtitle file must never be given to the player, even switched off: a phone whose own settings turn captions on shows
+ * them over the picture. What the voice says stands beside the film as text for a screen reader, out of sight.
  * Without scripts it stands at full size with the browser's own controls; under reduced motion, at full size, played only
  * when asked. The small file is for phones.
  *
  * Every film home has had is kept, a folder each in `site/public/film/` (`video/VERSIONS.md` lists them), under one voice, one
  * script and one music. To show another, change VERSION.
  */
+import spoken from '../films/arthaganit.vtt?raw';
+
+/** What the voice says, a line each, from the timed script. */
+const lines = spoken.split(/\n\s*\n/).slice(1).map((cue) => cue.split('\n').slice(1).join(' ').trim()).filter(Boolean);
 const VERSION = 'v9', film = `/film/${VERSION}/arthaganit`;
 ---
 <div data-explainer class="explainer">
   <div class="explainer-room">
     <div data-frame class="explainer-frame">
-      <video data-video width="1600" height="900" preload="none" muted playsinline controls aria-label="One-minute film about Arthaganit’s financial reports for bank loans" poster={`${film}.webp`}>
+      <video data-video width="1600" height="900" preload="none" muted playsinline controls aria-describedby="explainer-words" aria-label="One-minute film about Arthaganit’s financial reports for bank loans" poster={`${film}.webp`}>
         <source src={`${film}-small.mp4`} type="video/mp4" media="(max-width: 40rem)" />
         <source src={`${film}.mp4`} type="video/mp4" />
-        <track kind="captions" src="/film/arthaganit.vtt" srclang="en" label="English" />
       </video>
       <div data-controls class="explainer-controls" hidden>
         <button type="button" data-toggle aria-label="Play">
@@ -33,5 +37,9 @@ const VERSION = 'v9', film = `/film/${VERSION}/arthaganit`;
         </button>
       </div>
     </div>
+  </div>
+  <div id="explainer-words" class="sr-only">
+    <p>The film's words, in order:</p>
+    <ol>{lines.map((l) => <li>{l}</li>)}</ol>
   </div>
 </div>

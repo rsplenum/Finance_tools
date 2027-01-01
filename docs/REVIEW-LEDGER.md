@@ -31,6 +31,14 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-127 (01-01-2027), no subtitles, and a film of its own for the DSCR.** "make the 20-second DSCR film from the template. But every film should be unique and be more elaborate in depiction of our products features and provess and the intuitiveness of the process. / Make the film greator than 20 sec of you can't fit in everything at a pace users or viewers can understand / And why does the subtitles appear at the bottom,there is not need of that."
+
+| # | Rahul's point | Said before | What was done | Skill | State |
+|---|---|---|---|---|---|
+| 1 | "why does the subtitles appear at the bottom, there is not need of that" | ("Remove the subtitles from below the video") | Why: the page had them switched off, but still handed the player a subtitle file, and a phone whose own settings turn captions on draws any such file over the picture. The file is off the player on every device; what the voice says stands beside the film as text for a screen reader, out of sight. The test stops a subtitle file on either player | film-craft | done |
+| 2 | "make the … DSCR film from the template … every film should be unique" | | In hand | dot-language | open |
+| 3 | "more elaborate in depiction of our products features and prowess and the intuitiveness of the process", longer than 20 s if it needs it | | In hand | film-craft | open |
+
 **UX-126 (01-01-2027), version 7's language kept, drawn in full, and made a template.** "Let's save all work done till now. The version 7 with the dot and all. I thought It had lot of promise let's not throw it away, let's use more complex and elaborate drawings to explain the product and services using the same visual and design language as in the video. That's well within your circle of competence and we can make a template out of this work to use in our future work."
 
 | # | Rahul's point | Said before | What was done | Skill | State |
