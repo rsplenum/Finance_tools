@@ -63,11 +63,11 @@ export const E = {
   seeDrawn: 'See it drawn', seeReport: 'See the report',
   /** What the reader types for the report alone, at the end. */
   onReport: 'Details on the report',
-  onSample: 'The sample report shows a sample owner and property. In your own estimate, you type your name and your property here.',
+  onSample: 'This sample report shows a sample owner and property. In your own estimate, you type your name and property details here.',
   /** Before the first answer: what the estimate builds, from one example. */
   first: {
     title: 'Example: renovating a 2 BHK flat of 1,000 sq ft in Pune',
-    says: (cost: string) => `The renovation costs about ${cost} at the Standard finish. The estimate draws every room to scale, prices each part of the work and makes the PDF for your bank.`,
+    says: (cost: string) => `This renovation costs about ${cost} at the Standard finish. For your own estimate, we draw every room to scale, price each part of the work and make the PDF for your bank.`,
     go: 'Try worked example',
   },
   /** Each question by a short name, for what is still needed. */

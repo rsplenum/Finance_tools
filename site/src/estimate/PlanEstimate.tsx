@@ -570,7 +570,7 @@ export function Rooms({ s, v, update, simple }: { s: PlanState; v: PlanView; upd
       </div>
     </details>
   </li>;
-  const groups = ROOM_GROUPS.map(([id, name, has]) => ({ id, name, rooms: v.rooms.filter((r) => has(r.id)) })).filter((g) => g.rooms.length);
+  const groups = ROOM_GROUPS.map(([id, name, has]) => ({ id, name, rooms: v.rooms.filter((r) => has(r.id)) })).filter((g) => g.rooms.length).map((g) => (g.id === 'service' ? { ...g, name: serviceName(g.rooms.map((r) => r.id)) } : g));
   return <div id="pl-rooms" data-testid="pl-rooms">
       <p class={`text-sm ${MUTED}`}>{roomsLead(s)}</p>
       {v.roomsNote && <p data-testid="pl-rooms-note" class="mt-3 text-sm text-warn">{v.roomsNote}</p>}
@@ -588,8 +588,15 @@ const isBed = (id: string) => id.startsWith('bedroom'), isService = (id: string)
 const ROOM_GROUPS: readonly [string, string, (id: string) => boolean][] = [
   ['living', 'Living and common rooms', (id) => !isBed(id) && !isService(id)],
   ['bedrooms', 'Bedrooms', isBed],
-  ['service', 'Kitchen, bathrooms and service', isService],
+  ['service', 'Kitchen and bathrooms', isService],
 ];
+/** The last group by the rooms it holds and no other: "Kitchen and bathrooms", "Kitchen, bathrooms, utility and store". */
+const serviceName = (ids: string[]) => {
+  const has = (k: string) => ids.filter((id) => id.startsWith(k)).length, baths = has('bath');
+  const xs = [has('kitchen') ? 'kitchen' : '', baths > 1 ? 'bathrooms' : baths ? 'bathroom' : '', has('utility') ? 'utility' : '', has('store') ? 'store' : ''].filter(Boolean);
+  const s = xs.length > 1 ? `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}` : xs[0] ?? '';
+  return s.charAt(0).toUpperCase() + s.slice(1);
+};
 
 /**
  * What the estimate assumes, each with its reason (D-UX-08, D-UX-18), behind one line with its count (V1, the owner's

@@ -32,7 +32,7 @@ import { E } from './worked-words';
 /** A figure outside the usual rules, by the box it is typed in: its name on the phone's bar, and what the officer asks. */
 const ASKS: Record<Misfit['field'], { box: string; brief: string; question: string }> = {
   height: { box: 'fld-height', brief: 'Ceiling height to check', question: 'Is this the height on the approved building plan?' },
-  lift: { box: 'fld-lift', brief: 'Lift to check', question: 'Will the house have a lift?' },
+  lift: { box: 'fld-lift', brief: 'Lift to check', question: 'Does the approved building plan show a lift?' },
   steel: { box: 'fld-steel', brief: 'Steel to check', question: 'Is this the structural engineer’s figure?' },
   plot: { box: 'fld-plot-l', brief: 'Plot size to check', question: 'Will you build more floors, or is the plot larger?' },
 };

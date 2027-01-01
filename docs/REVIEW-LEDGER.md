@@ -31,6 +31,19 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-135 (01-01-2027), the construction estimate on the officer’s desk (row DESK-EST).** “Our idea is to upgrade the estimate and the projections module to the new officer workbench desk we are developing in other modules.” “All 71 issued bank papers … MUST remain 100% byte-identical to `main`.” Before and after: `docs/rows/desk-est/`.
+
+| # | In Rahul’s words | Seen before | Answer | Skill | State |
+|---|---|---|---|---|---|
+| 1 | “Migrate `/estimate/`” off the legacy frame onto the shared desk | UX-104, UX-127.4 | The page runs on `useDesk`, `ModuleShell`, `DeskFoot` and the notepad; its own rail, sheet, phone bar, Enter and Make it work are deleted. No box, figure or file moved: the 73 papers (219 files) and the 54 files beside them are the same byte for byte | walk-and-space, smooth-flow | for Rahul |
+| 2 | “Total cost in the live verdict bar AND right above the drawn plan … never buried” | **again** (smooth-flow 3) | At a glance opens with the cost and the rate per sq ft, then the plan; the phone’s notes bar says the amount from the moment there is one | show-dont-tell | for Rahul |
+| 3 | “Break up the 3,914 / 4,451 px single-column stack” | UX-35 | Plan to At a glance, assumptions to rows with the source behind a tap, the thumbnail to the full-size Report: the answer page is 2,277 px at 1440 and 2,550 at 390 | walk-and-space, show-dont-tell | for Rahul |
+| 4 | “Tame the Expert Rooms step (42 boxes / 4,661 px on phone)” | EL-24 (“a wall of inputs”) | One line a room with its size, in three groups, opening its boxes two to a row; 4,082 px on main today, now 1,922. Every box still there | smooth-flow | for Rahul |
+| 5 | The tiles “~3 px” past the margin; the verdict bar that wraps | UX-35 | Both gone; no page is wider than the screen at 390 or 1440 in any state | walk-and-space | for Rahul |
+| 6 | “Stop repeating every room’s share across the notes rows” | **again** (UX-55.2; EL-28 point 6) | The notes name the rooms once; the sizes stand on the plan | walk-and-space | for Rahul |
+| 7 | “Zero prefilled fictional names on screen” | UX-127.3 | The example is named by its type (“renovating a 2 BHK flat of 1,000 sq ft in Pune”). The sample owner shows only in the loaded example’s Report tab, marked “Worked example: sample”, and on its papers | plain-finance-copy | for Rahul |
+| 8 | “On the desktop, it stretches from one end to the other” (the project report’s three panes) | UX-35; PR #698 point 10 | Found, not changed here: the report has a page rule of its own since 26-12-2026 (`workbench` in `site/src/global.css`), 20 px at the sides of a laptop where the other desks leave 56 px. To cure: give it the same measure as the others; its notes pane stays as wide | walk-and-space | Rahul decides |
+
 **UX-134 (01-01-2027), “The bridge”, the last polish: six small faults and beats.** "Keep our existing voiceover, existing Pixabay music track, level bridge deck, `1.46` / `1.78` math … Do NOT change the audio tracks or re-synthesize any music." (The track is Mixkit’s “Gimme that Groove!”, kept as it is.)
 
 | # | The point, in Rahul’s words | Cause | Answer | Skill | State |

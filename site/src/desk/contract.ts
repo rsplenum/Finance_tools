@@ -24,6 +24,8 @@ export interface DeskConfig<Id extends string = string> {
   start?: Id;
   /** The step that holds the answer: the notepad opens on At a glance there, and on Case notes everywhere else. */
   answer: Id;
+  /** The notepad's page it opens on, where the page names one: the copy deck reads each in turn. */
+  tab?: PadTab;
   /** The notepad's pages it keeps. A tool with no document leaves out 'report'; one that assumes nothing, 'assumed'. */
   pages: readonly PadTab[];
 }

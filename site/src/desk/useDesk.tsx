@@ -49,7 +49,7 @@ export function useDesk<Id extends string>(c: DeskConfig<Id>, walk: DeskWalk<Id>
   // How far the reader has come: a step passed with nothing left is ticked, though a choice kept as it stood reads back nothing.
   const [far, setFar] = useState(0);
   // The page of the notepad picked by hand, kept until the walk crosses to or from the answer.
-  const [picked, setPicked] = useState<PadTab>(), [open, setOpen] = useState(false), [page, setPage] = useState('cover');
+  const [picked, setPicked] = useState<PadTab | undefined>(c.tab), [open, setOpen] = useState(false), [page, setPage] = useState('cover');
   // The query the reader asked to see, lit in the case notes for a moment.
   const [lit, setLit] = useState<Lit>();
   // Continue (FLOW3; walk-and-space, repeat 2): it names the step's empty boxes first, one tap to each; a second press carries on.

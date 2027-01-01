@@ -21,7 +21,7 @@ const SAY = {
   noAnswers: 'Your answers appear here as you give them, and you can change them at any time.',
   empty: (on: boolean) => (on ? 'Hide empty fields' : 'Show empty fields'), answered: (n: number, of: number) => `${n}/${of} answered`, consistent: 'Consistent', stuck: 'No figure yet',
   queries: (n: number) => `${n} ${n === 1 ? 'query' : 'queries'}`, wait: (n: number) => `This page fills once ${n === 1 ? '1 more answer is' : `${n} more answers are`} in.`, toNext: 'Go to the next question',
-  preview: 'Previewing changes', previewNotes: 'Showing your entered figures · checks reflect the trial', noPage: 'No figures yet for this page.', soFar: 'Known so far', alsoAssumed: 'Also assumed', tapMore: 'Tap a row to see its source or change it.', cost: 'Cost of project', finance: 'Means of finance',
+  preview: 'Previewing changes', previewNotes: 'Showing your entered figures · checks reflect the trial', noPage: 'No figures yet for this page.', soFar: 'Known so far', alsoAssumed: 'Also assumed', tapMore: 'Tap a row to see where its value comes from. Some rows can also be changed.', cost: 'Cost of project', finance: 'Means of finance',
 };
 
 /** The query a tap on Review asked for, while it is lit. */

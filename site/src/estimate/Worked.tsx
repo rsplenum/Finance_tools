@@ -10,7 +10,7 @@
  * through plan-model.ts); never "architect" on a screen (rule 21).
  */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { DeskFoot, reportPages, useDesk } from '../desk';
+import { DeskFoot, reportPages, useDesk, type PadTab } from '../desk';
 import { MAIN, QUIET, Reading } from '../worked/parts';
 import { chars } from '../worked/answer/Headline';
 import { Sheet } from '../worked/Sheet';
@@ -122,11 +122,11 @@ const BLOCK_OWNED: Record<string, BlockOwnKey> = { Parking: 'cars', Frame: 'bay'
 
 let budgetLoad: Promise<typeof import('./budget-view')> | undefined;
 
-export function EstimateWorked({ open }: { open?: PlanState }) {
+export function EstimateWorked({ open, tab }: { open?: PlanState; /** The notepad's page to open on: the deck reads each in turn. */ tab?: PadTab }) {
   const [own, setOwn] = useState<PlanState>(open ?? EMPTY_PLAN);
   const [past, setPast] = useState<PlanState[]>([]);
   const [budget, setBudget] = useState(false);
-  const desk: ReturnType<typeof useDesk<HeadId>> = useDesk<HeadId>({ pre: 'est', steps: HEADS, start: open ? LAST : 'work', answer: LAST, pages: ['notes', 'glance', 'assumed', 'report'] }, {
+  const desk: ReturnType<typeof useDesk<HeadId>> = useDesk<HeadId>({ pre: 'est', steps: HEADS, start: open ? LAST : 'work', answer: LAST, pages: ['notes', 'glance', 'assumed', 'report'], tab }, {
     next: () => { const all = headsOf(s); return all[all.indexOf(desk.step) + 1]; },
     empty: () => asksOf(s, desk.step).filter((id) => !given(s, id)).map((id) => ({ label: E.named[id], to: BOX[id] })),
   });
