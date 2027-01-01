@@ -7,7 +7,7 @@
  * its interest on a few months' sales and misses interest cover: true of such a year, and not what an example is for.
  * tests/report-example.test.ts works its first year by hand and holds it passing for every month it can be opened in.
  */
-import { EMPTY, type ReportState } from './model';
+import { EMPTY, monthOfDay, type ReportState } from './model';
 
 /** The month sales start, as the page's month field holds it (2027-04). */
 export function exampleSellFrom(today: Date): string {
@@ -16,8 +16,11 @@ export function exampleSellFrom(today: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 }
 
+/** The first of a month (2026-12), for a page that works its cases from one month: local, as `exampleSellFrom` reads it. */
+export const monthStart = (month: string): Date => { const [y, m] = month.split('-').map(Number); return new Date(y, m - 1, 1); };
+
 export const reportExample = (today = new Date()): ReportState => ({
-  ...EMPTY, mode: 'simple', borrower: 'firm',
+  ...EMPTY, asOf: monthOfDay(today), mode: 'simple', borrower: 'firm',
   cost: { ...EMPTY.cost, building: '6 L', machinery: '20 L' },
   products: [{ name: 'Roasted chana', units: '3,000', price: '220', unit: 'kg' }, { name: 'Roasted peanuts', units: '2,000', price: '220', unit: 'kg' }],
   sellFrom: exampleSellFrom(today), variablePct: '68', fixedMonth: '1 L',

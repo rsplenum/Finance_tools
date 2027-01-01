@@ -17,7 +17,7 @@ import type { PlanState } from '../../site/src/estimate/plan-state';
 import { EstimateWorked } from '../../site/src/estimate/Worked';
 import BizLoanBench from '../../site/src/guide/BizLoanBench';
 import BsBench from '../../site/src/guide/BsBench';
-import { GUIDE_MONTH } from '../../site/src/guide/cases';
+import { REPORT_MONTH } from '../../site/src/guide/cases';
 import CcLimitBench from '../../site/src/guide/CcLimitBench';
 import CycleBench from '../../site/src/guide/CycleBench';
 import DscrBench from '../../site/src/guide/DscrBench';
@@ -117,7 +117,7 @@ const homes = { 'a salary of ₹50,000': { salary: 50000 }, 'a loan of ₹50 lak
 const home = Object.fromEntries(Object.entries(homes).map(([k, f]) => [k, presetFrom(f, base) as unknown as Case]));
 const railEnds = (all: { key: string; min: number; max: number }[]) => Object.fromEntries(all.map((x) => [x.key, [x.min, x.max]]));
 const loan = example() as unknown as Case;
-const month = GUIDE_MONTH;
+const month = REPORT_MONTH;
 const years = L.yearsProps();
 
 export const PAGES: Record<string, () => Page> = {

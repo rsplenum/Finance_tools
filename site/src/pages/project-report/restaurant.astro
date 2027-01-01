@@ -13,7 +13,8 @@ import RestaurantCase from '../../report/RestaurantCase';
 import GuestLine from '../../report/GuestLine';
 import { businessGuides } from '../../guide/business-guides';
 import { HUB } from '../../guide/report-guides';
-import { GUIDE_MONTH } from '../../guide/cases';
+import { REPORT_MONTH } from '../../guide/cases';
+import { monthStart } from '../../report/example';
 import { RESTAURANT } from '../../../../engine/data/industries/restaurant';
 import { RESTAURANT_FACTS, RESTAURANT_SCHEMES, RESTAURANT_START, areaOf, breakEvenOf, dayOf, staffOf } from '../../../../engine/restaurant';
 import { seatRows } from '../../report/restaurant-page';
@@ -25,9 +26,8 @@ import { ruleData } from '../../seo';
 
 const g = businessGuides().find((x) => x.at === '/project-report/restaurant/')!;
 const hub = HUB[g.hub];
-const [gy, gm] = GUIDE_MONTH.split('-').map(Number);
 const S = RESTAURANT_START, F = RESTAURANT_FACTS;
-const rows = seatRows(new Date(Date.UTC(gy, gm - 1, 1)));
+const rows = seatRows(monthStart(REPORT_MONTH));
 const lakh = (n: number) => `₹${Number.isInteger(n / 1e5) ? n / 1e5 : (n / 1e5).toFixed(2)} lakh`;
 const one = (n: number) => { const r = Math.round(n * 10) / 10; return Number.isInteger(r) ? String(r) : r.toFixed(1); };
 const mudra = REPORT.schemes.mudra, levels = mudra.levels.filter((l) => l.upTo > 50000);
@@ -74,7 +74,7 @@ const scale = {
     schemesHead="Loan schemes that cover a restaurant"
     report={{ text: `${g.own!.text} Add your name, place and dates, then download it as PDF, Word or Excel.`, href: g.own!.href, cta: g.own!.cta }}
   >
-    <RestaurantCase client:load month={GUIDE_MONTH} />
+    <RestaurantCase client:load month={REPORT_MONTH} />
     <GuestLine slot="mechanism" client:load />
     <Fragment slot="schemes">
       <dl class="mt-6 grid max-w-4xl gap-x-10 gap-y-6 md:grid-cols-[12rem_minmax(0,1fr)]">

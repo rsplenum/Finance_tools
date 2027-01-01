@@ -12,7 +12,8 @@ import DairyCase from '../../report/DairyCase';
 import HerdYear from '../../report/HerdYear';
 import { businessGuides } from '../../guide/business-guides';
 import { HUB } from '../../guide/report-guides';
-import { GUIDE_MONTH } from '../../guide/cases';
+import { REPORT_MONTH } from '../../guide/cases';
+import { monthStart } from '../../report/example';
 import { DAIRY_FARM } from '../../../../engine/data/industries/dairy-farm';
 import { DAIRY_SCHEMES, DAIRY_STARTING } from '../../../../engine/businesses';
 import { DAIRY_CYCLE, DAIRY_START, herdRows } from '../../report/dairy-page';
@@ -24,8 +25,7 @@ import { industryPage, pmegpPause } from '../../guide/industry-pages';
 
 const g = businessGuides().find((x) => x.at === '/project-report/dairy-farm/')!;
 const hub = HUB[g.hub];
-const [gy, gm] = GUIDE_MONTH.split('-').map(Number);
-const rows = herdRows(new Date(Date.UTC(gy, gm - 1, 1)));
+const rows = herdRows(monthStart(REPORT_MONTH));
 const S = DAIRY_START, days = (months: number) => months * DAIRY_CYCLE.monthDays;
 const lakh = (n: number) => `₹${Number.isInteger(n / 1e5) ? n / 1e5 : (n / 1e5).toFixed(2)} lakh`;
 const mudra = REPORT.schemes.mudra, levels = mudra.levels.filter((l) => l.upTo > 50000);
@@ -69,7 +69,7 @@ const scale = {
     schemesHead="Loan schemes that cover a dairy farm"
     report={{ text: `${g.own!.text} Add your name, place and dates, then download it as PDF, Word or Excel.`, href: g.own!.href, cta: g.own!.cta }}
   >
-    <DairyCase client:load month={GUIDE_MONTH} />
+    <DairyCase client:load month={REPORT_MONTH} />
     <HerdYear slot="mechanism" client:load />
     <Fragment slot="schemes">
       <dl class="mt-6 grid max-w-4xl gap-x-10 gap-y-6 md:grid-cols-[12rem_minmax(0,1fr)]">

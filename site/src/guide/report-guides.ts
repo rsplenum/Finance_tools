@@ -3,7 +3,7 @@
  * docs/SEO-PLAN.md): one question people search, answered by one fictional case run through the project report's engine
  * (or the repayment schedule's) at build time. No figure is typed here: each is read from the engine's result, printed
  * as the report prints it (engine/cast.ts), and worked again by hand in tests/seo2b-plus.test.ts. The cases are made up
- * (no real firm, no bank, no PAN or GSTIN); their loans are drawn from GUIDE_MONTH so the pages hold still between builds.
+ * (no real firm, no bank, no PAN or GSTIN); their loans are drawn in REPORT_MONTH so the pages hold still between builds.
  */
 import { theOf } from './walk';
 import { inputOf, rateText, type ReportState } from '../report/model';
@@ -16,7 +16,7 @@ import { loanEmi, pmegpList, LIST_WORDS, cgtmseFee, CGTMSE_RULES, type Category,
 import { pmfmeBench } from '../../../engine/scheme-bench';
 import { inr } from '../../../engine/util';
 import { parseAmount } from '../../../engine/parse';
-import { GUIDE_MONTH } from './cases';
+import { REPORT_MONTH } from './cases';
 import { moreGuides } from './more-guides';
 import { businessGuides } from './business-guides';
 import { ccLimitGuide } from './cc-limit';
@@ -181,7 +181,7 @@ const productFacts = (s: ReportState): Fact[] => [
   { label: 'Variable costs', value: `${s.variablePct}% of sales` },
   { label: 'Monthly fixed costs', value: rs(parseAmount(s.fixedMonth ?? '') ?? 0) },
 ];
-const reportSource = (who: string) => `${theOf(who)}’s loan is disbursed in ${monthName(GUIDE_MONTH)}. ${WORKED}`;
+const reportSource = (who: string) => `${theOf(who)}’s loan is disbursed in ${monthName(REPORT_MONTH)}. ${WORKED}`;
 
 function pmegpGuide(): Guide {
   const s = CASES.pmegp, { exact, printed } = caseReport(s), sc = exact.scheme!;

@@ -10,7 +10,8 @@ import { HOTEL_START, breakEvenOf as hotelEven, capitalOf as hotelKit } from '..
 import { RESTAURANT_FACTS, RESTAURANT_START, breakEvenOf as seatEven, capitalOf as seatKit, dayOf } from '../../../engine/restaurant';
 import { POULTRY_FACTS, layerRearing } from '../../../engine/poultry';
 import { inr } from '../../../engine/util';
-import { GUIDE_MONTH } from './cases';
+import { REPORT_MONTH } from './cases';
+import { monthStart } from '../report/example';
 import { roomRows } from '../report/hotel-page';
 import { POULTRY_START, flockRows } from '../report/poultry-page';
 import { DAIRY_START, dairyView, herdRows } from '../report/dairy-page';
@@ -31,8 +32,7 @@ export interface IndustryAnswers {
   siblings: { text: string; href: string }[];
 }
 
-const [gy, gm] = GUIDE_MONTH.split('-').map(Number);
-const FROM = new Date(Date.UTC(gy, gm - 1, 1));
+const FROM = monthStart(REPORT_MONTH);
 const rs = (n: number) => `₹${inr(Math.round(n))}`;
 const fig = (n: number) => inr(Math.round(n));
 /** ₹47.32 lakh or ₹4.39 crore, two places where it is not whole. */

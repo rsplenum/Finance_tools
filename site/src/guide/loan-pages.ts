@@ -19,11 +19,13 @@ import { emi, inr } from '../../../engine/util';
 import DSCR from '../../../engine/data/dscr.json';
 import { ratio } from '../worked/Mend';
 import { businessState } from '../report/business';
+import { monthStart } from '../report/example';
 import { inputOf } from '../report/model';
 import { scheduleHref } from '../schedule/carry';
 import { MORE_CASES } from './more-guides';
 import { DEP, snack } from './break-case';
 import { BREAK_CASE, EARLY_AT, YEARS_CASES, YEARS_LOAN } from './rule-cases';
+import { REPORT_MONTH } from './cases';
 import type { RulePage } from './rule-pages';
 
 const rs = (n: number) => `₹${inr(Math.round(n))}`;
@@ -228,7 +230,7 @@ export interface BreakRow { key: string; name: string; unit: string; units: stri
 const three = (x: ThreeIn) => must(threeBreakEvens(x), 'a break-even');
 /** A business from its own project report's page: its second full year, cast to whole rupees as the calculator shows them. */
 function reported(m: BusinessModel, price: number, capacity: number): ThreeIn {
-  const r = projectReport(inputOf(businessState(m, new Date(`${B.start}-01`)))) as Report, y = r.years.filter((q) => q.months === 12)[1], units = y.sales / price;
+  const r = projectReport(inputOf(businessState(m, monthStart(REPORT_MONTH)))) as Report, y = r.years.filter((q) => q.months === 12)[1], units = y.sales / price;
   return { price, variable: Math.round((y.sales - y.contribution) / units), sold: Math.round(units / 12), capacity: Math.round(capacity),
     fixedMonth: Math.round((y.fixedAll - y.depreciation - y.preliminary - y.tlInterest - y.wcInterest) / 12), depreciation: Math.round(y.depreciation), instalments: Math.round(y.service) };
 }

@@ -7,7 +7,7 @@
  */
 import type { ExampleCase } from '../LoadExample';
 import { exampleSellFrom, reportExample } from './example';
-import { EMPTY, withPurpose, type ReportState } from './model';
+import { EMPTY, monthOfDay, withPurpose, type ReportState } from './model';
 import { EXAMPLE } from './words';
 import { businessModels, dairyCase, type BusinessModel } from '../../../engine/businesses';
 import { dairyChangeOf } from './dairy-page';
@@ -24,7 +24,7 @@ export interface ReportExample { case: ExampleCase; make: (today: Date) => Repor
 
 /** A new business in simple mode, every other answer as the page starts. */
 const fresh = (kind: ReportState['kind'], x: Partial<ReportState>, today: Date): ReportState =>
-  withPurpose({ ...EMPTY, mode: 'simple', kind, sellFrom: exampleSellFrom(today), wcBy: 'worked', security: 'neither', ...x }, 'new');
+  withPurpose({ ...EMPTY, asOf: monthOfDay(today), mode: 'simple', kind, sellFrom: exampleSellFrom(today), wcBy: 'worked', security: 'neither', ...x }, 'new');
 
 export const REPORT_EXAMPLES: ReportExample[] = [
   { case: { id: 'meera', group: 'Manufacturing', ...EXAMPLE }, make: (today) => reportExample(today) },

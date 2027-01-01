@@ -122,6 +122,9 @@ export interface ReportState {
   /** UX-72: a stock bought before the first sale and held ever after (a layer farm's flock), set by a business page's model
    * (site/src/report/business.ts), never asked on the form. */
   standingStock?: { label: string; amount: string };
+  /** The month a worked case is set in (2026-12): its loan is drawn then, not in the month the page is built or read, so a
+   * published figure stays as it was worked. Set where the case is made; never kept with a reader's answers (`canon`). */
+  asOf?: string;
   /** TAX1: an expansion's losses carried in from its last return, the DSCR's own boxes (site/src/Losses.tsx), under Expert. */
   losses?: LossesText;
   /** DRAW (D-POL-52): a proprietor's drawings a month, what the owner takes to live on ('0' for none); asked of a
@@ -400,7 +403,11 @@ export interface TaxYears { loss: boolean; taxed: boolean; /** T13: a firm's par
 export const taxYearsOf = (ys: { pbt: number; tax: number; partnersAdded?: number }[]): TaxYears => ({ loss: ys.some((y) => y.pbt < 0), taxed: ys.some((y) => y.tax > 0), ...((n) => (n ? { partners: n } : {}))(ys.reduce((t, y) => t + (y.partnersAdded ?? 0), 0)) });
 /** The fixed assets simple mode asks; the other heads are its assumption of none. */
 export const SIMPLE_COST: HeadId[] = ['machinery', 'building'];
-const thisMonth = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
+const thisMonth = () => monthOfDay(new Date());
+/** The month a loan is drawn while its box is blank: the month the case is set in, else this month. */
+const setIn = (s: { asOf?: string }) => s.asOf ?? thisMonth();
+/** A day's month, as `asOf` holds it. */
+export const monthOfDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 const monthsFrom = (a: string, b: string) => (+b.slice(0, 4) - +a.slice(0, 4)) * 12 + (+b.slice(5, 7) - +a.slice(5, 7));
 const addMonths = (a: string, n: number) => { const m = +a.slice(0, 4) * 12 + +a.slice(5, 7) - 1 + n; return `${Math.floor(m / 12)}-${String((m % 12) + 1).padStart(2, '0')}`; };
 const figText = (n: number) => inr(n, Number.isInteger(n) ? 0 : 2);
@@ -429,7 +436,7 @@ const holidayOf = (s: ReportState) => (s.loan.moratoriumMonths.trim() ? plainOf(
 /** In simple mode, what it assumes or works out in place of the expert fields left empty (D-UX-112); a field typed in
  * expert mode is kept, and listed by `changedOf`. */
 function simpleTerms(s: ReportState) {
-  const drawn = s.loan.disbursed.trim() ? parseMonth(s.loan.disbursed) : thisMonth(), sell = s.sellFrom?.trim() ? parseMonth(s.sellFrom) : undefined;
+  const drawn = s.loan.disbursed.trim() ? parseMonth(s.loan.disbursed) : setIn(s), sell = s.sellFrom?.trim() ? parseMonth(s.sellFrom) : undefined;
   const toStart = drawn && sell ? monthsFrom(drawn, sell) : undefined, month = s.fixedMonth?.trim() ? amountOf(s.fixedMonth) : undefined;
   // MODE3: a year's fixed costs kept from a case typed the old Professional way stand until a month's figure is typed over
   // them (`canon`).
@@ -614,7 +621,7 @@ export function withMode(s: ReportState, mode: Mode): ReportState {
     };
   }
   // The month the loan is drawn, typed or as assumed (this month), so months to the first sales typed alone still give their month.
-  const drawn = s.loan.disbursed.trim() ? parseMonth(s.loan.disbursed) : thisMonth(), toStart = plainOf(s.monthsToStart), n = plainOf(s.loan.instalments), f = amountOf(s.fixed);
+  const drawn = s.loan.disbursed.trim() ? parseMonth(s.loan.disbursed) : setIn(s), toStart = plainOf(s.monthsToStart), n = plainOf(s.loan.instalments), f = amountOf(s.fixed);
   const tenure = tenureText(s);
   const sell = drawn && toStart !== undefined && Number.isInteger(toStart) ? addMonths(drawn, toStart) : s.sellFrom;
   // Nothing ticked beside a loan typed was the old form's "nothing backs it": said, never asked again (MODE3).
@@ -625,7 +632,7 @@ export function withMode(s: ReportState, mode: Mode): ReportState {
     ...s, mode, sellFrom: sell, monthsToStart: '', security, ...(security === 'hybrid' ? { cgtmse: undefined } : {}),
     // The tenure whole; a kept count of instalments whose moratorium is not yet known waits as the years after it.
     ...(tenure ? { tenure, years: undefined } : { years: n !== undefined && Number.isFinite(n) ? String(+(n / perYearOf(s)).toFixed(2)) : s.years }), fixedMonth: whole ? figText(m as number) : m !== undefined ? '' : s.fixedMonth, fixed: whole ? '' : s.fixed,
-    loan: { ...s.loan, ...(s.loan.repayment === 'emi' ? { repayment: undefined } : {}), disbursed: drawn === thisMonth() ? '' : s.loan.disbursed, moratoriumMonths: s.loan.moratoriumMonths.trim() === s.monthsToStart.trim() ? '' : s.loan.moratoriumMonths, instalments: '' },
+    loan: { ...s.loan, ...(s.loan.repayment === 'emi' ? { repayment: undefined } : {}), disbursed: drawn === setIn(s) ? '' : s.loan.disbursed, moratoriumMonths: s.loan.moratoriumMonths.trim() === s.monthsToStart.trim() ? '' : s.loan.moratoriumMonths, instalments: '' },
     fixedGrowth: s.fixedGrowth.trim() === String(assumed('simpleFixedGrowth')) ? '' : s.fixedGrowth, wcRate: s.wcRate.trim() === rateText(s) ? '' : s.wcRate,
   };
 }
@@ -633,7 +640,7 @@ export function withMode(s: ReportState, mode: Mode): ReportState {
  * so the pill (Simple or Expert) only chooses which boxes show and never rewrites an answer. A case kept the old
  * Professional way (a draft on a device, a client's card) is carried over once: nothing typed is lost and no figure moves. */
 export const canon = (s: ReportState): ReportState => {
-  const x = withMode(s, 'simple');
+  const { asOf: _, ...x } = withMode(s, 'simple');
   // A subsidy typed before the schemes were named (PR-05): kept as one of the reader's own, so no figure of the case moves.
   // One whose PMEGP or PMFME the case itself sets aside (an expansion, a trader) stands without a scheme too.
   return fitted(x).scheme === '' && !x.otherScheme && x.subsidy.trim() && !/^[0.]+$/.test(x.subsidy.trim()) ? { ...x, scheme: 'other', otherScheme: 'custom' } : x;
