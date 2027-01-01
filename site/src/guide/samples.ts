@@ -2,8 +2,8 @@
  * /samples/project-report/ and /samples/cma-data/ (row B1-5 of docs/SEO-TODO.md, Archetype 3, D-BIZ-80): the two sample
  * documents a borrower hands a bank, each the tool's own PDF for a fictional case, marked as a worked example on every
  * page, written when the site is built. The project report is Kiran Packaging, the CGTMSE guide's pouch-printing unit
- * (guide/report-cases.ts), opened as the project report opens it from this page (report/carry.ts), so the page, the PDF
- * and the tool agree on the day of the build. The CMA data is case K, Kiran Steel Furniture (cma/example.ts), whose
+ * (guide/report-cases.ts), opened as the project report opens it from this page (report/carry.ts), so the page and the PDF
+ * agree, in the month it was issued (SAMPLE_DAY). The CMA data is case K, Kiran Steel Furniture (cma/example.ts), whose
  * audited year 2025-26 is the statement the CMA page reads on /for-cas/ (trust/read-sample.ts): this page follows each
  * figure from its page and line in that statement to its cell in Form II or III. Every figure is the engine's, read
  * from the page's own view; nothing here works one out. A label this file looks for that the engine no longer writes,
@@ -15,6 +15,7 @@ import { carriedCase, reportHref } from '../report/carry';
 import { preview as cmaPreview, columnsOf, type ViewTable as CmaTable } from '../cma/model';
 import { allNeeds as cmaNeeds, cmaDoc } from '../cma/document';
 import { caseState } from './cma-excel';
+import { SAMPLE_DAY } from './cases';
 import { readSample, type ReadSample } from '../trust/read-sample';
 import { markExample } from '../LoadExample';
 import { partPages } from '../doc/layout';
@@ -84,8 +85,8 @@ export interface ReportSample {
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const reportMemo = new Map<string, ReportSample>();
 
-/** Kiran Packaging's report on the given day (the build's), as the project report opens it from this page that day. */
-export function reportSample(today = new Date()): ReportSample {
+/** Kiran Packaging's report on the day it was issued, as the project report opens it from this page in that month. */
+export function reportSample(today = SAMPLE_DAY): ReportSample {
   const day = today.toISOString().slice(0, 10), kept = reportMemo.get(day);
   if (kept) return kept;
   const at0 = '/samples/project-report/';

@@ -1,5 +1,5 @@
 /**
- * Cash for a loan, and the repayment designed from it (UX-124): what the borrower can pay, when each source of it starts
+ * Cash for a loan, and the repayment designed from it (UX-128): what the borrower can pay, when each source of it starts
  * and stops, and a schedule that never asks for more than that. Each month's interest is the balance's own; what the cash
  * leaves after it is the most principal that month can take. Pure, no DOM; engine/schedule.ts runs it month by month and
  * engine/cash-check.ts works it again by present values.

@@ -1,5 +1,5 @@
 /**
- * The cash a borrower has for the loan, as typed and as said (UX-124). Each row is one source of cash; a start left empty
+ * The cash a borrower has for the loan, as typed and as said (UX-128). Each row is one source of cash; a start left empty
  * follows the row before it, said back under the row, so nothing is assumed out of sight. Every amount is the engine's
  * (engine/cash.ts, engine/cash-ways.ts), only put into words here.
  */

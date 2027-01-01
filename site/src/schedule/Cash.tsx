@@ -1,5 +1,5 @@
 /**
- * Repaid from the cash there is (UX-124): the sources of cash, a row each; how the principal is taken from it, each way
+ * Repaid from the cash there is (UX-128): the sources of cash, a row each; how the principal is taken from it, each way
  * with its own result on this loan; and the answer drawn as the cash against what is paid. The figures are the engine's.
  */
 import { useMemo } from 'preact/hooks';

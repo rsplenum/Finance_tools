@@ -103,7 +103,7 @@ export function StepBar({ steps, at, onGo, label = LABEL, tid }: {
   useEffect(() => {
     const ol = list.current, b = ol?.querySelectorAll<HTMLElement>(':scope > li > button')[at];
     if (!ol || !b) return;
-    // A side with more steps past it fades, so a pill cut by the edge reads as a row to slide, never as a fault (UX-124).
+    // A side with more steps past it fades, so a pill cut by the edge reads as a row to slide, never as a fault (UX-128).
     const edges = () => { const most = ol.scrollWidth - ol.clientWidth;
       ol.toggleAttribute('data-more-left', most > 1 && ol.scrollLeft > 1); ol.toggleAttribute('data-more-right', most > 1 && ol.scrollLeft < most - 1); };
     const show = () => {

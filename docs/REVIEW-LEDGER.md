@@ -31,7 +31,7 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
-**UX-124 (01-01-2027), the repayment schedule from the cash there is, and the largest loan it repays (row DESK-SCHED, Rahul’s phone recording of the preview).** “You will spot many problems in the video. Critically analyse them for good, bad and ugly and fix them.” “Comprehensive in the sense that it can generate any repayment schedule and it knows what questions to ask the user.” “How can we design a deterministic engine to answer this question no matter how it is asked or how complicated the cashflow are.”
+**UX-128 (01-01-2027), the repayment schedule from the cash there is, and the largest loan it repays (row DESK-SCHED, Rahul’s phone recording of the preview).** “You will spot many problems in the video. Critically analyse them for good, bad and ugly and fix them.” “Comprehensive in the sense that it can generate any repayment schedule and it knows what questions to ask the user.” “How can we design a deterministic engine to answer this question no matter how it is asked or how complicated the cashflow are.”
 
 | # | In Rahul's words | Seen before | Answer | Skill | State |
 |---|---|---|---|---|---|
@@ -48,7 +48,7 @@ Every point of every review, one line each, so none is lost and none need be sai
 | 11 | Video: the report’s tables cut off on the phone | **again** (UX-102) | The table slides under a fixed first column (`site/src/doc/Sheets.tsx`), and the strip of steps fades where it goes on | walk-and-space | done |
 | 12 | Video: the keyboard changes between boxes | RC-1 | Kept: a rupee box opens the full keyboard so that “25 L” can be typed | smooth-flow | kept, with the reason |
 
-**UX-123 (31-12-2026), Rahul’s decisions on the parity audit, and the Schedule’s makeover (row DESK-SCHED).** “PR sequence (confirmed): Schedule → Estimate → Projections → DSCR + CMA + Reference Parity Polish.” “Do **NOT** touch `/estimate/`, `/projections/`, `/dscr/`, `/cma/`, `/project-report/`, or `/eligibility/` screens in this PR (other than adding shared reusable modules).” “Stop for Rahul's review — do NOT merge or start `/estimate/` yet.”
+**UX-127 (31-12-2026), Rahul’s decisions on the parity audit, and the Schedule’s makeover (row DESK-SCHED).** “PR sequence (confirmed): Schedule → Estimate → Projections → DSCR + CMA + Reference Parity Polish.” “Do **NOT** touch `/estimate/`, `/projections/`, `/dscr/`, `/cma/`, `/project-report/`, or `/eligibility/` screens in this PR (other than adding shared reusable modules).” “Stop for Rahul's review — do NOT merge or start `/estimate/` yet.”
 
 | # | In Rahul's words | Seen before | Answer | Skill | State |
 |---|---|---|---|---|---|
@@ -62,6 +62,41 @@ Every point of every review, one line each, so none is lost and none need be sai
 | 8 | "Fix premature & stale states": `Frequency: month` before it is answered; "Your schedule so far" after the last answer | **again** (smooth-flow 2; EL-28 point 7) | an unanswered line is not listed until asked for; the step is “Your schedule” | smooth-flow | done |
 | 9 | "Fix desktop & mobile spacing": the touching "answers are saved" line at 1440 px, about 100 px of dead space over the EMI at 390 px | UX-35 | both gone with the old frame. Found on the walk: after Continue the notes stood half off the screen at 1440 px, and a heading stood under the pinned bar at 390 px. Cured here; the other desks have both (row DESK-PARITY) | walk-and-space | done |
 | 10 | "Prototype a calm First-Open Notes Pane (on Schedule only for approval)" | O1 | `FirstOpen`: the picture of an example loan, one line naming it, and “Try worked example”; gone at the first answer. For Rahul to judge before any other tool takes it | show-dont-tell | for Rahul |
+
+**UX-126 (01-01-2027), version 7's language kept, drawn in full, and made a template.** "Let's save all work done till now. The version 7 with the dot and all. I thought It had lot of promise let's not throw it away, let's use more complex and elaborate drawings to explain the product and services using the same visual and design language as in the video. That's well within your circle of competence and we can make a template out of this work to use in our future work."
+
+| # | Rahul's point | Said before | What was done | Skill | State |
+|---|---|---|---|---|---|
+| 1 | "Let's save all work done till now" | UX-122 | Versions 5, 6 and 7 untouched in their folders; version 8's cut, pictures and source kept on the branch; each listed in `video/VERSIONS.md` | brief-first | done |
+| 2 | "more complex and elaborate drawings to explain the product and services" | UX-124 (2), (3) | Version 9, "The works": the dot goes into a building cut open, and each of its nine rooms is a working machine for one line of the voice: seven services as seven machines, six questions, the schedule, the benchmarks, the engine, the sliders, the statements in three kinds of weather, the 387 formulas as lit windows, the scales and the three files. The cause of v7's thinness: it drew the figure, never the thing that makes the figure | film-craft, dot-language | waits for Rahul |
+| 3 | "using the same visual and design language as in the video" | | Same seven colours, letters, dot, disc and ring, and openings out of a dot; same voice, script and music, bit for bit | film-craft | waits for Rahul |
+| 4 | "make a template out of this work to use in our future work" | | `video/src/dots/` is the kit: 28 small drawings, 7 services, 6 questions, 3 weathers and a street, an eleven-second starter film to copy, one command for a film, a clip or a still; `video/TEMPLATE.md` is the guide and the `dot-language` skill brings it up in later sessions | dot-language | waits for Rahul |
+
+**UX-125 (01-01-2027), a home film with colour, a story and a hero.** "I don't like the washed out colors. You are weak on narrative and weak on visual art. Visual design is very weak. Not compelling, not appealing. You should do more research. Look into the attached video." (Attached: Apple’s “The Mighty Mac mini”, a clay stop-motion film.)
+
+| # | In Rahul's words | Seen before | Answer | Skill | State |
+|---|---|---|---|---|---|
+| 1 | "I don't like the washed out colors" | UX-124 (2) | One deep, saturated colour to a set, filling the frame; the hero is the only white thing in it, and the seven colours are what it earns | film-craft | in the cut, waits for Rahul |
+| 2 | "weak on narrative" | UX-124 (3) | A hero who wants something: a blank page knocks at the bank’s door, is turned away because it is blank, earns its seven parts, fails the benchmark, is corrected, clears it, and comes back to an open door. The repeat’s cause: v7’s dot and v8’s ball had nothing to want, so each scene illustrated a line of the voice and no scene led to the next | film-craft, brief-first | in the cut, waits for Rahul |
+| 3 | "weak on visual art", "not compelling, not appealing" | UX-124 (2) | A handmade paper-and-clay world in place of shapes drawn in code; each line of the voice is one physical joke. The cause: three films were built whole before the idea was tried in pictures. This one is pictures and four moving shots, cut to the voice, before any film is made | film-craft | in the cut, waits for Rahul |
+| 4 | "You should do more research. Look into the attached video." | | Studied shot by shot: the product never leaves the frame, every claim is one physical change, pure colour and handmade texture. Taken as principles; nothing copied. “The run” (UX-124) is set aside: never rendered, its source kept | take-a-review | done |
+
+**UX-124 (01-01-2027), version 7 reviewed and made again in depth.** "Version 7 is good, let's improve on it. It looks monotonous and lazy in visual design. It lacks creativity and depth in visual narrative. I want you to critically (art wise, direction wise, production design wise) analyse it for the good bad and ugly and improve in a big and meaningful way."
+
+| # | In Rahul's words | Seen before | Answer | Skill | State |
+|---|---|---|---|---|---|
+| 1 | "Version 7 is good" | UX-123 | Kept: one thing to follow from the first letter to the full stop in arthaganit.com, and a ratio read by size against the bank’s minimum | film-craft | draft PR, waits for Rahul |
+| 2 | "monotonous and lazy in visual design" | | Version 7 had one shape on flat colour, head-on, for 65 seconds. Version 8 (`video/src/run/`) is a house of built and lit rooms, each with its own colour, material and machine: a green marble run, a blue hall with a velvet curtain, a blush room of statements, an orange lift | film-craft | set aside, never rendered: answered again in UX-125 |
+| 3 | "lacks creativity and depth in visual narrative" | | The dot is now a red ball with a job: it is dropped at the bank, runs through the house, falls where the current ratio is short, is lifted when the sliders bring the loan over the benchmark, and comes out on the roof as the point in the name. The room turns from night to day at the moment the numbers work | film-craft | set aside, never rendered: answered again in UX-125 |
+| 4 | "critically (art wise, direction wise, production design wise) analyse it for the good bad and ugly" | | Given to Rahul in chat before the work; its cures are points 2 and 3 | take-a-review | done |
+
+**UX-123 (31-12-2026), a fresh home film from a clean slate.** "And then start fresh with a clean slate (voiceover and music and script remains the same) produce a fresh, modern artistic and unique approach video that is the best fit for our website."
+
+| # | In Rahul's words | Seen before | Answer | Skill | State |
+|---|---|---|---|---|---|
+| 1 | "a fresh, modern artistic and unique approach" | UX-122 | “The dot” (`video/src/dot/`): one dot in flat colour writes the name, becomes every figure the voice names, and ends as the point in arthaganit.com. A ratio is a disc and the bank’s minimum a ring round it. Nothing of v5’s or v6’s pictures is used | film-craft | draft PR, waits for Rahul |
+| 2 | "voiceover and music and script remains the same" | UX-122 | The sound is v6’s own, copied bit for bit into both files | film-craft | done |
+| 3 | "the best fit for our website" | | The site’s own letters (Inter, Anek), every word large enough for a phone, sharp flat shapes at 60 frames a second, and a file of 7.1 MB against v6’s 12.1 MB | film-craft | draft PR, waits for Rahul |
 
 **UX-122 (31-12-2026), the home film’s pictures, made again from nothing.** "Can you reimagine the visual cinematography? Grounds up. Keep the voiceover, the script, and the music as it is … Can you give me a radically different view? I give you complete freedom."
 
@@ -838,7 +873,6 @@ Proof in a browser: `npm run build && node scripts/cma-walk.mjs` (all six rows, 
 | UX-50.10 | Contact: email a link in a sentence, a 40 px heading over five words, ends on "What we cannot do" | Done: one card, email and call as buttons, the address; what to send for a wrong figure as three items; the complaints part as the law asks | show-dont-tell |
 | UX-50.11 | Privacy: 6,079 px, one paragraph about 280 words, no contents | Done: a contents list, the long paragraph as a list of what the browser keeps; every fact and its test kept; `npm run slop` fails on a paragraph over 120 words | no-slop |
 | UX-50.12 | Record it and enforce checks so AI slop is not built again | Done: skill `no-slop`, `docs/DESIGN.md` "No AI slop", `npm run slop` in CI after the build, D-TECH-144 | no-slop |
-
 
 **UX-49 (13-12-2026), Rahul, a screen recording of SUBS6's preview, the estimate in Professional: new house, Mumbai, G+1, 500 sq ft, 2 BHK, Luxury, "See your estimate". The page said "Working it out" forever, the rooms step was empty and the rail said "Your home, not described yet"; no console error. Row EDGE1.** "we need to build error handling and tolerance for extreme cases that the user may deliberately put in or just inadvertently put in." **Again**: UX-9.7 ("do these journeys a 100 times … see where the UI breaks", FLOW2's journeys) and the report review's point 5 ("We have not tried extreme and edge cases", SIM0; SIM0b open). Why it came back: the journeys look for NaN, script errors and a silent Next, never for a figure that waits forever; the engine's own need was not one of the page's six questions, so the page counted nothing left and said it was working.
 
@@ -1724,7 +1758,6 @@ Answered by one working DSCR page on the real engine, the reference for every to
 | 2 | "three year income cells for all incomes with optional mentioned in them" (**again**: ELIG23 point 5) | flow | Every income row, its depreciation, the income tax and the other deductions show all three years at once, in both modes; the two earlier years read "Optional" inside the box (`before` in `Grid`, `Walk.tsx`, writes where the engine reads). The headings keep "latest" alone, so "optional" is said once. Cash and a pension asked as one figure keep their one box. A year the engine needs (the tax of a year whose profit counts) shows without "Optional" | Done, Rahul to judge |
 | 3 | "design UI/UX along the lines of canvas design" | show | The grid stays the canvas's (ELIG23 point 21); these two were the places it drifted | Rahul to judge |
 
-
 **SLIDE1 (18-12-2026), Rahul on the home loan sliders demo (`/home-loan/sliders-demo/`).** First the ask (points 1 to 7), then the review of the first demo (points 8 to 11) and of demo 2 on a phone (points 12 to 18).
 
 | # | Point | Skill | Answered | Status |
@@ -1860,7 +1893,6 @@ Rahul, 18-12-2026, during the work: "You are required to adopt the canvas design
 | 13 | "I am attaching one design md file and asking you to borrow from the proportionate sizes of UI elements and not anything else … compare it with our design md sizing section and adapt." | walk-and-space | The file did not arrive with the message (two recordings did); it came with EL-29 (Vercel's and three others), answered there | Done in EL-29 |
 | 14 | "I did not enter a running loan and it is still calculating tiers at the end of running loan. Fix it" | loan-cash-model | The engine counts a running loan's end only when a loan was given (`freed` in `engine/eligibility.ts`, the check and the twin). The words read the tiers' own direction (`tierTurn`): with no running loan the line says the EMI steps down as each income stops, and never mentions running loans. The walk checks it | done |
 | 15 | "There is a lot of repetition of information on the result page." **Again**: UX-34.3, UX-11 | show-dont-tell | Under the figure there is now one line (the first EMI, the span and the rate) instead of the step bars plus a repeat of the loan. The step bars are drawn once, under "How you repay it". The step count shows once: in the rail on a desktop and in the bar on a phone | done |
-
 
 **EL-27 (08-12-2026), Rahul in chat, on the eligibility's steps. One point. Row ELIG19; D-POL-64.** New (no earlier review raised it).
 

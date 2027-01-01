@@ -1,4 +1,4 @@
-/** The largest loan the cash repays (UX-124): held to a loan taken rupee by rupee through a hand loop, never the engine's. */
+/** The largest loan the cash repays (UX-128): held to a loan taken rupee by rupee through a hand loop, never the engine's. */
 import { describe, expect, it } from 'vitest';
 import { cashMost, holds, MOST_TAKES, mostMoves, applyMove } from '../engine/cash-most';
 import type { Stream } from '../engine/cash';

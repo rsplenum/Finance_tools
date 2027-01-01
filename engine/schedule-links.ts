@@ -90,7 +90,7 @@ export function scheduleMisfits(p: Plan, open: { tiers?: number; runs?: number }
   }
 
   // The tiers' and the periods' counts add up to every instalment: short of it, the last takes the rest; over it, either
-  // the last gives some up or the tenure grows to hold them all (Rahul's video, UX-124: 120 and 180 typed against 240).
+  // the last gives some up or the tenure grows to hold them all (Rahul's video, UX-128: 120 and 180 typed against 240).
   const counted = (field: 'tiers' | 'runs', list: { count: number }[] | undefined, one: string) => {
     const c = list ?? [], left = open[field] ?? 0;
     if (n === undefined || c.length + left < (field === 'tiers' ? 2 : 1) || !c.length || c.some((x) => !whole(x.count) || x.count < 1)) return;

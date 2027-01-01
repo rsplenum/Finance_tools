@@ -1,5 +1,5 @@
 /**
- * The largest loan a borrower's cash repays (UX-124, Rahul 01-01-2027), however many sources start and stop. Two limits,
+ * The largest loan a borrower's cash repays (UX-128, Rahul 01-01-2027), however many sources start and stop. Two limits,
  * neither of them bends: in every period the interest on the balance and the principal together stay within that period's
  * cash, and the last instalment leaves nothing. Each rupee of cash repays what it is worth today at the loan's own rate, so
  * the worth of all of it is the first limit; the interest that each period's cash can pay on the balance then standing is

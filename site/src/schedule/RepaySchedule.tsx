@@ -6,7 +6,7 @@
  * rounded as a lender rounds, interest with each instalment). Professional walks the same steps and shows each assumption
  * on its step, filled and tagged, with the month drawn, lump sums and rate changes. A figure a later answer left behind is
  * flagged on its step with what fits (engine/schedule-links.ts).
- * It stands on the Officer's Notes desk (site/src/desk, UX-123), as the project report and the eligibility do.
+ * It stands on the Officer's Notes desk (site/src/desk, UX-127), as the project report and the eligibility do.
  * Nothing shows before it is true: until the facts are in, a count and chips of what is left. Figures: the engine's
  * (engine/schedule.ts), each worked a second time (engine/schedule-check.ts) and withheld if the two disagree.
  */
@@ -81,7 +81,7 @@ function Pairs({ id, rows, set, count, amount, last, lists, n }: { id: string; r
 }
 
 /**
- * The first question (UX-124): three ways in. From the cash, or from the principal the reader wants to pay, we design the
+ * The first question (UX-128): three ways in. From the cash, or from the principal the reader wants to pay, we design the
  * schedule; or a standard type is picked from the library, every type named in its group before the group is opened.
  */
 function FrontDoor({ f, pick }: { f: Facts; pick: (sets: Partial<Facts>, type?: string) => void }) {
@@ -514,7 +514,7 @@ export function RepaySchedule(p: { open?: Facts }) {
     ...(monthly && !f.interestMonthly ? [{ id: 'interestMonthly', step: 'instalments' as AskId, a: ASSUMED.interestWith, to: 'fld-interestMonthly' }] : []),
     ...(!f.exact ? [{ id: 'exact', step: 'instalments' as AskId, a: ASSUMED.rounding, to: 'fld-exact' }] : []),
   ];
-  // The officer's desk (UX-123): the case notes, the summary, what is assumed and the paper, one pad for every tool.
+  // The officer's desk (UX-127): the case notes, the summary, what is assumed and the paper, one pad for every tool.
   const parts = railIds.map((id) => notePart({ id, name: nameOf(id), lines: entries[id], wanted: leftsOf(id), misfits: misfitsOn(id), take, go: box, inline: schedInline }));
   const blanks = parts.reduce((n, x) => n + x.blanks.length, 0), misreads = rest.length - blanks;
   const good = ok && !('needs' in a) ? a : undefined;

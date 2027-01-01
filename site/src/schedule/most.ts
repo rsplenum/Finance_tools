@@ -1,5 +1,5 @@
 /**
- * The largest loan the cash repays (UX-124), in the screen's words: what decides it, the ways of paying set against each
+ * The largest loan the cash repays (UX-128), in the screen's words: what decides it, the ways of paying set against each
  * other, what each source repays, and what would raise it. Every amount is engine/cash-most.ts's or the schedule's.
  */
 import { cashMost, MOST_TAKES, mostMoves, type CashMost, type MostMove, type MostTake } from '../../../engine/cash-most';

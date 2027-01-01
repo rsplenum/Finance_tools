@@ -3108,5 +3108,5 @@ html[data-account='in'] [data-account-out] { display: none !important; }
 .sched-heads { position: sticky; top: calc(var(--pin, 0px) + 3.25rem); z-index: 10; }
 @media (width >= 64rem) { .sched-heads { top: var(--pin, 0px); } }
 
-/* The schedule's walk (UX-124): the links to other pages stand on its first step and its answer, never under a question. */
+/* The schedule's walk (UX-128): the links to other pages stand on its first step and its answer, never under a question. */
 body:has([data-step]:not([data-step='kind'], [data-step='answer'], [hidden])) [data-after-walk] { display: none; }

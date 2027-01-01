@@ -47,7 +47,7 @@ describe('the answers that follow the count of instalments', () => {
   it('shares left blank are a need, never a misfit', () => expect(one({ kind: 'staggered', shares: [] })).toEqual([]));
   it('tiers of 24 and 24 against 60: the last takes 36', () => expect(one({ kind: 'tiered', tiers: [{ count: 24 }, { count: 24 }] })[0].take).toEqual({ lastCount: 36 }));
   it('tiers of 50 and 20 against 60: the last takes 10', () => expect(one({ kind: 'tiered', tiers: [{ count: 50 }, { count: 20 }] })[0].take).toEqual({ lastCount: 10 }));
-  it('tiers of 70 and 10 against 60: no last fits, so the tap is the tenure that holds them (UX-124)', () => {
+  it('tiers of 70 and 10 against 60: no last fits, so the tap is the tenure that holds them (UX-128)', () => {
     const [m] = one({ kind: 'tiered', tiers: [{ count: 70 }, { count: 10 }] });
     expect(m.take).toEqual({ tenure: 80 });
     expect(m.fits).toBe('tiers that add up to 60, or a tenure of 80 months');

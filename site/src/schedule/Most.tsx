@@ -1,5 +1,5 @@
 /**
- * The largest loan the cash repays (UX-124), drawn: what decides it, the ways of paying side by side, what each source
+ * The largest loan the cash repays (UX-128), drawn: what decides it, the ways of paying side by side, what each source
  * supports, and the changes that raise it, each put into the boxes by one tap. The figures are most.ts's.
  */
 import type { Plan } from '../../../engine/schedule';

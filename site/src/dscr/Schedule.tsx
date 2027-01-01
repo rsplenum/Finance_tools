@@ -213,7 +213,7 @@ export function Schedule({ sch, yearly }: { sch: ScheduleView; yearly?: true }) 
               <tr class={`border-b border-line ${MUTED}`}>
                 <th scope="col" class="py-1 pr-2 text-left font-medium">Month</th>
                 <th scope="col" class="px-1 py-1 text-right font-medium max-sm:hidden">Balance at start</th>
-                {/* the yearly heads stay pinned above the months, so the months keep their order (UX-124) */}
+                {/* the yearly heads stay pinned above the months, so the months keep their order (UX-128) */}
                 {(yearly ? ['Principal', 'Interest'] : ['Interest', 'Principal']).map((h) => <th key={h} scope="col" class="px-1 py-1 text-right font-medium">{h}</th>)}
                 <th scope="col" class={`px-1 py-1 text-right font-medium ${yearly ? '' : 'max-sm:hidden'}`}>Paid</th>
                 <th scope="col" class="py-1 pl-1 text-right font-medium">Balance at end</th>

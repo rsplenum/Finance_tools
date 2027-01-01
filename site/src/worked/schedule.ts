@@ -30,7 +30,7 @@ export interface ScheduleView {
   total: { principal: string; interest: string; paid?: string };
   /** Everything paid over the loan, instalments and lump sums, from the engine (the schedule tool's Total paid). */
   paid?: string;
-  /** Under the year table's total, when the principal repaid is not the loan borrowed: why (UX-124). */
+  /** Under the year table's total, when the principal repaid is not the loan borrowed: why (UX-128). */
   why?: string;
   /** Instalments in all. */
   count: number;

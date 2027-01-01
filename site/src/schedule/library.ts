@@ -1,5 +1,5 @@
 /**
- * The library of repayment schedules (UX-124): every way a loan is repaid that this page can work out, named as a bank
+ * The library of repayment schedules (UX-128): every way a loan is repaid that this page can work out, named as a bank
  * names it, with what it does and whom it suits. An entry only sets the answers that make it; the engine does the rest.
  */
 import type { Plan } from '../../../engine/schedule';

@@ -84,7 +84,7 @@ function TableOf({ f }: { f: TableSlice }) {
   const name = f.rows.every(({ r }) => cell(r, 0).length <= 12) ? 'sh-name sh-short' : 'sh-name', wraps = f.g.some((k) => t.columns[k + 1].wrap), level = !wraps && f.g.length < 2;
   if (narrow && t.stack) return <RowsOf t={t} rows={f.rows} g={f.g.map((k) => k + 1)} />;
   const runs = narrow ? runsOf(t, f.g.map((k) => k + 1), px) : [f.g.map((k) => k + 1)];
-  // Months and years a phone cannot hold slide sideways: their first column stays, and a shade says there is more (UX-124).
+  // Months and years a phone cannot hold slide sideways: their first column stays, and a shade says there is more (UX-128).
   const slides = narrow && runs.length === 1 && !wraps && !!t.columns[0].wrap && f.g.length > 3;
   return <>{runs.map((run, n) => <div key={n} class="sh-table-box" data-slides={slides || undefined} {...(still ? {} : { tabIndex: 0, role: 'region', 'aria-label': t.columns[0].label || 'Table' })}>
     <table class="sh-table" data-level={level || undefined} data-words={wraps || undefined} data-dense={(!narrow && run.length > 6) || undefined} style={{ '--size': f.size }}>

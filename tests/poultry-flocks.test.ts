@@ -13,7 +13,7 @@ import { industryProblems } from '../engine/industries';
 import { POULTRY_FARM } from '../engine/data/industries/poultry-farm';
 import { inr } from '../engine/util';
 
-const TODAY = new Date(Date.UTC(2026, 10, 1)); // GUIDE_MONTH 2026-11: loan drawn December 2026, sales from April 2027
+const TODAY = new Date(2026, 11, 1); // REPORT_MONTH 2026-12: loan drawn December 2026, sales from April 2027
 const rs = (n: number) => `₹${inr(Math.round(n))}`;
 const SIZES = [1000, 2000, 5000, 10000, 20000];
 

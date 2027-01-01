@@ -395,7 +395,7 @@ The page: arthaganit.com/repayment-schedule. The input is `Plan`.
 
 ```ts
 interface Plan {
-  /** The cash the repayment is designed from, for the kind `cash` (UX-124, engine/cash.ts). */
+  /** The cash the repayment is designed from, for the kind `cash` (UX-128, engine/cash.ts). */
   cash?: CashPlan;
   amount?: number;
   ratePct?: number;

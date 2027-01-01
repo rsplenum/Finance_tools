@@ -12,6 +12,7 @@
 import { preview, type ReportState, type ViewTable } from '../report/model';
 import { fileName, paperDoc } from '../report/document';
 import { reportExample } from '../report/example';
+import { SAMPLE_DAY } from './cases';
 import { markExample } from '../LoadExample';
 import type { Doc } from '../doc/doc';
 import { ratesOf } from '../doc/voice';
@@ -44,8 +45,8 @@ const named = (l: string) => l.replace(/^(Less|Add): /, '').replace(/ \((?:[\d.]
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 const memo = new Map<string, ReportExcel>();
-/** The page's case on the given day (the build's), as the report's example opens on that day. */
-export function reportExcel(today = new Date()): ReportExcel {
+/** The page's case on the day the sample was issued, as the report's example opens in that month. */
+export function reportExcel(today = SAMPLE_DAY): ReportExcel {
   const day = today.toISOString().slice(0, 10), kept = memo.get(day);
   if (kept) return kept;
   const s = reportExample(today), p = preview(s), v = p.view;

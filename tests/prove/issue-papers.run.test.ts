@@ -43,7 +43,7 @@ const SHAPES: Record<string, Partial<Facts>> = {
   'as agreed': { kind: 'negotiated', runs: [{ count: '40', amount: '25000' }, { count: '44', amount: '' }] },
   'a prepayment, a rate change, exact paise': { prepay: [{ at: '12', amount: '2 L', then: 'smaller' }], rates: [{ at: '24', rate: '11.5' }], exact: true, start: '2027-01' },
 };
-/** The schedules built from monthly cash (ledger UX-124). Not asked of a base that is older than them: there they are simply new. */
+/** The schedules built from monthly cash (ledger UX-128). Not asked of a base that is older than them: there they are simply new. */
 const row = (what: string, x: Record<string, unknown>) => ({ what, amount: '', for: '', from: '', rise: '', left: '', months: [], ...x });
 const TWO_RUNS = [row('income', { amount: '5 L', for: '120' }), row('income', { amount: '4.13 L', for: '180' })];
 const TWO_PHASES = { kind: 'cash', amount: '6.5 Cr', rate: '7.85', tenure: '360', holiday: '60', holidayInterest: 'paid', cash: TWO_RUNS };

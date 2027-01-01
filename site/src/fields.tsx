@@ -153,7 +153,7 @@ export function TextField(p: TextProps) {
   const words = !p.unit && p.type !== 'month' && p.inputMode !== 'decimal' && p.inputMode !== 'numeric';
   // EDGE2: a figure that cannot be is said in red as it is typed; one far from any likely case is asked to be checked,
   // with the likely slip, and never blocks. Neither changes the figure (rule 14).
-  // Said once the typing rests, never on the way to the figure: "7" and "770" are steps to 7.7 crore (UX-124).
+  // Said once the typing rests, never on the way to the figure: "7" and "770" are steps to 7.7 crore (UX-128).
   const rest = useRested(d.value, d.ref), live = rest ? senseAt(p.id, d.value, p.sense, p.unit) : undefined, liveWrong = live?.level === 'wrong' ? live.text : undefined;
   const id = words && idIn(p.value) ? ID_SAID : undefined, said = needed ? REQUIRED : id ?? liveWrong ?? p.said;
   // A line flagged as a fault (a misread text, COPY4) marks the field wrong too, for screen readers and the error count (UD1).

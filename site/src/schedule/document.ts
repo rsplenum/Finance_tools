@@ -104,7 +104,7 @@ function scheduleDocWhole(a: Answer | undefined, today: string): Doc | undefined
   const runsBlocks: Block[] = s.stretches.length > 1 && s.stretches.length <= 12
     ? [{ kind: 'heading', text: 'Instalments' }, { kind: 'table', table: { unit: 'Rupees', columns: [{ label: 'Instalment no.', wrap: 1 }, { label: 'Number' }, { label: 'Amount' }], rows: runs } }]
     : [{ kind: 'text', text: `Instalments: ${a.instalments}.` }];
-  // Designed from cash: each stretch of cash against the instalments it pays, and what stays unpaid (UX-124).
+  // Designed from cash: each stretch of cash against the instalments it pays, and what stays unpaid (UX-128).
   const highest = s.largest - s.first >= 1, varies = s.stretches.length > 1;
   const cashBlocks: Block[] = cash ? [
     ...(left > 0 ? [{ kind: 'text', text: `The cash available does not repay the loan within the tenure. ${money(left)} of principal remains outstanding after month ${plan.tenureMonths}.` } as Block] : []),

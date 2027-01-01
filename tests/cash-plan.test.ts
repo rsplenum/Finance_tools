@@ -1,4 +1,4 @@
-/** UX-124: the repayment designed from the cash. Rahul's own case, the principal one decides oneself, and every way of
+/** UX-128: the repayment designed from the cash. Rahul's own case, the principal one decides oneself, and every way of
  * taking the principal over sources that open, close, rise, stop for a season or come once. */
 import { describe, expect, it } from 'vitest';
 import { cashIn, TAKES, type CashPlan, type Stream, type Take } from '../engine/cash';

@@ -1,5 +1,5 @@
 /**
- * When the cash cannot repay the loan (UX-124): every change that would, each found by running the whole schedule again,
+ * When the cash cannot repay the loan (UX-128): every change that would, each found by running the whole schedule again,
  * never by a formula beside it. And for the principal a borrower decides themselves: what it adds up to against the loan.
  * Pure, no DOM; engine/cash-check.ts works the largest loan and the amount left a second way.
  */

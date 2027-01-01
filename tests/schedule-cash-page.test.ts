@@ -1,4 +1,4 @@
-/** The repayment schedule page's cash way (UX-124): the boxes read, the answer said, and every button doing what it says. */
+/** The repayment schedule page's cash way (UX-128): the boxes read, the answer said, and every button doing what it says. */
 import { describe, expect, it } from 'vitest';
 import { cashMost, holds } from '../engine/cash-most';
 import { cashPhases, cashWays, flatRate, withWay } from '../engine/cash-ways';

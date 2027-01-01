@@ -1,7 +1,7 @@
 /**
  * SEO3 (docs/SEO-PLAN.md T3, D-BIZ-76): the business pages, /project-report/<business>/, one a checked public model
  * (engine/businesses.ts). Each page shows the scheme's own figures at its own year's prices, says the year, and runs
- * the model through the project report's engine from GUIDE_MONTH; the report opens with the same model for the reader
+ * the model through the project report's engine from REPORT_MONTH; the report opens with the same model for the reader
  * to put today's prices in. No figure is typed here: the scheme's are read from its dated file, ours from the engine,
  * and each printed one is worked again by hand in tests/businesses.test.ts. Only types come from report-guides.ts,
  * which lists these pages with its own guides.
@@ -15,14 +15,14 @@ import { soldBy } from '../../../engine/sold-by';
 import { inr } from '../../../engine/util';
 import { businessState } from '../report/business';
 import { inputOf } from '../report/model';
-import { GUIDE_MONTH } from './cases';
+import { REPORT_MONTH } from './cases';
+import { monthStart } from '../report/example';
 
 const rs = (n: number) => `₹${inr(n)}`;
 const pct = (n: number) => `${inr(n, Number.isInteger(n) ? 0 : 2)}%`;
 const ratio = (n?: number) => (n === undefined ? 'Not counted' : n.toFixed(2));
 const monthName = (ym: string) => { const [y, m] = ym.split('-').map(Number); return new Date(Date.UTC(y, m - 1, 1)).toLocaleString('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' }); };
-const [GY, GM] = GUIDE_MONTH.split('-').map(Number);
-const TODAY = new Date(Date.UTC(GY, GM - 1, 1));
+const TODAY = monthStart(REPORT_MONTH);
 
 /** A model run through the report as the page's example: the exact report, and the one printed in whole rupees. */
 export function businessReport(m: BusinessModel) {

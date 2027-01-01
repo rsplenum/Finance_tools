@@ -1,0 +1,7 @@
+import { writeFileSync } from 'node:fs';
+const KEEP = 'Same handmade stop-motion look, materials, hard warm light and deep saturated colour. No mouth, no eyebrows. No text, letters or numbers.';
+writeFileSync('fix.json', JSON.stringify([
+ { out: 'k04b.png', refs: ['k04.png.jpg', 'hero.jpg'], prompt: `Edit the first image: remove every coloured paper sheet, both the ones on the puppet's back and the ones in the air. The blank white paper puppet of the model sheet stands upright and alone in the centre of the white clay turntable, three-quarter view facing left, arms relaxed, looking curious. Keep the cobalt blue backdrop, camera and light. ${KEEP}` },
+ { out: 'k19b.png', refs: ['k19.png.jpg', 'fan.jpg'], prompt: `Edit the first image: the puppet before the open blue bank door now wears the big fan of coloured paper sheets of the second image on its back, spread wide like a peacock tail (cobalt blue, turquoise, yellow, emerald green, hot pink, orange, violet), and stands proudly, fists on hips, seen from behind three-quarter. Golden light pours through the open door. Keep the marigold yellow world, door, camera. ${KEEP}` },
+ { out: 'k05b.png', refs: ['k05.png.jpg', 'hero.jpg'], prompt: `Edit the first image: the puppet faces us in three-quarter view, so that its two small black bead eyes are visible and look at the question marks; keep its raised fist, the three clay question marks on springs, the timer, the hot pink backdrop, camera and light. ${KEEP}` },
+]));

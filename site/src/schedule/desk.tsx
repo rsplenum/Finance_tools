@@ -1,5 +1,5 @@
 /**
- * The schedule on the Officer's Notes desk (DESK-SCHED, UX-123): its answers as the pad's case notes with the officer's
+ * The schedule on the Officer's Notes desk (DESK-SCHED, UX-127): its answers as the pad's case notes with the officer's
  * query under any figure that no longer fits, its one-page summary, its paper, and the example the empty pad opens on.
  * Every figure is the engine's; nothing here works one out.
  */

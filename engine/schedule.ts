@@ -71,7 +71,7 @@ export interface RateChange { at: number; ratePct: number }
 export interface Draw { k: number; pct: number }
 
 export interface Plan {
-  /** The cash the repayment is designed from, for the kind `cash` (UX-124, engine/cash.ts). */
+  /** The cash the repayment is designed from, for the kind `cash` (UX-128, engine/cash.ts). */
   cash?: CashPlan;
   amount?: number;
   ratePct?: number;
@@ -166,7 +166,7 @@ export interface Schedule {
   tiers?: TierLine[];
   /** When a worked tier's EMI is above its surplus: what the surplus cannot repay (UX-19.2). */
   shortfall?: Shortfall;
-  /** A schedule designed from the cash (UX-124): what it solved for, and what the cash leaves unpaid. */
+  /** A schedule designed from the cash (UX-128): what it solved for, and what the cash leaves unpaid. */
   cash?: CashResult;
 }
 /** `left`: still owed after the last instalment when the cash cannot repay the loan, so the last instalment shown has to take it. */
@@ -580,7 +580,7 @@ function summed(p: Plan, rows: Row[]) {
   return { years, amounts, stretches };
 }
 
-/** The instalments designed from the cash (UX-124): each pays the interest first, then what principal the cash and the way
+/** The instalments designed from the cash (UX-128): each pays the interest first, then what principal the cash and the way
  * chosen leave. Interest the cash cannot pay joins the loan; the last instalment takes what is left. */
 function workCash(p: Plan, rows: Row[], base: number, roundI: (x: number) => number): Schedule {
   const H = p.holidayMonths as number, every = p.every as Every, n = count(p), c = p.cash as CashPlan;

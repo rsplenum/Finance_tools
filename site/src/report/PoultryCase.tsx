@@ -15,6 +15,7 @@ import { showFlock } from './poultry-store';
 import { rangeFill, useSnap } from '../guide/workbench';
 import { CaseChecks, CasePill, CaseYears, CaseVerdict, useFixes } from './CaseVerdict';
 import { fixesOf } from './industry-view';
+import { monthStart } from './example';
 
 /** Why sheds and cages take a term loan and the first flock a cash credit limit (UX-72.1): the loan lasts as long as what it buys. */
 const LF = POULTRY_FACTS.layer;
@@ -25,8 +26,7 @@ const same = (a: PoultryInputs, b: PoultryInputs) => (Object.keys(a) as (keyof P
 const birdsOf = (n: number) => `${inr(n)} birds`;
 
 export default function PoultryCase(p: { month: string; open?: Partial<PoultryInputs> }) {
-  const [y, m] = p.month.split('-').map(Number);
-  const today = useMemo(() => new Date(Date.UTC(y, m - 1, 1)), [p.month]);
+  const today = useMemo(() => monthStart(p.month), [p.month]);
   const [v, setV] = useState<PoultryInputs>({ ...POULTRY_START, ...p.open });
   const read = useRef(false);
   const out = useMemo(() => poultryView(v, today), [v, today]);

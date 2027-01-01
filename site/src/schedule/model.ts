@@ -38,7 +38,7 @@ export interface Facts {
   interestMonthly: boolean; exact: boolean;
   prepay: { at: string; amount: string; then: 'sooner' | 'smaller' }[];
   rates: { at: string; rate: string }[];
-  /** The cash for the loan (UX-124), a row a source; how the principal is taken from it; the cushion kept over each instalment, in %. */
+  /** The cash for the loan (UX-128), a row a source; how the principal is taken from it; the cushion kept over each instalment, in %. */
   cash: CashRow[]; take: '' | Take; cover: string;
   /** What is to be found from the cash: its instalments for a loan typed, or the largest loan it repays. */
   find?: '' | 'most';
