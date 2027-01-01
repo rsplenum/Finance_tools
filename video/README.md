@@ -2,12 +2,14 @@
 
 Every film home has had, and which one it shows: `VERSIONS.md`.
 
-**Version 8 of the home’s film** is `src/run/`: a red ball runs through a house cut open at the front, one room for each thing the voice says, and the camera follows it. A figure passes when its tile stands level with the shelf, so the ball rolls over it; a short one sinks and the ball drops in. `plan.ts` is the ball’s route and its times, `engine.ts` the light and the camera, `kit.ts` the parts, `sets.ts` the rooms, `film.ts` what moves when. To move a room or a word, change `plan.ts` first: the ball, the camera and the sets all read it. Each frame is worked out from its own time. The figures are read from `src/kiran.json`, never typed.
+**Version 8 of the home’s film, in making,** is `src/page/`: “The blank page”, a sheet of paper in a handmade paper-and-clay world that wants to be read by the bank. `shots.ts` is the whole film in order: each shot’s picture or moving shot, its time, and the words we set over it. `Page.tsx` cuts them together and sets every word as cut-out letters, 12 steps a second like the puppet. The pictures (`public/page/`) are made by a picture model from our own description of the hero and the set: no name, figure or case ever goes into a description, and nothing readable is asked for. Every word, figure and report page on screen is set by our own code.
 
 ```
-node scripts/run-look.mjs <new folder> 5.1,33.0 --w 800 --passes 8       # single moments, in seconds, while working
-node scripts/run-film.mjs                                                 # the whole film into site/public/film/v8/ (it goes on where it stopped; empty out/run/ after changing a set)
+node scripts/page-film.mjs look 5.1,33.0      # single moments, in seconds, into out/page/
+node scripts/page-film.mjs cut                # the whole cut with the site’s own sound, into out/page/cut.mp4
 ```
+
+**“The run”** (`src/run/`), a red ball through a house of built rooms, was set aside before it was filmed.
 
 **Version 7 of the home’s film** is `src/dot/`: one dot, in flat colour. A dot is an amount: a ratio is a disc and the bank’s minimum a ring round it, so a figure passes when its disc fills the ring, and areas, never widths, carry the sizes. Each scene opens out of a dot of the one before. `kit.ts` holds the drawing helpers, `film.ts` the ten scenes, on a plain 2D canvas. Each frame is worked out from its own time and averaged over the shutter, but a running figure is read once a frame, so its digits never ghost. The figures are read from `src/kiran.json`, never typed.
 
