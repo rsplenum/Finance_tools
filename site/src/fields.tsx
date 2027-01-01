@@ -50,14 +50,17 @@ export function useDraft(value: string, onCommit: (text: string) => void, tidy?:
   };
 }
 
-/** Whether the text has stood still: at once when it is set from outside or kept, a moment after the last key while it is typed. */
+/** Whether the text has stood still: at once when it is set from outside or kept, when the box is left or Enter is pressed (so
+ * Continue, tapped straight after typing, still finds a wrong figure), and a moment after the last key while it is typed. */
 const REST_MS = 1100;
 export function useRested(text: string, ref: { current: HTMLInputElement | null }): boolean {
   const [still, setStill] = useState(text);
   useLayoutEffect(() => {
     if (document.activeElement !== ref.current) { setStill(text); return; }
-    const t = setTimeout(() => setStill(text), REST_MS);
-    return () => clearTimeout(t);
+    const el = ref.current, now = () => setStill(text), enter = (e: KeyboardEvent) => { if (e.key === 'Enter') now(); };
+    const t = setTimeout(now, REST_MS);
+    el?.addEventListener('blur', now); el?.addEventListener('keydown', enter);
+    return () => { clearTimeout(t); el?.removeEventListener('blur', now); el?.removeEventListener('keydown', enter); };
   }, [text]);
   return still === text;
 }
