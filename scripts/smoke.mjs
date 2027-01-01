@@ -211,7 +211,7 @@ for (const path of pages) {
       await page.setViewportSize({ width: 390, height: 844 });
       // A worked case is a whole case: its paper can be taken at once, as a PDF, an Excel and a Word copy.
       found.push(...await openPad(page, `${path} 390 px`));
-      const format = page.locator('[data-testid="rep-format"], [data-testid="cma-format"], [data-testid="dscr-format"], [data-testid="elig-format"]').first();
+      const format = page.locator('[data-testid="rep-format"], [data-testid="cma-format"], [data-testid="dscr-format"], [data-testid="elig-format"], [data-testid="schedule-format"]').first();
       for (const [kind, head] of Object.entries(KINDS)) {
         if (await format.isVisible().catch(() => false)) await format.selectOption(kind);
         const button = page.locator(`[data-testid$="download-${kind}"]`).first();

@@ -8,5 +8,6 @@ export default defineConfig({
   // A test gets 30 s, not vitest's 5: one that builds a whole paper and reads it back takes 2 to 4 s alone and ran past
   // 5 s when CI ran every file at once, a different test each time (PR #689, 24-12-2026). A wrong result still fails
   // at once; only a test that hangs waits the 30 s.
-  test: { exclude: [...configDefaults.exclude, '.claude/**'], testTimeout: 30_000 },
+  // Every test runs on one day (tests/day.ts): quoted figures count from this month, and the new year turned 15 files red.
+  test: { setupFiles: ['./tests/day.ts'], exclude: [...configDefaults.exclude, '.claude/**'], testTimeout: 30_000 },
 });

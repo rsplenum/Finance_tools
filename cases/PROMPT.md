@@ -395,6 +395,8 @@ The page: arthaganit.com/repayment-schedule. The input is `Plan`.
 
 ```ts
 interface Plan {
+  /** The cash the repayment is designed from, for the kind `cash` (UX-128, engine/cash.ts). */
+  cash?: CashPlan;
   amount?: number;
   ratePct?: number;
   /** The whole tenure in months, the holiday inside it. */
@@ -438,11 +440,36 @@ interface Plan {
   exact?: boolean;
 }
 
+interface CashPlan {
+  streams: Stream[];
+  take: Take;
+  /** Cash kept for every ₹1 paid: 1.25 pays at most 1 ÷ 1.25 of the cash. None: all of it may be paid. */
+  cover?: number;
+}
+
+interface Stream {
+  what: CashWhat;
+  /** Per month while it lasts; for `once`, the whole sum. */
+  amount: number;
+  /** Its first month; for `once`, its only one. */
+  from: number;
+  /** Its last month; none when it lasts as long as the loan. */
+  to?: number;
+  /** How much it rises every 12 months from its first. */
+  risePct?: number;
+  /** Calendar months it comes in (1 January to 12 December), for `season`; the loan's start month is then needed. */
+  months?: number[];
+}
+
+type CashWhat = 'income' | 'rent' | 'freed' | 'season' | 'once';
+
+type Take = 'even' | 'share' | 'equal' | 'first' | 'later' | 'soonest' | 'own';
+
 interface Draw { k: number; pct: number }
 
 type Every = 1 | 3 | 6 | 12;
 
-type Kind = 'emi' | 'equal-principal' | 'step' | 'tiered' | 'staggered' | 'balloon' | 'bullet' | 'negotiated';
+type Kind = 'emi' | 'equal-principal' | 'step' | 'tiered' | 'staggered' | 'balloon' | 'bullet' | 'negotiated' | 'cash';
 
 interface Tier { count: number; instalment?: number; surplus?: number }
 

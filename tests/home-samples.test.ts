@@ -127,7 +127,7 @@ describe('the sample papers', () => {
     expect(all).toMatch(/^Instalments\n7 1 25,00,000 21,875 22,484 44,359 24,77,516$/m);
     // The interest over the loan from what is paid: the holiday's 6 × 21,875, then 77 × 44,359 + 44,255 less the loan.
     const interest = 6 * 21_875 + 77 * 44_359 + 44_255 - L;
-    expect(all).toContain(`Total 78 ${interest.toLocaleString('en-IN')}`);
+    expect(all).toContain(`Total 78 25,00,000 ${interest.toLocaleString('en-IN')}`);
   });
 
   it('the estimate: its total the second computation\'s', async () => {

@@ -933,9 +933,9 @@ summary.tune-row::after { content: ''; flex: none; width: 0.5rem; height: 0.5rem
 /* The loan's life (dscr/Schedule.tsx, Rahul's eighth review, point 3): once well in view, the balance is drawn from the
    first month to the last and the months' payments rise after it, then all rests. Still under reduced motion (no `js`). */
 .js .life[data-settle] { opacity: 1; transform: none; }
-.js .life .life-land { clip-path: inset(0 100% 0 0); transition: clip-path 1.6s cubic-bezier(0.22, 1, 0.36, 1) 0.1s; }
+.js .life .life-land { clip-path: inset(0 100% 0 0); transition: clip-path 0.7s cubic-bezier(0.22, 1, 0.36, 1); }
 .js .life.settled .life-land { clip-path: inset(0 0 0 0); }
-.js .life .life-pay { transform: scaleY(0); transform-origin: 50% 100%; transform-box: fill-box; transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.9s; }
+.js .life .life-pay { transform: scaleY(0); transform-origin: 50% 100%; transform-box: fill-box; transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.15s; }
 .js .life.settled .life-pay { transform: none; }
 
 /* Words that type themselves (write.ts, HOME3, after antigravity.google): only a line marked `data-type` (a page's lead
@@ -1930,6 +1930,9 @@ details[open] > .more-row::after { transform: translateY(0.1rem) rotate(-135deg)
   [data-module-shell] > [data-bar-col] .step-bar { position: static; display: block; padding: 0; }
   [data-module-shell] > [data-bar-col] .step-bar-line { display: none; }
   [data-module-shell] > [data-bar-col] .step-bar ol { display: flex; flex-wrap: nowrap; gap: 0.5rem; padding: 0 1rem 0.25rem 0; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+  [data-module-shell] > [data-bar-col] .step-bar ol { --fade-l: 0px; --fade-r: 0px; mask-image: linear-gradient(to right, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent); }
+  [data-module-shell] > [data-bar-col] .step-bar ol[data-more-left] { --fade-l: 1.75rem; }
+  [data-module-shell] > [data-bar-col] .step-bar ol[data-more-right] { --fade-r: 1.75rem; }
   [data-module-shell] > [data-bar-col] .step-bar ol::-webkit-scrollbar { display: none; }
   [data-module-shell] > [data-bar-col] .step-bar li { flex: none; }
   [data-module-shell] > [data-bar-col] .step-bar button { width: auto; min-height: 2.75rem; padding: 0.375rem 0.875rem; transform: none; font-size: 0.9375rem; align-items: center;
@@ -3100,3 +3103,10 @@ html[data-account='in'] [data-account-out] { display: none !important; }
   .many-tabs > button[aria-selected='true'] { border-color: var(--line); }
 }
 @media (hover: hover) { .pin-table > tbody > tr:hover > * { background-color: var(--surface); } }
+
+/* The year table's heads stay over their columns while its rows pass: under the site's bar, and on a phone under the notes bar too. */
+.sched-heads { position: sticky; top: calc(var(--pin, 0px) + 3.25rem); z-index: 10; }
+@media (width >= 64rem) { .sched-heads { top: var(--pin, 0px); } }
+
+/* The schedule's walk (UX-128): the links to other pages stand on its first step and its answer, never under a question. */
+body:has([data-step]:not([data-step='kind'], [data-step='answer'], [hidden])) [data-after-walk] { display: none; }

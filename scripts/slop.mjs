@@ -98,6 +98,9 @@ export const IDIOM = [
   // (variable cost, fixed cost, principal, existing EMI, loan-to-value, contribution margin) always pass.
   [/\b(?:costs?|expenses?) that (?:rises?|goes? up|moves?|grows?) (?:with|as) (?:the )?(?:sales|output|them|it)\b/i, 'say variable costs'],
   [/\bEMIs? already running\b/i, 'say existing EMI'],
+  // DESK-SCHED, 01-01-2027: the cash schedules' first words.
+  [/\bthinnest (?:one|month|quarter|year|instalment)\b/i, 'say the month with the lowest cash'],
+  [/\bcloses? the rest\b/i, 'say repay the rest of the loan'],
   // ELIG-BOOST (UX-113): the loan eligibility's ways to raise a loan. Rahul's own corrections are in scripts/plain-words.mjs.
   [/\bfunds the purchase\b/i, 'say cover the shortfall'],
   [/\bper month in hand raises\b/i, 'say monthly take-home pay'],

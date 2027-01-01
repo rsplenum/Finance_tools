@@ -541,6 +541,10 @@
         {
           "file": "site/src/eligibility/StepEmi.tsx",
           "why": "a prompt to pick a percentage; the bars are the EMI each year, not a table by year"
+        },
+        {
+          "file": "site/src/desk/pages.ts",
+          "why": "the short name of a report’s part on its tab, not the table"
         }
       ]
     },
@@ -582,6 +586,11 @@
           "file": "site/src/schedule/RepaySchedule.tsx",
           "kind": "shared",
           "where": "the repayment schedule page (REPAY1)"
+        },
+        {
+          "file": "site/src/schedule/desk.tsx",
+          "kind": "shared",
+          "where": "repayment schedule: At a glance in the notepad, a bar a year with the balance"
         },
         {
           "file": "site/src/schedule/document.ts",
@@ -779,6 +788,11 @@
           "file": "site/src/schedule/RepaySchedule.tsx",
           "kind": "shared",
           "where": "repayment schedule page: no gate, a schedule has no benchmark"
+        },
+        {
+          "file": "site/src/schedule/desk.tsx",
+          "kind": "shared",
+          "where": "repayment schedule: the notepad’s foot, one format at a time"
         },
         {
           "file": "site/src/Downloads.tsx",
@@ -980,6 +994,11 @@
           "file": "site/src/schedule/RepaySchedule.tsx",
           "kind": "shared",
           "where": "repayment schedule: the worked example through the part (LoadExample)"
+        },
+        {
+          "file": "site/src/schedule/desk.tsx",
+          "kind": "shared",
+          "where": "repayment schedule: Try worked example on the empty notepad"
         },
         {
           "file": "site/src/report/carry.ts",
@@ -1232,6 +1251,16 @@
           "file": "site/src/schedule/RepaySchedule.tsx",
           "kind": "copy",
           "where": "repayment schedule page: the tenure and holiday asked"
+        },
+        {
+          "file": "site/src/labels.ts",
+          "kind": "shared",
+          "where": "every tool from DESK-SCHED on: the words of the tenure and moratorium labels"
+        },
+        {
+          "file": "site/src/schedule/desk.tsx",
+          "kind": "copy",
+          "where": "repayment schedule: the notepad’s case notes and At a glance"
         },
         {
           "file": "site/src/schedule/model.ts",
@@ -1578,6 +1607,22 @@
         {
           "file": "site/src/pages/dscr/[guide].astro",
           "why": "a case’s interest-only months printed as one line of its facts"
+        },
+        {
+          "file": "site/src/schedule/Cash.tsx",
+          "why": "reads the moratorium the schedule page asked (RepaySchedule.tsx, on this row) and never asks it"
+        },
+        {
+          "file": "site/src/schedule/cash.ts",
+          "why": "reads the moratorium the schedule page asked (RepaySchedule.tsx, on this row) and never asks it"
+        },
+        {
+          "file": "site/src/schedule/library.ts",
+          "why": "reads the moratorium the schedule page asked (RepaySchedule.tsx, on this row) and never asks it"
+        },
+        {
+          "file": "site/src/schedule/most.ts",
+          "why": "reads the moratorium the schedule page asked (RepaySchedule.tsx, on this row) and never asks it"
         }
       ]
     },
@@ -1997,6 +2042,11 @@
           "file": "site/src/eligibility/Eligibility.tsx",
           "kind": "shared",
           "where": "eligibility: See the report opens the desk’s Report tab, marked for the flow"
+        },
+        {
+          "file": "site/src/schedule/RepaySchedule.tsx",
+          "kind": "shared",
+          "where": "repayment schedule: the answer and its paper marked for the flow check"
         }
       ]
     },
@@ -2577,6 +2627,16 @@
           "file": "site/src/desk/Cover.tsx",
           "kind": "copy",
           "where": "the notepad’s cover picker: its own heading over the covers"
+        },
+        {
+          "file": "site/src/schedule/Cash.tsx",
+          "kind": "copy",
+          "where": "repayment schedule: the small headings inside the cash and maximum-loan answers"
+        },
+        {
+          "file": "site/src/schedule/Most.tsx",
+          "kind": "copy",
+          "where": "repayment schedule: the small headings inside the cash and maximum-loan answers"
         }
       ],
       "skip": [
@@ -3589,6 +3649,11 @@
           "file": "site/src/MakeItWork.tsx",
           "kind": "copy",
           "where": "a slider takes the focus once a finger or a mouse takes hold of its knob, without scrolling the page (`useRailDrag`)"
+        },
+        {
+          "file": "site/src/schedule/Cash.tsx",
+          "kind": "copy",
+          "where": "repayment schedule: a band of the cash picture, tapped, takes the reader to that source’s amount; only on that tap"
         }
       ],
       "skip": [
@@ -3885,6 +3950,11 @@
           "file": "site/src/eligibility/Deck.tsx",
           "kind": "copy",
           "where": "eligibility: the outstanding balance typed beside each running loan on the last screen"
+        },
+        {
+          "file": "site/src/schedule/Cash.tsx",
+          "kind": "copy",
+          "where": "repayment schedule: each source’s amount, months and yearly rise by TextField; a rise may be negative, so the full keyboard"
         }
       ],
       "skip": [
@@ -3998,6 +4068,10 @@
         {
           "file": "site/src/eligibility/Deck.tsx",
           "why": "Rail here is a vertical slider, not the steps’ rail"
+        },
+        {
+          "file": "site/src/schedule/Cash.tsx",
+          "why": "its Steps is the stepped line of a chart, not the steps of a tool"
         }
       ]
     },
@@ -4220,11 +4294,6 @@
           "where": "the eligibility: the EMI’s share of a lease rent and the year of the profit, each value opening its question"
         },
         {
-          "file": "site/src/schedule/RepaySchedule.tsx",
-          "kind": "shared",
-          "where": "the repayment schedule: what still stands assumed (no holiday, monthly, interest with each instalment, rounding as a lender) on the answer page, each opening its box; the same lines on the rail under their step"
-        },
-        {
           "file": "site/src/fields.tsx",
           "kind": "part",
           "where": "the part: AssumedList, and Ledger over it; SourceOf, what a tap shows, shared with the estimate's drawings"
@@ -4347,6 +4416,12 @@
           "file": "engine/elig-paper.ts",
           "kind": "shared",
           "where": "the eligibility statement’s proof: the EMI on ₹1 lakh that turns the surplus into the loan, through loan.ts annuityFactor"
+        },
+        {
+          "file": "engine/cash-ways.ts",
+          "kind": "copy",
+          "where": "the true yearly rate of a loan quoted flat, found by halving: an instalment every 1, 3, 6 or 12 months",
+          "at": "flatRate"
         }
       ],
       "skip": [
@@ -4369,6 +4444,10 @@
         {
           "file": "engine/dscr.ts",
           "why": "only in holiday (DSCR8b): the closed form the summed holiday months are checked against, worked again on purpose (CLAUDE.md 15), and the rate in effect a year, a different sum; any other use here is a copy to fold into loan.ts"
+        },
+        {
+          "file": "engine/cash-check.ts",
+          "why": "the independent second computation, worked again on purpose (CLAUDE.md 15)"
         }
       ]
     },
@@ -4441,11 +4520,27 @@
           "file": "engine/elig-paper.ts",
           "kind": "shared",
           "where": "the eligibility statement: each method’s first and final month, its interest and the year-wise rows"
+        },
+        {
+          "file": "engine/cash-ways.ts",
+          "kind": "shared",
+          "where": "each way to close a shortfall, worked on the whole schedule",
+          "at": "cashWays"
+        },
+        {
+          "file": "engine/cash-most.ts",
+          "kind": "shared",
+          "where": "the maximum loan, tried on the whole schedule",
+          "at": "cashMost"
         }
       ],
       "skip": [
         {
           "file": "engine/schedule-check.ts",
+          "why": "the independent second computation, worked again on purpose (CLAUDE.md 15)"
+        },
+        {
+          "file": "engine/cash-check.ts",
           "why": "the independent second computation, worked again on purpose (CLAUDE.md 15)"
         }
       ]
@@ -4865,6 +4960,24 @@
           "kind": "shared",
           "where": "the CGTMSE workbench: the yearly cost of a loan with its guarantee fee",
           "at": "cgtmseCover"
+        },
+        {
+          "file": "engine/cash.ts",
+          "kind": "copy",
+          "where": "one level of payment that repays the loan within each month’s cash",
+          "at": "designCash"
+        },
+        {
+          "file": "engine/cash-ways.ts",
+          "kind": "copy",
+          "where": "the fewest months, the least extra cash, and the rate of a flat quote",
+          "at": "least, flatRate"
+        },
+        {
+          "file": "engine/cash-most.ts",
+          "kind": "copy",
+          "where": "the maximum loan for each way of repaying, in whole steps",
+          "at": "cashMost"
         }
       ],
       "skip": [
@@ -4933,6 +5046,10 @@
         {
           "file": "engine/elig-paper.ts",
           "why": "the EMI on a loan of ₹1,00,000, the step a worked proof shows, not a unit to print in"
+        },
+        {
+          "file": "engine/cash-most.ts",
+          "why": "₹1 lakh is where the loan starts to be rounded down to whole thousands, not a unit to print in"
         }
       ]
     },
@@ -5095,6 +5212,14 @@
         {
           "file": "engine/guide-schemes.ts",
           "why": "CGTMSE’s rate worked again from the slab, rounded as Annexure II rounds: the independent second computation, on purpose (CLAUDE.md 15)"
+        },
+        {
+          "file": "engine/cash-most.ts",
+          "why": "rounds a rate to two places, not money"
+        },
+        {
+          "file": "engine/cash-ways.ts",
+          "why": "rounds a rate to two places, not money"
         }
       ]
     },
@@ -5492,11 +5617,6 @@
           "file": "site/src/worked/Outline.tsx",
           "kind": "part",
           "where": "the outline: a bar a year, or the largest loan and its bars"
-        },
-        {
-          "file": "site/src/schedule/RepaySchedule.tsx",
-          "kind": "shared",
-          "where": "schedule: under the facts left"
         },
         {
           "file": "site/src/eligibility/Answer.tsx",

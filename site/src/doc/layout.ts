@@ -1276,7 +1276,7 @@ function chartGrid(c: Chart, L?: Layout, DRAW = TRACK): { cols: Col[]; rows: Gri
     const cells: Line[][] = [[{ t: r.label, f, c: INK }, ...(r.tight && c.tightName && !tightInKey(c) ? [{ t: c.tightName, f: 'R' as Font, c: MUTED }] : [])],
       [{ t: r.texts[0], f, c: INK }], [{ t: r.texts[1], f, c: MUTED }]];
     return [...group(r, i), { cells, draw: (x: number, mid: number) => r.values.forEach((v, k) => {
-      push(`${k ? BAR_B : BAR_A} ${num(x)} ${num(mid + (k ? -4.5 : 1))} ${num(Math.max(1, (Math.max(0, v) / most) * DRAW))} 3.5 re f`);
+      push(`${k ? BAR_B : BAR_A} ${num(x)} ${num(mid + (k ? -4.5 : 1))} ${num(v > 0 ? Math.max(1, (v / most) * DRAW) : 0)} 3.5 re f`);
     }) }];
   });
   // A row's note (a balance) in a column of its own after the bars.
@@ -1365,10 +1365,11 @@ function chart(L: Layout, c: Chart) {
     rows = rows.map((r) => {
       if (r.group) return r;
       const row = c.rows[k++], draw = r.draw;
-      return { ...r, draw: (x: number, mid: number, reach: number) => { draw?.(x, mid, reach); if (row.note) L.right(x + DRAW + DRAW_GAP + nw, mid - 3.5, row.note, 'R', LABEL, MUTED); } };
+      return { ...r, draw: (x: number, mid: number, reach: number) => { draw?.(x, mid, reach); if (row.note) L.right(x + DRAW + DRAW_GAP + nw + fold, mid - 3.5, row.note, 'R', LABEL, MUTED); } };
     });
   }
-  grid(L, c.title, c.unit, g.cols, rows, g.scale, g.notes ? g.notes + DRAW_GAP : 0, DRAW, fold);
+  const scale = g.notes && g.scale && fold ? (x: number, base: number) => g.scale!(x + fold, base) : g.scale;
+  grid(L, c.title, c.unit, g.cols, rows, scale, g.notes ? g.notes + DRAW_GAP : 0, DRAW, fold);
 }
 
 const asStroke = (fill: string) => fill.replace(/ rg$/, ' RG').replace(/ g$/, ' G');

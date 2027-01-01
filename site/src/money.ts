@@ -9,6 +9,7 @@
  *   ends in a ruled total (the engine's sum, `castWithTotal` in `engine/cast.ts`).
  * Lakh and crore stay for headings, verdicts and the cards under them (NUM1); a sum a reader redoes keeps whole rupees.
  */
+import { parseAmount } from '../../engine/parse';
 import { CRORE, LAKH, inr } from '../../engine/util';
 
 const ok = (n?: number): n is number => n !== undefined && n !== null && Number.isFinite(n);
@@ -79,3 +80,6 @@ export function chartScale(values: readonly (number | undefined)[]): ChartScale 
 export const chartHead = (s: ChartScale) => `₹ ${s.unit}`;
 /** A figure with its unit, where a chart's figure must stand alone in a line: "₹12.3 lakh". */
 export const chartAmount = (n: number | undefined, s: ChartScale) => (ok(n) ? `${n < 0 && chartFigure(n, s).startsWith('-') ? '-' : ''}₹${chartFigure(Math.abs(n), s)} ${s.unit}` : '—');
+
+/** An amount typed any way ("7.7 Cr", "770000") as its rupees with their commas, put in the box once it is left. */
+export const tidyAmount = (t: string) => { const n = t.trim() ? parseAmount(t) : undefined; return n === undefined ? t : inr(n, Number.isInteger(n) ? 0 : 2); };

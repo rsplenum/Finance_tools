@@ -30,6 +30,7 @@
     "prove": "node scripts/prove.mjs",
     "find": "node scripts/find.mjs",
     "paper": "node scripts/paper.mjs",
+    "check-papers": "node scripts/check-papers.mjs",
     "rules-doc": "node scripts/rules-doc.mjs",
     "twins": "node scripts/twins.mjs",
     "map:take": "MAP_TAKE=1 vitest run tests/map.test.ts",

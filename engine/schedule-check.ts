@@ -4,6 +4,7 @@
  * schedule keeps (all paid and prepaid = the loan + all interest; the balance ends at nothing). Rounded figures are held
  * to the exact ones within what rounding can move. Pure, no DOM.
  */
+import { checkCash } from './cash-check';
 import { count, isSchedule, rateAt, repaymentSchedule, tierBasis, tierTyped, type Plan, type Run, type Schedule, type Tier } from './schedule';
 
 /** a(m): the present value of 1 a period for m periods at q (closed form). */
@@ -98,6 +99,8 @@ export function checkSchedule(p: Plan, s: Schedule): string[] {
   for (let i = 1; i < s.rows.length; i++) if (!near(s.rows[i].opening, s.rows[i - 1].closing + (s.rows[i].drawn ?? 0), tol)) { out.push(`month ${s.rows[i].k} opens on another balance`); break; }
   const years = s.years.reduce((a, y) => a + y.interest, 0);
   if (!near(years, s.interest, tol * (s.rows.length + 1))) out.push('the years do not add to the whole');
+  // Designed from the cash: worked again by present values, whatever moves it midway.
+  if (p.kind === 'cash') return [...out, ...checkCash(p, s)];
   // Closed forms, when nothing moves the loan midway and it runs to its end.
   const plain = !(p.prepay ?? []).length && !(p.rates ?? []).length && s.count === s.planned;
   if (plain) {

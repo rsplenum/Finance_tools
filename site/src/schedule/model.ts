@@ -4,14 +4,20 @@
  * engine's, only formatted (rule 12).
  */
 import { parseAmount } from '../../../engine/parse';
-import { compared, count, isSchedule, isLevel, repaymentSchedule, repaymentYears, tierAim, tierLargest, type Every, type Kind, type TierAim, tierTyped, type Need, type Plan, type Schedule, type TierLine, type TierSet } from '../../../engine/schedule';
+import { asPaid, compared, count, isSchedule, isLevel, repaymentSchedule, repaymentYears, tierAim, tierLargest, type Every, type Kind, type TierAim, tierTyped, type Need, type Plan, type Schedule, type TierLine, type TierSet } from '../../../engine/schedule';
 import { checkLargest, checkSchedule } from '../../../engine/schedule-check';
+import { holds } from '../../../engine/cash-most';
+import { findsMost, mostSaid, mostTake, type MostSaid } from './most';
 import { scheduleMisfits, type ScheduleMisfit } from '../../../engine/schedule-links';
 import { castWithTotal, sum } from '../../../engine/cast';
 import { inr, rs } from '../../../engine/util';
 import { monthShort, type ScheduleMark, type ScheduleView } from '../worked/schedule';
 import type { TierDrawing } from '../doc/doc';
 import DEFAULTS from '../../../engine/data/defaults.json';
+import { LABELS } from '../labels';
+import { cashRow, cashSaid, streamsOf, type CashRow, type CashSaid } from './cash';
+import type { Stream, Take } from '../../../engine/cash';
+import { flatRate } from '../../../engine/cash-ways';
 
 /** What the page assumes until it is typed (MODE2, rule 14: stated in defaults.json, shown in Expert): no holiday, a month
  * between instalments, figures as a lender rounds, the interest with each instalment. */
@@ -22,7 +28,7 @@ export interface Pair { count: string; amount: string }
 /** A tier as typed: its instalments, its EMI (when set) and its surplus, the most it can give to the EMI (UX-19.2). */
 export interface TierPair extends Pair { surplus?: string }
 export interface Facts {
-  amount: string; rate: string; tenure: string; holiday: string; holidayInterest: '' | 'paid' | 'added';
+  amount: string; rate: string; tenure: string; holiday: string; holidayInterest: '' | 'paid' | 'added' | 'lump';
   every: '' | '1' | '3' | '6' | '12'; kind: '' | Kind; start: string;
   step: string; balloon: string; shares: string; tiers: TierPair[]; runs: Pair[];
   /** Which tiers' EMIs are typed (UX-19.2): every one but the last, the first only or the last only; asked, never assumed. */
@@ -32,11 +38,17 @@ export interface Facts {
   interestMonthly: boolean; exact: boolean;
   prepay: { at: string; amount: string; then: 'sooner' | 'smaller' }[];
   rates: { at: string; rate: string }[];
+  /** The cash for the loan (UX-128), a row a source; how the principal is taken from it; the cushion kept over each instalment, in %. */
+  cash: CashRow[]; take: '' | Take; cover: string;
+  /** What is to be found from the cash: its instalments for a loan typed, or the largest loan it repays. */
+  find?: '' | 'most';
+  /** The entry of the library the method came from (library.ts), for its name alone. */
+  type?: string;
 }
 export const blank = (): Facts => ({
   amount: '', rate: '', tenure: '', holiday: '', holidayInterest: '', every: '', kind: '', start: '',
   step: '', balloon: '', shares: '', tiers: [{ count: '', amount: '', surplus: '' }, { count: '', amount: '', surplus: '' }], tierSet: '', runs: [{ count: '', amount: '' }, { count: '', amount: '' }],
-  interestMonthly: false, exact: false, prepay: [], rates: [],
+  interestMonthly: false, exact: false, prepay: [], rates: [], cash: [cashRow()], take: '', cover: '',
 });
 
 /** A worked example to try, marked as one: ₹25 L at 10.5% over 7 years with a 6-month holiday, interest paid, monthly EMI. */
@@ -53,12 +65,24 @@ export function monthsOf(s: string): number | undefined {
 const money = (s: string) => (s.trim() ? parseAmount(s) : undefined);
 const startOf = (s: string) => (/^\d{4}-\d{2}$/.test(s.trim()) ? s.trim() : undefined);
 
-export function planOf(f: Facts): Plan {
-  const kind = f.kind || undefined, n = <P extends TierPair>(x: P[]) => x.filter((p) => p.count.trim() || p.amount.trim() || (p.surplus ?? '').trim());
+/** The facts of an older visit, before the cash was asked, with its boxes empty. */
+export const whole = (f: Facts): Facts => (f.cash ? f : { ...f, cash: [cashRow()], take: '', cover: '' });
+
+/** A flat-rate loan (library `flat`): the yearly rate on the reducing balance that gives the same instalment. */
+export function flatOf(f: Facts) {
+  const pct = num(f.rate), months = monthsOf(f.tenure), every = Number(f.every || ASSUMED.every.value);
+  return f.type === 'flat' && f.kind === 'emi' && pct !== undefined && months ? flatRate(money(f.amount) || 100000, pct, months, every) : undefined;
+}
+
+export function planOf(x: Facts): Plan {
+  const f = whole(x), kind = f.kind || undefined, n = <P extends TierPair>(x: P[]) => x.filter((p) => p.count.trim() || p.amount.trim() || (p.surplus ?? '').trim());
   // Not chosen: passed as none of the three, so the engine asks for it (rule 14), never taken as every tier.
   const tierSet = (f.tierSet || '') as TierSet;
+  // A flat rate is taken as the reducing-balance rate with the same instalment; it has no moratorium.
+  const flat = flatOf(f);
+  const holidayMonths = flat ? 0 : f.holiday.trim() ? monthsOf(f.holiday) : ASSUMED.holiday.value;
   return {
-    amount: money(f.amount), ratePct: num(f.rate), tenureMonths: monthsOf(f.tenure), holidayMonths: f.holiday.trim() ? monthsOf(f.holiday) : ASSUMED.holiday.value,
+    amount: money(f.amount), ratePct: flat?.ratePct ?? num(f.rate), tenureMonths: monthsOf(f.tenure), holidayMonths,
     ...(f.holidayInterest ? { holidayInterest: f.holidayInterest } : {}),
     every: (f.every ? Number(f.every) : ASSUMED.every.value) as Every, kind, start: startOf(f.start), exact: f.exact,
     interestMonthly: f.interestMonthly,
@@ -68,6 +92,8 @@ export function planOf(f: Facts): Plan {
     ...(kind === 'tiered' ? { tierSet, tiers: n(f.tiers).map((t, i, a) => ({ count: num(t.count) as number, ...((tierSet === 'own' ? t.amount.trim() : tierTyped(tierSet, i, a.length)) ? { instalment: money(t.amount) } : {}),
       ...((t.surplus ?? '').trim() ? { surplus: money(t.surplus as string) } : {}) })) } : {}),
     ...(kind === 'negotiated' ? { runs: n(f.runs).map((t, i, a) => ({ count: num(t.count) as number, ...(i < a.length - 1 ? { principal: money(t.amount) } : {}) })) } : {}),
+    ...(kind === 'cash' ? { cash: { streams: streamsOf(f.cash, holidayMonths ?? 0, monthsOf(f.tenure)).filter((x): x is Stream => !!x), take: (f.take || undefined) as Take, ...(f.cover.trim() ? { cover: 1 + (num(f.cover) ?? NaN) / 100 } : {}) },
+      ...(f.take === 'own' ? { runs: n(f.runs).map((t) => ({ count: num(t.count) as number, principal: money(t.amount) })) } : {}) } : {}),
     prepay: f.prepay.filter((x) => x.at.trim() || x.amount.trim()).map((x) => ({ at: num(x.at) as number, amount: money(x.amount) as number, then: x.then })),
     rates: f.rates.filter((x) => x.at.trim() || x.rate.trim()).map((x) => ({ at: num(x.at) as number, ratePct: num(x.rate) as number })),
   };
@@ -86,14 +112,15 @@ export const KIND_WORDS: Record<Kind, { label: string; hint: string }> = {
   staggered: { label: 'Staggered', hint: 'Each year repays its own share of the loan.' },
   balloon: { label: 'Balloon', hint: 'Smaller instalments, a large last payment.' },
   bullet: { label: 'Bullet', hint: 'Interest only; the loan repaid at the end.' },
-  negotiated: { label: 'Negotiated', hint: 'The principal of each run, as agreed.' },
+  negotiated: { label: 'Negotiated', hint: 'The principal agreed for each period; the last one repays the rest.' },
+  cash: { label: 'From the cash you have', hint: 'You say what you can pay and when. We design the instalments to fit it.' },
 };
 
 /** What each missing or wrong fact asks, in plain words, and the field it points to. */
 export const NEED_WORDS: Record<Need, [string, string]> = {
-  amount: ['The loan amount', 'fld-amount'], rate: ['The rate of interest p.a.', 'fld-rate'], tenure: ['The total tenure, including the moratorium', 'fld-tenure'],
-  holiday: ['The moratorium before the first instalment (0 for none)', 'fld-holiday'], holidayInterest: ['Whether the moratorium interest is paid or added to the loan', 'fld-holidayInterest'],
-  every: ['How often an instalment falls', 'fld-every'], kind: ['The repayment method', 'fld-kind'],
+  amount: [LABELS.loanAmount, 'fld-amount'], rate: [LABELS.interestRate, 'fld-rate'], tenure: [LABELS.tenure, 'fld-tenure'],
+  holiday: ['The moratorium before the first instalment (0 for none)', 'fld-holiday'], holidayInterest: ['How the moratorium interest is paid', 'fld-holidayInterest'],
+  every: ['How often an instalment falls', 'fld-every'], kind: [LABELS.repayment, 'fld-kind'],
   fit: ['A tenure that, after the moratorium, is a whole number of instalment periods', 'fld-tenure'],
   step: ['The yearly step, in %', 'fld-step'], tiers: ['Two tiers or more', 'fld-tier-0-count'],
   tierCount: ['Tiers whose instalments add up to all the instalments', 'fld-tier-0-count'], tierAmount: ['The EMI of each tier you set', 'fld-tier-0-amount'],
@@ -102,11 +129,14 @@ export const NEED_WORDS: Record<Need, [string, string]> = {
   tierOver: ['A set EMI that leaves something for the other tiers: alone, it repays the whole loan', 'fld-tier-0-amount'],
   shares: ['A share for each year of repayment', 'fld-shares'], sharesSum: ['Shares that add up to 100%', 'fld-shares'],
   balloon: ['The balloon, less than the loan', 'fld-balloon'], runs: ['The agreed principal', 'fld-run-0-count'],
-  runCount: ['Runs whose instalments add up to all the instalments', 'fld-run-0-count'], runPrincipal: ['The principal of each run but the last', 'fld-run-0-amount'],
+  runCount: ['Periods whose instalments add up to all the instalments', 'fld-run-0-count'], runPrincipal: ['The principal of each period but the last', 'fld-run-0-amount'],
   runsOver: ['Agreed principal no more than the loan', 'fld-run-0-amount'],
   draws: ['Each later disbursement: its month, within the moratorium, and its share of the loan; the shares total less than 100%', 'fld-holiday'],
   endLump: ['A lump at the end, less than the loan, on an instalment that stays level', 'fld-kind'],
   prepay: ['Each lump sum’s instalment and amount, before the last instalment', 'fld-prepay-0-at'], rates: ['Each new rate’s instalment and rate', 'fld-rate-0-at'],
+  cash: ['The cash you have for this loan', 'fld-cash-0-amount'], cashRow: ['The amount and the months of each source of cash', 'fld-cash-0-amount'],
+  cashStart: ['The month the loan is disbursed, because seasonal income depends on the calendar', 'fld-cash-start'], take: ['How you repay the principal', 'fld-take'],
+  cover: ['A cushion from 0% to 400%', 'fld-cover'], own: ['The principal for each period, covering every instalment', 'fld-run-0-count'],
 };
 
 /** A need's words with the count it asks to meet, when the plan has it: "Tiers whose instalments add up to all 78". */
@@ -123,7 +153,7 @@ export function needWords(n: Need, p: Plan): [string, string] {
   if (!known) return [t, to];
   const y = repaymentYears(p);
   if (n === 'tierCount') return [`Tiers whose instalments add up to all ${c}`, to];
-  if (n === 'runCount') return [`Runs whose instalments add up to all ${c}`, to];
+  if (n === 'runCount') return [`Periods whose instalments add up to all ${c}`, to];
   if (n === 'shares') return [`A share for each of the ${y} year${y === 1 ? '' : 's'} of repayment`, to];
   return [t, to];
 }
@@ -147,6 +177,10 @@ export interface Answer {
   view: ScheduleView;
   /** The second computation's disagreements: figures withheld when any (rule 15). */
   blocked: string[];
+  /** Designed from the cash: whether it repays the loan, why not, the ways out and the stretches (cash.ts). */
+  cash?: CashSaid;
+  /** From the cash with the loan left out: the largest loan, the ways of paying compared, each source’s part, what raises it (most.ts). */
+  cashMost?: MostSaid;
   /** Tiered: every tier's EMI, set or worked out, against its surplus, and what the surplus cannot repay (UX-19.2). */
   tiers?: Tiers;
   /** Tiered with the loan amount left empty: the largest loan the tiers repay (UX-20.13), the engine's. */
@@ -283,8 +317,32 @@ export const monthLabel = (s: Schedule, k: number) => {
   return r?.month ? monthShort(r.month) : `Month ${k}`;
 };
 
-export function answerOf(f: Facts): Answer | { needs: Need[]; plan: Plan } {
-  let plan = planOf(f), largest: number | undefined, more: string[] = [];
+/** The month of the highest instalment, where it is neither the first nor the last: a schedule that rises or jumps says so. */
+export const peakOf = (s: Schedule, plan: Plan): number | undefined => {
+  if (!(s.largest > s.first + 1) || !(s.largest > s.last + 1)) return undefined;
+  const H = plan.holidayMonths ?? 0;
+  return s.rows.find((r) => r.k > H && r.instalment && Math.abs(r.paid - s.largest) < 0.01)?.k;
+};
+
+/** A type chosen for its rate change or its lump sum asks for it: without one it would be a plain EMI. */
+const wantedByType = (f: Facts): Need | undefined => (f.type === 'rates' && f.rates.length && !f.rates.some((x) => x.at.trim() || x.rate.trim()) ? 'rates'
+  : f.type === 'lumps' && f.prepay.length && !f.prepay.some((x) => x.at.trim() || x.amount.trim()) ? 'prepay' : undefined);
+
+export function answerOf(f: Facts): Answer | { needs: Need[]; plan: Plan; cashMost?: MostSaid } {
+  const want = wantedByType(f), a = worked(f);
+  return !want || ('needs' in a && a.needs.includes(want)) ? a : { needs: [...('needs' in a ? a.needs : []), want], plan: a.plan };
+}
+function worked(f: Facts): Answer | { needs: Need[]; plan: Plan; cashMost?: MostSaid } {
+  let plan = planOf(f), largest: number | undefined, more: string[] = [], cashMost: MostSaid | undefined;
+  // The largest loan the cash repays: everything but the amount is asked first, then the amount is the engine's.
+  if (findsMost(f)) {
+    const take = mostTake(f), probe: Plan = { ...plan, amount: 1e5, runs: undefined, cash: { ...plan.cash!, take } }, tried = repaymentSchedule(probe);
+    if (!isSchedule(tried)) return { needs: tried.needs, plan: probe };
+    cashMost = mostSaid(probe, take);
+    if (!cashMost || !(cashMost.amount > 0)) return { needs: cashMost ? [] : ['cashRow'], plan: probe, ...(cashMost ? { cashMost } : {}) };
+    plan = { ...probe, amount: cashMost.amount }; largest = cashMost.amount;
+    if (!holds(plan)) more = ['your cash does not repay the largest loan we worked out'];
+  }
   // Tiered with the loan amount left empty (UX-20.13): the largest loan the tiers repay, each at its surplus or set EMI.
   if (plan.kind === 'tiered' && plan.amount === undefined) {
     const own = repaymentSchedule(plan), others = isSchedule(own) ? [] : own.needs.filter((x) => x !== 'amount' && x !== 'tierSet' && x !== 'tierSurplus' && x !== 'tierAmount' && x !== 'tierFree');
@@ -295,22 +353,23 @@ export function answerOf(f: Facts): Answer | { needs: Need[]; plan: Plan } {
     if (r && 'needs' in r && r.needs.some((x) => x !== 'tierSurplus')) return { needs: r.needs, plan };
     if (r && 'amount' in r && r.amount > 0) { largest = r.amount; more = checkLargest(r.plan, r.amount, r.pay); plan = { ...r.plan, exact: plan.exact }; }
   }
-  const s = repaymentSchedule(plan);
-  if (!isSchedule(s)) return { needs: s.needs, plan };
-  const m = mostOf(f);
-  const blocked = [...more, ...(m?.blocked ?? []), ...checkSchedule(plan, s)], exact = Boolean(plan.exact), kind = plan.kind as Kind, every = EVERY_WORD[plan.every as Every];
+  const made = repaymentSchedule(plan);
+  if (!isSchedule(made)) return { needs: made.needs, plan };
+  // Checked as worked, then shown as it is paid: what the cash leaves unpaid is a balance, never a last instalment.
+  const m = mostOf(f), s = asPaid(plan, made);
+  const blocked = [...more, ...(m?.blocked ?? []), ...checkSchedule(plan, made)], exact = Boolean(plan.exact), kind = plan.kind as Kind, every = EVERY_WORD[plan.every as Every];
   const st = s.stretches, many = (n: number) => (n === 1 ? `1 ${every}` : `${n} ${every === 'half year' ? 'half years' : `${every}s`}`);
   const instalments = st.length <= 4
     ? st.map((x, i) => `${shown(x.amount, exact)}${i === 0 ? ` per ${every}` : ''}${x.to > x.from || i === 0 ? ` for ${many(x.to - x.from + 1)}` : ''}`).join(', then ')
-    : `${shown(s.first, exact)} at first, ${s.last < s.first ? 'falling' : 'changing'} to ${shown(s.last, exact)} at the last; the largest ${shown(s.largest, exact)}`;
-  const hero = largest !== undefined ? { label: 'Maximum loan', figure: shown(largest, exact), per: 'that the tiers repay at the EMIs below' } : { label: kind === 'emi' ? 'The EMI' : kind === 'tiered' ? 'The first tier’s EMI' : st.length === 1 ? 'The instalment' : 'The first instalment', figure: shown(st[0]?.amount ?? s.first, exact), per: `per ${every}${st[0] ? ` for ${many(st[0].to - st[0].from + 1)}` : ''}` };
+    : `${shown(s.first, exact)} at first${peakOf(s, plan) ? `, ${shown(s.largest, exact)} at the highest (${monthLabel(s, peakOf(s, plan)!)})` : ''} and ${shown(s.last, exact)} at the last`;
+  const hero = largest !== undefined ? { label: 'Maximum loan', figure: shown(largest, exact), per: kind === 'cash' ? 'that the cash available repays within the tenure' : 'that the tiers repay at the EMIs below' } : { label: kind === 'emi' ? 'The EMI' : kind === 'tiered' ? 'The first tier’s EMI' : st.length === 1 ? 'The instalment' : 'The first instalment', figure: shown(st[0]?.amount ?? s.first, exact), per: `per ${every}${st[0] ? ` for ${many(st[0].to - st[0].from + 1)}` : ''}` };
   const notes: string[] = [];
   if (s.count < s.planned) notes.push(`The loan is repaid after ${s.count} instalments, ${s.planned - s.count} before the tenure’s end.`);
-  if (s.grows.length) notes.push(`In ${s.grows.length === 1 ? monthLabel(s, s.grows[0]) : `${s.grows.length} instalments from ${monthLabel(s, s.grows[0])}`}, the instalment is less than the interest, so the balance grows.`);
+  if (s.grows.length && plan.kind !== 'cash') notes.push(`In ${s.grows.length === 1 ? monthLabel(s, s.grows[0]) : `${s.grows.length} instalments from ${monthLabel(s, s.grows[0])}`}, the instalment is less than the interest, so the balance grows.`);
   if (s.added) notes.push(`The moratorium interest, ${shown(s.added, exact)}, is added to the loan: the instalments repay ${shown(s.base, exact)}.`);
   if (plan.interestMonthly && !isLevel(kind) && (plan.every as number) > 1) notes.push('Interest is paid every month; the principal falls with each instalment.');
   // Against an EMI and without the prepayments: the engine's differences (engine/schedule.ts `compared`), only said here.
-  const c = compared(plan, s), e = c.emi, changes = plan.prepay?.length || plan.rates?.length ? ', with the same lump sums and rate changes' : '';
+  const c = compared(plan, made), e = s.cash?.left ? undefined : c.emi, changes = plan.prepay?.length || plan.rates?.length ? ', with the same lump sums and rate changes' : '';
   const vsEmi = e && {
     interest: e.interest,
     text: Math.abs(e.more) < 0.5 ? `The same interest as an EMI on this loan${changes}.`
@@ -319,7 +378,7 @@ export function answerOf(f: Facts): Answer | { needs: Need[]; plan: Plan } {
   const saves = c.prepaySaves !== undefined && c.prepaySaves >= 0.5
     ? `The lump sum${(plan.prepay?.length ?? 0) > 1 ? 's save' : ' saves'} ${shown(c.prepaySaves, exact)} of interest.` : undefined;
   const tiers = kind === 'tiered' ? tiersOf(s, plan, every) : undefined;
-  return { s, plan, every, kind, instalments, hero, ...(largest !== undefined ? { largest } : {}), ...(m ? { most: m.amount } : {}), ...(tiers ? { tiers } : {}), ...(vsEmi ? { vsEmi } : {}), ...(saves ? { saves } : {}), notes, view: viewOf(s, plan, instalments), blocked };
+  return { s, plan, every, kind, instalments, hero, ...(largest !== undefined ? { largest } : {}), ...(m ? { most: m.amount } : {}), ...(tiers ? { tiers } : {}), ...(kind === 'cash' ? { cash: cashSaid(plan, s) } : {}), ...(cashMost ? { cashMost } : {}), ...(vsEmi ? { vsEmi } : {}), ...(saves ? { saves } : {}), notes, view: viewOf(s, plan, instalments), blocked };
 }
 
 /** The schedule as the loan's life picture takes it (site/src/dscr/Schedule.tsx, shared with the DSCR and the report). */
@@ -327,37 +386,43 @@ export function viewOf(s: Schedule, plan: Plan, level: string): ScheduleView {
   const exact = Boolean(plan.exact), ym = (k: number) => String(k);
   const m = (r: Schedule['rows'][number]) => ({
     ym: ym(r.k), month: r.month ? monthShort(r.month) : `Month ${r.k}`,
-    opening: words(r.opening, exact), interest: words(r.interest, exact), principal: words(r.principal, exact), paid: words(r.paid, exact), closing: words(r.closing, exact),
-    n: { opening: r.opening, interest: r.interest, principal: r.principal, paid: r.paid, closing: r.closing },
+    opening: words(r.opening, exact), interest: words(r.interest, exact), principal: words(r.principal + (r.prepaid ?? 0), exact), paid: words(r.paid + (r.prepaid ?? 0), exact), closing: words(r.closing, exact),
+    n: { opening: r.opening, interest: r.interest, principal: r.principal + (r.prepaid ?? 0), paid: r.paid + (r.prepaid ?? 0), closing: r.closing },
     ...(r.instalment ? { instalment: r.instalment } : {}), ...(r.k <= (plan.holidayMonths ?? 0) ? { holiday: true as const } : {}),
   });
   const paying = s.rows.filter((r) => r.instalment), loan = plan.amount as number;
   const mark = (kind: ScheduleMark['kind'], r?: Schedule['rows'][number]): ScheduleMark[] => (r ? [{ kind, ym: ym(r.k), month: r.month ? monthShort(r.month) : `Month ${r.k}` }] : []);
   const first = paying[0], cross = paying.find((r) => r.principal > r.interest), half = paying.find((r) => r.closing <= loan / 2);
   // The ruled total (POL3): to the rupee the years cast (engine/cast.ts) and add to it; to the paisa when asked exact.
-  const rp = castWithTotal(s.years.map((y) => y.principal)), ip = castWithTotal(s.years.map((y) => y.interest));
+  // A lump sum repays the loan too, so it is in the year's principal and in what the year paid: each balance follows.
+  const ps = s.years.map((y) => y.principal + (y.prepaid ?? 0)), is = s.years.map((y) => y.interest), pd = s.years.map((y) => y.paid + (y.prepaid ?? 0));
+  const rp = castWithTotal(ps), ip = castWithTotal(s.years.map((y) => y.interest));
   const col = (c: { parts: number[]; total: number }, xs: number[], k?: number) => (exact ? words(k === undefined ? sum(xs) : xs[k], true) : inr(k === undefined ? c.total : c.parts[k]));
-  const ps = s.years.map((y) => y.principal), is = s.years.map((y) => y.interest);
+  const pp = castWithTotal(pd), left = s.cash?.left ?? 0;
+  const why = left > 0 ? `The principal repaid is ${shown(left, exact)} less than the loan, because that much is still unpaid.`
+    : s.added > 0 ? `The principal repaid is ${shown(s.added, exact)} more than the ${shown(loan, exact)} borrowed, because the moratorium’s interest was added to the loan.` : undefined;
   return {
+    ...(why ? { why } : {}),
     level: `${level}.`, loan: words(loan, exact), interest: words(s.interest, exact), paid: words(s.paid + s.prepaid, exact), n: { loan, interest: s.interest }, count: s.count,
-    total: { principal: col(rp, ps), interest: col(ip, is) },
+    total: { principal: col(rp, ps), interest: col(ip, is), paid: col(pp, pd) },
     marks: [...mark('first', first), ...(cross && cross !== first ? mark('cross', cross) : []), ...mark('half', half), ...mark('last', paying[paying.length - 1])]
       .sort((a, b) => Number(a.ym) - Number(b.ym)),
     years: s.years.map((y, k) => ({
-      fy: y.year, interest: col(ip, is, k), principal: col(rp, ps, k), closing: words(y.closing, exact),
-      n: { interest: y.interest, principal: y.principal, closing: y.closing },
+      fy: y.year, interest: col(ip, is, k), principal: col(rp, ps, k), paid: col(pp, pd, k), closing: words(y.closing, exact),
+      n: { interest: y.interest, principal: ps[k], closing: y.closing },
       months: s.rows.filter((r) => r.year === y.year).map(m),
     })),
   };
 }
 
 /** The linked fields (FLOW3, D-UX-435; `engine/schedule-links.ts`): figures typed that a later answer left behind. */
-export const misfitsOf = (f: Facts): ScheduleMisfit[] => scheduleMisfits(planOf(f));
+export const misfitsOf = (f: Facts): ScheduleMisfit[] => scheduleMisfits(planOf(f), { tiers: blanksOf(f.tiers), runs: blanksOf(f.runs) });
+/** Rows not typed yet: while one is empty, the instalments left over are its own and nothing is wrong. */
+const blanksOf = (xs: TierPair[]) => xs.filter((x) => !(x.count.trim() || x.amount.trim() || (x.surplus ?? '').trim())).length;
 /** The need each misfit stands for: said once, as a misfit with its fix, never also as a chip. */
 export const MISFIT_NEED: Record<ScheduleMisfit['field'], Need> = { tenure: 'fit', shares: 'shares', tiers: 'tierCount', runs: 'runCount', balloon: 'balloon', prepay: 'prepay', rates: 'rates' };
 /** A misfit's fix put into the facts as typed; a misfit with no fitting figure to offer comes back as it was. */
-export function takeMisfit(f: Facts, m: ScheduleMisfit): Facts {
-  const t = m.take;
+export function takeMisfit(f: Facts, m: ScheduleMisfit, t: ScheduleMisfit['take'] = m.take): Facts {
   if (!t) return f;
   if ('tenure' in t) return { ...f, tenure: String(t.tenure) };
   if ('shares' in t) return { ...f, shares: t.shares.join(', ') };

@@ -29,7 +29,7 @@ Slop is a page made by filling a template with prose, rather than by asking what
 
 ## The issued paper’s voice (Rahul, 23-12-2026, D-UX-455)
 
-The site and the paper have different readers. The website’s voice is `plain-finance-copy`. A string shared by both keeps the website’s words in the source and is mapped as the paper is made (`site/src/doc/voice.ts`). The 71 issued papers stay byte-identical through any change to the website’s words.
+The site and the paper have different readers. The website’s voice is `plain-finance-copy`. A string shared by both keeps the website’s words in the source and is mapped as the paper is made (`site/src/doc/voice.ts`). The issued papers (73 on 31-12-2026, compared by `npm run check-papers`) stay byte-identical through any change to the website’s words.
 
 **Voice 2, the issued paper (PDF, Word, Excel): institutional Indian banking and CA English.**
 - Third person only: never "you", "your", "we", "our".
