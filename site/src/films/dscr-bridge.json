@@ -1,29 +1,29 @@
 {
-  "seconds": 90,
+  "seconds": 88,
   "sound": true,
   "width": 1600,
   "height": 900,
   "lines": [
     {
-      "text": "Can your business repay the loan, every year?"
+      "text": "Can your business repay a loan every single year?"
     },
     {
-      "text": "Think of the loan as a bridge. The figures entered for a sample business are last year’s profit before tax, ₹12,00,000, sales growth of 5% per year, and a new loan of ₹40,00,000 at 11% p.a. over 5 years."
+      "text": "Think of a term loan as a bridge that your business has to cross. In this example, the business made a profit before tax of ₹12,00,000 last year, expects its sales to grow by 5% per year, and wants a new loan of ₹40,00,000 at 11% p.a. over 5 years."
     },
     {
-      "text": "The bridge has one pier for each year. Each pier is one year’s cash. On the scale beside it, the red part is that year’s instalments and the white part is the extra 25% banks ask for, as a cushion for a bad year."
+      "text": "The bridge has one pier for each year, and each pier is that year’s cash. A scale next to the piers shows what the cash has to cover: the red part is that year’s instalments, and the white part is the extra 25% that banks insist on, in case of a bad year."
     },
     {
       "text": "In 2027-28, the year’s cash is ₹1,13,620 less than banks ask for, which is the instalments plus a 25% cushion. The DSCR that year is 1.14, and banks ask for 1.25."
     },
     {
-      "text": "One tap finds a plan that works for this business. Or slide any figure and see the answer change."
+      "text": "In Arthaganit, one tap changes the loan from 5 years to 7, which closes the gap. You can also change the rate or the tenure yourself, and the DSCR changes with it."
     },
     {
-      "text": "Repaid over 7 years instead of 5, every year reaches the DSCR banks ask for."
+      "text": "With the longer tenure, every year now reaches the DSCR banks ask for. The lowest is 1.46."
     },
     {
-      "text": "Three ways to repay, compared. EMI: interest ₹17,53,139, lowest DSCR 1.46. Stepped: interest ₹19,97,268, lowest DSCR 1.33. Equal principal: interest ₹15,58,333, lowest DSCR 1.24. Equal principal costs the least interest, but its lowest DSCR is below the 1.25 banks ask for."
+      "text": "Three ways to repay over 7 years, compared. EMI: interest ₹17,53,139, lowest DSCR 1.46. Stepped, where the instalments rise each year: interest ₹19,97,268, lowest DSCR 1.33. Equal principal: interest ₹15,58,333, lowest DSCR 1.24. Equal principal costs the least interest, but its lowest DSCR is below the 1.25 banks ask for."
     },
     {
       "text": "What if the rate rises by 2 points? Banks ask for a DSCR of 1.25. In 2027-28, the year with the lowest DSCR, the business has ₹1,69,882 more cash than it needs to reach that. A higher rate raises the EMI, so the extra cash falls to ₹1,29,562 and the DSCR falls to 1.40. The loan still passes."
@@ -32,16 +32,16 @@
       "text": "What if profit falls by 10% instead, and the rate stays at 11%? Less profit means less cash for the EMI, so the extra ₹1,69,882 falls to ₹67,482 and the DSCR falls to 1.33. The loan still passes, because banks ask for 1.25."
     },
     {
-      "text": "The loan now waits at the bank, before the bridge, because the bank checks all the years of the loan before it lends. The tool lists questions the bank may ask, such as “What do the partners take out each month?”"
+      "text": "In the film, the loan now waits at a barrier before the bridge, because the bank checks every year of the loan before it lends. Before signing off, a credit officer also checks what the profit and loss account does not show, such as drawings, the money the partners take out of the business. Arthaganit shows you those questions, so that you can answer them before the bank asks: “What do the partners take out each month?” In this example drawings are not given, so nothing is deducted for them yet."
     },
     {
-      "text": "Over 7 years, the lowest DSCR is 1.46, and banks ask for at least 1.25. The average is 1.69, and they ask for 1.50. Both tests are met, so the barrier lifts and the loan starts across the bridge, one year at a time."
+      "text": "Over 7 years, the lowest DSCR is 1.46, and banks ask for at least 1.25. The average is 1.78, and they ask for 1.50. Both DSCR tests are met, so in the film the barrier lifts and the loan starts across the bridge, one year at a time."
     },
     {
-      "text": "A statement is ready for your bank, showing each year’s cash available, debt service and DSCR. You can download it as a PDF, a Word file or an Excel file."
+      "text": "As the loan crosses the bridge, each pier turns into that year’s bar in the chart on the DSCR statement. The statement is ready for your bank, and shows each year’s cash available, debt service and DSCR. You can download it as a PDF, a Word file or an Excel file that you can edit."
     },
     {
-      "text": "arthaganit.com. Test your loan before the bank does."
+      "text": "arthaganit.com. Know your loan before the bank does."
     }
   ]
 }
