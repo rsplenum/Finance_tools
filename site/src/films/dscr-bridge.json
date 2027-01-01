@@ -1,0 +1,46 @@
+{
+  "seconds": 89,
+  "width": 1600,
+  "height": 900,
+  "lines": [
+    {
+      "text": "Can your business repay the loan, every year?"
+    },
+    {
+      "text": "The tool asks a few questions. The sample business answers: profit before tax last year ₹12,00,000, growth of 5% per year, and a new loan of ₹40,00,000 at 11% p.a. over 5 years."
+    },
+    {
+      "text": "The loan is drawn as a bridge, with one pier for each year. Each pier is one year’s cash. Red is that year’s instalments. White is the 25% cushion banks ask for."
+    },
+    {
+      "text": "In 2027-28, the year’s cash is ₹1,13,620 less than banks ask for, which is the instalments plus a 25% cushion. The DSCR that year is 1.14, and banks ask for 1.25."
+    },
+    {
+      "text": "One tap finds a plan that works for this business. Or slide any figure and see the answer change."
+    },
+    {
+      "text": "Repaid over 7 years instead of 5, every year reaches the DSCR banks ask for."
+    },
+    {
+      "text": "Three ways to repay, compared. EMI: interest ₹17,53,139, lowest DSCR 1.46. Equal principal: interest ₹15,58,333, lowest DSCR 1.24. Stepped: interest ₹19,97,268, lowest DSCR 1.33. Equal principal costs the least interest, but its lowest DSCR is below the 1.25 banks ask for."
+    },
+    {
+      "text": "What if the rate rises by 2 points? The loan still passes: the lowest DSCR is 1.40."
+    },
+    {
+      "text": "What if profit falls by 10%? The loan still passes: the lowest DSCR is 1.33."
+    },
+    {
+      "text": "The tool lists questions the bank may ask, such as “What do the partners take out each month?”"
+    },
+    {
+      "text": "The lowest DSCR is 1.46, and banks ask for 1.25. The average is 1.69, and they ask for 1.50. The loan meets both."
+    },
+    {
+      "text": "A statement is ready for your bank, as a PDF, a Word file or an Excel file."
+    },
+    {
+      "text": "arthaganit.com. Test your loan before the bank does."
+    }
+  ]
+}

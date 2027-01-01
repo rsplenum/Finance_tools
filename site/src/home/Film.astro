@@ -1,11 +1,9 @@
 ---
 /**
- * A film on home (FILM1, D-UX-388; HOME2; HOME3): the hero's of all the tools on the wide stage, or a tool's in its row.
- * Which films exist is read at build time (home/films.ts); the page shows this only for one whose files are there.
- * It loads and plays only on tap (H-1 point 16): until then its still shows. It sits on the page itself, no panel and
- * no frame, set apart only by a soft colourful glow (HOME5, global.css `[data-halo]`), brighter while it plays. Its one
- * button stands under it, so it never covers the film: Play the film, Pause while it plays (WCAG 2.2.2), Play again once
- * it rests at its end on its closing title (no endless loop). No words under it (Rahul, 26-11-2026: the film says its
+ * A tool's film on its page (FILM1, D-UX-388; HOME2; HOME3; the DSCR's since FILM-DSCR). Which films exist is read at build time (home/films.ts); the page shows this only for one whose files are there.
+ * It loads and plays only on tap (H-1 point 16): until then its still shows. Its one button stands under it,
+ * so it never covers the film: Play the film, Pause while it plays (WCAG 2.2.2), Play again once it rests at its end on its
+ * closing title (no endless loop). No words under it and no subtitles (Rahul, 26-11-2026 and 01-01-2027: the film says its
  * own); they stay as text for a screen reader, out of sight (WCAG 1.2.1). Without script the browser's own controls show.
  */
 import type { FilmFiles } from './films';
@@ -16,7 +14,6 @@ const vid = `film-${film.id}`, text = `film-${film.id}-text`;
 ---
 <figure data-film={film.id} class:list={['m-0 w-full', wide ? 'mx-auto' : 'lg:max-w-[24rem]']}
   style={wide ? `max-width:min(100%, calc((100svh - 12rem) * ${film.width} / ${film.height}))` : undefined}>
-  <div data-halo class="rounded-panel">
     <video
       id={vid}
       data-film-video
@@ -29,14 +26,14 @@ const vid = `film-${film.id}`, text = `film-${film.id}-text`;
       poster={film.poster}
       aria-label={`${name}: the film`}
       aria-describedby={text}
-      class="block h-auto w-full cursor-pointer rounded-panel bg-desk"
+      class="block h-auto w-full cursor-pointer rounded-panel bg-desk ring-1 ring-line"
       style={`aspect-ratio:${film.width}/${film.height}`}
     >
+      {film.small && <source src={film.small} type="video/mp4" media="(max-width: 40rem)" />}
       {film.webm && <source src={film.webm} type="video/webm" />}
       <source src={film.mp4} type="video/mp4" />
     </video>
-  </div>
-  <div class="mt-7 flex justify-center">
+  <div class="mt-4 flex">
     <button
       type="button"
       data-film-button
@@ -54,3 +51,4 @@ const vid = `film-${film.id}`, text = `film-${film.id}-text`;
     <ol>{film.lines.map((l) => <li>{l}</li>)}</ol>
   </div>
 </figure>
+<script>import { film } from './film'; film();</script>

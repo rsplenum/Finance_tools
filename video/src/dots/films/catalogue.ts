@@ -1,7 +1,10 @@
-import { amber, amber2, box, butter, C, dash, dot, green, green3, H, indigo, indigo2, indigo3, ink, ink2, inside, mint, mist, mist2, paper, red, red2, ring, skin, TAU, W, white, word } from '../kit';
+import { press } from '../../dscr-case';
+import { amber, amber2, box, butter, C, dash, dot, green, green3, H, indigo, indigo2, indigo3, ink, ink2, inside, mint, mist, mist2, paper, red, red2, ring, rs, skin, TAU, W, white, word } from '../kit';
 import { ball, bar, belt, block, bulb, bust, cloud, coin, coins, collar, dial, flow, folder, gear, half, hanging, lamp, leaf, lines, mesh, needle, person, plant, plate, poly, rivets, smoke, stars, tick, tree, way } from '../parts';
 import { Film } from '../stage';
 import { asks } from '../pictures/asking';
+import * as bridge from '../pictures/bridge';
+import { cabin } from '../pictures/cabin';
 import { measure } from '../pictures/engine';
 import { weather } from '../pictures/finishing';
 import { seven } from '../pictures/seven';
@@ -9,8 +12,8 @@ import { backdrop, bank, factory, streetlight, van } from '../pictures/town';
 
 /**
  * The catalogue: every drawing there is to use again, each under the name that calls it, drawn by the code itself so it is never
- * out of date. Four sheets, one every ten seconds. A new drawing gets its place here.
- *   node scripts/dots.mjs look catalogue <folder> 2,12,22 --w 1600
+ * out of date. Five sheets, one every ten seconds. A new drawing gets its place here.
+ *   node scripts/dots.mjs look catalogue <folder> 2,12,22,32,42 --w 1600
  */
 type Item = [string, (c: C, t: number) => void];
 /** A sheet: n cells across, each drawn round its own middle, its name under it. */
@@ -59,11 +62,27 @@ const street: Item[] = [
 ];
 const second = sheet('The seven services: pictures/seven.ts', 4, 2, [...services, ['backdrop', (x, u) => { x.scale(0.4, 0.4); x.translate(-800, -470); box(x, 0, 0, 1600, 900, 0, ink); backdrop(x, u, 0); }]]);
 
+const { PAL: { clear: P }, B, SP, LAND } = bridge, seven7 = bridge.tenure(B), road = bridge.roadOf(seven7, B), still = (c: C, dx: number, dy: number, z: number, draw: () => void) => { c.scale(z, z); c.translate(dx, dy); draw(); };
+/** The bridge and its control room, from the DSCR film. Numbers on them are the sample case's own. */
+const crossing: Item[] = [
+  ['world: the whole of it', (c, t) => { c.translate(-400, -270); c.scale(0.5, 0.5); c.fillStyle = P.sky; c.fillRect(-400, -200, 2400, 1400); bridge.world(c, { sun: false, v: { x: 1160, y: -280, z: 0.46 }, P, k: seven7, months: B, t, cable: 1, on: () => bridge.truck(c, road, 900, 60, t) }); }],
+  ['cabin: the control room', (c, t) => { box(c, -200, -200, 400, 400, 0, indigo); c.scale(0.185, 0.185); c.translate(-800, -450); cabin(c, t, 0, { press: 0, picked: 1, lit: 1, set: [0.56, 0.42, 0.66, 0, 0.5, 0.4, 0], low: seven7.low, average: seven7.average, low0: bridge.ASK, average0: press.target.average, reads: [[`${press.typed.loan / 1e5}`, 'lakh'], [`${press.typed.rate}`, '%'], [`${B / 12}`, 'years'], ['0', 'months'], [`${press.typed.profit / 1e5}`, 'lakh'], [`${press.typed.growth}`, '%'], ['?', '']] }, () => box(c, 0, 0, W, H, 0, mint)); }],
+  ['pier: a year, its cash', (c) => still(c, -SP, 190, 0.52, () => bridge.pier(c, 1, seven7.rows[1], P))],
+  ['staff: what it must reach', (c) => still(c, 0, 190, 0.52, () => bridge.staff(c, 0, seven7.rows[1][1], 1, 1))],
+  ['truck', (c, t) => { box(c, -300, 72, 600, 200, 0, ink); still(c, 20, 100, 0.72, () => bridge.truck(c, () => 0, 0, 84, t)); }],
+  ['gantry', (c, t) => still(c, -420, 400, 0.165, () => bridge.gantry(c, 1140, 420 + Math.sin(t) * 260, 1))],
+  ['works: the mill', (c, t) => still(c, 700, 210, 0.5, () => bridge.works(c, P, t))],
+  ['farSide, officer', (c, t) => still(c, -720, 290, 0.44, () => { bridge.farSide(c, 0, P, 0.5 + 0.5 * Math.sin(t), 1); bridge.officer(c, 500, -LAND + 6, 228, t); })],
+  ['board: a question', (c, t) => still(c, -500, -150, 0.3, () => bridge.board(c, 70, 40, 860, 'The new loan', [rs(press.typed.loan)], 99, t + 20, 0, 9e3, 1))],
+  ['tag, boat, bird', (c, t) => { box(c, -300, 60, 600, 200, 0, indigo); bridge.tag(c, -56, -30, seven7.low.toFixed(2), 1); bridge.boat(c, 62, 62, 0.9, t, amber, amber2, red); for (let i = 0; i < 3; i++) bridge.bird(c, 20 + i * 40, -96 + (i % 2) * 16, 11, t + i, indigo); }],
+];
+
 export const film: Film = {
-  name: 'catalogue', frames: 2400, poster: 6,
+  name: 'catalogue', frames: 3000, poster: 6,
   scenes: [
     { a: 0, ground: paper, draw: sheet('The parts: kit.ts and parts.ts', 7, 4, parts, 1, 21) },
     { a: 10, ground: paper, draw: second },
     { a: 20, ground: paper, draw: sheet('The questions and the weather: asking.ts, finishing.ts', 5, 2, small) },
-    { a: 30, ground: paper, draw: sheet('The street: pictures/town.ts', 2, 2, street) }],
+    { a: 30, ground: paper, draw: sheet('The street: pictures/town.ts', 2, 2, street) },
+    { a: 40, ground: paper, draw: sheet('The bridge: pictures/bridge.ts, cabin.ts', 5, 2, crossing) }],
 };

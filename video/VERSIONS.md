@@ -11,4 +11,11 @@ One voice, one script, one music (64.9 seconds); each version is a new set of pi
 | v9 | “The works”: version 7’s dot, colours and letters, with drawings that explain. One building cut open, a room for each thing the voice names, the street outside it from night to morning | `src/dots/` (`films/works.ts`), `scripts/dots.mjs`; the template for later films, `TEMPLATE.md` | `site/public/film/v9/` |
 | (not rendered) | “The run”: the dot as a red ball through a house of built rooms, set aside before it was filmed | `src/run/`, `scripts/run-film.mjs` | none |
 
-Each opens by itself at `arthaganit.com/film/<version>/arthaganit.mp4`.
+## The tools’ films
+
+| Film | The pictures | Made by | Files |
+|---|---|---|---|
+| The DSCR’s first, November 2026 | The tool’s own pages on a phone | `scripts/film1-clip.mjs` | `site/public/film/dscr.mp4`, `.webm`; kept, on no page now |
+| The DSCR’s “The bridge”, 01-01-2027, on `/dscr/` | A loan as a bridge: a pier for each year’s cash, the road where the bank asks for it, the loan driven over it | `src/dots/films/dscr.ts`, `scripts/dots.mjs` | `site/public/film/dscr-bridge.mp4`, `-small.mp4`, `.webp`; no sound |
+
+Each home film opens by itself at `arthaganit.com/film/<version>/arthaganit.mp4`.

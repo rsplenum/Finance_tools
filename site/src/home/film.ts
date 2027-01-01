@@ -1,6 +1,6 @@
 /**
- * A film in its row on home (Film.astro, FILM1, HOME2). With script the browser's controls give way to one button in
- * the line under the film: Play the film, Pause, Play again; while it plays its glow brightens (HOME5). The film loads and plays only when asked (H-1 point 16: tool
+ * A tool's film on its page (Film.astro, FILM1, HOME2, FILM-DSCR). With script the browser's controls give way to one button in
+ * the line under the film: Play the film, Pause, Play again. The film loads and plays only when asked (H-1 point 16: tool
  * films load on tap), never by itself, and rests on its last frame, the closing title.
  */
 export function film() {

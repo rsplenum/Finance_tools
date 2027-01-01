@@ -6,16 +6,29 @@
 import Base from '../Base.astro';
 import PayBack from '../PayBack.astro';
 import { DscrWorked } from '../dscr/Worked';
+import Film from '../home/Film.astro';
+import { filmFor } from '../home/films';
 import { HUBS, hubLinks } from '../seo/catalog';
 
 // The hub of the DSCR's question pages (SEO2a, the plan's test 4): each a case worked by this engine, linked from here and the site map.
 const guides = hubLinks(HUBS.dscr.path);
+// The tool's own film (FILM-DSCR): a sample loan as a bridge, a pier for each year. Under the tool, never before it.
+const film = filmFor('dscr-bridge');
 ---
 <Base name="DSCR statement" title="DSCR calculator: year-wise DSCR for a term loan" description="A DSCR calculator for a term loan: the year-wise DSCR, the average and the lowest year, and the loan or tenure that meets the benchmark, as a statement for the bank." app look="new">
   <PayBack slot="head" tool="dscr" draft="worked:dscr" />
   <div data-tool data-measure="railed" class="mx-auto max-w-3xl px-4 pt-2 pb-4 sm:px-8 sm:pt-3 lg:max-w-[84rem] lg:px-14">
     <DscrWorked client:load />
   </div>
+  {film && (
+    <section aria-labelledby="film" class="mx-auto mt-12 max-w-3xl px-4 sm:px-8 lg:grid lg:max-w-[84rem] lg:grid-cols-[minmax(0,1fr)_minmax(0,2.4fr)] lg:gap-10 lg:px-14">
+      <div>
+        <h2 id="film" class="text-balance text-title font-semibold text-ink">See how it works in 90 seconds</h2>
+        <p class="mt-2 mb-5 text-pretty text-ink-muted">In the film, a sample business’s DSCR is below what banks ask for in one year of its loan. The film shows how the tool finds that gap, and a plan that closes it. There is no sound.</p>
+      </div>
+      <Film film={film} name="The DSCR calculator" wide />
+    </section>
+  )}
   <nav aria-labelledby="guides" class="mx-auto mt-12 max-w-3xl px-4 pb-16 sm:px-8 lg:max-w-[84rem] lg:px-14">
     <h2 id="guides" class="text-title font-semibold text-ink">DSCR guides, each with a worked example</h2>
     <ul class="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">

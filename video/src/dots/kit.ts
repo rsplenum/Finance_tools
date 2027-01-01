@@ -56,7 +56,8 @@ export function say(c: C, s: string, x: number, y: number, size: number, col: st
   ws.forEach((w, i) => { const a = times?.[i] ?? on + i * step, p = out(at(t, a, a + 0.42)), q = inn(at(t, off + i * 0.018, off + 0.26 + i * 0.018)); if (p > 0 && q < 1) inside(c, () => c.rect(X - size * 0.1, y - size * 0.98, all[i] + size * 0.2, size * 1.26), () => word(c, w, X, y + size * 1.15 * (1 - p) - size * 1.25 * q, size, col, { weight, brand })); X += all[i] + sp; });
 }
 /** A figure whose digits each keep one width, so it does not shake as it runs. */
-export function fig(c: C, s: string, x: number, y: number, size: number, col: string, { weight = 600, align = 'left' as 'left' | 'center' | 'right' } = {}) {
+export function fig(c: C, s: string, x: number, y: number, size: number, col: string, { weight = 600, align = 'left' as 'left' | 'center' | 'right', run = true } = {}) {
+  if (!run) { word(c, s, x, y, size, col, { weight, align }); return wide(c, s, size, weight); } // a figure that stands still is set as words are, with no gap beside its 1s
   const d = wide(c, '0', size, weight), each = [...s].map((g) => (/\d/.test(g) ? d : wide(c, g, size, weight))), total = each.reduce((a, b) => a + b, 0); let X = align === 'left' ? x : align === 'center' ? x - total / 2 : x - total;
   [...s].forEach((g, i) => { word(c, g, X + each[i] / 2, y, size, col, { weight, align: 'center' }); X += each[i]; }); return total;
 }
