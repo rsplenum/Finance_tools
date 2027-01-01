@@ -5,7 +5,7 @@
  * address carries amounts as plain digits and drops anything that does not read as its kind. The workbench works its
  * figures with the report's engine on the same state, so the page and the report agree to the rupee.
  */
-import { tenureText, withTenure, type ReportState } from './model';
+import { monthOfDay, tenureText, withTenure, type ReportState } from './model';
 import { exampleSellFrom } from './example';
 import { CASES } from '../guide/report-cases';
 import type { ExampleCase } from '../LoadExample';
@@ -103,7 +103,7 @@ export const carriedId = (id: string | null | undefined): CaseId | undefined => 
 /** The report's state for a guide's case: the guide's answers, its sales starting from this month as every example's do,
  * and the reader's changes from the address. */
 export const carriedCase = (id: CaseId, search: string, today: Date): ReportState =>
-  withOver({ ...CASES[id], sellFrom: exampleSellFrom(today) }, readOver(search));
+  withOver({ ...CASES[id], asOf: monthOfDay(today), sellFrom: exampleSellFrom(today) }, readOver(search));
 /** The band's words while a guide's case is open. */
 export const carriedExample = (id: CaseId, changed: boolean): ExampleCase => ({
   id: `${PREFIX}${id}`, name: CARRIED[id].name,

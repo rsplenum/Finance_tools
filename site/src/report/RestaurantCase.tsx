@@ -13,14 +13,14 @@ import { showPlace } from './restaurant-store';
 import { rangeFill, useSnap } from '../guide/workbench';
 import { CaseChecks, CasePill, CaseYears, CaseVerdict, useFixes } from './CaseVerdict';
 import { fixesOf } from './industry-view';
+import { monthStart } from './example';
 
 const SOURCE = 'Starting figures are illustrative for 2026. Change any figure to match the restaurant’s own rent, menu and quotations.';
 const same = (a: RestaurantInputs, b: RestaurantInputs) => (Object.keys(a) as (keyof RestaurantInputs)[]).every((k) => a[k] === b[k]);
 const seatsOf = (n: number) => `${n} seats`;
 
 export default function RestaurantCase(p: { month: string; open?: Partial<RestaurantInputs> }) {
-  const [y, m] = p.month.split('-').map(Number);
-  const today = useMemo(() => new Date(Date.UTC(y, m - 1, 1)), [p.month]);
+  const today = useMemo(() => monthStart(p.month), [p.month]);
   const [v, setV] = useState<RestaurantInputs>({ ...RESTAURANT_START, ...p.open });
   const read = useRef(false);
   const out = useMemo(() => restaurantView(v, today), [v, today]);

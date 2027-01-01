@@ -15,7 +15,7 @@ import { industryProblems } from '../engine/industries';
 import { HOTEL } from '../engine/data/industries/hotel';
 import { inr } from '../engine/util';
 
-const TODAY = new Date(Date.UTC(2026, 10, 1)); // GUIDE_MONTH 2026-11: loan drawn December 2026
+const TODAY = new Date(2026, 11, 1); // REPORT_MONTH 2026-12: loan drawn December 2026
 const rs = (n: number) => `₹${inr(Math.round(n))}`;
 const ROOMS = [10, 15, 25, 40, 60];
 

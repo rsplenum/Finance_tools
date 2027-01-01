@@ -8,7 +8,7 @@ import type { BusinessModel } from '../../../engine/businesses';
 import { inr } from '../../../engine/util';
 import { monthAfter } from '../../../engine/loan';
 import { exampleSellFrom } from './example';
-import { EMPTY, withPurpose, type ReportState } from './model';
+import { EMPTY, monthOfDay, withPurpose, type ReportState } from './model';
 
 /** A whole number with its commas, a fraction as typed (35.77). */
 const typed = (n: number) => (Number.isInteger(n) ? inr(n) : String(n));
@@ -21,7 +21,7 @@ export function businessState(m: BusinessModel, today: Date): ReportState {
   w.cost.forEach((c) => { if (c.head !== 'stock') cost[c.head] = typed(c.amount); });
   const held = w.cost.find((c) => c.head === 'stock');
   return withPurpose({
-    ...EMPTY, mode: 'simple', kind: m.kind ?? 'making', sellFrom: later(exampleSellFrom(today), m.buildMonths ?? 0), wcBy: 'none', security: 'neither',
+    ...EMPTY, asOf: monthOfDay(today), mode: 'simple', kind: m.kind ?? 'making', sellFrom: later(exampleSellFrom(today), m.buildMonths ?? 0), wcBy: 'none', security: 'neither',
     // The model takes nothing out for the owner to live on, so neither does the report: the page says so.
     borrower: 'proprietor', drawings: '0', scheme: '', cost, ...(held ? { standingStock: { label: 'the first flock', amount: typed(held.amount) } } : {}),
     // UX-72: the stock's cash-credit limit, typed as a borrower would, at the term loan's rate.

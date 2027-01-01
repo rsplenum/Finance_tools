@@ -16,6 +16,7 @@ import { showHotel } from './hotel-store';
 import { rangeFill, useSnap } from '../guide/workbench';
 import { CaseChecks, CasePill, CaseYears, CaseVerdict, useFixes } from './CaseVerdict';
 import { fixesOf } from './industry-view';
+import { monthStart } from './example';
 
 const SOURCE = 'Starting figures are illustrative for 2026. Change any figure to match the hotel’s own tariffs, building and quotations.';
 const same = (a: HotelInputs, b: HotelInputs) => (Object.keys(a) as (keyof HotelInputs)[]).every((k) => a[k] === b[k]);
@@ -23,8 +24,7 @@ const roomsOf = (n: number) => `${n} rooms`;
 const W = HOTEL_FACTS.why;
 
 export default function HotelCase(p: { month: string; open?: Partial<HotelInputs> }) {
-  const [y, m] = p.month.split('-').map(Number);
-  const today = useMemo(() => new Date(Date.UTC(y, m - 1, 1)), [p.month]);
+  const today = useMemo(() => monthStart(p.month), [p.month]);
   const [v, setV] = useState<HotelInputs>({ ...HOTEL_START, ...p.open });
   const read = useRef(false);
   const out = useMemo(() => hotelView(v, today), [v, today]);

@@ -13,7 +13,8 @@ import PoultryCase from '../../report/PoultryCase';
 import FlockCycle from '../../report/FlockCycle';
 import { businessGuides } from '../../guide/business-guides';
 import { HUB } from '../../guide/report-guides';
-import { GUIDE_MONTH } from '../../guide/cases';
+import { REPORT_MONTH } from '../../guide/cases';
+import { monthStart } from '../../report/example';
 import { POULTRY_FARM } from '../../../../engine/data/industries/poultry-farm';
 import { POULTRY_FACTS, POULTRY_SCHEMES, poultryStart } from '../../../../engine/poultry';
 import { POULTRY_START, flockRows, KIND_LABEL } from '../../report/poultry-page';
@@ -25,9 +26,8 @@ import { ruleData } from '../../seo';
 
 const g = businessGuides().find((x) => x.at === '/project-report/poultry-farm/')!;
 const hub = HUB[g.hub];
-const [gy, gm] = GUIDE_MONTH.split('-').map(Number);
 const S = POULTRY_START, B = poultryStart('broiler'), L = POULTRY_FACTS.layer, BR = POULTRY_FACTS.broiler;
-const rows = flockRows(new Date(Date.UTC(gy, gm - 1, 1)), S.kind);
+const rows = flockRows(monthStart(REPORT_MONTH), S.kind);
 const lakh = (n: number) => `₹${Number.isInteger(n / 1e5) ? n / 1e5 : (n / 1e5).toFixed(2)} lakh`;
 const mudra = REPORT.schemes.mudra, levels = mudra.levels.filter((l) => l.upTo > 50000);
 const layerRow = PMEGP.activities.find((r) => r.id === 'poultry-layer')!, broilerRow = PMEGP.activities.find((r) => r.id === 'poultry-broiler')!;
@@ -74,7 +74,7 @@ const scale = {
     schemesHead="Loan schemes that cover a poultry farm"
     report={{ text: `${g.own!.text} Add your name, place and dates, then download it as PDF, Word or Excel.`, href: g.own!.href, cta: g.own!.cta }}
   >
-    <PoultryCase client:load month={GUIDE_MONTH} />
+    <PoultryCase client:load month={REPORT_MONTH} />
     <FlockCycle slot="mechanism" client:load />
     <Fragment slot="schemes">
       <dl class="mt-6 grid max-w-4xl gap-x-10 gap-y-6 md:grid-cols-[12rem_minmax(0,1fr)]">

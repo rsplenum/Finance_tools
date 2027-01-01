@@ -32,5 +32,11 @@ export const RAVI: Running = {
 
 /** The month every guide's loan is drawn and first repaid, so the pages hold still between builds. */
 export const GUIDE_MONTH = '2026-11';
+/** The month the project report's own pages set their cases in, their sales from the next April: the loan is drawn then
+ * (`asOf`, report/model.ts), whichever month the page is built or read in. Their tests are worked by hand from it. */
+export const REPORT_MONTH = '2026-12';
+/** The day the sample report and the Excel sample are worked and dated, in that month: a paper issued as a sample stays as
+ * issued, and the home film's Kiran Packaging figures are this one's. */
+export const SAMPLE_DAY = new Date('2026-12-31T00:00:00Z');
 export const poojaCase = () => running(POOJA, GUIDE_MONTH);
 export const lakshmiCase = () => running(LAKSHMI, GUIDE_MONTH);

@@ -15,7 +15,7 @@ import { RESTAURANT } from '../engine/data/industries/restaurant';
 import { schemeFit } from '../engine/businesses';
 import { inr } from '../engine/util';
 
-const TODAY = new Date(Date.UTC(2026, 10, 1)); // GUIDE_MONTH 2026-11: loan drawn December 2026, sales from April 2027
+const TODAY = new Date(2026, 11, 1); // REPORT_MONTH 2026-12: loan drawn December 2026, sales from April 2027
 const rs = (n: number) => `₹${inr(Math.round(n))}`;
 const SEATS = [20, 40, 60, 100, 150];
 

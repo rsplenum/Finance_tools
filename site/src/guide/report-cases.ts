@@ -1,16 +1,15 @@
 /**
  * The project report guides' cases (SEO2b+), as a borrower types them on the project report's simple walk: made up, no
- * real firm, no bank, no PAN or GSTIN, their loans drawn from GUIDE_MONTH so the pages hold still between builds. Apart
+ * real firm, no bank, no PAN or GSTIN, their loans drawn in REPORT_MONTH so the pages hold still between builds. Apart
  * from report-guides.ts so the project report can open on one (site/src/report/carry.ts, WB2) without the guides' pages.
  */
-import { EMPTY, withPurpose, type ReportState } from '../report/model';
-import { exampleSellFrom } from '../report/example';
-import { GUIDE_MONTH } from './cases';
+import { EMPTY, monthOfDay, withPurpose, type ReportState } from '../report/model';
+import { exampleSellFrom, monthStart } from '../report/example';
+import { GUIDE_MONTH, REPORT_MONTH } from './cases';
 
-const [GY, GM] = GUIDE_MONTH.split('-').map(Number);
-const TODAY = new Date(Date.UTC(GY, GM - 1, 1));
+const TODAY = monthStart(REPORT_MONTH);
 const fresh = (kind: ReportState['kind'], x: Partial<ReportState>): ReportState =>
-  withPurpose({ ...EMPTY, mode: 'simple', kind, sellFrom: exampleSellFrom(TODAY), wcBy: 'worked', security: 'neither', ...x }, 'new');
+  withPurpose({ ...EMPTY, asOf: monthOfDay(TODAY), mode: 'simple', kind, sellFrom: exampleSellFrom(TODAY), wcBy: 'worked', security: 'neither', ...x }, 'new');
 const loan = (amount: string, ratePct: string) => ({ ...EMPTY.loan, amount, ratePct });
 
 /** The guides' cases, as a borrower types them on the project report's simple walk. */

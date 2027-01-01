@@ -155,6 +155,8 @@ Rahul on FILM1's contact sheet (15 stills of small pages on a dark 16:9 stage), 
 
 FILM1e (26-11-2026) took F-2's review as leave to build a new rig and a new look, and Rahul called all six demos "a big big downgrade" from FILM1c (D-UX-394). Bold work starts from what Rahul approved and must beat it side by side, frame for frame, before Rahul sees it; a new look shown in its place is a regression, however well it measures.
 
+The home film, the same lesson from the other side (01-01-2027, UX-126). Rahul called version 7 "monotonous and lazy in visual design"; two sessions answered with a new world each (a red ball in built rooms, a paper puppet), and Rahul then asked for version 7 back: "I thought It had lot of promise let's not throw it away, let's use more complex and elaborate drawings". **A verdict on how well a thing was drawn is not a verdict on its language.** Before starting a new look, ask whether the old one was ever drawn in full; say which of the two Rahul is judging, and try the fuller drawing first.
+
 On FILM1d's demos, after an outside review named motion mechanics the demos lacked (a floating card, depth, rack focus, a tactile tap, a cold open): "You should experiment with the videos, you have such vast knowledge, you know my requirements or you will only do what I can tell not what I expect." The demos met every named point and still looked simple. Before showing a film, ask what a top motion designer would add, try several variants, and show the boldest; the notes are a floor. Also, a check that runs only at rest misses what moves (F-2 point 6), and a focus ring can look like a choice (point 5).
 
 ## A loop that plays by itself is a film, and is made as one (27-11-2026)

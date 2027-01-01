@@ -31,6 +31,41 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-126 (01-01-2027), version 7's language kept, drawn in full, and made a template.** "Let's save all work done till now. The version 7 with the dot and all. I thought It had lot of promise let's not throw it away, let's use more complex and elaborate drawings to explain the product and services using the same visual and design language as in the video. That's well within your circle of competence and we can make a template out of this work to use in our future work."
+
+| # | Rahul's point | Said before | What was done | Skill | State |
+|---|---|---|---|---|---|
+| 1 | "Let's save all work done till now" | UX-122 | Versions 5, 6 and 7 untouched in their folders; version 8's cut, pictures and source kept on the branch; each listed in `video/VERSIONS.md` | brief-first | done |
+| 2 | "more complex and elaborate drawings to explain the product and services" | UX-124 (2), (3) | Version 9, "The works": the dot goes into a building cut open, and each of its nine rooms is a working machine for one line of the voice: seven services as seven machines, six questions, the schedule, the benchmarks, the engine, the sliders, the statements in three kinds of weather, the 387 formulas as lit windows, the scales and the three files. The cause of v7's thinness: it drew the figure, never the thing that makes the figure | film-craft, dot-language | waits for Rahul |
+| 3 | "using the same visual and design language as in the video" | | Same seven colours, letters, dot, disc and ring, and openings out of a dot; same voice, script and music, bit for bit | film-craft | waits for Rahul |
+| 4 | "make a template out of this work to use in our future work" | | `video/src/dots/` is the kit: 28 small drawings, 7 services, 6 questions, 3 weathers and a street, an eleven-second starter film to copy, one command for a film, a clip or a still; `video/TEMPLATE.md` is the guide and the `dot-language` skill brings it up in later sessions | dot-language | waits for Rahul |
+
+**UX-125 (01-01-2027), a home film with colour, a story and a hero.** "I don't like the washed out colors. You are weak on narrative and weak on visual art. Visual design is very weak. Not compelling, not appealing. You should do more research. Look into the attached video." (Attached: Apple’s “The Mighty Mac mini”, a clay stop-motion film.)
+
+| # | In Rahul's words | Seen before | Answer | Skill | State |
+|---|---|---|---|---|---|
+| 1 | "I don't like the washed out colors" | UX-124 (2) | One deep, saturated colour to a set, filling the frame; the hero is the only white thing in it, and the seven colours are what it earns | film-craft | in the cut, waits for Rahul |
+| 2 | "weak on narrative" | UX-124 (3) | A hero who wants something: a blank page knocks at the bank’s door, is turned away because it is blank, earns its seven parts, fails the benchmark, is corrected, clears it, and comes back to an open door. The repeat’s cause: v7’s dot and v8’s ball had nothing to want, so each scene illustrated a line of the voice and no scene led to the next | film-craft, brief-first | in the cut, waits for Rahul |
+| 3 | "weak on visual art", "not compelling, not appealing" | UX-124 (2) | A handmade paper-and-clay world in place of shapes drawn in code; each line of the voice is one physical joke. The cause: three films were built whole before the idea was tried in pictures. This one is pictures and four moving shots, cut to the voice, before any film is made | film-craft | in the cut, waits for Rahul |
+| 4 | "You should do more research. Look into the attached video." | | Studied shot by shot: the product never leaves the frame, every claim is one physical change, pure colour and handmade texture. Taken as principles; nothing copied. “The run” (UX-124) is set aside: never rendered, its source kept | take-a-review | done |
+
+**UX-124 (01-01-2027), version 7 reviewed and made again in depth.** "Version 7 is good, let's improve on it. It looks monotonous and lazy in visual design. It lacks creativity and depth in visual narrative. I want you to critically (art wise, direction wise, production design wise) analyse it for the good bad and ugly and improve in a big and meaningful way."
+
+| # | In Rahul's words | Seen before | Answer | Skill | State |
+|---|---|---|---|---|---|
+| 1 | "Version 7 is good" | UX-123 | Kept: one thing to follow from the first letter to the full stop in arthaganit.com, and a ratio read by size against the bank’s minimum | film-craft | draft PR, waits for Rahul |
+| 2 | "monotonous and lazy in visual design" | | Version 7 had one shape on flat colour, head-on, for 65 seconds. Version 8 (`video/src/run/`) is a house of built and lit rooms, each with its own colour, material and machine: a green marble run, a blue hall with a velvet curtain, a blush room of statements, an orange lift | film-craft | set aside, never rendered: answered again in UX-125 |
+| 3 | "lacks creativity and depth in visual narrative" | | The dot is now a red ball with a job: it is dropped at the bank, runs through the house, falls where the current ratio is short, is lifted when the sliders bring the loan over the benchmark, and comes out on the roof as the point in the name. The room turns from night to day at the moment the numbers work | film-craft | set aside, never rendered: answered again in UX-125 |
+| 4 | "critically (art wise, direction wise, production design wise) analyse it for the good bad and ugly" | | Given to Rahul in chat before the work; its cures are points 2 and 3 | take-a-review | done |
+
+**UX-123 (31-12-2026), a fresh home film from a clean slate.** "And then start fresh with a clean slate (voiceover and music and script remains the same) produce a fresh, modern artistic and unique approach video that is the best fit for our website."
+
+| # | In Rahul's words | Seen before | Answer | Skill | State |
+|---|---|---|---|---|---|
+| 1 | "a fresh, modern artistic and unique approach" | UX-122 | “The dot” (`video/src/dot/`): one dot in flat colour writes the name, becomes every figure the voice names, and ends as the point in arthaganit.com. A ratio is a disc and the bank’s minimum a ring round it. Nothing of v5’s or v6’s pictures is used | film-craft | draft PR, waits for Rahul |
+| 2 | "voiceover and music and script remains the same" | UX-122 | The sound is v6’s own, copied bit for bit into both files | film-craft | done |
+| 3 | "the best fit for our website" | | The site’s own letters (Inter, Anek), every word large enough for a phone, sharp flat shapes at 60 frames a second, and a file of 7.1 MB against v6’s 12.1 MB | film-craft | draft PR, waits for Rahul |
+
 **UX-122 (31-12-2026), the home film’s pictures, made again from nothing.** "Can you reimagine the visual cinematography? Grounds up. Keep the voiceover, the script, and the music as it is … Can you give me a radically different view? I give you complete freedom."
 
 | # | In Rahul's words | Seen before | Answer | Skill | State |
