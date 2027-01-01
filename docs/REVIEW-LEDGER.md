@@ -31,6 +31,15 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-124 (01-01-2027), version 7 reviewed and made again in depth.** "Version 7 is good, let's improve on it. It looks monotonous and lazy in visual design. It lacks creativity and depth in visual narrative. I want you to critically (art wise, direction wise, production design wise) analyse it for the good bad and ugly and improve in a big and meaningful way."
+
+| # | In Rahul's words | Seen before | Answer | Skill | State |
+|---|---|---|---|---|---|
+| 1 | "Version 7 is good" | UX-123 | Kept: one thing to follow from the first letter to the full stop in arthaganit.com, and a ratio read by size against the bank’s minimum | film-craft | draft PR, waits for Rahul |
+| 2 | "monotonous and lazy in visual design" | | Version 7 had one shape on flat colour, head-on, for 65 seconds. Version 8 (`video/src/run/`) is a house of built and lit rooms, each with its own colour, material and machine: a green marble run, a blue hall with a velvet curtain, a blush room of statements, an orange lift | film-craft | draft PR, waits for Rahul |
+| 3 | "lacks creativity and depth in visual narrative" | | The dot is now a red ball with a job: it is dropped at the bank, runs through the house, falls where the current ratio is short, is lifted when the sliders bring the loan over the benchmark, and comes out on the roof as the point in the name. The room turns from night to day at the moment the numbers work | film-craft | draft PR, waits for Rahul |
+| 4 | "critically (art wise, direction wise, production design wise) analyse it for the good bad and ugly" | | Given to Rahul in chat before the work; its cures are points 2 and 3 | take-a-review | done |
+
 **UX-123 (31-12-2026), a fresh home film from a clean slate.** "And then start fresh with a clean slate (voiceover and music and script remains the same) produce a fresh, modern artistic and unique approach video that is the best fit for our website."
 
 | # | In Rahul's words | Seen before | Answer | Skill | State |

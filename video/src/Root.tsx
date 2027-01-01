@@ -6,8 +6,9 @@ import { Dot } from './dot/Dot';
 import { FPS as DOT_FPS, FRAMES as DOT } from './dot/film';
 import { FRAMES } from './sun/film';
 import { Sun } from './sun/Sun';
+import { Run } from './run/Run';
 
 /** The voice and the music are found by themselves when their files are there. */
 const calculateMetadata = async ({ props }: { props: FilmProps }) => { await fontReady(); const has = (n: string) => getStaticFiles().some((x) => x.name === n); return { props: { ...props, voice: has(FILES.voice), music: has(FILES.music) } }; };
 const sizes = { Landscape: { width: 1920, height: 1080 }, Vertical: { width: 1080, height: 1920 } };
-export const Root = () => <>{(Object.keys(sizes) as (keyof typeof sizes)[]).map((k) => <Composition key={k} id={`Flagship${k}`} component={Film} durationInFrames={TOTAL} fps={FPS} {...sizes[k]} defaultProps={{ voice: false, music: false }} calculateMetadata={calculateMetadata} />)}<Composition id="Sun" component={Sun} durationInFrames={FRAMES} fps={30} width={1600} height={900} defaultProps={{ passes: 6, shadow: 2048, sound: false }} /><Composition id="Dot" component={Dot} durationInFrames={DOT} fps={DOT_FPS} width={1600} height={900} defaultProps={{ passes: 8, sound: false }} /></>;
+export const Root = () => <>{(Object.keys(sizes) as (keyof typeof sizes)[]).map((k) => <Composition key={k} id={`Flagship${k}`} component={Film} durationInFrames={TOTAL} fps={FPS} {...sizes[k]} defaultProps={{ voice: false, music: false }} calculateMetadata={calculateMetadata} />)}<Composition id="Sun" component={Sun} durationInFrames={FRAMES} fps={30} width={1600} height={900} defaultProps={{ passes: 6, shadow: 2048, sound: false }} /><Composition id="Run" component={Run} durationInFrames={FRAMES} fps={30} width={1600} height={900} defaultProps={{ passes: 6, shadow: 2048, sound: false }} /><Composition id="Dot" component={Dot} durationInFrames={DOT} fps={DOT_FPS} width={1600} height={900} defaultProps={{ passes: 8, sound: false }} /></>;
