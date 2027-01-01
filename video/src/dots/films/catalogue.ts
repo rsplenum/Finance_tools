@@ -71,18 +71,24 @@ const crossing: Item[] = [
   ['staff: what it must reach', (c) => still(c, 0, 190, 0.52, () => bridge.staff(c, 0, seven7.rows[1][1], 1, 1))],
   ['truck', (c, t) => { box(c, -300, 72, 600, 200, 0, ink); still(c, 20, 100, 0.72, () => bridge.truck(c, () => 0, 0, 84, t)); }],
   ['gantry', (c, t) => still(c, -420, 400, 0.165, () => bridge.gantry(c, 1140, 420 + Math.sin(t) * 260, 1))],
-  ['works: the mill', (c, t) => still(c, 700, 210, 0.5, () => bridge.works(c, P, t))],
-  ['farSide, officer', (c, t) => still(c, -985, 300, 0.33, () => { bridge.farSide(c, 0, P, 0.5 + 0.5 * Math.sin(t), 1); bridge.officer(c, 752, -LAND + 6, 228, t); })],
   ['board: a question', (c, t) => still(c, -500, -150, 0.3, () => bridge.board(c, 70, 40, 860, 'The new loan', [rs(press.typed.loan)], 99, t + 20, 0, 9e3, 1))],
   ['tag, boat, bird', (c, t) => { box(c, -300, 60, 600, 200, 0, indigo); bridge.tag(c, -56, -30, seven7.low.toFixed(2), 1); bridge.boat(c, 62, 62, 0.9, t, amber, amber2, red); for (let i = 0; i < 3; i++) bridge.bird(c, 20 + i * 40, -96 + (i % 2) * 16, 11, t + i, indigo); }],
 ];
+/** The land at each end of it: the DSCR film’s business and bank before the first year, and what stands after the last. */
+const banks: Item[] = [
+  ['works: the mill', (c, t) => still(c, 700, 210, 0.5, () => bridge.works(c, P, t))],
+  ['nearGate: the bank', (c, t) => still(c, 1180, 330, 0.38, () => { c.fillStyle = P.sky; c.fillRect(-2200, -1400, 3000, 1400); bridge.nearGate(c, P, t, 0.5 + 0.5 * Math.sin(t), 1); bridge.officer(c, bridge.GATEWAY.officer, -LAND + 6, 228, t); })],
+  ['farSide, officer', (c, t) => still(c, -985, 300, 0.33, () => { bridge.farSide(c, 0, P, 0.5 + 0.5 * Math.sin(t), 1); bridge.officer(c, 752, -LAND + 6, 228, t); })],
+  ['landing: repaid', (c) => still(c, -420, 300, 0.42, () => bridge.landing(c, 0, P, 'Loan repaid'))],
+];
 
 export const film: Film = {
-  name: 'catalogue', frames: 3000, poster: 6,
+  name: 'catalogue', frames: 3600, poster: 6,
   scenes: [
     { a: 0, ground: paper, draw: sheet('The parts: kit.ts and parts.ts', 7, 4, parts, 1, 21) },
     { a: 10, ground: paper, draw: second },
     { a: 20, ground: paper, draw: sheet('The questions and the weather: asking.ts, finishing.ts', 5, 2, small) },
     { a: 30, ground: paper, draw: sheet('The street: pictures/town.ts', 2, 2, street) },
-    { a: 40, ground: paper, draw: sheet('The bridge: pictures/bridge.ts, cabin.ts', 5, 2, crossing) }],
+    { a: 40, ground: paper, draw: sheet('The bridge: pictures/bridge.ts, cabin.ts', 4, 2, crossing) },
+    { a: 50, ground: paper, draw: sheet('The bridge’s two ends: pictures/bridge.ts', 2, 2, banks) }],
 };

@@ -97,19 +97,32 @@ export const loadAt = (road: (x: number) => number, x: number, R: number) => { c
 
 /* ——— the two banks of the river ——— */
 /** The near bank and the printing works that wants the loan: rollers turn, paper runs through, sheets pile up. */
-export function works(c: C, P: Pal, t: number, sheets = 6) {
-  box(c, -3000, -LAND, 3000 + LEFT, 700, 40, P.land); box(c, -3000, -LAND, 3000 + LEFT, 34, 17, P.grass); const x = -960, y = -LAND + 6;
+export function works(c: C, P: Pal, t: number, sheets = 6, dx = 0) {
+  box(c, -3000, -LAND, 3000 + LEFT, 700, 40, P.land); box(c, -3000, -LAND, 3000 + LEFT, 34, 17, P.grass); const x = -960 + dx, y = -LAND + 6;
   for (let i = 0; i < 4; i++) poly(c, [[x + i * 130, y - 300], [x + i * 130 + 130, y - 300], [x + i * 130 + 130, y - 384]], i % 2 ? indigo3 : indigo2); block(c, x, y - 306, 520, 306, 10, indigo, indigo2, 14); box(c, x + 62, y - 262, 396, 204, 102, ink);
   inside(c, () => c.roundRect(x + 62, y - 262, 396, 204, 102), () => { box(c, x + 62, y - 92, 396, 40, 0, ink3); const a = t * 3, roll = (X: number, Y: number, r: number, k: number, col: string, dk: string) => { ball(c, X, Y, r, col, dk, 0.14); for (let i = 0; i < 5; i++) dot(c, X + Math.cos(a * k + (i / 5) * TAU) * r * 0.62, Y + Math.sin(a * k + (i / 5) * TAU) * r * 0.62, r * 0.11, dk); dot(c, X, Y, r * 0.2, ink); };
     line(c, [[x + 130, y - 218], [x + 232, y - 166], [x + 340, y - 166], [x + 420, y - 112]], 8, white); roll(x + 128, y - 168, 50, 1, mist, mist2); roll(x + 236, y - 206, 36, -1.4, amber, amber2); roll(x + 236, y - 130, 36, 1.4, mint, mint2); roll(x + 322, y - 200, 28, -1.8, '#EC6455', red2); roll(x + 322, y - 138, 28, 1.8, mist, mist2); for (let i = 0; i < sheets; i++) box(c, x + 378, y - 96 - i * 8, 62, 5, 2, i % 2 ? white : mist); });
-  box(c, x + 470, y - 120, 2, 120, 0, indigo2); tree(c, -350, y, 210, P.near === mint2 ? green3 : P.grass, green2); tree(c, -1050, y, 260, P.grass, green2);
+  box(c, x + 470, y - 120, 2, 120, 0, indigo2); tree(c, -350 + dx, y, 210, P.near === mint2 ? green3 : P.grass, green2); tree(c, -1050 + dx, y, 260, P.grass, green2);
 }
 /** The far bank, with the bank itself: a round hall of pillars, and the barrier that lifts when the figures pass. */
 export function farSide(c: C, x: number, P: Pal, lift = 0, door = 0) {
   box(c, x, -LAND, 3000, 700, 40, P.land); box(c, x, -LAND, 3000, 34, 17, P.grass); const X = x + 1130, y = -LAND + 6; tree(c, x + 790, y, 190, P.grass, green2); tree(c, X + 380, y, 240, P.grass, green2);
+  hall(c, X, y, door); barrier(c, x + 600, y, lift);
+}
+/** The bank: a round hall of pillars. With its name over the door when the story needs it told. */
+export function hall(c: C, X: number, y: number, door = 0, name = '') {
   box(c, X - 290, y - 34, 580, 34, 8, mist2); box(c, X - 262, y - 62, 524, 32, 8, white); box(c, X - 226, y - 250, 452, 192, 0, indigo2); inside(c, () => c.rect(X - 60, y - 214, 120, 156), () => { dot(c, X, y - 60, 150, amber); box(c, X - 60 - 62 * door, y - 214, 60, 160, 0, ink); box(c, X + 62 * door, y - 214, 60, 160, 0, ink2); });
-  for (const i of [-3, -2, 2, 3]) { const u = X + i * 66 + (i < 0 ? -8 : 8); box(c, u - 19, y - 236, 38, 178, 8, mist2); box(c, u - 19, y - 236, 27, 178, 8, white); } block(c, X - 262, y - 282, 524, 46, 10, white, mist2, 10); half(c, X, y - 280, 216, mist2); half(c, X - 10, y - 284, 200, white); dot(c, X, y - 348, 40, amber); dot(c, X, y - 348, 24, amber2);
-  barrier(c, x + 600, y, lift);
+  for (const i of [-3, -2, 2, 3]) { const u = X + i * 66 + (i < 0 ? -8 : 8); box(c, u - 19, y - 236, 38, 178, 8, mist2); box(c, u - 19, y - 236, 27, 178, 8, white); } block(c, X - 262, y - 282, 524, 46, 10, white, mist2, 10); half(c, X, y - 280, 216, mist2); half(c, X - 10, y - 284, 200, white); if (name) { block(c, X - 262, y - 306, 524, 78, 10, white, mist2, 10); word(c, name, X, y - 245, 66, ink2, { align: 'center', weight: 700 }); } const Y = y - (name ? 384 : 348); dot(c, X, Y, 40, amber); dot(c, X, Y, 24, amber2);
+}
+/** The far bank when it is only where the loan ends: trees, and a board that says so. */
+export function landing(c: C, x: number, P: Pal, says: string) {
+  box(c, x, -LAND, 3000, 700, 40, P.land); box(c, x, -LAND, 3000, 34, 17, P.grass); const y = -LAND + 6, X = x + 470; tree(c, x + 760, y, 230, P.grass, green2); tree(c, x + 1000, y, 190, P.grass, green2);
+  if (says) for (const q of [-120, 120]) box(c, X + q - 8, y - 150, 16, 150, 6, ink3); if (says) block(c, X - 196, y - 232, 392, 112, 20, white, mist2, 10); word(c, says, X, y - 156, 62, green, { align: 'center', weight: 700 });
+}
+/** The bank before the bridge: the works that wants the loan, then the bank, then the barrier across the way on to the road. */
+export const GATEWAY = { hall: -1165, officer: -872, wait: -660, bar: -296 };
+export function nearGate(c: C, P: Pal, t: number, lift: number, door: number) {
+  works(c, P, t, 6, -980); const y = -LAND + 6; hall(c, GATEWAY.hall, y, door, 'Bank'); c.save(); c.translate(GATEWAY.bar, y); c.scale(0.72, 0.72); barrier(c, -74, 0, lift); c.restore();
 }
 /** The barrier at the bank's end: a striped arm on a post. */
 export function barrier(c: C, x: number, y: number, lift: number) {
@@ -134,12 +147,12 @@ export function staff(c: C, x: number, due: number, p: number, cushion: number) 
 export const pass = (c: C, x: number, y: number, r: number, s: number) => { if (s <= 0) return; dot(c, x, y, r * s, green); dot(c, x, y, r * 0.84 * s, green3); tick(c, x, y, r * 0.95 * s, r * 0.2, white, at(s, 0.5, 1)); };
 
 /* ——— the whole of it ——— */
-export type World = { sun?: boolean; line?: number; v: View; P: Pal; k: Case; months: number; t: number; fall?: (i: number) => ((k: number) => number) | undefined; up?: (i: number) => number; roadTo?: number; cable?: number; lit?: number; sag?: { x: number; d: number; w?: number }; alarm?: (i: number) => number; held?: (i: number) => { cash: number; tall: number } | undefined; lift?: number; door?: number; chop?: number; behind?: () => void; within?: () => void; on?: (road: (x: number) => number) => void; before?: () => void };
-export function world(c: C, { sun = true, line: asks = 1, v, P, k, months, t, fall, up, roadTo, cable = 0, lit = 0, sag, alarm, held, lift = 0, door = 0, chop = 1, behind, within, on, before }: World) {
+export type World = { sun?: boolean; line?: number; v: View; P: Pal; k: Case; months: number; t: number; fall?: (i: number) => ((k: number) => number) | undefined; up?: (i: number) => number; roadTo?: number; cable?: number; lit?: number; sag?: { x: number; d: number; w?: number }; alarm?: (i: number) => number; held?: (i: number) => { cash: number; tall: number } | undefined; lift?: number; door?: number; chop?: number; /** What the far bank’s board says (empty: no board): the bank itself is then not there. */ far?: string; /** The bank and its barrier stand before the bridge. */ gate?: boolean; behind?: () => void; within?: () => void; on?: (road: (x: number) => number) => void; before?: () => void };
+export function world(c: C, { sun = true, line: asks = 1, v, P, k, months, t, fall, up, roadTo, cable = 0, lit = 0, sag, alarm, held, lift = 0, door = 0, chop = 1, far, gate, behind, within, on, before }: World) {
   const end = shore(months), road = roadOf(k, months, sag); backdrop(c, v, P, sun);
   look(c, v, () => {
     behind?.(); water(c, v, P, t, chop); k.rows.forEach((y, i) => { const h = held?.(i); if (i * SP < end - 90) pier(c, i, h ? [h.cash, y[1]] : y, P, { fall: fall?.(i), up: up?.(i) ?? 1, alarm: alarm?.(i) ?? 0, tall: h?.tall }); });
-    works(c, P, t); farSide(c, end, P, lift, door); within?.(); if (cable) cables(c, k, road, cable, P, t, lit);
+    if (gate) nearGate(c, P, t, lift, door); else works(c, P, t); if (far !== undefined) landing(c, end, P, far); else farSide(c, end, P, lift, door); within?.(); if (cable) cables(c, k, road, cable, P, t, lit);
     deck(c, road, LEFT - 20, Math.min(end + 20, roadTo ?? 1e9), P); asked(c, k, asks, P); on?.(road); before?.();
   });
 }

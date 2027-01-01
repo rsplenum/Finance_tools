@@ -20,7 +20,7 @@ node scripts/dots.mjs look <film> <folder> 0:11:4 --sheet 8 --cell 400     # fou
 node scripts/dots.mjs look <film> <folder> 5.1,7.6 --w 1600                # single moments, large
 node scripts/dots.mjs film <film> <folder> --sound voice.mp4 --as name     # the film: 1600 x 900 at 60 a second, a phone copy, a poster
 node scripts/sound.mjs src/dots/films/dscr-sound.json   # lays each line of a recorded voice at its second of the film, and shortens the music on the beat
-node scripts/mix.mjs sound.m4a --seconds 86.78 --music public/audio/dscr-music.wav [--voice public/audio/dscr-voice.wav --at 0]   # a film’s own sound, for --sound
+node scripts/mix.mjs sound.m4a --seconds 89.83 --under 6 --duck 1.5 --music public/audio/dscr-music.wav [--voice public/audio/dscr-voice.wav --at 0]   # a film’s own sound, for --sound
 node scripts/dots.mjs still <film> <file.png> 7.6 --w 3200                 # one sharp picture for a page, a post or a cover
 ```
 
@@ -63,5 +63,5 @@ node scripts/dots.mjs still <film> <file.png> 7.6 --w 3200                 # one
 After a new drawing, make the catalogue again:
 
 ```
-node scripts/dots.mjs look catalogue out/catalogue 6,16,26,36,46 --w 1600 --passes 1 --sheet 2 --cell 1600 && cp out/catalogue/sheet.jpg ../docs/rows/film-works/catalogue.jpg
+node scripts/dots.mjs look catalogue out/catalogue 6,16,26,36,46,56 --w 1600 --passes 1 --sheet 2 --cell 1600 && cp out/catalogue/sheet.jpg ../docs/rows/film-works/catalogue.jpg
 ```

@@ -1,9 +1,10 @@
 /**
  * Lays a recorded voice and a piece of music on a film, from its cut sheet: each line of the voice starts at its second of the film, and
- * the music keeps only the parts named, joined on the beat.
+ * the music keeps only the parts named, joined on the beat. Where the sheet names a `hush`, [from, to] in seconds of the film, the music is
+ * heard as if through a wall, and comes back whole on the moment it ends. `even` brings a track’s soft parts up towards its loud ones.
  *
  *   node scripts/sound.mjs src/dots/films/dscr-sound.json
- *   node scripts/mix.mjs <out.m4a> --seconds 86.78 --music public/audio/dscr-music.wav --voice public/audio/dscr-voice.wav --at 0
+ *   node scripts/mix.mjs <out.m4a> --seconds 89.83 --music public/audio/dscr-music.wav --voice public/audio/dscr-voice.wav --at 0
  *
  * A cut falls in the quiet between two lines, with 0.1 s of it kept on each side and faded, so no word is touched (UX-121). The
  * recordings stay in `public/audio/`, which git leaves out.
@@ -23,5 +24,7 @@ run(['-i', voice.from, '-filter_complex', `${says.join(';')};${says.map((_, i) =
 
 const half = JOIN / 2, last = music.keep.length - 1, parts = music.keep.map(([a, b], i) => `[0:a]atrim=${i ? a - half : a}:${i < last ? b + half : b},asetpts=PTS-STARTPTS[m${i}]`);
 const joined = music.keep.slice(1).map((_, i) => `[${i ? `j${i - 1}` : 'm0'}][m${i + 1}]acrossfade=d=${JOIN}:c1=qsin:c2=qsin[j${i}]`), end = last ? `j${last - 1}` : 'm0';
-run(['-i', music.from, '-filter_complex', [...parts, ...joined, `[${end}]aresample=48000,apad,atrim=0:${seconds}[o]`].join(';'), '-map', '[o]', music.to]);
+const [h0, h1] = music.hush ?? [0, 0], k = `clip((t-${h0})/0.7,0,1)*clip((${h1}-t)/0.12,0,1)`, flat = `${music.even ? 'dynaudnorm=f=400:g=15:m=9,' : ''}aresample=48000,apad,atrim=0:${seconds}`;
+const shape = music.hush ? `${flat},asplit[a][b];[a]volume='1-(${k})':eval=frame[open];[b]lowpass=f=420,lowpass=f=420,volume='0.9*(${k})':eval=frame[shut];[open][shut]amix=inputs=2:normalize=0[o]` : `${flat}[o]`;
+run(['-i', music.from, '-filter_complex', [...parts, ...joined, `[${end}]${shape}`].join(';'), '-map', '[o]', music.to]);
 console.log(`${voice.to}: ${voice.lines.length} lines; ${music.to}: ${music.keep.length} parts; both ${seconds} s.`);
