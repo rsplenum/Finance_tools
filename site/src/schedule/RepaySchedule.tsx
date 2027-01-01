@@ -43,6 +43,8 @@ import { askedOf, FirstOpen, notePart, ScheduleFiles, scheduleGlance, useSchedul
 import { fitsSaid, heroOf, notFit, vsEmiSaid, vsShort } from './hero';
 import { termWords } from '../term';
 import { CashAnswer, CashRows, CHEV, FOLD, PlanShape, TakeChoice } from './Cash';
+import { findsMost } from './most';
+import { MostNone, MostRanks, MostRest, MostWhy } from './Most';
 import { rowGap, rowSaid, streamsOf, takeWay, TAKE_WORDS, WHAT_WORDS } from './cash';
 import { choose, entryOf, GROUPS, SHAPE_PLAN, typeLabel } from './library';
 
@@ -82,13 +84,14 @@ function Pairs({ id, rows, set, count, amount, last, lists, n }: { id: string; r
  * schedule; or a standard type is picked from the library, every type named in its group before the group is opened.
  */
 function FrontDoor({ f, pick }: { f: Facts; pick: (sets: Partial<Facts>, type?: string) => void }) {
-  const cashNow = f.kind === 'cash' && !f.type, card = 'flex w-full items-start justify-between gap-4 rounded-card border bg-field px-4 py-4 text-left hover:border-ink';
+  const cashNow = f.kind === 'cash' && !f.type && f.find !== 'most', card = 'flex w-full items-start justify-between gap-4 rounded-card border bg-field px-4 py-4 text-left hover:border-ink';
   const door = (id: string, on: boolean, label: string, line: string, draw: Plan, go: () => void) => <button type="button" id={id} data-testid={id} aria-pressed={on} onClick={go} class={`${card} ${on ? 'border-ink' : 'border-line'}`}>
     <span class="min-w-0"><span class="block text-base font-semibold text-ink">{label}</span><span class="mt-1 block text-sm text-ink-muted text-pretty">{line}</span></span><PlanShape plan={draw} wide /></button>;
   return <fieldset id="fld-kind" class="mt-4 min-w-0"><legend class="sr-only">{LABELS.repayment}</legend>
     <div class="grid gap-3">
       {door('door-cash', cashNow && f.take !== 'own', 'From the cash I have', 'Tell us what you can pay and when it changes: a later income, a rent, an EMI that ends. We design the instalments to fit it.', { ...SHAPE_PLAN, ...GROUPS[2].entries[1].draw }, () => pick({ kind: 'cash', take: f.take === 'own' ? '' : f.take }))}
       {door('door-own', cashNow && f.take === 'own', 'I decide the principal', 'You choose how much principal to pay and when. We add the interest, and tell you if it does not repay the loan or goes above your cash.', { ...SHAPE_PLAN, kind: 'negotiated', runs: [{ count: 5, principal: 25000 }, { count: 6, principal: 60000 }, { count: 5 }] }, () => pick({ kind: 'cash', take: 'own' }))}
+      {door('door-most', findsMost(f), 'Find the largest loan my cash can repay', 'For when the loan amount is not decided. Tell us what you can pay and when it changes. We work out the maximum loan it repays, and which way of repaying gives the most.', { ...SHAPE_PLAN, kind: 'cash', cash: { take: 'soonest', streams: [{ what: 'income', amount: 30000, from: 1, to: 4 }, { what: 'rent', amount: 60000, from: 5 }] } }, () => pick({ kind: 'cash', find: 'most', take: '' }))}
     </div>
     <h3 class="mt-8 font-semibold text-ink">Or pick a standard type</h3>
     <div class="mt-2 border-b border-line">{GROUPS.map((g) => <details key={g.id} name="library" data-testid={`library-${g.id}`} open={g.entries.some((e) => e.id === f.type)} class="group border-t border-line">
@@ -329,13 +332,13 @@ function caseOf(f: Facts, needs: [string, string][], box: (id: string) => () => 
     [x.count.trim() && `${x.count.trim()} instalments`, pre === 'run' ? x.amount.trim() && `${rs(x.amount)} principal each` : rs(x.amount), (x.surplus ?? '').trim() && `surplus ${rs(x.surplus!)}`].filter(Boolean).join(', '), `fld-${pre}-${k}-count`));
   return {
     kind: f.kind ? e('kind', LABELS.repayment, typeLabel(f)) : [],
-    loan: [...e('amount', LABELS.loanAmount, rs(f.amount)), ...e('rate', LABELS.interestRate, pc(f.rate))],
+    loan: [...e('amount', LABELS.loanAmount, !findsMost(f) && rs(f.amount)), ...e('rate', LABELS.interestRate, pc(f.rate))],
     long: [...e('tenure', LABELS.tenure, f.tenure.trim() && (months(f.tenure) ?? f.tenure.trim())),
       ...e('holiday', LABELS.moratorium, f.holiday.trim() && (months(f.holiday) ?? f.holiday.trim())),
       ...e('holidayInterest', LABELS.moratoriumInterest, f.holidayInterest && HOLIDAY_PAID.find((o) => o.value === f.holidayInterest)?.label)],
     cash: f.kind === 'cash' ? f.cash.flatMap((x, k) => e(`cash-${k}`, f.cash.length > 1 ? `${k + 1}. ${WHAT_WORDS[x.what].label}` : WHAT_WORDS[x.what].label,
       rowSaid(x, streamsOf(f.cash, monthsOf(f.holiday) ?? 0, monthsOf(f.tenure))[k], undefined) ?? rs(x.amount), `fld-cash-${k}-amount`)) : [],
-    take: f.kind === 'cash' ? [...e('take', 'How it is taken', f.take && TAKE_WORDS[f.take].label), ...e('cover', 'Cushion', pc(f.cover)), ...(f.take === 'own' ? pairs(f.runs, 'Period', 'run') : [])] : [],
+    take: f.kind === 'cash' && !findsMost(f) ? [...e('take', 'How it is taken', f.take && TAKE_WORDS[f.take].label), ...e('cover', 'Cushion', pc(f.cover)), ...(f.take === 'own' ? pairs(f.runs, 'Period', 'run') : [])] : [],
     instalments: [...e('every', LABELS.frequency, f.every && EVERY_OPTIONS.find((o) => o.value === f.every)?.label), ...e('start', LABELS.disbursed, f.start.trim()),
       ...e('interestMonthly', 'Interest', f.interestMonthly && 'Paid every month'),
       ...f.prepay.flatMap((x, k) => e(`prepay-${k}`, `Lump sum ${k + 1}`, [rs(x.amount), x.at.trim() && `with instalment ${x.at.trim()}`].filter(Boolean).join(' '), `fld-prepay-${k}-at`)),
@@ -428,7 +431,7 @@ export function RepaySchedule(p: { open?: Facts }) {
   const holiday = monthsOf(f.holiday) ?? 0, kind = f.kind || undefined;
   // Once a way is chosen it stands alone, the others one tap away (POL7, UX-32 §6).
   const [choosing, setChoosing] = useState(false);
-  const isCash = kind === 'cash', isOwn = isCash && f.take === 'own', flat = f.type === 'flat' && kind === 'emi';
+  const finds = findsMost(f), isCash = kind === 'cash', isOwn = isCash && f.take === 'own', flat = f.type === 'flat' && kind === 'emi';
   // A moratorium is asked in both ways where the method stands on one: from the cash, and the library's own moratorium types.
   const waitOn = !flat && (pro || isCash || /^wait-/.test(f.type ?? '') || !!f.holiday.trim());
   const pickWay = (sets: Partial<Facts>, type?: string) => { setF((x) => choose(x, sets, type)); setChoosing(false); };
@@ -462,7 +465,7 @@ export function RepaySchedule(p: { open?: Facts }) {
   const entries = caseOf(f, said, box);
   const ownOn = !!kind && OWN_KINDS.includes(kind);
   const instalmentsOn = pro || leftsOf('instalments').length > 0 || misfitsOn('instalments').length > 0 || entries.instalments.length > 0;
-  const order = ALL.filter((id) => (id === 'instalments' ? instalmentsOn : id === 'own' ? ownOn : id === 'cash' || id === 'take' ? isCash : true));
+  const order = ALL.filter((id) => (id === 'instalments' ? instalmentsOn : id === 'own' ? ownOn : id === 'cash' ? isCash : id === 'take' ? isCash && !finds : true));
   const railIds = order.filter((id): id is AskId => id !== 'answer');
   const nameOf = (id: StepId) => (id === 'answer' ? 'Your schedule' : id === 'own' ? (kind && OWN_NAMES[kind]) || NAMES.own : NAMES[id]);
   const steps: StepId[] = [...railIds, 'answer'];
@@ -564,7 +567,10 @@ export function RepaySchedule(p: { open?: Facts }) {
                 <span class="mt-0.5 block text-sm text-ink-muted">{entryOf(f)?.line ?? (isOwn ? TAKE_WORDS.own.hint : KIND_WORDS[kind].hint)}</span></span>
               <button type="button" data-testid="kind-change" class={LINK_BUTTON} onClick={() => setChoosing(true)}>Choose another way</button>
             </div></fieldset>)}
-        {section('loan', ASKS.loan[0], ASKS.loan[1], <>
+        {section('loan', finds ? 'Interest rate' : ASKS.loan[0], finds ? 'Enter the rate the bank will charge. We work out the loan amount from your cash.' : ASKS.loan[1], finds ? <div data-testid="loan-row" class="mt-4">
+          <TextField id="fld-rate" class="w-[7rem]" label={LABELS.interestRate} value={f.rate} onCommit={(t) => put({ rate: t })} inputMode="decimal" unit="%" />
+          <button type="button" data-testid="know-amount" class={`${LINK_BUTTON} mt-6`} onClick={() => { put({ find: '' }); afterDraw(() => document.getElementById('fld-amount')?.focus(), 2); }}>I already know the loan amount</button>
+        </div> : <>
           {/* The amount and the rate on one row where they fit, each box as wide as its figure (SCHED3, EL-17 point 8). */}
           <div data-testid="loan-row" class="mt-4 @container"><div class="grid grid-cols-[minmax(0,12rem)_7rem] gap-x-3 gap-y-6">
             <TextField id="fld-amount" class="w-[12rem] max-w-full" label={kind === 'tiered' ? `${LABELS.loanAmount} (optional)` : LABELS.loanAmount} value={f.amount} onCommit={(t) => put(amountTyped(f, t))} inputMode="decimal" unit="₹" said={say(f.amount) ?? (f.amount.trim() && parseAmount(f.amount) === undefined ? amountFix(kind) : undefined)}
@@ -621,7 +627,7 @@ export function RepaySchedule(p: { open?: Facts }) {
         </>)}
         {isCash && section('cash', ASKS.cash[0], ASKS.cash[1], <CashRows f={f} put={put} added={lists.added} gone={<Removed lists={lists} list="cash" />}
           remove={(k, name) => <RemoveOne name={name} tid={`cash-remove-${k}`} onClick={() => lists.drop('cash', k, name)} />} />)}
-        {isCash && section('take', ASKS.take[0], ASKS.take[1], <TakeChoice f={f} put={put}
+        {isCash && !finds && section('take', ASKS.take[0], ASKS.take[1], <TakeChoice f={f} put={put}
           rows={<Pairs id="run" rows={f.runs} set={(t) => put({ runs: t })} count="Instalments, period" amount="Principal in each" lists={lists} />} />)}
         {kind && section('own', OWN_ASKS[kind] ?? NAMES.own, KIND_WORDS[kind].hint, <>
           {kind === 'step' && <div class="mt-4 max-w-[12rem]"><TextField id="fld-step" label="Step each year" value={f.step} onCommit={(t) => put({ step: t })} inputMode="text" unit="%" hint="Like 10; −5 for a falling instalment." /></div>}
@@ -639,18 +645,21 @@ export function RepaySchedule(p: { open?: Facts }) {
 
         {/* The answer: the instalment once, in the heading; the loan's years drawn; then what it costs against an EMI. */}
         <section data-step="answer" hidden={!last} data-answered={last && good ? '' : undefined} aria-labelledby="step-answer-h" class="ans-page">
-          <h2 id="step-answer-h" tabIndex={-1} class={STEP_HEAD}>{good ? <>{heroOf(good).label} <span data-testid="schedule-hero" class="num whitespace-nowrap">{heroOf(good).figure}</span></> : rest.length ? 'Still needed for the schedule' : 'Your schedule'}</h2>
+          <h2 id="step-answer-h" tabIndex={-1} class={STEP_HEAD}>{good ? <>{heroOf(good).label} <span data-testid="schedule-hero" class="num whitespace-nowrap">{heroOf(good).figure}</span></> : rest.length ? 'Still needed for the schedule' : 'needs' in a && a.cashMost ? 'Your cash cannot repay a loan this way yet' : 'Your schedule'}</h2>
           <p data-testid="schedule-spoken" aria-live="polite" class="sr-only">{last ? spoken(a) : ''}</p>
           {last && <div id="answer" class="max-w-[52rem] min-w-0 scroll-mt-24">
             {good ? <>
               <p data-testid="schedule-per" class="mt-1 text-base text-ink-muted text-pretty">{sentence(heroOf(good).per)}</p>
-              {good.cash && <CashAnswer said={good.cash} plan={good.plan} s={good.s} onWay={(w) => setF((x) => takeWay(x, good.plan, w))} />}
+              {good.cashMost && <><MostWhy said={good.cashMost} /><MostRanks said={good.cashMost} put={setF} /></>}
+              {good.cash && <CashAnswer said={good.cashMost ? { ...good.cash, fits: undefined } : good.cash} plan={good.plan} s={good.s} onWay={(w) => setF((x) => takeWay(x, good.plan, w))} />}
+              {good.cashMost && <MostRest said={good.cashMost} f={f} plan={good.plan} put={setF} />}
               {good.notes.map((t) => <p key={t} class="mt-3 max-w-prose text-base text-ink">{t}</p>)}
               <Schedule sch={good.view} yearly />
-              {!good.cash?.left && <Against a={good} />}
+              {!good.cash?.left && !good.cashMost && <Against a={good} />}
               <TierAnswer a={good} />
             </> : 'needs' in a ? <>
               {rest.length > 0 && <Needs needs={rest} plan={a.plan} onGo={(to) => box(to)()} />}
+              {a.cashMost && <MostNone said={a.cashMost} f={f} plan={a.plan} put={setF} />}
               <Misfits ms={misfits} take={take} onGo={(to) => box(to)()} all={takeAll} />
             </> : <div data-testid="schedule-blocked" data-stop class="mt-4 rounded-card border border-line bg-field px-4 py-3 text-ink"><p>We work out every schedule twice. The two results did not match, so it is not shown ({a.blocked[0]}).</p><TellUs class="mt-1" /></div>}
           </div>}
@@ -670,7 +679,7 @@ const sentence = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 /** The answer as it is read out when it changes: its figure and its whole interest, or that facts are still needed. */
 function spoken(a: ReturnType<typeof answerOf>): string {
   // UXR1 B10: the count of what is left is said once, in the rail; here only what waits.
-  if ('needs' in a) return 'Still needed for the schedule';
+  if ('needs' in a) return a.cashMost ? 'Your cash cannot repay a loan this way yet' : 'Still needed for the schedule';
   if (a.blocked.length) return 'We work out every schedule twice. The two results did not match, so it is not shown.';
   const most = a.most !== undefined && a.largest === undefined ? ` · the most the surplus repays ${shown(a.most, Boolean(a.plan.exact))}` : '';
   return `${heroOf(a).label}: ${heroOf(a).figure} ${heroOf(a).per}${most} · ${a.s.interest > 0 ? `total interest ₹${a.view.interest}${a.vsEmi ? vsShort(a) : ''}` : 'no interest'}`;

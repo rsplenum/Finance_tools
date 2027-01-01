@@ -4,6 +4,7 @@ import { peakOf, shown, type Answer } from './model';
 /** The first figure in the screen's words: a bullet loan pays interest until its end, and an instalment paid once is not "per month for 1 month". */
 export const heroOf = (a: Answer) => {
   const ex = Boolean(a.plan.exact), peak = peakOf(a.s, a.plan), up = peak !== undefined ? `then up to ${shown(a.s.largest, ex)} in month ${peak}, the highest` : '';
+  if (a.cashMost) return { label: 'The maximum loan your cash repays is', short: 'Maximum loan', figure: shown(a.cashMost.amount, ex), per: a.cashMost.per };
   if (a.cash && a.cash.left > 0) return { label: 'Still unpaid at the end', short: 'Unpaid at the end', figure: shown(a.cash.left, ex), per: `after ${a.plan.tenureMonths} months, of a loan of ${shown(a.plan.amount as number, ex)}` };
   // Level but for the rounding in the last one: said as level, never as "falling" by a few rupees.
   const two = a.s.stretches, level = two.length === 2 && two[1].from === two[1].to && Math.abs(two[1].amount - two[0].amount) < two[0].amount * 0.001;

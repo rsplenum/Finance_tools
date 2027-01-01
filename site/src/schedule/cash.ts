@@ -36,7 +36,7 @@ export const TAKE_LIST = TAKES;
 export const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 const num = (s: string) => { const t = s.replace(/[,%\s]/g, ''); return t === '' || !/^-?\d*\.?\d+$/.test(t) ? NaN : Number(t); };
-const typedRow = (r: CashRow) => !!(r.amount.trim() || r.for.trim() || r.from.trim() || r.left.trim() || r.months.length);
+export const typedRow = (r: CashRow) => !!(r.amount.trim() || r.for.trim() || r.from.trim() || r.left.trim() || r.months.length);
 
 /** The rows as the engine's sources, one for one with the rows typed; a start that cannot be known is NaN, so it is asked. */
 export function streamsOf(rows: CashRow[], holiday: number, tenure?: number): (Stream | undefined)[] {

@@ -75,5 +75,6 @@ export function choose(x: Facts, sets: Partial<Facts>, type?: string): Facts {
     if (mine && ['cash', 'rates', 'prepay', 'tenure', 'step'].includes(k)) continue;
     g[k] = v;
   }
-  return { ...(g as unknown as Facts), type };
+  // Only its own door asks for the loan itself: every other way starts from a loan amount.
+  return { ...(g as unknown as Facts), type, find: sets.find ?? '' };
 }

@@ -3,7 +3,7 @@
  * with its own result on this loan; and the answer drawn as the cash against what is paid. The figures are the engine's.
  */
 import { useMemo } from 'preact/hooks';
-import { cashIn, type CashWhat, type Take } from '../../../engine/cash';
+import { cashIn, streamAt, type CashWhat, type Take } from '../../../engine/cash';
 import { cashLimits, ownPrincipal } from '../../../engine/cash-ways';
 import { asPaid, isSchedule, repaymentSchedule, type Plan, type Schedule } from '../../../engine/schedule';
 import { inr } from '../../../engine/util';
@@ -81,11 +81,30 @@ function CashShape({ plan }: { plan: Plan }) {
   if (!at.length || !(top > 0)) return null;
   const none = at.slice(plan.holidayMonths ?? 0).filter((x) => x === 0).length, season = c!.streams.some((s) => s.what === 'season');
   return <figure data-testid="cash-shape" class="mt-6 max-w-[32rem]">
+    <Lanes plan={plan} />
     <figcaption class="text-sm text-ink-muted">Your cash per month over the loan, ₹{inr(top)} at the highest</figcaption>
     <svg aria-hidden="true" viewBox="0 0 100 40" preserveAspectRatio="none" class="mt-2 h-20 w-full"><Steps at={at} top={top} H={40} class="fill-good/15 stroke-good" /></svg>
     <div aria-hidden="true" class="flex justify-between border-t border-line pt-1 text-xs text-ink-muted"><span>Month 1</span><span>Month {T}</span></div>
     {none > 0 && !season && <p class="mt-2 text-sm text-ink">{none} of the {T! - (plan.holidayMonths ?? 0)} months after the moratorium have no cash yet. Add what comes in then, or the instalments of those months stay unpaid.</p>}
   </figure>;
+}
+/** One lane a source, on the loan's own months: when each is on and off, and where two overlap or none is there. A tap opens its row. */
+function Lanes({ plan }: { plan: Plan }) {
+  const T = plan.tenureMonths!, H = plan.holidayMonths ?? 0, c = plan.cash!, pc = (m: number) => (m * 100) / T;
+  if (c.streams.length < 2 && !H) return null;
+  return <div data-testid="cash-lanes" class="mb-6">
+    <p class="text-sm text-ink-muted">When each source is on</p>
+    <ul class="mt-2 grid gap-2">{c.streams.map((s, k) => { const end = s.what === 'once' ? s.from : Math.min(T, s.to ?? T), on = s.what === 'season' && plan.start
+      ? Array.from({ length: Math.max(0, end - s.from + 1) }, (_, i) => s.from + i).filter((m) => streamAt(s, m, plan.start) > 0) : undefined;
+      return <li key={k}><button type="button" data-testid={`cash-lane-${k}`} class="block w-full text-left" onClick={() => document.getElementById(`fld-cash-${k}-amount`)?.focus()}>
+        <span class="flex items-baseline justify-between gap-3 text-sm text-ink"><span class="min-w-0 truncate">{WHAT_WORDS[s.what].label}</span><span class="num shrink-0">₹{inr(s.amount)}{s.what === 'once' ? ' once' : ''}</span></span>
+        <span aria-hidden="true" class="relative mt-1 block h-3 w-full rounded-sm bg-ink/6">
+          {H > 0 && <span class="absolute inset-y-0 left-0 border-r border-dashed border-ink-muted" style={{ width: `${pc(H)}%` }} />}
+          {on && T <= 240 ? on.map((m) => <span key={m} class="absolute inset-y-0 bg-good/70" style={{ left: `${pc(m - 1)}%`, width: `${pc(1)}%` }} />)
+            : s.from <= T && <span class="absolute inset-y-0 rounded-sm bg-good/70" style={{ left: `${pc(s.from - 1)}%`, width: `max(3px, ${pc(end - s.from + 1)}%)` }} />}
+        </span></button></li>; })}</ul>
+    {H > 0 && <p class="mt-2 text-xs text-ink-muted">The dashed line is the end of the moratorium.</p>}
+  </div>;
 }
 /** A line in steps with its light fill, one value a column. */
 /** `late` begins the line where the cash does, so a moratorium shows no climb from nil. */

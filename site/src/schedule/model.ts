@@ -6,6 +6,8 @@
 import { parseAmount } from '../../../engine/parse';
 import { asPaid, compared, count, isSchedule, isLevel, repaymentSchedule, repaymentYears, tierAim, tierLargest, type Every, type Kind, type TierAim, tierTyped, type Need, type Plan, type Schedule, type TierLine, type TierSet } from '../../../engine/schedule';
 import { checkLargest, checkSchedule } from '../../../engine/schedule-check';
+import { holds } from '../../../engine/cash-most';
+import { findsMost, mostSaid, mostTake, type MostSaid } from './most';
 import { scheduleMisfits, type ScheduleMisfit } from '../../../engine/schedule-links';
 import { castWithTotal, sum } from '../../../engine/cast';
 import { inr, rs } from '../../../engine/util';
@@ -38,6 +40,8 @@ export interface Facts {
   rates: { at: string; rate: string }[];
   /** The cash for the loan (UX-124), a row a source; how the principal is taken from it; the cushion kept over each instalment, in %. */
   cash: CashRow[]; take: '' | Take; cover: string;
+  /** What is to be found from the cash: its instalments for a loan typed, or the largest loan it repays. */
+  find?: '' | 'most';
   /** The entry of the library the method came from (library.ts), for its name alone. */
   type?: string;
 }
@@ -175,6 +179,8 @@ export interface Answer {
   blocked: string[];
   /** Designed from the cash: whether it repays the loan, why not, the ways out and the stretches (cash.ts). */
   cash?: CashSaid;
+  /** From the cash with the loan left out: the largest loan, the ways of paying compared, each source’s part, what raises it (most.ts). */
+  cashMost?: MostSaid;
   /** Tiered: every tier's EMI, set or worked out, against its surplus, and what the surplus cannot repay (UX-19.2). */
   tiers?: Tiers;
   /** Tiered with the loan amount left empty: the largest loan the tiers repay (UX-20.13), the engine's. */
@@ -322,12 +328,21 @@ export const peakOf = (s: Schedule, plan: Plan): number | undefined => {
 const wantedByType = (f: Facts): Need | undefined => (f.type === 'rates' && f.rates.length && !f.rates.some((x) => x.at.trim() || x.rate.trim()) ? 'rates'
   : f.type === 'lumps' && f.prepay.length && !f.prepay.some((x) => x.at.trim() || x.amount.trim()) ? 'prepay' : undefined);
 
-export function answerOf(f: Facts): Answer | { needs: Need[]; plan: Plan } {
+export function answerOf(f: Facts): Answer | { needs: Need[]; plan: Plan; cashMost?: MostSaid } {
   const want = wantedByType(f), a = worked(f);
   return !want || ('needs' in a && a.needs.includes(want)) ? a : { needs: [...('needs' in a ? a.needs : []), want], plan: a.plan };
 }
-function worked(f: Facts): Answer | { needs: Need[]; plan: Plan } {
-  let plan = planOf(f), largest: number | undefined, more: string[] = [];
+function worked(f: Facts): Answer | { needs: Need[]; plan: Plan; cashMost?: MostSaid } {
+  let plan = planOf(f), largest: number | undefined, more: string[] = [], cashMost: MostSaid | undefined;
+  // The largest loan the cash repays: everything but the amount is asked first, then the amount is the engine's.
+  if (findsMost(f)) {
+    const take = mostTake(f), probe: Plan = { ...plan, amount: 1e5, runs: undefined, cash: { ...plan.cash!, take } }, tried = repaymentSchedule(probe);
+    if (!isSchedule(tried)) return { needs: tried.needs, plan: probe };
+    cashMost = mostSaid(probe, take);
+    if (!cashMost || !(cashMost.amount > 0)) return { needs: cashMost ? [] : ['cashRow'], plan: probe, ...(cashMost ? { cashMost } : {}) };
+    plan = { ...probe, amount: cashMost.amount }; largest = cashMost.amount;
+    if (!holds(plan)) more = ['the largest loan is not repaid within the cash'];
+  }
   // Tiered with the loan amount left empty (UX-20.13): the largest loan the tiers repay, each at its surplus or set EMI.
   if (plan.kind === 'tiered' && plan.amount === undefined) {
     const own = repaymentSchedule(plan), others = isSchedule(own) ? [] : own.needs.filter((x) => x !== 'amount' && x !== 'tierSet' && x !== 'tierSurplus' && x !== 'tierAmount' && x !== 'tierFree');
@@ -363,7 +378,7 @@ function worked(f: Facts): Answer | { needs: Need[]; plan: Plan } {
   const saves = c.prepaySaves !== undefined && c.prepaySaves >= 0.5
     ? `The lump sum${(plan.prepay?.length ?? 0) > 1 ? 's save' : ' saves'} ${shown(c.prepaySaves, exact)} of interest.` : undefined;
   const tiers = kind === 'tiered' ? tiersOf(s, plan, every) : undefined;
-  return { s, plan, every, kind, instalments, hero, ...(largest !== undefined ? { largest } : {}), ...(m ? { most: m.amount } : {}), ...(tiers ? { tiers } : {}), ...(kind === 'cash' ? { cash: cashSaid(plan, s) } : {}), ...(vsEmi ? { vsEmi } : {}), ...(saves ? { saves } : {}), notes, view: viewOf(s, plan, instalments), blocked };
+  return { s, plan, every, kind, instalments, hero, ...(largest !== undefined ? { largest } : {}), ...(m ? { most: m.amount } : {}), ...(tiers ? { tiers } : {}), ...(kind === 'cash' ? { cash: cashSaid(plan, s) } : {}), ...(cashMost ? { cashMost } : {}), ...(vsEmi ? { vsEmi } : {}), ...(saves ? { saves } : {}), notes, view: viewOf(s, plan, instalments), blocked };
 }
 
 /** The schedule as the loan's life picture takes it (site/src/dscr/Schedule.tsx, shared with the DSCR and the report). */
