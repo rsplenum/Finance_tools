@@ -15,8 +15,8 @@
  */
 import spoken from '../films/arthaganit.vtt?raw';
 
-/** What the voice says, a line each, from the timed script. */
-const lines = spoken.split(/\n\s*\n/).slice(1).map((cue) => cue.split('\n').slice(1).join(' ').trim()).filter(Boolean);
+/** What the voice says after the page's own lead, which is the film's opening word for word and stands just above it. */
+const lines = spoken.split(/\n\s*\n/).slice(1).map((cue) => cue.split('\n').slice(1).join(' ').trim()).filter(Boolean), rest = lines.slice(lines.findIndex((l) => /few simple questions\.$/.test(l)) + 1);
 const VERSION = 'v9', film = `/film/${VERSION}/arthaganit`;
 ---
 <div data-explainer class="explainer">
@@ -39,7 +39,7 @@ const VERSION = 'v9', film = `/film/${VERSION}/arthaganit`;
     </div>
   </div>
   <div id="explainer-words" class="sr-only">
-    <p>The film's words, in order:</p>
-    <ol>{lines.map((l) => <li>{l}</li>)}</ol>
+    <p>The film says “Meet Arthaganit”, then reads the lines above, and then says:</p>
+    <ol>{rest.map((l) => <li>{l}</li>)}</ol>
   </div>
 </div>

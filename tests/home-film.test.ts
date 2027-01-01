@@ -41,6 +41,9 @@ describe('the film’s files', () => {
     // A phone whose own settings turn captions on draws any subtitle file over the picture (Rahul, 01-01-2027).
     for (const f of ['site/src/home/Explainer.astro', 'site/src/home/Film.astro']) expect(read(f)).not.toMatch(/<track|\.vtt"/);
     expect(page).toMatch(/aria-describedby="explainer-words"/);
+    // The page's lead stands just above and is the film's opening word for word: the hidden text goes on from there, never twice.
+    expect(page).toMatch(/few simple questions/);
+    expect(page).toMatch(/\{rest\.map\(/);
     expect(page).not.toMatch(/autoplay/);
     const s = (t: string) => t.split(':').reduce((a, x) => a * 60 + Number(x), 0);
     const cues = [...read('site/src/films/arthaganit.vtt').matchAll(/(\S+) --> (\S+)/g)].map((m) => [s(m[1]), s(m[2])]);
