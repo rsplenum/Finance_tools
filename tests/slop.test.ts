@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error a plain ES module with no types
-import { ANSWER_LONG, ANSWER_PARA, KNOWN, PAPER_VOICE, SOURCE, addedStrings, answerNotes, flowText, pointSpaces, splitWord, branchStrings, bareRoomNights, brokenWords, bundleViolations, isWords, mixedPaise, newWords, pageCountViolations, paperVoiceHits, scriptQuestions, scriptStrings, serviceUnitHit, sourceLabels, sourceQuestions, slopViolations, sourceStrings, spaceBeforePoint, stackedPossessive, stalePages, stockHit, wordHits, workerViolations } from '../scripts/slop.mjs';
+import { ANSWER_LONG, ANSWER_PARA, KNOWN, PAPER_VOICE, SOURCE, addedStrings, answerNotes, flowText, pointSpaces, splitWord, branchStrings, bareRoomNights, brokenWords, bundleViolations, isWords, saidAloud, mixedPaise, newWords, pageCountViolations, paperVoiceHits, scriptQuestions, scriptStrings, serviceUnitHit, sourceLabels, sourceQuestions, slopViolations, sourceStrings, spaceBeforePoint, stackedPossessive, stalePages, stockHit, wordHits, workerViolations } from '../scripts/slop.mjs';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -239,6 +239,15 @@ describe('house idioms (SLOP3, O20) and the Worker (O21)', () => {
     for (const s of ['An instalment is paid in every month, the thinnest one too.', 'You then see what would close the rest.']) expect(run('/repayment-schedule/', `<p>${s}</p>`).join(), s).toMatch(/house idiom/);
     for (const s of ['You pay the same instalment every month, even in your weakest one.', 'We then show how to repay the rest.', 'The thinnest slab is 100 mm.']) expect(run('/repayment-schedule/', `<p>${s}</p>`).join(), s).not.toMatch(/house idiom/);
   });
+  it('leaves a film’s recorded words as they were said, and still reads the page around them', () => {
+    const said = '<ol data-said><li>Then come the ways to mend it.</li></ol>';
+    expect(run('/x/', `<p>Project reports for a bank loan.</p>${said}`).join()).not.toMatch(/house idiom/);
+    expect(run('/x/', `<p>Here are the ways to mend it.</p>${said}`).join()).toMatch(/house idiom/);
+    expect(run('/x/', '<ol data-said><li>A seamless report.</li></ol>').join()).toMatch(/stock phrase/);
+    const hit = '"mend it" in "the ways to mend it": a house idiom, not a plain word';
+    expect([saidAloud('site/src/films/one-thread.json', hit), saidAloud('site/src/words.ts', hit), saidAloud('site/src/films/one-thread.json', '"seamless": a stock phrase')]).toEqual([true, false, false]);
+  });
+
   it('finds Gate 2’s house idioms, and passes the plain words in their place', () => {
     const said = (t: string) => run('/x/', `<p>${t}</p>`).join();
     for (const s of ['The household sum over ten years.', 'What would bring a short case up to them.', 'More than the trade itself locks up.', 'Its suppliers carry the rest of that.', 'Any case where the books are read closely.', 'The firm looks comfortable at two.', 'Tap a row to stop the calculator there.',

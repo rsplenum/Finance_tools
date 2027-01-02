@@ -1,0 +1,25 @@
+{
+  "seconds": 121,
+  "sound": true,
+  "width": 1600,
+  "height": 900,
+  "tall": { "width": 720, "height": 1280 },
+  "lines": [
+    { "text": "A project report is sewn with one thread. Every figure in it is tied to every other. Pull one, and they all move." },
+    { "text": "Take a small unit that will stitch school uniforms. Its owner needs ₹14,00,000 from the bank." },
+    { "text": "Arthaganit asks what the owner already knows: what the machines cost (₹16,00,000), how many shirts they will make (2,000 per month) and what a shirt sells for (₹280)." },
+    { "text": "Where the owner is not sure, it chalks in a figure and writes the reason beside it. The interest rate, for example, is 9.36% p.a.: RBI’s repo rate of 6.00%, plus 3.36 percentage points, which is how much more than the repo rate banks charged on average for new MSME loans. Keep it, or rub it out and put your own." },
+    { "text": "Skip a question, and it will not guess. It keeps the gap open until you come back." },
+    { "text": "Then the answers are cut into cloth. What the project costs (₹21,92,099) and where the money comes from (₹14,00,000 from the bank and ₹7,92,099 from the owner) match to the last rupee." },
+    { "text": "Sales, profit, cash and the balance sheet follow. Each piece is sewn to the one before it." },
+    { "text": "Now it does what the bank will do. It pulls on the seam where the loan is joined to the business, with one stitch for each EMI." },
+    { "text": "The owner wants to clear the loan in 2 years, at an EMI of ₹72,535. In the first year, 2027-28, the business has money for 10 EMIs (it has ₹7,56,605), and 12 EMIs are due (they come to ₹8,70,417). Stitches 11 and 12 snap, and the seam tears open." },
+    { "text": "A report that tears is not handed over. You are shown where it gives way, in the first year, and by how much: it is ₹1,13,812 short. It misses 3 of the 8 benchmarks that a bank tests: current ratio, average DSCR and lowest DSCR." },
+    { "text": "Then come the ways to mend it. Borrow less: ₹7,45,000 instead of ₹14,00,000. Start repaying later: after 18 months instead of 3, so the loan runs for 39 months instead of 24. Take longer to repay: 60 months instead of 24. Or make and sell more: use 74.1% of the plant’s capacity in the first year instead of 60%, or build a larger plant, for 2,470 shirts and 1,729 trousers per month. Each one is worked out in full, and each is enough by itself. The choice is yours." },
+    { "text": "The owner takes 5 years instead of 2. There are more stitches, and less strain on each: the EMI falls to ₹30,519. The first year now has money for 24 EMIs, and 12 are due (they come to ₹3,66,225). The seam holds, and all 8 benchmarks are met." },
+    { "text": "The change runs down the thread, through every page." },
+    { "text": "A good tailor will show you the back. Here, every figure is worked out twice, by two separate methods, and shown only when the two agree." },
+    { "text": "The report has 14 pages, ready for the bank to pull at, in PDF, Word and Excel." },
+    { "text": "Make yours at arthaganit.com." }
+  ]
+}

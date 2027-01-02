@@ -5,15 +5,18 @@
  * so it never covers the film. A film with sound plays it, since it starts only on a tap: Play the film, Pause while it plays (WCAG 2.2.2), Play again once it rests at its end on its
  * closing title (no endless loop). No words under it and no subtitles (Rahul, 26-11-2026 and 01-01-2027: the film says its
  * own); they stay as text for a screen reader, out of sight (WCAG 1.2.1). Without script the browser's own controls show.
+ * A film with a tall copy shows that one on a phone and the wide one from 40rem up; a phone turned on its side while it plays carries on in the other from the same second (film.ts).
  */
 import type { FilmFiles } from './films';
 
 interface Props { film: FilmFiles; name: string; wide?: boolean }
 const { film, name, wide = false } = Astro.props;
+const upright = film.height > film.width, twin = film.tall ? film.tall.id : film.id.endsWith('-tall') ? film.id.slice(0, -5) : undefined;
 const vid = `film-${film.id}`, text = `film-${film.id}-text`;
 ---
-<figure data-film={film.id} class:list={['m-0 w-full', wide ? 'mx-auto' : 'lg:max-w-[24rem]']}
-  style={wide ? `max-width:min(100%, calc((100svh - 12rem) * ${film.width} / ${film.height}))` : undefined}>
+{film.tall && <Astro.self film={film.tall} name={name} wide={wide} />}
+<figure data-film={film.id} data-film-twin={twin} class:list={['m-0 w-full', wide ? 'mx-auto' : 'lg:max-w-[24rem]', film.tall ? 'max-sm:hidden' : twin && 'sm:hidden']}
+  style={wide ? `max-width:min(100%, calc((100svh - ${upright ? '3.5rem' : '12rem'}) * ${film.width} / ${film.height}))` : undefined}>
     <video
       id={vid}
       data-film-video
@@ -48,7 +51,7 @@ const vid = `film-${film.id}`, text = `film-${film.id}-text`;
   </div>
   <div id={text} class="sr-only">
     <p>The film's words, in order:</p>
-    <ol>{film.lines.map((l) => <li>{l}</li>)}</ol>
+    <ol data-said>{film.lines.map((l) => <li>{l}</li>)}</ol>
   </div>
 </figure>
 <script>import { film } from './film'; film();</script>

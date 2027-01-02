@@ -30,5 +30,13 @@ function wire(box: HTMLElement) {
   });
   // A tap on the film itself does what the button does.
   v.addEventListener('click', () => b.click());
+  // A phone turned on its side shows the film's other shape: it carries on there, from the same second.
+  const twin = box.dataset.filmTwin && document.querySelector<HTMLVideoElement>(`[data-film="${box.dataset.filmTwin}"] [data-film-video]`);
+  if (twin) new ResizeObserver(() => {
+    if (box.offsetWidth || v.paused || v.ended) return;
+    v.pause();
+    twin.currentTime = v.currentTime;
+    twin.play().catch(() => {});
+  }).observe(box);
   show();
 }
