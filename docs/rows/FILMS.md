@@ -12,7 +12,7 @@ One film a session, each on its own branch. The rows and their order are in `doc
 2. **Rahul looks.** If they don’t like it, the next draft is a new idea, not a repair.
 3. **The good, the bad and the ugly.** Once they like one, someone who did not make it goes through it four moments a second with `docs/lessons/films.md` and skill `film-craft` open, and writes three lists. *Good*: what must not be touched. *Bad*: what does not land, and why. *Ugly*: what would embarrass us, such as a figure that disagrees with its neighbour, a word cut off, a thing drawn twice. Then the bad and the ugly are fixed, and the good is checked again at the end.
 4. **The sound.** Rahul gets the script and the voice card, and records it. We make the music. The pictures are then timed to the recording.
-5. **Handover.** A film in 16:9 and in 9:16, a cover picture for each, and the title and the few lines that go with each post (skill `plain-finance-copy`). The film goes on its tool’s page; Rahul posts the rest.
+5. **Handover.** A film in 16:9 and in 9:16, a cover picture for each, and the title and the few lines that go with each post (skill `plain-finance-copy`). The film goes on its tool’s page, the tall copy for phones and the wide one for every wider screen; Rahul posts the rest. “One thread” shows how: `docs/rows/film-report/POSTS.md`.
 
 ## The places already taken
 

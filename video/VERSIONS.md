@@ -16,6 +16,7 @@ One voice, one script, one music (64.9 seconds); each version is a new set of pi
 | Film | The pictures | Made by | Files |
 |---|---|---|---|
 | The DSCR’s first, November 2026 | The tool’s own pages on a phone | `scripts/film1-clip.mjs` | `site/public/film/dscr.mp4`, `.webm`; kept, on no page now |
+| The project report’s “One thread”, 02-01-2027, on `/project-report/` | A tailor’s cutting table: a report cut from cloth and sewn with one red thread, and the seam at the loan that the bank pulls | `src/thread/`, `scripts/thread-film.mjs` (`--cover` draws the cover); figures `scripts/thread-case.ts` | `site/public/film/one-thread.mp4`, `.webp`, and the tall copy a phone plays, `one-thread-tall.mp4`, `.webp`; Rahul’s own recording, 121 seconds (words in `scripts/voiceover-report.txt`); covers and posts in `docs/rows/film-report/` |
 | The DSCR’s “The bridge”, 01-01-2027, on `/dscr/` | A loan as a bridge: a pier for each year’s cash, the road where the bank asks for it, the loan driven over it | `src/dots/films/dscr.ts`, `scripts/dots.mjs` | `site/public/film/dscr-bridge.mp4`, `-small.mp4`, `.webp`; Rahul’s second recording, 88 seconds (words in `scripts/voiceover-dscr.txt`) over “Gimme that Groove!” (Michael Ramir C., Mixkit 872), placed by `scripts/sound.mjs` from `src/dots/films/dscr-sound.json` and mixed by `scripts/mix.mjs` |
 
 Each home film opens by itself at `arthaganit.com/film/<version>/arthaganit.mp4`.

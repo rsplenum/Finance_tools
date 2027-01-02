@@ -300,6 +300,10 @@ export const IDIOM = [
 const SEAL_TRADE = /\bsealed (?:and (?:coded|fixed)|(?:[\w-]+ )?(?:floor|packs?|packets?|pouch(?:es)?|bags?|tins?|cans?|bottles?|cartons?))|\b(?:edges|joints|fabricated,) sealed\b/i;
 /** Someone's own words in curly quotes (Rahul's, a scheme's) are theirs, not ours: an idiom inside them passes. */
 const QUOTED = /“[^”]*”/g;
+/** A film's recorded words, written out for a screen reader (`data-said`, home/Film.astro): a recording is never re-worded (UX-121), so rule 12 passes them by. Every other rule still reads them. */
+const SAID = /<ol data-said[^>]*>[\s\S]*?<\/ol>/g;
+/** The same words in their own file, which `--new` reads. */
+export const saidAloud = (file, hit) => /^site\/src\/films\/[\w-]+\.json$/.test(file) && hit.includes(': a house idiom');
 
 /**
  * How a rate or an amount is said on a screen (Rahul, 29-12-2026, D-UX-464, skill plain-finance-copy Rule C): an interest
@@ -556,7 +560,8 @@ export function slopViolations(pages) {
     // in the text, the title and description, the Open Graph fields and the attributes' words.
     const labels = attrsOf(main);
     for (const [where, s] of [['its text', body], ['its title or description', head], ['its Open Graph fields', ogOf(html)], ['its labels (aria-label, title, alt, placeholder)', labels]]) {
-      for (const h of wordHits(s, where)) v.push(`${path}: ${h}`);
+      const ours = where === 'its text' && main.includes('<ol data-said') ? wordHits(text(main.replace(SAID, ' ')), where) : null;
+      for (const h of wordHits(s, where)) if (!ours || !h.includes(': a house idiom') || ours.includes(h)) v.push(`${path}: ${h}`);
     }
     if (!RATE_SKIP.includes(path)) for (const h of rateHits(main).slice(0, 5)) v.push(`${path}: "${cut(h, 60)}": a rate is "p.a." or "per year"; a label is "Annual fee", "Monthly EMI" or "per month" (skill plain-finance-copy, Rule C)`);
     // Punctuation as a reader and a crawler meet it: no space before a comma or a full stop, no word split into letters.
@@ -992,7 +997,7 @@ export function newWords(cwd, { mark = false } = {}) {
     writeFileSync(readPath(cwd), JSON.stringify([...seen]));
     return { code: 0, out: `slop --new: ${items.length} new string${items.length === 1 ? '' : 's'} marked as read by the slop-reader` };
   }
-  const hits = items.flatMap(({ file, s }) => [...wordHits(s, `"${cut(s)}"`, RS_SCRIPT), ...plainHits(s)].map((h) => `${file}: ${h}`));
+  const hits = items.flatMap(({ file, s }) => [...wordHits(s, `"${cut(s)}"`, RS_SCRIPT), ...plainHits(s)].filter((h) => !saidAloud(file, h)).map((h) => `${file}: ${h}`));
   const unread = items.filter(({ s }) => !seen.has(digest(s)));
   const lines = [];
   if (hits.length) lines.push(`marks the rules find in the new strings (rewrite each):`, ...hits.map((h) => `- ${h}`));

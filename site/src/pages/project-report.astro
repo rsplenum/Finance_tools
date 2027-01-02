@@ -1,18 +1,30 @@
 ---
 import Base from '../Base.astro';
 import PayBack from '../PayBack.astro';
+import Film from '../home/Film.astro';
+import { filmFor } from '../home/films';
 import { draftKey } from '../fields';
 import { ReportCalculator } from '../report/Report';
 import { HUBS, hubLinks } from '../seo/catalog';
 
 // The hub of the project report's question pages (SEO2b+, the plan's test 4): each a case worked by this engine, linked from here and the site map.
 const guides = hubLinks(HUBS.report.path);
+const film = filmFor('one-thread');
 ---
 <Base name="Project report" title="Project report for a bank loan" description="A project report for a bank term loan with working capital: cost and finance, projected profit and loss, balance sheet and cash flow, DSCR, break-even and ratios." app look="new">
   <PayBack slot="head" tool="report" draft={draftKey('report')} />
   <div data-tool data-measure="workbench" class="mx-auto max-w-3xl px-4 pt-2 pb-4 sm:px-8 sm:pt-3 lg:max-w-[var(--page-w)] lg:px-[var(--page-x,3.5rem)]">
   <ReportCalculator client:load />
   </div>
+  {film && (
+    <section aria-labelledby="film" class="mx-auto mt-12 max-w-3xl px-4 sm:px-8 lg:grid lg:max-w-[var(--page-w)] lg:grid-cols-[minmax(0,1fr)_minmax(0,2.4fr)] lg:gap-10 lg:px-[var(--page-x,3.5rem)]">
+      <div>
+        <h2 id="film" class="text-balance text-title font-semibold text-ink">See how it works in 2 minutes</h2>
+        <p class="mt-2 mb-5 text-pretty text-ink-muted">In the film, a small unit that stitches school uniforms needs a loan of ₹14,00,000. If it repays the loan in 2 years, it has money for only 10 of the 12 EMIs due in the first year. The film shows what the owner can change so that every EMI is paid. It also shows the report that goes to the bank. A voice explains each step, and the same words appear on the screen.</p>
+      </div>
+      <Film film={film} name="The project report" wide />
+    </section>
+  )}
   <nav aria-labelledby="guides" class="mx-auto mt-12 max-w-3xl px-4 pb-16 sm:px-8 lg:max-w-[var(--page-w)] lg:px-[var(--page-x,3.5rem)]">
     <h2 id="guides" class="text-title font-semibold text-ink">Project report guides, each with a worked example</h2>
     <ul class="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
