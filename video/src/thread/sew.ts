@@ -16,13 +16,13 @@ function glyph(ch: string, size: number, weight: number, pitch: number, face: st
   glyphs.set(key, { x0: 0, y0: 0, spans }); return spans;
 }
 export function width(text: string, size: number, weight = 600, face = FACE): number { const c = ctx(); c.setTransform(1, 0, 0, 1, 0, 0); c.font = `${weight} 100px ${face}`; return c.measureText(text).width * size / 100; }
-export interface WordsOpt { size: number; c: string; at: number; dur?: number; out?: number; weight?: number; align?: 'left' | 'right' | 'center'; pitch?: number; face?: string; up?: number }
+export interface WordsOpt { size: number; c: string; at: number; dur?: number; out?: number; weight?: number; align?: 'left' | 'right' | 'center'; pitch?: number; face?: string; up?: number; bar?: [number, number, number] }
 /** A line of sewn words; x, y is the start of its base line. */
 export function words(text: string, x: number, y: number, o: WordsOpt): Stitch[] {
   const wt = o.weight ?? 600, face = o.face ?? FACE, pitch = o.pitch ?? Math.max(0.021, o.size * 0.031), W = width(text, o.size, wt, face), x0 = o.align === 'right' ? x - W : o.align === 'center' ? x - W / 2 : x, out: Stitch[] = [];
   let all = 0; const parts = [...text].map((ch, i) => { const s = ch === ' ' ? [] : glyph(ch, o.size, wt, pitch, face); all += s.length; return { s, dx: width([...text].slice(0, i).join(''), o.size, wt, face) }; });
   let k = 0; const dur = o.dur ?? 1; for (const p of parts) for (const s of p.s) out.push({ ax: x0 + p.dx + s[0], ay: y + s[1], bx: x0 + p.dx + s[2], by: y + s[3], w: pitch * 1.34, c: o.c, at: o.at + dur * (k++ / Math.max(1, all)), up: o.up ?? 0.55, ...(o.out === undefined ? {} : { out: o.out }) });
-  if (out[0]) out[0] = { ...out[0], txt: { text, x0, x1: x0 + W, y0: y - o.size * 0.08, y1: y + o.size * 0.72, at: o.at, end: o.at + dur, ...(o.out === undefined ? {} : { out: o.out }) } };
+  if (out[0]) out[0] = { ...out[0], txt: { text, x0, x1: x0 + W, y0: y - o.size * 0.08, y1: y + o.size * 0.72, at: o.at, end: o.at + dur, ...(o.bar ? { bar: o.bar } : {}), ...(o.out === undefined ? {} : { out: o.out }) } };
   return out;
 }
 /** A running stitch along a line of points: on top, under, on top. */

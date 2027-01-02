@@ -47,4 +47,4 @@ Fourteen pages, ready for the bank to pull at. In PDF, Word and Excel.
 Make yours at अर्थगणित dot com.
 ----------------------------------------------------------------
 
-Each thought stands on its own line with a blank line after it, so the voice rests there. The film is timed to Rahul’s take: 312 words in 88.8 seconds as it came, about 211 words a minute, every word kept at its own speed. Only the rests between phrases are longer where a figure has to be read (`video/scripts/thread-times.mjs`).
+Each thought stands on its own line with a blank line after it, so the voice rests there. The film is timed to Rahul’s take: 312 words in 88.8 seconds as it came, about 211 words a minute, every word kept at its own speed. Only the rests between phrases are longer where a figure has to be read, and at the tear and the mend; one stray half-syllable after "ten EMIs" is cut (`video/scripts/thread-times.mjs`).

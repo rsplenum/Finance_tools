@@ -30,6 +30,8 @@ Everything here comes from two films: the home film (versions 5 to 9) and the DS
 - **Let the film read its own words.** Stills by eye passed a heading cut in half and a caption across a figure (UX-136). `thread-film.mjs --audit` reads every written line 8 times a second and names one under the captions, one cut by the edge, two on top of each other and one with a prop lying over it. Give the next film the same. A prop that lies on rippling cloth must ride the same wave, or the cloth rises through it (the tape measure had a hole).
 - **A figure must agree with what stands beside it.** The average said 1.69 and the rows shown made 1.78 (UX-133). A viewer with a calculator finds it, so the film’s figures are added up as they are shown, not only read from the engine.
 - **A missing fact is never shown as ₹0**, even when a review asks for it (UX-130).
+- **Not touching is not enough; ask for a gap.** Five figures over five bars passed the overlap check and still read as one (UX-137). The audit now asks for 4 px between them and to the seam.
+- **A landing that overshoots goes through the table.** The PDF’s pages dipped under it for some frames and looked smudged. Ease to the surface, never past it.
 
 ## The voice and the music
 
@@ -38,6 +40,9 @@ Everything here comes from two films: the home film (versions 5 to 9) and the DS
 - **Pictures follow the finished sound, never the plan for it.** Every line in the DSCR film lay about 0.4 seconds earlier than its sheet said, so words came late. Measure the file the film carries (UX-134; `docs/GOTCHAS.md`, `sound.mjs`).
 - **Music is chosen by ear, and heard.** The first track was chosen from its description and mixed so low that the film felt silent: "The music is very boring" (UX-132). Make two or three, let Rahul choose, and let the music up where nobody speaks.
 - **Lyria leaves silence at both ends.** The trial of 01-01-2027 began with 2.5 silent seconds, though its brief asked for the first beat at once. It kept the length, the turn in the middle and the return where they were asked for. `music.mjs` prints the first sound; cut to it.
+- **A mix needs its own rise and fall.** Draft 2’s music went through one-pass `loudnorm`, which presses every second to one loudness; Rahul heard it as "flat uniform rhythm" (UX-137). Give the music a fixed gain and draw its loudness by hand from the story: thin under the pull, silence at the tear, warm at the answer. Uneven rests do as much: the longest go after the line that hurts and the line that heals.
+- **A heavy sound goes after the word, never on it.** The first heavier tear covered "Twelve fall due." Let Whisper read the finished mix, not only the voice.
+- **Listen to where each cut ends.** A voice take can hold a stray half-syllable after a word ("ten EMIs-it"); a scan of each piece’s last 200 ms finds it.
 
 ## Working with a review
 
