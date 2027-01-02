@@ -2696,6 +2696,11 @@
           "where": "the home loan sliders: Prepare my report glides to the walk, or jumps under reduced motion, through still()"
         },
         {
+          "file": "site/src/estimate/Drawn.tsx",
+          "kind": "copy",
+          "where": "the estimate’s plan: after a swap the broken rules and the buttons glide into view, or jump under reduced motion, through still()"
+        },
+        {
           "file": "site/src/eligibility/Eligibility.tsx",
           "kind": "copy",
           "where": "the eligibility walk: Back to the calculator glides, or jumps under reduced motion, through still()"

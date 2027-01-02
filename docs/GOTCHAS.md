@@ -592,6 +592,14 @@ Traps met in earlier sessions, moved out of `docs/HANDOFF.md` on 04-10-2026 so t
 - **A check that rounds down a sum needs the engine's own allowance** (30-12-2026, ELIG-BOOST): the eligibility's check floored the loan with no `+ 1e-9` where the engine had it, so an income of ₹1,00,000 and EMIs of ₹24,000 (a loan of exactly ₹32,00,000) read a hair under and the page held back a right answer. Random cases never met it; round figures, the ones people type, did. Sweep round salaries and EMIs, not only random ones, after a change to the room.
 - **A list built from `min` to `max` in fixed steps freezes the page on a mistyped figure** (30-12-2026, ELIG-BOOST): the co-applicant slider moved in ₹1,000 up to twice the income, so an income of fifteen digits asked for billions of stops. Cap the count and widen the step (`stops` in `site/src/eligibility/Deck.tsx`). `npm run ship` does not run the extreme-case walk: after adding a slider or a box, run `npm run edge -- /<tool>/` (about a minute).
 
+## UX-138 (02-01-2027): the plan, full screen and after a swap
+
+- **A CSS outline on an element inside an SVG is drawn in the drawing's own units.** `outline: 2px` on a room was two metres wide and filled it with blue. `.pad`'s focus rule leaves out `[data-plan] *`; a room has its own ring.
+- **`max-height: 78dvh` on a drawing leaves no room for the words under it.** Make the dialog a column and let the drawing take what is left (`FILL`, `ROOMY` in `Drawn.tsx`), with a least height so a phone held sideways still shows a plan.
+- **`display: flex` on a `<dialog>` shows it while closed**: write `open:flex`.
+- **A pinned card with round corners lets the page show beside it.** `.officer-bar[data-stuck]` paints edge to edge with `border-image … / 0 100vw`, which takes no room and no clicks.
+- **Letter widths by class (wide, thin, the rest) were up to a quarter out**, enough to put a point on a name. `LETTER` in `drawing.ts` holds Inter's own; it moves points on a screen only, never in a paper.
+
 ## UX-137 (02-01-2027): the estimate's polish on the desk
 
 - **The notepad strips every list's indent and bullet, so a bulleted list moved into it hangs its marks off the edge**: what is drawn there by another part wraps in `data-drawn`, which both resets in `site/src/desk/notepad.css` (margins, then lists) leave alone.

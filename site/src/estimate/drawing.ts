@@ -141,26 +141,32 @@ const onSwing = ([H, T, J]: Swing, x: number, y: number, r: number) => {
   return u > -r && v > -r && u < w + r && v < w + r && (Math.abs(Math.hypot(u, v) - w) < r || v < r);
 };
 
-/** A label's drawn width in ems, near enough to clear it: a wide letter, a thin one, the rest. */
-const wideOf = (s: string) => [...s].reduce((n, c) => n + (/[mwMW]/.test(c) ? 0.88 : /[ijlt1 .,]/.test(c) ? 0.33 : 0.58), 0);
+/** Inter's own letter widths in hundredths of an em at the names' weight, as the browser draws them (figures all one width). */
+const LETTER: Record<string, number> = { A: 69, B: 64, C: 72, D: 70, E: 60, F: 57, G: 73, H: 71, I: 25, J: 55, K: 67, L: 55, M: 88, N: 72, O: 75, P: 63, Q: 75, R: 64, S: 64, T: 63, U: 70, V: 69, W: 98, X: 68, Y: 67, Z: 63,
+  a: 54, b: 59, c: 54, d: 59, e: 55, f: 35, g: 59, h: 57, i: 23, j: 23, k: 54, l: 23, m: 87, n: 57, o: 57, p: 59, q: 59, r: 36, s: 50, t: 35, u: 57, v: 54, w: 80, x: 53, y: 54, z: 51, ' ': 28, '.': 27, ',': 27 };
+/** A label's drawn width in ems; a figure, a sign or a letter not listed is 0.64. */
+const wideOf = (s: string) => [...s].reduce((n, c) => n + (LETTER[c] ?? 64), 0) / 100;
 
 /**
- * A room's points moved the least that clears its name, a door's swing and one another: along their own wall, a little closer
- * to the name if need be, and to another wall only where the name fills theirs. The count stays the rule's.
+ * A room's points moved the least that stands each clear of its name, a door's swing and one another: along their own wall,
+ * or to another where the name fills theirs; a room too small for that takes the clearest place there is. The distance is
+ * to the letters themselves, corner to corner, so a point never crowds a line's end either. The count stays the rule's.
  */
 function dotsClear(dots: Mark[], ls: Mark[], swings: Swing[], b: Box, px: number): Mark[] {
   type At = { x: number; y: number };
   const d = 7 / px, x0 = b.x + d, x1 = b.x + b.w - d, y0 = b.y + d, y1 = b.y + b.h - d, put: At[] = [];
-  const clear = (p: At, gap: number) => !ls.some((m) => m.t === 'text' && Math.abs(p.x - m.x) < (wideOf(m.text) * m.s) / 2 + gap / px && p.y > m.y - 0.8 * m.s - (gap - 1) / px && p.y < m.y + 0.2 * m.s + (gap - 2) / px)
-    && !swings.some((s) => onSwing(s, p.x, p.y, 3 / px)) && put.every((q) => Math.hypot(q.x - p.x, q.y - p.y) > 8 / px);
+  const words = ls.flatMap((m) => (m.t === 'text' ? [{ x: m.x, half: (wideOf(m.text) * m.s) / 2, top: m.y - 0.75 * m.s, foot: m.y + 0.2 * m.s }] : []));
+  /** How far a point's middle stands from the nearest letters, in CSS pixels. */
+  const off = (p: At) => Math.min(...words.map((t) => Math.hypot(Math.max(0, Math.abs(p.x - t.x) - t.half), Math.max(0, t.top - p.y, p.y - t.foot)))) * px;
+  const free = (p: At) => !swings.some((s) => onSwing(s, p.x, p.y, 3 / px)) && put.every((q) => Math.hypot(q.x - p.x, q.y - p.y) > 8 / px);
   // Every place round the walls, a pixel apart.
   const n = Math.max(1, Math.ceil(Math.max(x1 - x0, y1 - y0) * px)), ks = Array.from({ length: n + 1 }, (_, i) => i / n);
   const round = ks.flatMap((k): At[] => [{ x: x0 + k * (x1 - x0), y: y0 }, { x: x0 + k * (x1 - x0), y: y1 }, { x: x0, y: y0 + k * (y1 - y0) }, { x: x1, y: y0 + k * (y1 - y0) }]);
   return dots.map((m) => {
     if (m.t !== 'circle') return m;
     const far = (q: At) => Math.hypot(q.x - m.x, q.y - m.y), same = (p: number, q: number) => Math.abs(p - q) < EPS;
-    const near = [{ x: m.x, y: m.y }, ...round].sort((p, q) => far(p) - far(q)), own = near.filter((p) => same(p.x, m.x) || same(p.y, m.y));
-    const at = [[own, 4], [own, 2.5], [near, 4], [near, 2.5]].reduce<At | undefined>((got, [ps, gap]) => got ?? (ps as At[]).find((p) => clear(p, gap as number)), undefined) ?? { x: m.x, y: m.y };
+    const near = [{ x: m.x, y: m.y }, ...round].sort((p, q) => far(p) - far(q)).filter(free), own = near.filter((p) => same(p.x, m.x) || same(p.y, m.y));
+    const at = own.find((p) => off(p) >= 7) ?? near.find((p) => off(p) >= 7) ?? near.reduce<At>((a, p) => (off(p) > off(a) + 0.25 ? p : a), near[0] ?? { x: m.x, y: m.y });
     put.push(at);
     return { ...m, ...at };
   });

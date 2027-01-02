@@ -30,7 +30,8 @@
 /* Never the report's own: its pages are set by doc/sheets.css alone (UX-100). */
 .pad :is(p, ul, ol, dl, h3):where(:not(.sheet *, [data-drawn] *)) { margin: 0; }
 .pad :is(ul, ol):where(:not(.sheet *, [data-drawn] *)) { padding: 0; list-style: none; }
-.pad :is(button, select, a, summary, [tabindex]):focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+/* Not a room on the plan: an outline there is drawn in metres, and filled it with blue; it has a ring of its own. */
+.pad :is(button, select, a, summary, [tabindex]:not([data-plan] *)):focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 
 /* The tabs: the page in hand is one surface with its tab. */
 .pad-tabs { display: flex; flex: none; border-bottom: 1px solid var(--line); background: color-mix(in oklch, var(--ink) 4%, var(--pad-bg)); }
@@ -224,14 +225,18 @@ button.pad-row:hover > .pad-opens { color: var(--ink); }
   .builder:has(.pad) { min-height: calc(100svh + 10.5rem); }
 }
 .officer-bar { position: sticky; top: var(--pin, 0px); z-index: 20; margin: 0.5rem 0 0.75rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-control); overflow: hidden; }
+/* Pinned, it is the head of the page: one opaque strip from edge to edge over a hairline, so what scrolls under it shows
+   neither beside it nor round its corners (UX-138.4). Painted past its box by the border's image, which takes no room. */
+.officer-bar[data-stuck] { border-image: linear-gradient(to top, var(--strip-edge, var(--line)) 1px, var(--strip, var(--surface)) 1px) fill 0 / 0 / 0 100vw; }
 .officer-bar button { display: flex; align-items: center; gap: 0.625rem; width: 100%; min-height: 3.25rem; padding: 0.25rem 0.5rem 0.25rem 0.75rem; border: 0; background: none; color: var(--ink); font-size: 0.875rem; font-weight: 500; line-height: 1.25; text-align: left; cursor: pointer; touch-action: pan-x; }
 .officer-bar .officer-says { font-size: 0.8125rem; letter-spacing: -0.005em; }
 .officer-bar button:focus-visible { outline: 2px solid var(--focus); outline-offset: -3px; }
 .officer-says { display: flex; flex: 1; align-items: center; gap: 0.5rem; min-width: 0; font-variant-numeric: tabular-nums; text-wrap: balance; }
 .officer-mark { flex: none; }
 .officer-pull { display: flex; flex: none; align-items: center; justify-content: center; gap: 0.25rem; min-width: 2.25rem; height: 1.75rem; padding: 0 0.625rem; font-size: 0.8125rem; border-radius: 999px; background: color-mix(in oklch, var(--ink) 8%, transparent); }
-.officer-bar[data-tone='ask'] { border-color: var(--warn); background: color-mix(in oklab, var(--marigold) 24%, var(--canvas)); }
-.officer-bar[data-tone='stop'] { border-color: var(--bad); background: color-mix(in oklch, var(--bad) 13%, var(--canvas)); }
+.officer-bar[data-tone='ask'] { --strip: color-mix(in oklab, var(--marigold) 24%, var(--canvas)); --strip-edge: var(--warn); }
+.officer-bar[data-tone='stop'] { --strip: color-mix(in oklch, var(--bad) 13%, var(--canvas)); --strip-edge: var(--bad); }
+.officer-bar[data-tone] { border-color: var(--strip-edge); background: var(--strip); }
 .officer-bar[data-tone='ask'] .officer-mark { color: var(--warn); }
 .officer-bar[data-tone='stop'] .officer-mark { color: var(--bad); }
 .officer-cover { display: block; flex: none; width: 1.875rem; }

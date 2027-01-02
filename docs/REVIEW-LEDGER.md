@@ -31,6 +31,16 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-138 (02-01-2027), the construction estimate’s last polish before merge (PR #736).** “Final surgical polish pass … Keep `engine/` untouched and all 73 bank papers (273 files) byte-identical.” Pictures: `docs/rows/desk-est/fit-*.jpg`.
+
+| # | In Rahul’s words | Seen before | Answer | Skill | State |
+|---|---|---|---|---|---|
+| 1 | “`▲ This layout breaks a rule:` sits on the very bottom pixel edge of the Full-screen modal (and the post-swap `At a glance` pane)”; “so the rule explanation and any action pills beneath it are never half-sliced” | **again** (UX-137.3) | Full screen is a column: the drawing takes the height its words leave, so the hint, the whole list and the buttons show with no scroll. At a glance (and a phone held sideways) scrolls the list and its buttons whole into view after a swap, a move or a tap. The selected room’s own focus outline filled it with blue after a swap by keys; gone | walk-and-space, smooth-flow | for Rahul |
+| 2 | “the red planning-rule warning … still has its bullet hanging out in the left margin at the 390 px screen edge” | **again** (UX-137.6) | The dot is drawn in the line’s own first column, under the triangle and over the key’s point, so no browser’s own list marker decides where it stands | walk-and-space | for Rahul |
+| 3 | “dots no longer land on top of `19 × 6 ft` or `Kitchen` labels on 390 px screens”; the clearer mouse and keyboard hint | **again** (UX-137.4) | A point keeps 7 px from the letters, by Inter’s own letter widths, on every floor; the hint is in Rahul’s words, with a mouse only | home-plan, plain-finance-copy | for Rahul |
+| 4 | “Give the mobile sticky `About ₹12.5 lakh` header container a clean opaque surface background” | **again** (UX-137.4, “abruptly chopped”) | Pinned, the bar is one opaque strip from edge to edge over a hairline, its amber or red tone with it; at rest it stays a card. Shared: every desk | walk-and-space | for Rahul |
+| 5 | “Add a regression test on the 4-bedroom multi-floor case”; “Extend your exact text-width electrical-dot collision test” |  | `tests/drawing.test.ts`: every floor of the 2, 4 and 5-storey houses by exact letter widths. `scripts/plan-fit.mjs` (in `npm run smoke`): the built page at 360, 390 and 1440 px, for points, bullets, and the rules and buttons after a swap; the old files fail it eleven times |  | done |
+
 **UX-137 (02-01-2027), the construction estimate’s polish before merge (PR #736).** “Surgical polish pass … Keep all 73 issued bank papers byte-identical and do NOT touch `engine/` math.” Pictures: `docs/rows/desk-est/polish-*.jpg`. `npm run check-papers`: all 273 files the same as main; nothing in `engine/` changed.
 
 | # | In Rahul’s words | Seen before | Answer | Skill | State |

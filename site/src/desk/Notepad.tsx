@@ -339,7 +339,16 @@ export function OfficerBar({ status, alert, tone, thumb, open, onOpen, onClose, 
   inPad?: boolean }) {
   const y0 = useRef<number>(), done = useRef(false);
   const act = inPad ? onClose : onOpen;
-  return <div class={inPad ? 'officer-bar officer-bar-in' : 'officer-bar'} data-tone={alert ? tone : undefined}>
+  // Pinned or at rest: set on the bar itself, so a scroll re-draws nothing (UX-138.4).
+  const bar = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (inPad) return;
+    const look = () => { const b = bar.current; if (b) b.toggleAttribute('data-stuck', scrollY > 0 && b.offsetHeight > 0 && b.getBoundingClientRect().top <= parseFloat(getComputedStyle(b).top) + 0.5); };
+    look();
+    addEventListener('scroll', look, { passive: true }); addEventListener('resize', look);
+    return () => { removeEventListener('scroll', look); removeEventListener('resize', look); };
+  }, [inPad]);
+  return <div ref={bar} class={inPad ? 'officer-bar officer-bar-in' : 'officer-bar'} data-tone={alert ? tone : undefined}>
     <button type="button" data-testid={inPad ? 'officer-close' : 'officer-bar'} data-pad-close={inPad || undefined} aria-expanded={open} aria-haspopup="dialog"
       onPointerDown={(e) => { y0.current = e.clientY; done.current = false; }}
       onPointerMove={(e) => { if (y0.current === undefined || done.current) return; const d = e.clientY - y0.current; if (inPad ? d < -22 : d > 22) { done.current = true; y0.current = undefined; act(); } }}
