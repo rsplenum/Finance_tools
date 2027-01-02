@@ -1,0 +1,50 @@
+THE PROJECT REPORT'S FILM: "One thread"
+The words it says, and how the voice was made in Sarvam. Rahul’s own take came on 02-01-2027 and is the one in the film.
+
+VOICE CARD
+Model          bulbul:v4-flash
+Voices to try  1. girish_en_documentary   2. sarang_en_narration
+Language       en-IN
+Pace           0.92 for the whole script. If a voice hurries the three lines with EMIs, make those lines again at 0.85.
+Temperature    take 1 at 0.55 (steady)   take 2 at 0.8 (more of a storyteller)
+Pitch, loudness  leave as they are
+Output         WAV, 48,000 Hz
+How it should feel  a master tailor at his own table, late in the evening. Warm, unhurried, a little amused. He has seen seams tear before. Never an advertisement.
+
+Please make four files: each of the two voices at both temperatures. Paste everything between the lines in one go (about 1,500 characters; one request takes 2,500).
+
+----------------------------------------------------------------
+A project report is sewn with one thread. Every figure in it is tied to every other. Pull one, and they all move.
+
+Take a small unit that will stitch school uniforms. Its owner needs fourteen lakh rupees from the bank.
+
+अर्थगणित asks what the owner already knows. What the machines cost. How many shirts they will make. What a shirt sells for.
+
+Where the owner is not sure, it chalks in a figure, and writes the reason beside it. Keep it, or rub it out and put your own.
+
+Skip a question, and it will not guess. It keeps the gap open until you come back.
+
+Then the answers are cut into cloth. What the project costs, and where the money comes from, match to the last rupee.
+
+Sales. Profit. Cash. The balance sheet. Each piece is sewn to the one before it.
+
+Now it does what the bank will do. It pulls.
+
+The owner wants to clear the loan in two years. In the first year, the business has money for ten EMIs. Twelve fall due.
+
+A report that tears is not handed over. You are shown where it gives way, and by how much.
+
+Then come the ways to mend it. Borrow less. Start repaying later. Take longer to repay. Each one is worked out in full, and each is enough by itself. The choice is yours.
+
+Five years, instead of two. More stitches, and less strain on each. The first year now has money for twenty-four EMIs. Twelve fall due. It holds.
+
+And the change runs down the thread, through every page.
+
+A good tailor will show you the back. Here, every figure is worked out twice, by two separate methods, and shown only when the two agree.
+
+Fourteen pages, ready for the bank to pull at. In PDF, Word and Excel.
+
+Make yours at अर्थगणित dot com.
+----------------------------------------------------------------
+
+Each thought stands on its own line with a blank line after it, so the voice rests there. The film is timed to Rahul’s take: 312 words in 88.8 seconds as it came, about 211 words a minute, every word kept at its own speed. Only the rests between phrases are longer where a figure has to be read, and at the tear and the mend; one stray half-syllable after "ten EMIs" is cut (`video/scripts/thread-times.mjs`).

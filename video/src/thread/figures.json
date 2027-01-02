@@ -1,0 +1,462 @@
+{
+ "case": {
+  "building": "4 L",
+  "machinery": "16 L",
+  "loan": "14 L",
+  "shirts": "2,000",
+  "shirtPrice": "280",
+  "trousers": "1,400",
+  "trouserPrice": "360",
+  "variable": "62",
+  "fixed": "1.5 L",
+  "drawings": "25,000"
+ },
+ "benchmark": {
+  "average": 1.5,
+  "minimum": 1.25
+ },
+ "before": {
+  "tenure": 24,
+  "emi": 72535,
+  "interest": 155990,
+  "average": 1.2508370100098378,
+  "cost": {
+   "total": 2192099,
+   "building": 400000,
+   "machinery": 1600000,
+   "interest": 32760,
+   "fee": 1925,
+   "margin": 157414
+  },
+  "loan": 1400000,
+  "promoter": 792099,
+  "total": 2192099,
+  "missed": "Misses 3 of 8 benchmarks: current ratio, average DSCR and lowest DSCR.",
+  "checks": [
+   {
+    "id": "currentRatio",
+    "label": "Current ratio",
+    "level": 1.1,
+    "at": "least",
+    "verdict": "short",
+    "worst": 0.6079250731177289
+   },
+   {
+    "id": "debtEquity",
+    "label": "Debt-equity",
+    "level": 4,
+    "at": "most",
+    "verdict": "meets",
+    "worst": 0
+   },
+   {
+    "id": "tolTnw",
+    "label": "TOL/TNW",
+    "level": 5,
+    "at": "most",
+    "verdict": "meets",
+    "worst": 1.2809810423219263
+   },
+   {
+    "id": "interestCover",
+    "label": "Interest cover",
+    "level": 1.5,
+    "at": "least",
+    "verdict": "meets",
+    "worst": 5.40024895565478
+   },
+   {
+    "id": "facr",
+    "label": "Fixed-asset cover",
+    "level": 1.2,
+    "at": "least",
+    "verdict": "meets",
+    "worst": null
+   },
+   {
+    "id": "dscr",
+    "label": "DSCR",
+    "level": 1.25,
+    "at": "least",
+    "verdict": "short",
+    "worst": 0.8692442494684067
+   },
+   {
+    "id": "grossMarginPct",
+    "label": "Gross margin",
+    "verdict": "steady",
+    "worst": 38
+   },
+   {
+    "id": "ebitdaMarginPct",
+    "label": "Operating margin (EBITDA)",
+    "verdict": "rising",
+    "worst": 16.85338345864662
+   },
+   {
+    "id": "netMarginPct",
+    "label": "Net profit margin",
+    "verdict": "rising",
+    "worst": 13.198650970677267
+   },
+   {
+    "id": "roce",
+    "label": "Return on capital employed (ROCE)",
+    "verdict": "falling",
+    "worst": 70.8974048021299
+   },
+   {
+    "id": "roe",
+    "label": "Return on equity (ROE)",
+    "verdict": "steady",
+    "worst": 57.76886102862648
+   },
+   {
+    "id": "assetTurnover",
+    "label": "Asset turnover",
+    "verdict": "steady",
+    "worst": 2.929120141007849
+   },
+   {
+    "id": "stockDays",
+    "label": "Stock days",
+    "verdict": "steady",
+    "worst": 30.000000000000004
+   },
+   {
+    "id": "debtorDays",
+    "label": "Debtor days",
+    "verdict": "steady",
+    "worst": 30.000000000000004
+   },
+   {
+    "id": "creditorDays",
+    "label": "Creditor days",
+    "verdict": "steady",
+    "worst": 30.000000000000004
+   },
+   {
+    "id": "bepPct",
+    "label": "Break-even, share of sales",
+    "verdict": "falling",
+    "worst": 76.87639691593138
+   },
+   {
+    "id": "cashBepPct",
+    "label": "Cash break-even, share of sales",
+    "verdict": "falling",
+    "worst": 67.08727911045278
+   }
+  ],
+  "years": [
+   {
+    "fy": "2027-28",
+    "utilisation": 60,
+    "sales": 7660800,
+    "variable": 4749696,
+    "fixed": 1800000,
+    "depreciation": 284586,
+    "preliminary": 385,
+    "tlInterest": 98481,
+    "wcInterest": 44202,
+    "fee": 10297,
+    "pbt": 673152,
+    "tax": 0,
+    "pat": 673152,
+    "cash": -113812,
+    "available": 756605,
+    "service": 870417,
+    "dscr": 0.8692442494684067,
+    "assets": 2655942,
+    "owed": 2655942
+   },
+   {
+    "fy": "2028-29",
+    "utilisation": 70,
+    "sales": 8937600,
+    "variable": 5541312,
+    "fixed": 1890000,
+    "depreciation": 243931,
+    "preliminary": 385,
+    "tlInterest": 24748,
+    "wcInterest": 51569,
+    "fee": 6012,
+    "pbt": 1179643,
+    "tax": 0,
+    "pat": 1179643,
+    "cash": 355847,
+    "available": 1148707,
+    "service": 652813,
+    "dscr": 1.7596273573984125,
+    "assets": 3051292,
+    "owed": 3051292
+   }
+  ],
+  "ways": [
+   {
+    "head": "Fill faster in the first year",
+    "text": "Capacity utilisation in the first year: 60% → 74.1%, the later years as entered: 74.1%, 74.1%, 80%."
+   },
+   {
+    "head": "A larger plant",
+    "text": "School shirts: 2,000 → 2,470 pieces per month at full capacity; School trousers: 1,400 → 1,729 pieces per month at full capacity."
+   },
+   {
+    "head": "Borrow less",
+    "text": "Term loan: ₹14,00,000 → ₹7,45,000."
+   },
+   {
+    "head": "A longer moratorium",
+    "text": "Moratorium before the first instalment: 3 → 18 months, the total tenure 24 → 39 months, at the bank’s discretion."
+   },
+   {
+    "head": "A longer tenure",
+    "text": "Total tenure: 24 → 60 months (3 months moratorium + 57 monthly EMIs), at the bank’s discretion."
+   }
+  ],
+  "emis": 10
+ },
+ "after": {
+  "tenure": 60,
+  "emi": 30519,
+  "interest": 372330,
+  "average": 3.3706557789730565,
+  "cost": {
+   "total": 2192099,
+   "building": 400000,
+   "machinery": 1600000,
+   "interest": 32760,
+   "fee": 1925,
+   "margin": 157414
+  },
+  "loan": 1400000,
+  "promoter": 792099,
+  "total": 2192099,
+  "missed": "",
+  "checks": [
+   {
+    "id": "currentRatio",
+    "label": "Current ratio",
+    "level": 1.1,
+    "at": "least",
+    "verdict": "meets",
+    "worst": 1.2457744236049701
+   },
+   {
+    "id": "debtEquity",
+    "label": "Debt-equity",
+    "level": 4,
+    "at": "most",
+    "verdict": "meets",
+    "worst": 0.7752212884469551
+   },
+   {
+    "id": "tolTnw",
+    "label": "TOL/TNW",
+    "level": 5,
+    "at": "most",
+    "verdict": "meets",
+    "worst": 1.7670346687562535
+   },
+   {
+    "id": "interestCover",
+    "label": "Interest cover",
+    "level": 1.5,
+    "at": "least",
+    "verdict": "meets",
+    "worst": 4.715835558481025
+   },
+   {
+    "id": "facr",
+    "label": "Fixed-asset cover",
+    "level": 1.2,
+    "at": "least",
+    "verdict": "meets",
+    "worst": null
+   },
+   {
+    "id": "dscr",
+    "label": "DSCR",
+    "level": 1.25,
+    "at": "least",
+    "verdict": "meets",
+    "worst": 2.0659548508496353
+   },
+   {
+    "id": "grossMarginPct",
+    "label": "Gross margin",
+    "verdict": "steady",
+    "worst": 38
+   },
+   {
+    "id": "ebitdaMarginPct",
+    "label": "Operating margin (EBITDA)",
+    "verdict": "varies",
+    "worst": 18.57154605263158
+   },
+   {
+    "id": "netMarginPct",
+    "label": "Net profit margin",
+    "verdict": "varies",
+    "worst": 14.031551991317723
+   },
+   {
+    "id": "roce",
+    "label": "Return on capital employed (ROCE)",
+    "verdict": "varies",
+    "worst": 50.44649820135145
+   },
+   {
+    "id": "roe",
+    "label": "Return on equity (ROE)",
+    "verdict": "falling",
+    "worst": 56.948577652439724
+   },
+   {
+    "id": "assetTurnover",
+    "label": "Asset turnover",
+    "verdict": "falling",
+    "worst": 2.424201008353611
+   },
+   {
+    "id": "stockDays",
+    "label": "Stock days",
+    "verdict": "steady",
+    "worst": 30.000000000000004
+   },
+   {
+    "id": "debtorDays",
+    "label": "Debtor days",
+    "verdict": "steady",
+    "worst": 30.000000000000004
+   },
+   {
+    "id": "creditorDays",
+    "label": "Creditor days",
+    "verdict": "steady",
+    "worst": 30.000000000000004
+   },
+   {
+    "id": "bepPct",
+    "label": "Break-even, share of sales",
+    "verdict": "falling",
+    "worst": 77.63906945064709
+   },
+   {
+    "id": "cashBepPct",
+    "label": "Cash break-even, share of sales",
+    "verdict": "varies",
+    "worst": 67.84995164516849
+   }
+  ],
+  "years": [
+   {
+    "fy": "2027-28",
+    "utilisation": 60,
+    "sales": 7660800,
+    "variable": 4749696,
+    "fixed": 1800000,
+    "depreciation": 284586,
+    "preliminary": 385,
+    "tlInterest": 120684,
+    "wcInterest": 44202,
+    "fee": 10297,
+    "pbt": 650950,
+    "tax": 0,
+    "pat": 650950,
+    "cash": 390380,
+    "available": 756605,
+    "service": 366225,
+    "dscr": 2.0659548508496353,
+    "assets": 3160134,
+    "owed": 3160134
+   },
+   {
+    "fy": "2028-29",
+    "utilisation": 70,
+    "sales": 8937600,
+    "variable": 5541312,
+    "fixed": 1890000,
+    "depreciation": 243931,
+    "preliminary": 385,
+    "tlInterest": 96689,
+    "wcInterest": 51569,
+    "fee": 9296,
+    "pbt": 1104418,
+    "tax": 0,
+    "pat": 1104418,
+    "cash": 1143342,
+    "available": 1145423,
+    "service": 366225,
+    "dscr": 3.1276456137285567,
+    "assets": 3838787,
+    "owed": 3838787
+   },
+   {
+    "fy": "2029-30",
+    "utilisation": 80,
+    "sales": 10214400,
+    "variable": 6332928,
+    "fixed": 1984500,
+    "depreciation": 209171,
+    "preliminary": 385,
+    "tlInterest": 70349,
+    "wcInterest": 58936,
+    "fee": 7848,
+    "pbt": 1550283,
+    "tax": 117044,
+    "pat": 1433239,
+    "cash": 2164025,
+    "available": 1413144,
+    "service": 366225,
+    "dscr": 3.8586742924139976,
+    "assets": 4819921,
+    "owed": 4819921
+   },
+   {
+    "fy": "2030-31",
+    "utilisation": 80,
+    "sales": 10214400,
+    "variable": 6332928,
+    "fixed": 2083725,
+    "depreciation": 179442,
+    "preliminary": 385,
+    "tlInterest": 41436,
+    "wcInterest": 58936,
+    "fee": 6258,
+    "pbt": 1511290,
+    "tax": 110961,
+    "pat": 1400329,
+    "cash": 3119391,
+    "available": 1321592,
+    "service": 366225,
+    "dscr": 3.608685173689351,
+    "assets": 5595460,
+    "owed": 5595460
+   },
+   {
+    "fy": "2031-32",
+    "utilisation": 80,
+    "sales": 10214400,
+    "variable": 6332928,
+    "fixed": 2187911,
+    "depreciation": 154007,
+    "preliminary": 385,
+    "tlInterest": 10413,
+    "wcInterest": 58936,
+    "fee": 4034,
+    "pbt": 1465786,
+    "tax": 103863,
+    "pat": 1361923,
+    "cash": 4071451,
+    "available": 1226728,
+    "service": 274669,
+    "dscr": 4.466206692587306,
+    "assets": 6393127,
+    "owed": 6393127
+   }
+  ],
+  "ways": [],
+  "emis": 24
+ }
+}
