@@ -9,7 +9,8 @@ import { barsOf, exampleCase, exampleLoaded, PLAN_WALK, previewOf, readingOf, un
 import { allNeeds, statementDoc } from '../site/src/dscr/document';
 import { EXAMPLE } from '../site/src/dscr/words';
 import { ruledOut } from '../site/src/dscr/choices';
-import { EXAMPLE_LINE, EXAMPLE_MARK, exampleFile, markExample } from '../site/src/LoadExample';
+import { EXAMPLE_LINE, EXAMPLE_MARK, LOAN_SAMPLE, exampleFile, exampleLine, libraryOf, markExample } from '../site/src/LoadExample';
+import { E } from '../site/src/estimate/worked-words';
 import { pdfOf } from '../site/src/doc/pdf';
 import { xlsxOf } from '../site/src/doc/xlsx';
 import { docxOf } from '../site/src/doc/docx';
@@ -171,9 +172,11 @@ describe('the estimate’s worked example, loaded', () => {
     expect(JSON.stringify(ESTIMATE)).not.toMatch(/architect/i);
   });
   it('its planning estimate, made while loaded: the mark on every PDF page, every sheet and every Word header', async () => {
-    const doc = planDoc(s, p, TODAY)!, marked = markExample(doc);
-    expect(blocksOf(marked).filter((b) => b !== JSON.stringify({ kind: 'text', text: EXAMPLE_LINE }) && b !== JSON.stringify({ kind: 'text', text: EXAMPLE_LINE, again: true }))).toEqual(blocksOf(doc));
+    const doc = planDoc(s, p, TODAY)!, marked = markExample(doc, E.sampleOf), line = exampleLine(E.sampleOf);
+    expect(blocksOf(marked).filter((b) => b !== JSON.stringify({ kind: 'text', text: line }) && b !== JSON.stringify({ kind: 'text', text: line, again: true }))).toEqual(blocksOf(doc));
     const pages = await pdfPages(pdfOf(marked, MADE));
+    expect(pages[0]).toContain('The figures do not relate to any actual property or quotation.');
+    expect(pages.join(' ')).not.toContain('actual business');
     expect(pages.length).toBeGreaterThan(1);
     for (const [i, t] of pages.entries()) expect(t, `page ${i + 1}`).toContain(EXAMPLE_MARK);
     const xlsx = xlsxOf(marked, MADE), zx = await JSZip.loadAsync(xlsx);
@@ -183,4 +186,17 @@ describe('the estimate’s worked example, loaded', () => {
     expect(heads.length).toBeGreaterThan(0);
     for (const n of heads) expect(await zipPart(docx, n), n).toContain(EXAMPLE_MARK);
   }, 60000);
+});
+
+describe('the sample line names what the tool’s papers are about (UX-137.1)', () => {
+  it('a business where the tool says nothing, and its own subject where it does', () => {
+    expect(EXAMPLE_LINE).toBe('Worked example: sample. The figures do not relate to any actual business.');
+    expect(exampleLine(E.sampleOf)).toBe('Worked example: sample. The figures do not relate to any actual property or quotation.');
+    expect(exampleLine(LOAN_SAMPLE)).toBe('Worked example: sample. The figures do not relate to any actual borrower or loan.');
+  });
+  it('a library carries its subject to the download, and only when it has one', () => {
+    const one = [{ case: { id: 'a', name: 'A flat', line: 'A flat.' } }] as unknown as Parameters<typeof libraryOf>[0];
+    expect(libraryOf(one, E.sampleOf)[0]!.about).toBe(E.sampleOf);
+    expect(libraryOf(one)[0]).not.toHaveProperty('about');
+  });
 });

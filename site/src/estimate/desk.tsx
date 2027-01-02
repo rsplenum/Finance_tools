@@ -52,16 +52,17 @@ export const notePart = (p: { id: string; name: string; left: number; lines: Rev
 
 // ---- At a glance: the total, its rate, and the home it is for ----
 
-/** The estimate at a glance, from the first step it can be worked out at: the cost and its rate first, then the home drawn. */
-export function Glance({ v, said, rows, held, act }: { v: PlanView; said: string; rows: AssumedRow[]; held: PlanHeld; act: { height: () => void; plot: () => void } }) {
+/** The estimate at a glance, from the first step it can be worked out at: the cost and its rate first, then the home drawn. The
+ * cost is said once on a screen: a phone's sheet has it at its head, and the last step has it beside this tab (UX-137.3). */
+export function Glance({ v, last, said, rows, held, act }: { v: PlanView; last: boolean; said: string; rows: AssumedRow[]; held: PlanHeld; act: { height: () => void; plot: () => void } }) {
   const change = (id: 'height' | 'plot') => <button type="button" data-testid={`est-drawn-${id}-change`} class={LINK_BUTTON} onClick={act[id]}>{E.changeIt}</button>;
   return <div data-testid="est-glance" class="min-w-0">
-    <div data-testid="est-cost">
+    <div data-testid="est-cost" class={last ? 'hidden' : 'max-lg:hidden'}>
       <h3 class="text-sm text-ink-muted">{E.asked}</h3>
       <p class="mt-0.5 text-2xl font-semibold tracking-tight text-ink num"><span class="font-normal text-ink-muted">{E.about}</span> <span data-fig>{v.headline}</span></p>
       <p class="mt-1 text-sm text-ink-muted text-pretty">{said}. {E.perSqft(v.perSqft, v.perName.toLowerCase())}</p>
     </div>
-    {(v.drawn || v.shedDrawn || v.blockDrawn) && <div class="mt-5 border-t border-line pt-4">
+    {(v.drawn || v.shedDrawn || v.blockDrawn) && <div class={last ? undefined : 'lg:mt-5 lg:border-t lg:border-line lg:pt-4 lg:[--over-plan:9.75rem]'}>
       {v.drawn && <Drawn v={v.drawn} rows={rows} testid="est-drawn" part={v.partWhat} held={held} act={{ height: change('height'), ...(v.plot ? { plot: change('plot') } : {}) }} />}
       {v.shedDrawn && <ShedDrawnBlock v={v.shedDrawn} testid="est-shed-drawn" />}
       {v.blockDrawn && <ShedDrawnBlock v={v.blockDrawn} words={BD} testid="est-block-drawn" />}
@@ -85,7 +86,7 @@ export function useEstimatePaper(s: PlanState, p: PlanPreview, plan: PlanSheet |
   const firm = useFirm(), [made, setMade] = useState<Doc>(), ready = !!p.view;
   useEffect(() => {
     if (!ready) { setMade(undefined); return; }
-    const t = setTimeout(() => { const d = planDoc(s, p, isoDate(new Date()), plan), m = d && o.example ? markExample(d) : d; setMade(m && firm ? { ...m, firm } : m); }, o.wait);
+    const t = setTimeout(() => { const d = planDoc(s, p, isoDate(new Date()), plan), m = d && o.example ? markExample(d, E.sampleOf) : d; setMade(m && firm ? { ...m, firm } : m); }, o.wait);
     return () => clearTimeout(t);
   }, [s, p, plan, ready, o.example, firm, o.wait]);
   const worn = useWorn(made, undefined, 'none');
@@ -101,11 +102,11 @@ const SAMPLE = ESTIMATE_EXAMPLES[0];
 export function FirstOpen({ work, onTry }: { work: Work | undefined | null; onTry: () => void }) {
   const shown = useMemo(() => {
     const v = previewOf(SAMPLE.make(), work).view, home = v?.drawn?.plan.home, l = home && knownLayout(JSON.stringify(home));
-    return v?.drawn && home && l ? { v, plan: planDrawing(l, home, new Set(v.drawn.plan.on), v.drawn.plan.ft, NARROW + 50, 0, [], 380) } : undefined;
+    return v?.drawn && home && l ? { v, plan: planDrawing(l, home, new Set(v.drawn.plan.on), v.drawn.plan.ft, NARROW + 50, 0, [], 380, true) } : undefined;
   }, [work]);
   return <figure data-drawn data-testid="pad-first" class="pt-2">
     <figcaption class="text-base font-medium text-ink text-pretty">{E.first.title}</figcaption>
-    <div class="relative min-h-80 max-w-[24rem]">{shown && <Sketch d={shown.plan} id="est-first-plan" class="block" />}</div>
+    <div class="relative mt-4 min-h-72 max-w-[24rem]">{shown && <Sketch d={shown.plan} id="est-first-plan" class="block" />}</div>
     {shown && <p class="mt-4 text-sm text-ink-muted text-pretty">{E.first.says(shown.v.headline)}</p>}
     <button type="button" data-testid="pad-first-try" class={`mt-6 ${LINK_BUTTON}`} onClick={onTry}>{E.first.go}</button>
   </figure>;

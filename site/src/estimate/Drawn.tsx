@@ -99,7 +99,8 @@ function StageList({ st }: { st: NonNullable<DrawnView['stages']> }) {
 
 const B = {
   laying: 'Laying out the rooms…',
-  hint: 'Press and hold a room, then drag it; drop it on another room and the two swap. Or Tab to a room: the arrow keys move it, Shift goes further, R turns it.',
+  hint: 'Press and hold a room, then drag it onto another room to swap.',
+  keys: 'Or Tab to a room: the arrow keys move it, Shift goes further, R turns it.',
   here: (n: number) => `Drop it here: ${n === 0 ? 'every planning rule holds.' : n === 1 ? 'a rule is broken.' : `${n} rules are broken.`}`,
   trade: (name: string, n: number) => `Drop it to swap with ${name}: ${n === 0 ? 'every planning rule holds.' : n === 1 ? 'a rule is broken.' : `${n} rules are broken.`}`,
   swap: (name: string) => `Swap ${name} with…`, swapping: (name: string) => `Now tap the room to swap ${name} with.`, cancel: 'Cancel',
@@ -196,6 +197,10 @@ const HOLD = 180, SLOP = 8, NUDGE = 3;
  * never its size, the counts in the key or the price (CLAUDE.md 12).
  */
 /** `full`: the plan on the whole screen, as large as the screen lets it be. */
+/** The plan beside the questions, as tall as the notepad has room for under its tabs and over its foot, so the way in and the
+ * scale show without a scroll; never so small that a room's name cannot be read. `--over-plan` is what stands above it. */
+const TALL = 'max(27rem, calc(100dvh - 19.5rem - var(--over-plan, 0rem)))';
+
 function PlanBoard({ plan, t, full = false, held }: { plan: RoomsPlan; t: string; full?: boolean; held: PlanHeld }) {
   const { laid, moves, setMoves, floor, setFloor } = held;
   const [sel, setSel] = useState<string | null>(null);
@@ -316,8 +321,8 @@ function PlanBoard({ plan, t, full = false, held }: { plan: RoomsPlan; t: string
     const kind = (rid: string) => rooms.get(rid)?.kind ?? 'stair';
     const tint = (rid: string): Paint => (hue ? `room-${kind(rid)}` : (d.marks.find((m) => m.t === 'rect' && m.id === rid) as { c?: Paint } | undefined)?.c ?? 'room-living');
     const fits = up ? up.n <= (press.current?.was ?? bad.length) : true;
-    return <svg data-testid={id} data-plan viewBox={`0 0 ${+d.w.toFixed(3)} ${+d.h.toFixed(3)}`} role="group" aria-label={d.label}
-      class={`mx-auto h-auto w-full touch-manipulation select-none overflow-visible [-webkit-touch-callout:none] ${cls}`} style={full ? { maxHeight: '78dvh' } : { maxWidth: `${Math.round(d.w * d.px)}px` }}
+    return <svg data-testid={id} data-plan viewBox={`0 ${+d.top.toFixed(3)} ${+d.w.toFixed(3)} ${+(d.h - d.top).toFixed(3)}`} role="group" aria-label={d.label}
+      class={`mx-auto h-auto w-full touch-manipulation select-none overflow-visible [-webkit-touch-callout:none] ${cls}`} style={full ? { maxHeight: '78dvh' } : { maxWidth: `${Math.round(d.w * d.px)}px`, ...(d === wide ? { maxHeight: TALL } : {}) }}
       onPointerDown={(e) => onDown(e as unknown as PointerEvent, d, id)} onPointerMove={(e) => onMove(e as unknown as PointerEvent)}
       onPointerUp={(e) => onUp(e as unknown as PointerEvent)} onPointerCancel={onCancel}>
       <defs><pattern id={`${id}-pave`} patternUnits="userSpaceOnUse" width={step} height={step} patternTransform="rotate(45)">
@@ -365,12 +370,12 @@ function PlanBoard({ plan, t, full = false, held }: { plan: RoomsPlan; t: string
       </g>}
     </svg>;
   };
-  const narrow = planDrawing(l, home, on, plan.ft, NARROW, f, bad), wide = planDrawing(l, home, on, plan.ft, WIDE, f, bad, 620);
+  const narrow = planDrawing(l, home, on, plan.ft, NARROW, f, bad, Infinity, true), wide = planDrawing(l, home, on, plan.ft, WIDE, f, bad, 620, true);
   const pick = sel && rectOf(l, sel) && (sel === 'stair' || l.spots.find((s) => s.id === sel)?.floor === f) ? sel : null;
   const link = LINK_BUTTON;
   const chip = (on: boolean) => `inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-sm ${on ? 'border-ink bg-ink text-surface' : 'border-line text-ink'}`;
   // While a room is lifted the line under the plan says what dropping it there does; while one waits to swap, what to tap.
-  const said = lift ? (lift.over ? B.trade(theName(nameOf(lift.over)), lift.n) : B.here(lift.n)) : swapFor ? B.swapping(theName(nameOf(swapFor))) : B.hint;
+  const said = lift ? (lift.over ? B.trade(theName(nameOf(lift.over)), lift.n) : B.here(lift.n)) : swapFor ? B.swapping(theName(nameOf(swapFor))) : <>{B.hint}<span data-testid={`${t}-plan-keys`} class="hidden [@media(hover:hover)_and_(pointer:fine)]:inline"> {B.keys}</span></>;
   // A drag here moves a room: the notepad's own swipe leaves it alone (`data-own-drag`).
   return <div ref={wrap} data-own-drag aria-busy={!held.now} class={!held.now ? 'opacity-60 transition-opacity' : undefined}>
     <div class="mb-2 flex flex-wrap items-center justify-between gap-1.5">

@@ -61,9 +61,14 @@ export const E = {
   undo: 'Undo',
   /** To the drawn home on the notepad, on a phone, and to the report's own pages. */
   seeDrawn: 'See it drawn', seeReport: 'See the report',
+  /** What a sample paper says its figures are not: "The figures do not relate to any actual property or quotation." */
+  sampleOf: 'property or quotation',
   /** What the reader types for the report alone, at the end. */
   onReport: 'Details on the report',
-  onSample: 'This sample report shows a sample owner and property. In your own estimate, you type your name and property details here.',
+  onSample: 'The owner and the property in this report are samples. To make the report yours, add your name and property details. The rooms, the finish and the cost stay the same until you change your answers.',
+  addMine: 'Add your name & property details',
+  /** After it, when the reader had begun an estimate of their own before they opened the sample. */
+  replaced: 'The sample has replaced the estimate you had started.', bringBack: 'Bring it back',
   /** Before the first answer: what the estimate builds, from one example. */
   first: {
     title: 'Example: renovating a 2 BHK flat of 1,000 sq ft in Pune',

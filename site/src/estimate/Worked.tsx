@@ -14,7 +14,7 @@ import { DeskFoot, reportPages, useDesk, type PadTab } from '../desk';
 import { MAIN, QUIET, Reading } from '../worked/parts';
 import { chars } from '../worked/answer/Headline';
 import { Sheet } from '../worked/Sheet';
-import { afterDraw, BUTTON, STEP_HEAD, ToolTitle, Choice, goTo, KeptLine, LINK_BUTTON, RequiredBox, useHeld, useKept, useStart } from '../fields';
+import { afterDraw, focusBox, BUTTON, STEP_HEAD, ToolTitle, Choice, goTo, LINK_BUTTON, RequiredBox, useHeld, useKept, useStart } from '../fields';
 import { Resume } from '../worked/Resume';
 import { usePlan } from './Drawn';
 import { planSheetOf } from './plan-paper';
@@ -42,7 +42,7 @@ import { STOP } from '../worked/stop-words';
 import type { WorkKind } from '../../../engine/architect';
 
 /** The cases to load (UX-8.5): the Pune flat first, then flats and houses of each size and level (examples.ts). */
-const LIB = libraryOf(ESTIMATE_EXAMPLES);
+const LIB = libraryOf(ESTIMATE_EXAMPLES, E.sampleOf);
 
 type HeadId = 'work' | 'where' | 'home' | 'finish' | 'rooms' | 'cost';
 /** The columns' unit, said once over the first row (the headline may read in crore). */
@@ -149,6 +149,15 @@ export function EstimateWorked({ open, tab }: { open?: PlanState; /** The notepa
   // Kept answers wait on the Carry on card (MODE2): the page opens blank until the reader picks them up.
   const held = useHeld(), keptPlan = held.value<PlanState>('plan');
   useKept('plan', own, setOwn, EMPTY_PLAN, undefined, held);
+  // The sample made the reader's own (UX-137.5): the rooms, the finish and the changes to them stay; the sample's owner and
+  // property go, from each step Undo holds too. An estimate of their own begun before the sample can be brought back.
+  const [replaced, setReplaced] = useState<{ s: PlanState; past: PlanState[]; head: HeadId }>();
+  const takeSample = () => {
+    const unnamed = (x: PlanState): PlanState => ({ ...x, doc: EMPTY_PLAN.doc });
+    setReplaced(keptPlan ? { s: keptPlan, past: [], head: 'work' } : start.typed ? { s: own, ...(ex.before ?? { past: [], head: 'work' as const }) } : undefined);
+    ex.keep(unnamed); setPast((xs) => xs.map(unnamed)); afterDraw(() => focusBox(document.getElementById('fld-pl-owner')));
+  };
+  const bringBack = () => { if (!replaced) return; setOwn(replaced.s); setPast(replaced.past); setReplaced(undefined); desk.flip(replaced.head); };
   const [pro, setPro] = useProWay('estimate');
   const work = useWork(), p = useMemo(() => previewOf(s, work), [s, work]), v = p.view;
   // The rooms as laid out (PLAN1), the reader's own moves among them, held here so that the notepad's drawing, its full screen
@@ -243,7 +252,7 @@ export function EstimateWorked({ open, tab }: { open?: PlanState; /** The notepa
   // A step: its question as the heading, one line of why, what Expert adds, then the boxes.
   const section = (h: HeadId) => <section key={h} data-step={h} hidden={h !== head} aria-labelledby={`step-${h}-h`} class="@container max-w-[40rem]">
     <h2 id={`step-${h}-h`} tabIndex={-1} class={STEP_HEAD}>{askOf(h).q}</h2>
-    <p class="mt-1 max-w-prose text-base text-ink-muted text-pretty">{askOf(h).why}</p>
+    <p class={`mt-1 max-w-prose text-base text-ink-muted text-pretty ${h === 'work' ? 'lg:text-sm' : ''}`}>{askOf(h).why}</p>
     <MoreLine pre={`est-${h}`} more={moreOf(h)} pro={pro} onTurn={() => toWay(!pro)} />
     {boxes(h)}
     {h === 'home' && pro && <HomeBoxes s={s} v={v} update={record} why={why} />}
@@ -325,7 +334,9 @@ export function EstimateWorked({ open, tab }: { open?: PlanState; /** The notepa
     {side}
     {v && last && <section id="est-download" aria-labelledby="est-download-h" class="mt-8 max-w-[40rem] border-t border-line pt-6">
       <h2 id="est-download-h" class="text-sub font-semibold text-ink">{E.onReport}</h2>
-      <PlanDownload s={s} p={p} update={record} sample={ex.on} plan={sheet} />
+      <PlanDownload s={s} p={p} update={record} sample={ex.on ? takeSample : undefined} plan={sheet} />
+      {!ex.on && replaced && <p data-testid="pl-replaced" role="status" class="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink">{E.replaced}
+        <button type="button" data-testid="pl-bring-back" class={LINK_BUTTON} onClick={bringBack}>{E.bringBack}</button></p>}
       <p class="mt-6"><a href="#typed-path" data-testid="pl-to-typed" class={LINK_BUTTON} onClick={toTyped}>{E.typed}</a></p>
     </section>}
   </section>;
@@ -347,7 +358,7 @@ export function EstimateWorked({ open, tab }: { open?: PlanState; /** The notepa
     toNext: () => (missing.length ? goAsk(missing[0]) : desk.go(LAST)),
     known: { kpis: knownOf((['work', 'city', 'area', 'level'] as const).map((id) => [id, E.named[id], given(s, id) ? saidOf(s, id) : undefined])) },
     assumed: { lines: [], rows: padAssumed(rows, v?.drawn, boxAt), editLine: () => undefined, editRow: () => undefined },
-    ...(v ? { live: (leave: (go: () => void) => void) => <Glance v={v} said={said(v.level)} rows={rows} held={plan} act={{ height: () => leave(drawnBox.height), plot: () => leave(drawnBox.plot) }} /> } : {}),
+    ...(v ? { live: (leave: (go: () => void) => void) => <Glance v={v} last={last} said={said(v.level)} rows={rows} held={plan} act={{ height: () => leave(drawnBox.height), plot: () => leave(drawnBox.plot) }} /> } : {}),
     lead: !!v && (head === 'rooms' || (head === 'home' && pro)),
     ...(v && made && pages ? { paper: { doc: made.doc, ...pages, files: <EstimateFiles s={s} p={p} plan={sheet} total={made.pages.total} /> } } : {}),
     first: (leave) => <FirstOpen work={work} onTry={() => leave(() => ex.load(ESTIMATE_EXAMPLES[0].case.id))} />,
@@ -355,7 +366,7 @@ export function EstimateWorked({ open, tab }: { open?: PlanState; /** The notepa
 
   return <ExampleScope c={caseIn(LIB, ex.id)} on={ex.on}><div ref={desk.root} data-testid="report" data-across data-mode={pro ? 'pro' : 'simple'} data-example={ex.on || undefined} class="pb-6" onKeyDown={desk.onEnter}>
     <FlowMark f={flow} />
-    <ModuleShell kept={<KeptLine />} wide={last} at={at} barLabel={E.form.rail} barTid={(id) => `est-bar-${id}`}
+    <ModuleShell wide={last} at={at} barLabel={E.form.rail} barTid={(id) => `est-bar-${id}`}
       steps={heads.map((h) => ({ id: h, name: shortName(h), full: headName(h), done: h === 'rooms' || h === LAST ? !!v : !leftIn(h) }))}
       onGo={(i) => desk.go(heads[i])}
       sheet={{
@@ -376,7 +387,7 @@ export function EstimateWorked({ open, tab }: { open?: PlanState; /** The notepa
       </form>
       {/* What changed (A8): the last change and what it did to the cost, at the foot of the step while it is in sight, so a
           change deep in a step shows its effect beside it on a phone; said aloud as it comes, and undone in one tap. */}
-      <DeskFoot pre="est" desk={desk} next={ahead} back={prev} status={v && <div class={v.change ? 'flex max-w-[40rem] items-center gap-2 pb-1' : 'sr-only'}>
+      <DeskFoot pre="est" desk={desk} next={ahead} back={prev} rest={last && !v?.change} status={v && <div class={v.change ? 'flex max-w-[40rem] items-center gap-2 pb-1' : 'sr-only'}>
         <p data-testid="pl-what-changed" aria-live="polite" class="min-w-0 flex-1 line-clamp-2 text-sm text-ink">{v.change && <>
           <span class="font-medium">{v.change.text}</span>{v.change.items && <span class="text-ink-muted"> · {v.change.items}</span>}{v.change.followed && <span data-testid="pl-followed" class="text-ink-muted"> · {v.change.followed}</span>}
         </>}</p>

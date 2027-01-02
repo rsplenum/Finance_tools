@@ -15,7 +15,7 @@ import { questionsLeft } from '../verdict';
 import type { PlanSheet } from '../doc/plan-sheet';
 import { Fragment } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { autofill, afterDraw, answerRule, BAR_ARROW, BUTTON, Choice, Counter, docLink, FILLED, Folded, goTo, HINT, How, LABEL, Section, SelectField, SourceNote, STATE, TextField, Tick, SEE, seeOr, useAnswerPlace, useKept, KeptLine, LINK_BUTTON, type AssumedRow } from '../fields';
+import { autofill, afterDraw, answerRule, BAR_ARROW, BUTTON, Choice, Counter, docLink, FILLED, Folded, goTo, HINT, How, LABEL, Section, SelectField, SourceNote, STATE, TextField, Tick, SEE, seeOr, useAnswerPlace, useKept, LINK_BUTTON, type AssumedRow } from '../fields';
 import { ProSlot } from '../worked/Assumed';
 import { LevelMini } from './Craft';
 import { W } from './words';
@@ -28,7 +28,7 @@ import { useFirm } from '../Downloads';
 import { planHeld } from '../account/plan';
 import { unmarked } from '../doc/firm';
 import { E } from './worked-words';
-import { useExampleOn } from '../LoadExample';
+import { exampleFile, markExample, useExampleOn } from '../LoadExample';
 import { sharePlan } from './shared';
 import { billDoc, billFileName, planDocNeeds, planDocStatus } from './plan-document';
 import {
@@ -96,11 +96,11 @@ export function Question({ id, s, update, toLevel, quiet }: { id: AskId; s: Plan
   quiet?: boolean }) {
   switch (id) {
     case 'work': return <div data-question>
-      <Choice name="fld-work" legend="Type of work" quiet={quiet} options={WORK_CHOICES} value={s.part ? undefined : s.kind} columns onChange={(k) => update((x) => withKind(x, k))} />
+      <Choice name="fld-work" legend="Type of work" quiet={quiet} options={WORK_CHOICES} value={s.part ? undefined : s.kind} columns snug onChange={(k) => update((x) => withKind(x, k))} />
       {/* One part of a renovation on its own, a quiet row under the four kinds: the same question, so one name (D-UX-276). */}
-      <fieldset id="fld-part" class="mt-3 min-w-0">
-        <legend class={`text-sm ${MUTED}`}>Or one part only</legend>
-        <div class="mt-1.5 flex flex-wrap gap-2">
+      <fieldset id="fld-part" class="mt-3 min-w-0 lg:flex lg:flex-wrap lg:items-center lg:gap-x-2">
+        <legend class={`text-sm lg:float-left ${MUTED}`}>Or one part only</legend>
+        <div class="mt-1.5 flex flex-wrap gap-2 lg:mt-0">
           {PART_CHOICES.map((c) => <label key={c.value} for={`fld-work-${c.value}`} class={CHIP}>
             <input type="radio" id={`fld-work-${c.value}`} name="fld-work" value={c.value} checked={s.part === c.value} onChange={() => update((x) => withPart(x, c.value))} class={RADIO} />
             {c.label}
@@ -203,7 +203,7 @@ export function ExtentParts({ tiers, pick, title }: { tiers: PlanView['extent'];
   const taken = tiers.some((x) => x.current);
   return <details data-testid="est-extent-just" class="group mt-3" open={taken || undefined}>
     <summary class="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-semibold text-ink [&::-webkit-details-marker]:hidden">{CHEVRON}{title}
-      <span class={`font-normal num ${MUTED}`}>{tiers.length}</span></summary>
+      <span class={`font-normal num ${MUTED}`}>({tiers.length})</span></summary>
     <div role="group" aria-label="The total for a part of the work alone; choose one to take it" class="mt-1 grid gap-1">
       {tiers.map((x) => <button key={x.id} type="button" data-testid={`pl-extent-${x.id}`} aria-pressed={x.current} onClick={() => pick(x.id)}
         class={`grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-control px-2.5 py-2 text-left ${x.current ? 'border-2 border-ink' : 'border border-edge'}`}>
@@ -730,18 +730,21 @@ export const IMPORTANT = 'Important information';
 const DOC_LINK = docLink([['The owner', 'fld-pl-owner'], ['The property', 'fld-pl-property'], ['The bank', 'fld-pl-lender'],
   ['Prepared by', 'fld-pl-preparedBy']]);
 /** `plan`: the rooms as drawn, for the papers' plan annex (PLAN1). */
-export function PlanDownload({ s, p, update, sample, plan }: { s: PlanState; p: PlanPreview; update: Update; /** A worked example is loaded: its sample names stay on its report, never in a box here. */ sample?: boolean; plan?: PlanSheet }) {
+export function PlanDownload({ s, p, update, sample, plan }: { s: PlanState; p: PlanPreview; update: Update; /** A worked example is loaded: its sample names stay on its report, never in a box here; this makes the estimate the reader's own. */ sample?: () => void; plan?: PlanSheet }) {
   const f = s.doc, set = (patch: Partial<PlanFacts>) => update((x) => ({ ...x, doc: { ...x.doc, ...patch } }));
   const own = planDocNeeds(f), firm = useFirm();
   const bill = (kind: FileKind) => {
     // A plan held here: no "Made with Arthaganit" on the bill either (D-BIZ-40).
-    const now = new Date(), b = billDoc(s, p, isoDate(now)), d = b && planHeld() ? unmarked(b) : b;
-    save(firm && d ? { ...d, firm } : d, kind, billFileName(s, kind), now);
+    const now = new Date(), b = billDoc(s, p, isoDate(now)), d = b && sample ? markExample(b, E.sampleOf) : b && planHeld() ? unmarked(b) : b, name = billFileName(s, kind);
+    save(firm && d ? { ...d, firm } : d, kind, sample ? exampleFile(name) : name, now);
   };
   const field = (id: keyof PlanFacts, label: string, hint?: string) =>
     <TextField id={`fld-pl-${id}`} autoComplete={autofill(id)} label={label} hint={hint} value={f[id]} said={boxSaid(f[id])} invalid={!!boxSaid(f[id])} onCommit={(t) => set({ [id]: t })} />;
   const body = <>
-    {sample ? <p data-testid="pl-sample" class={`mt-2 ${HINT}`}>{E.onSample}</p> : <>
+    {sample ? <>
+      <p data-testid="pl-sample" class={`mt-2 ${HINT}`}>{E.onSample}</p>
+      <button type="button" data-testid="pl-sample-mine" class={`mt-3 ${BUTTON}`} onClick={sample}>{E.addMine}</button>
+    </> : <>
     <div class="mt-4 grid gap-4 sm:grid-cols-2">
       {field('owner', W.owner)}
       {field('property', W.property)}

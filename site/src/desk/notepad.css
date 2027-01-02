@@ -29,7 +29,7 @@
 }
 /* Never the report's own: its pages are set by doc/sheets.css alone (UX-100). */
 .pad :is(p, ul, ol, dl, h3):where(:not(.sheet *, [data-drawn] *)) { margin: 0; }
-.pad :is(ul, ol):where(:not(.sheet *)) { padding: 0; list-style: none; }
+.pad :is(ul, ol):where(:not(.sheet *, [data-drawn] *)) { padding: 0; list-style: none; }
 .pad :is(button, select, a, summary, [tabindex]):focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 
 /* The tabs: the page in hand is one surface with its tab. */
@@ -79,12 +79,18 @@ button.pad-row:hover .pad-value { text-decoration: underline; text-decoration-st
 .pad-warn { color: var(--bad); }
 .pad-total { color: var(--ink); }
 .pad-total > * { color: var(--ink); font-weight: 600; }
-.pad-wide { grid-template-columns: minmax(0, 7fr) minmax(0, 11fr); }
+.pad-wide { grid-template-columns: minmax(0, 7fr) minmax(0, 11fr) 0.75rem; }
 .pad-wide .pad-value { max-width: none; text-align: left; white-space: pre-line; }
 .pad-wide > .pad-what { grid-row: 1 / span 2; }
 .pad-wide > .pad-sub { grid-column: 2; }
+/* Which assumptions open (UX-137.5): a small chevron at the right of each that does, turned down while it is open. A row that
+   holds nothing more has none, and its value keeps the same column. */
+.pad-opens { grid-column: 3; grid-row: 1; align-self: start; margin-top: 0.1875rem; color: var(--ink-muted); transition: rotate 0.16s ease; }
+button.pad-row:hover > .pad-opens { color: var(--ink); }
+[aria-expanded='true'] > .pad-opens { rotate: 90deg; }
+@media (prefers-reduced-motion: reduce) { .pad-opens { transition: none; } }
 .pad .ls-inline-edit { margin: 0.25rem 0 0.5rem; }
-/* One cue for a list whose rows open, never a mark on each. */
+/* One line of words for a list whose rows open; the chevron says which. */
 .pad .pad-cue { margin: 0 0 0.5rem; padding: 0 0.25rem; font-size: 0.75rem; color: var(--ink-muted); }
 /* The rest of an assumption, opened under its row: its source, or the figures it comes from. */
 .pad-more { margin: 0.125rem 0 0.625rem; padding: 0 0.25rem; font-size: 0.75rem; line-height: 1.45; color: var(--ink); text-wrap: pretty; }

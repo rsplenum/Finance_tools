@@ -118,12 +118,15 @@ function Waiting({ left, stuck, kpis, sides, under, onNext }: { under?: Componen
   </div>;
 }
 
+/** At the right of an assumption that opens, turned down while it is open; drawn, so it adds no word to the row. */
+const OPENS = <svg class="pad-opens" aria-hidden="true" viewBox="0 0 12 12" width="12" height="12"><path d="M4.25 2.25 8 6l-3.75 3.75" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>;
+
 function Assumed({ lines, rows, editLine, editRow, leave }: NonNullable<OfficerAdapter['assumed']> & { leave: (go: () => void) => void }) {
   const [editing, edit] = useState<string | null>(null), held = new Set(lines.map((l) => l.box).filter(Boolean));
   const rest = rows.filter((a) => !a.to || !held.has(a.to));
   const row = (key: string, what: string, value: string, basis: string | undefined, inline: Edit | undefined, go?: () => void, more?: ComponentChildren) => <li key={key} data-editing={editing === key || undefined}>
     {inline || go || more ? <button type="button" class="pad-row pad-wide" aria-expanded={inline || more ? editing === key : undefined} onClick={() => (inline || more ? edit(editing === key ? null : key) : go && leave(go))}>
-      <span class="pad-what">{what}</span><span class="pad-value">{value}</span>{basis && <span class="pad-sub">{basis}</span>}</button>
+      <span class="pad-what">{what}</span><span class="pad-value">{value}</span>{basis && <span class="pad-sub">{basis}</span>}{OPENS}</button>
       : <p class="pad-row pad-wide pad-added"><span class="pad-what">{what}</span><span class="pad-value">{value}</span>{basis && <span class="pad-sub">{basis}</span>}</p>}
     {editing === key && more && <div class="pad-more" data-testid={`more-${key}`}>{more}{!inline && go && <button type="button" class="pad-ask-fix" onClick={() => leave(go)}>Change</button>}</div>}
     {editing === key && inline && <div class="ls-inline-edit" data-testid={`inline-${key}`}>{inline(() => edit(null))}</div>}

@@ -6,7 +6,7 @@
 import { fitsSaid, notFit } from './hero';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { Downloads, useFirm } from '../Downloads';
-import { markExample } from '../LoadExample';
+import { LOAN_SAMPLE, markExample } from '../LoadExample';
 import { FilesRow } from '../desk/Files';
 import { useWorn, type PadDoc } from '../desk/worn';
 import type { NoteBlank, NotePart, OfficerAsked } from '../desk/contract';
@@ -49,7 +49,7 @@ export function useSchedulePaper(make: () => Doc | undefined, on: unknown[], o: 
   const firm = useFirm(), [made, setMade] = useState<Doc>();
   useEffect(() => {
     if (!o.ready) { setMade(undefined); return; }
-    const t = setTimeout(() => { const d = make(), m = d && o.example ? markExample(d) : d; setMade(m && firm ? { ...m, firm } : m); }, o.wait);
+    const t = setTimeout(() => { const d = make(), m = d && o.example ? markExample(d, LOAN_SAMPLE) : d; setMade(m && firm ? { ...m, firm } : m); }, o.wait);
     return () => clearTimeout(t);
   }, [...on, o.ready, o.example, firm, o.wait]);
   const worn = useWorn(made, undefined, 'none');

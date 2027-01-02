@@ -1045,6 +1045,11 @@
           "file": "site/src/estimate/desk.tsx",
           "kind": "shared",
           "where": "estimate: the report made from a worked example keeps its mark (markExample)"
+        },
+        {
+          "file": "site/src/estimate/PlanEstimate.tsx",
+          "kind": "shared",
+          "where": "estimate: the sample’s bill of quantities keeps its mark (markExample), in the estimate’s own words"
         }
       ]
     },
@@ -3477,6 +3482,11 @@
           "kind": "copy",
           "where": "estimate plan: a room pressed to drag takes the focus, so its keys and ring follow the pointer; never unasked",
           "at": "PlanBoard"
+        },
+        {
+          "file": "site/src/estimate/Worked.tsx",
+          "kind": "shared",
+          "where": "estimate: “Add your name & property details” on the worked example hands the focus to the owner’s name; only on that tap"
         },
         {
           "file": "site/src/menu.ts",

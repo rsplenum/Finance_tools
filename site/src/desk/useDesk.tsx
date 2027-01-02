@@ -130,11 +130,13 @@ const toEmpty = (to: string) => {
 };
 const NEXT = FILLED.replace('sm:min-h-0', '');
 /** The way on, under the step: Continue, then Back, on the left (UXR1 D19); what is empty is named over them first. */
-export function DeskFoot<Id extends string>({ pre, desk, next, back, status, children }: { pre: string; next?: Id; back?: Id; status?: ComponentChildren; children?: ComponentChildren;
+export function DeskFoot<Id extends string>({ pre, desk, next, back, status, rest, children }: { pre: string;
+  /** At the foot of its step, not pinned over it: the last step, where nothing is left to go on to. */
+  rest?: boolean; next?: Id; back?: Id; status?: ComponentChildren; children?: ComponentChildren;
   desk: { warned?: Id; step: Id; press: () => void; go: (id: Id) => void; empties: () => EmptyBox[] } }) {
   const list = desk.empties();
   // Its height is measured whenever it is drawn, for the sliders' score pinned just above it (barHeight, SIM0).
-  return <div data-builder-bar ref={barHeight} class="builder-bar">
+  return <div data-builder-bar data-rest={rest || undefined} ref={barHeight} class="builder-bar">
     {status}
     {list.length > 0 && <Empties list={list} onGo={toEmpty} testid={`${pre}-empty`} />}
     <div class="mt-1.5 flex flex-wrap items-center gap-2">

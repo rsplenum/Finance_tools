@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { PARTS, architect, pointsOf, type ArchitectEstimate } from '../engine/architect';
 import { EMPTY_PLAN, planPreview, type PlanState } from '../site/src/estimate/plan-model';
 import { inputOf } from '../site/src/estimate/plan-state';
+import { ESTIMATE_EXAMPLE } from '../site/src/estimate/home-case';
 import { NARROW, WIDE, finishOf, floorNames, outline, placed, planDrawing, type Drawing, type DrawnView } from '../site/src/estimate/drawing';
 import { check, layoutOf, moved, openingsAt } from '../engine/layout';
 import RULES from '../engine/data/architect.json';
@@ -301,5 +302,37 @@ describe('a note outside the rules, drawn (MODE1c)', () => {
     const t = texts(at('steel').drawn!.typed);
     expect(t.some((s) => s.startsWith('7 kg entered'))).toBe(true);
     expect(t.some((s) => s.startsWith('5.25 kg'))).toBe(true); // the engine's usual for a house of five floors
+  });
+});
+
+describe('the plan on a screen (UX-137.3, .4)', () => {
+  // At a glance draws 380 wide and at most 380 tall; the full drawing, a phone's column and a wide screen's.
+  const SIZES = [[NARROW + 50, 380], [NARROW, Infinity], [WIDE, 620]] as const;
+  const both = (s: PlanState, f = 0, [w, tall]: readonly [number, number] = SIZES[0]) => {
+    const p = viewOf(s).drawn.plan, l = layoutOf(p.home), on = new Set(p.on), bad = check(l, p.home);
+    return { paper: planDrawing(l, p.home, on, p.ft, w, f, bad, tall), screen: planDrawing(l, p.home, on, p.ft, w, f, bad, tall, true) };
+  };
+  const dots = (d: Drawing) => d.marks.flatMap((m) => (m.t === 'circle' && m.c === 'dot' ? [m] : []));
+  // Measured off a screenshot at three times the size: "Bath 2" 3.1 and "9 × 5 ft" 3.4 times their type's size.
+  const wide = (s: string) => s.replace(/ /g, '').length * 0.55 + (s.split(' ').length - 1) * 0.25;
+  /** The points that touch a name's letters, three quarters of their size tall, by the point's own radius. */
+  const covered = (d: Drawing) => dots(d).filter((m) => d.marks.some((t) => t.t === 'text' && t.a !== 'start' && Math.abs(m.x - t.x) < (wide(t.text) / 2) * t.s + m.r && m.y - m.r < t.y && m.y + m.r > t.y - 0.75 * t.s));
+  it('leaves no electrical point under a name on the sample flat, on a phone or a desktop', () => {
+    expect(covered(both(ESTIMATE_EXAMPLE).paper).length, 'the fault itself, before the points move').toBeGreaterThan(0);
+    for (const z of SIZES) expect(covered(both(ESTIMATE_EXAMPLE, 0, z).screen), String(z)).toEqual([]);
+  });
+  it('moves points, never adds or drops one, and keeps each inside the picture', () => {
+    for (const [name, s] of Object.entries(CASES).slice(0, 5)) {
+      const { paper, screen } = both(s);
+      expect(dots(screen).length, name).toBe(dots(paper).length);
+      expect(covered(screen).length, name).toBeLessThanOrEqual(covered(paper).length);
+      for (const m of dots(screen)) { expect(m.x, name).toBeGreaterThan(0); expect(m.x, name).toBeLessThan(screen.w); expect(m.y, name).toBeGreaterThan(screen.top); expect(m.y, name).toBeLessThan(screen.h); }
+    }
+  });
+  it('starts the picture at the rooms on a screen only; a paper keeps its frame', () => {
+    const { paper, screen } = both(ESTIMATE_EXAMPLE);
+    expect(paper.top).toBe(0);
+    expect(screen.top).toBeGreaterThan(0);
+    for (const m of screen.marks) if (m.t === 'text' || m.t === 'circle' || m.t === 'rect') expect(m.y).toBeGreaterThanOrEqual(screen.top);
   });
 });

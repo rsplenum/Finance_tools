@@ -17,8 +17,12 @@ import { Sheet } from './worked/Sheet';
 export const EXAMPLE_MARK = 'Worked example: sample';
 /** Faint across every PDF page. */
 export const EXAMPLE_WATERMARK = 'WORKED EXAMPLE';
-/** The line each part of a marked paper opens with. */
-export const EXAMPLE_LINE = `${EXAMPLE_MARK}. The figures do not relate to any actual business.`;
+/** The line each part of a marked paper opens with, naming what the tool's papers are about: a business on the business-loan
+ * tools, and what the case is about elsewhere (UX-137.1: a flat's estimate said its figures were not an actual business's). */
+export const exampleLine = (about = 'business') => `${EXAMPLE_MARK}. The figures do not relate to any actual ${about}.`;
+export const EXAMPLE_LINE = exampleLine();
+/** What the eligibility's and the repayment schedule's papers are about: a salaried borrower's loan as often as a firm's. */
+export const LOAN_SAMPLE = 'borrower or loan';
 
 /** A tool's worked example as the page names it: the case, a line under the link, and the hint under each filled figure. */
 export interface ExampleCase {
@@ -30,6 +34,8 @@ export interface ExampleCase {
   name: string;
   /** Under the link: "Meera Foods, a fictional food unit". */
   line: string;
+  /** What the tool's papers are about, for their sample line; a business where it says nothing (`exampleLine`). */
+  about?: string;
   /** By the figure's id: where it comes from in the borrower's papers, and how to type it. */
   hints: Record<string, string>;
 }
@@ -92,7 +98,9 @@ export function useExample<S, V>(own: S, setOwn: Set<S>, spec: {
       el?.focus({ preventScroll: f === 'band' });
     });
   }, [turn]);
-  return { on, id: ex?.id, s: on ? ex!.s : own, set, load, clear, peek, back, before: before.current?.v };
+  // The sample as the reader's own case (UX-137.5): its answers, as `f` leaves them, become theirs on the step they are on.
+  const keep = (f: (s: S) => S) => { if (!ex) return; before.current = undefined; setOwn(f(ex.s)); setEx(undefined); };
+  return { on, id: ex?.id, s: on ? ex!.s : own, set, load, clear, keep, peek, back, before: before.current?.v };
 }
 /** A sample on screen as Reset keeps it for its Undo (RESET1). */
 export interface Peek<S, V> { id: string; s: S; v: V; before?: { v: V } }
@@ -100,8 +108,8 @@ export interface Peek<S, V> { id: string; s: S; v: V; before?: { v: V } }
 /** A tool's library as the picker shows it: each case's id, and the group it sits under, in order (UX-8.5). */
 export type ExampleLibrary = (ExampleCase & { id: string })[];
 
-/** A tool's cases (each `{ case, make }`, in its examples.ts) as the picker shows them. */
-export const libraryOf = (xs: { case: ExampleCase }[]): ExampleLibrary => xs.map((x, i) => ({ ...x.case, id: x.case.id ?? String(i) }));
+/** A tool's cases (each `{ case, make }`, in its examples.ts) as the picker shows them; `about`: what its papers are about, where that is not a business. */
+export const libraryOf = (xs: { case: ExampleCase }[], about?: string): ExampleLibrary => xs.map((x, i) => ({ ...x.case, ...(about ? { about } : {}), id: x.case.id ?? String(i) }));
 /** The entry a tool's cases hold by its id, or its first. */
 export const entryOf = <T extends { case: ExampleCase }>(xs: T[], id?: string): T => xs.find((x) => x.case.id === id) ?? xs[0];
 
@@ -227,15 +235,15 @@ export function ExampleScope({ c, on, children }: { c: ExampleCase; on: boolean;
 }
 
 /** A paper made while the example is loaded: the mark on every page and sheet, faint across the PDF, and a line atop each part. */
-export function markExample(d: Doc): Doc {
-  const line: Block = { kind: 'text', text: EXAMPLE_LINE };
+export function markExample(d: Doc, about?: string): Doc {
+  const said = exampleLine(about), line: Block = { kind: 'text', text: said };
   return {
     ...d, mark: d.mark ? `${EXAMPLE_MARK} · ${d.mark}` : EXAMPLE_MARK, watermark: EXAMPLE_WATERMARK,
     // Said once in the PDF and the Word copy, on the first part; every sheet of the Excel copy carries it (`again`).
     parts: d.parts.map((p, k) => {
       const first = p.blocks[0], i = first?.kind === 'cover' ? 1 : 0;
       // A cover that carries its own notes (the project report's) says the line among them, so it never stands alone on the next page.
-      if (first?.kind === 'cover' && first.notes) return { ...p, blocks: [{ ...first, notes: [...first.notes, EXAMPLE_LINE] }, { ...line, again: true as const }, ...p.blocks.slice(1)] };
+      if (first?.kind === 'cover' && first.notes) return { ...p, blocks: [{ ...first, notes: [...first.notes, said] }, { ...line, again: true as const }, ...p.blocks.slice(1)] };
       return { ...p, blocks: [...p.blocks.slice(0, i), k ? { ...line, again: true as const } : line, ...p.blocks.slice(i)] };
     }),
   };
