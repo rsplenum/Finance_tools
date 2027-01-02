@@ -1,0 +1,18 @@
+[
+  { "id": "thread", "say": "A project report is sewn with one thread. Every figure in it is tied to every other. Pull one, and they all move." },
+  { "id": "unit", "say": "Take a small unit that will stitch school uniforms. Its owner needs fourteen lakh rupees from the bank." },
+  { "id": "asks", "say": "अर्थगणित asks what the owner already knows. What the machines cost. How many shirts they will make. What a shirt sells for." },
+  { "id": "chalk", "say": "Where the owner is not sure, it chalks in a figure, and writes the reason beside it. Keep it, or rub it out and put your own." },
+  { "id": "gap", "say": "Skip a question, and it will not guess. It keeps the gap open until you come back." },
+  { "id": "match", "say": "Then the answers are cut into cloth. What the project costs, and where the money comes from, match to the last rupee." },
+  { "id": "pieces", "say": "Sales. Profit. Cash. The balance sheet. Each piece is sewn to the one before it." },
+  { "id": "pull", "say": "Now it does what the bank will do. It pulls." },
+  { "id": "tear", "say": "The owner wants to clear the loan in two years. In the first year, the business has money for ten EMIs. Twelve fall due." },
+  { "id": "where", "say": "A report that tears is not handed over. You are shown where it gives way, and by how much." },
+  { "id": "ways", "say": "Then come the ways to mend it. Borrow less. Start repaying later. Take longer to repay. Each one is worked out in full, and each is enough by itself. The choice is yours." },
+  { "id": "mend", "say": "Five years, instead of two. More stitches, and less strain on each. The first year now has money for twenty-four EMIs. Twelve fall due. It holds." },
+  { "id": "ripple", "say": "And the change runs down the thread, through every page." },
+  { "id": "back", "say": "A good tailor will show you the back. Here, every figure is worked out twice, by two separate methods, and shown only when the two agree." },
+  { "id": "book", "say": "Fourteen pages, ready for the bank to pull at. In PDF, Word and Excel." },
+  { "id": "end", "say": "Make yours at अर्थगणित dot com." }
+]

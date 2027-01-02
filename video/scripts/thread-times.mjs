@@ -1,0 +1,6 @@
+/* Lays the spoken lines along the film: each line's start and length in seconds, with the picture's rest after it. Run after thread-voice.mjs. */
+import { execFileSync } from 'node:child_process'; import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+const here = (p) => new URL(p, import.meta.url), lines = JSON.parse(readFileSync(here('../src/thread/script.json'), 'utf8'));
+const rest = { thread: 1.5, unit: 1.3, asks: 1.3, chalk: 1.3, gap: 1.9, match: 1.3, pieces: 1.6, pull: 1.2, tear: 1.6, where: 1.4, ways: 1.6, mend: 1.6, ripple: 3, back: 1.8, book: 2, end: 4.2 }, out = {}; let t = 1.1;
+for (const { id, say } of lines) { const f = here(`../public/audio/thread/${id}.wav`).pathname, d = existsSync(f) ? +execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f]).toString().trim() : 0, guess = say.length * 0.078 + 0.5, len = d > 0 && d < guess * 1.7 ? d : guess; out[id] = { s: +t.toFixed(2), d: +len.toFixed(2), ...(len === d ? {} : { guessed: true }) }; t += len + rest[id]; }
+out.end.total = +t.toFixed(2); writeFileSync(here('../src/thread/times.json'), JSON.stringify(out, null, 1) + '\n'); console.log(Object.entries(out).map(([k, v]) => `${k} ${v.s} +${v.d}${v.guessed ? ' (guess)' : ''}`).join('\n'), '\nwhole', t.toFixed(1));
