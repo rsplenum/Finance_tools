@@ -26,12 +26,14 @@ Everything here comes from two films: the home film (versions 5 to 9) and the DS
 ## The words and the figures
 
 - **The words on screen are the words being spoken**, at that moment (UX-132). Two different sentences at once, and the viewer loses both.
-- **No subtitles, and no button on the picture** (UX-129).
+- **No subtitles, and no button on the picture** (UX-129). For “One thread” Rahul kept the captions and asked that they never cover the cloth (UX-136), so there the camera frames only the clear area above a dark strip (12% of the height in 16:9, 14% in 9:16).
+- **Let the film read its own words.** Stills by eye passed a heading cut in half and a caption across a figure (UX-136). `thread-film.mjs --audit` reads every written line 8 times a second and names one under the captions, one cut by the edge and two on top of each other. Give the next film the same.
 - **A figure must agree with what stands beside it.** The average said 1.69 and the rows shown made 1.78 (UX-133). A viewer with a calculator finds it, so the film’s figures are added up as they are shown, not only read from the engine.
 - **A missing fact is never shown as ₹0**, even when a review asks for it (UX-130).
 
 ## The voice and the music
 
+- **Count the words before calling a voice slow.** “One thread” felt slow at 2:39; its new voice runs at 211 words a minute, the two approved films at 151 and 157. The silence and the stand-in were slow, not the voice (UX-136).
 - **The voice Rahul records is used as spoken.** We once laid a second recording over the name; that is never done (UX-121).
 - **Pictures follow the finished sound, never the plan for it.** Every line in the DSCR film lay about 0.4 seconds earlier than its sheet said, so words came late. Measure the file the film carries (UX-134; `docs/GOTCHAS.md`, `sound.mjs`).
 - **Music is chosen by ear, and heard.** The first track was chosen from its description and mixed so low that the film felt silent: "The music is very boring" (UX-132). Make two or three, let Rahul choose, and let the music up where nobody speaks.

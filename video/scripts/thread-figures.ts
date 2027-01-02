@@ -1,10 +1,10 @@
 /* The figures of the project report's film: an invented unit that stitches school uniforms, worked by our own engine before and after the mend.
    Run: node scripts/thread-figures.mjs (writes src/thread/figures.json, and works each figure on screen a second way first). */
 import { projectReport } from '../../engine/report';
-import { EMPTY, inputOf, preview, workView, type ReportState } from '../../site/src/report/model';
+import { inputOf, preview, workView } from '../../site/src/report/model';
+import { CASE, state } from './thread-case';
+import defaults from '../../engine/data/defaults.json';
 
-const CASE = { building: '4 L', machinery: '16 L', loan: '14 L', shirts: '2,000', shirtPrice: '280', trousers: '1,400', trouserPrice: '360', variable: '62', fixed: '1.5 L', drawings: '25,000' };
-const state = (tenure: string): ReportState => ({ ...EMPTY, asOf: '2027-01', mode: 'simple', borrower: 'proprietor', purpose: 'new', kind: 'making', scheme: '', cost: { ...EMPTY.cost, building: CASE.building, machinery: CASE.machinery }, products: [{ name: 'School shirts', units: CASE.shirts, price: CASE.shirtPrice, unit: 'piece' }, { name: 'School trousers', units: CASE.trousers, price: CASE.trouserPrice, unit: 'piece' }], sellFrom: '2027-04', variablePct: CASE.variable, fixedMonth: CASE.fixed, drawings: CASE.drawings, loan: { ...EMPTY.loan, amount: CASE.loan, ratePct: '' }, tenure, wcBy: 'worked', security: 'cgtmse', doc: { ...EMPTY.doc, activity: 'Stitching school uniforms' } } as unknown as ReportState);
 const one = (tenure: string) => {
   const s = state(tenure), r = projectReport(inputOf(s) as never) as any, p = preview(s) as any, n = Math.round;
   const last = r.years.length - 1;
@@ -15,4 +15,4 @@ const one = (tenure: string) => {
     raw: { interestBeforeStart: r.interestBeforeStart, guarantee: r.guarantee, marginMoney: r.marginMoney },
     ways: tenure === '24' ? [...(workView(s) as any).keep, ...(workView(s) as any).change].map((c: any) => ({ head: c.head, text: c.text })) : [] };
 };
-console.log(JSON.stringify({ case: CASE, before: one('24'), after: one('60') }));
+console.log(JSON.stringify({ case: CASE, benchmark: (Object.values(defaults).flat() as any[]).find((d) => d?.id === 'target').value, before: one('24'), after: one('60') }));

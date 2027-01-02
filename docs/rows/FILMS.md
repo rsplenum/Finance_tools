@@ -21,6 +21,7 @@ A new film uses none of these, and does not borrow their order of scenes either.
 | Film | Its place |
 |---|---|
 | Home, version 9, “The works” | One building cut open, a room for each service, the street outside |
+| The project report, “One thread” | A tailor’s cutting table: pieces of cloth, one red thread, and a seam the bank pulls |
 | Home, versions 5 to 8 and the one never filmed | The product’s cards on paper; a day at an observatory, with shadows on a wall; one dot that becomes everything; a blank sheet in a paper-and-clay world; a ball running through built rooms |
 | DSCR, “The bridge” | A loan as a bridge, a pier for each year’s cash, a truck driven over it, a bank at the gate |
 | The older clips (`site/public/film/`: DSCR, estimate, report, schedule) | The tool’s own pages on a phone |

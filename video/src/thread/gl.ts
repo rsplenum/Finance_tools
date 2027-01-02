@@ -61,7 +61,7 @@ export function cloth(w: number, h: number, weave: Weave, o: { puff?: number; pi
 
 /* ------------------------------------------------------------------ thread */
 /** One stitch: from a to b on its cloth, in units; width; the second it is sewn and the second it is pulled out. */
-export interface Stitch { ax: number; ay: number; bx: number; by: number; w: number; c: string; at: number; out?: number; up?: number; dz?: number }
+export interface Stitch { ax: number; ay: number; bx: number; by: number; w: number; c: string; at: number; out?: number; up?: number; dz?: number; txt?: { text: string; x0: number; x1: number; y0: number; y1: number; at: number; end: number; out?: number } }
 const SEG = 7, RAD = 5;
 function halfTube(): THREE.InstancedBufferGeometry {
   const g = new THREE.InstancedBufferGeometry(), p: number[] = [], ix: number[] = [];

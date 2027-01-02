@@ -31,6 +31,20 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-136 (02-01-2027), FILM-REPORT draft 1, “One thread”: the brief, with the new voice.** Rahul on PR #737: "I like draft 1 … The core cloth-and-seam metaphor and the pull-and-tear work well", with a brief of eight points and a fresh voiceover. Draft 2 answers all of them in both shapes.
+
+| # | The point, in Rahul’s words | Cause | Answer | Skill | State |
+|---|---|---|---|---|---|
+| 0 | "Can you evaluate the tempo, I feel it's slow" | The film was 2:39: about 30 s of silence and a slow stand-in voice | The voice is not slow: about 211 words a minute, where the home and DSCR films speak at 157 and 151. It is used as spoken; the film is cut to it and is 1:58, not 2:39 | `film-craft` | done, Rahul to look |
+| 1 | "Remove `Provisional: 3 particulars awaited` from the Real 14-Page PDF" | The sample case left out the unit’s name, its promoter and its place | The case is filled in full and the 14 pages are made again by the site’s own paper builder | `lender-documents` | done, Rahul to look |
+| 2 | "Fix the Tear Chewing Through `The loan, over 24 months`" | The heading stood inside the strip the gap opens into | Heading and EMI moved down the patch; 11 and 12 are their own numbers, clear of the tear | `film-craft` | done, Rahul to look |
+| 3 | "Eliminate ALL Caption Collisions Across Key Cloth Content" | The camera framed the whole screen and the caption was laid over it | The camera now frames only the clear area above a caption strip, so no shot can use the strip | `film-craft` | done, Rahul to look |
+| 4 | "Fix ALL `9:16` (and `16:9`) Edge-Cropping, Overlaps & Chart Smears" | Shots were set by hand, by centre and height | Each shot is set from the box it has to show, in each shape; years read 27-28 | `film-craft` | done, Rahul to look |
+| 5 | "Hide the Navy Benchmark Strip Peeking Behind `the back of the cloth`" | Only the quilt turned over; the board under it stayed | The whole cloth turns as one piece with one lining | `film-craft` | done, Rahul to look |
+| 6 | "Sync Benchmark Button Flips to the Mend" | The buttons waited for the camera’s move after the mend | They flip one by one while the seam takes the twelve EMIs | `show-dont-tell` | done, Rahul to look |
+| 7 | "Sync Voice Order `Sales. Profit. Cash. The balance sheet.` With Camera Order" | The quilt was laid by layout, not by the voice | Pieces stand and are visited in the spoken order | `film-craft` | done, Rahul to look |
+| 8 | "Tighten Dead Air & Fix Swatch Timing / Banking Clarity" | Rests were set by eye; the loan patch left out the moratorium | Rests set phrase by phrase; five swatches finish before they are spoken of; the patch gives `3m moratorium · 21 EMIs` and `57 EMIs` | `show-dont-tell`, `loan-cash-model` | done, Rahul to look |
+
 **UX-135 (01-01-2027), how every film is made from now on.** Rahul on PR #732, “The bridge”: "Merge it and learn lessons for all the corrections we did on this video and the main video that we have put on the homepage". D-UX-469; the method is `docs/rows/FILMS.md`.
 
 | # | The point, in Rahul’s words | Cause | Answer | Skill | State |

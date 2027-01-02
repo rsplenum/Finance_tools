@@ -1,0 +1,5 @@
+/* The film's one case: an invented unit that stitches school uniforms. Its figures (thread-figures.ts) and its printed report (thread-pages.ts) both start here. */
+import { EMPTY, type ReportState } from '../../site/src/report/model';
+
+export const CASE = { building: '4 L', machinery: '16 L', loan: '14 L', shirts: '2,000', shirtPrice: '280', trousers: '1,400', trouserPrice: '360', variable: '62', fixed: '1.5 L', drawings: '25,000' };
+export const state = (tenure: string): ReportState => ({ ...EMPTY, asOf: '2027-01', mode: 'simple', borrower: 'proprietor', purpose: 'new', kind: 'making', scheme: '', cost: { ...EMPTY.cost, building: CASE.building, machinery: CASE.machinery }, products: [{ name: 'School shirts', units: CASE.shirts, price: CASE.shirtPrice, unit: 'piece' }, { name: 'School trousers', units: CASE.trousers, price: CASE.trouserPrice, unit: 'piece' }], sellFrom: '2027-04', variablePct: CASE.variable, fixedMonth: CASE.fixed, drawings: CASE.drawings, loan: { ...EMPTY.loan, amount: CASE.loan, ratePct: '' }, tenure, wcBy: 'worked', security: 'cgtmse', doc: { ...EMPTY.doc, activity: 'Stitching school uniforms' } } as unknown as ReportState);

@@ -11,6 +11,10 @@
   "fixed": "1.5 L",
   "drawings": "25,000"
  },
+ "benchmark": {
+  "average": 1.5,
+  "minimum": 1.25
+ },
  "before": {
   "tenure": 24,
   "emi": 72535,

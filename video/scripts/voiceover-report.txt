@@ -1,5 +1,5 @@
 THE PROJECT REPORT'S FILM: "One thread"
-The words it will say, and how to make the voice in Sarvam. Draft 1, 02-01-2027.
+The words it says, and how the voice was made in Sarvam. Rahul’s own take came on 02-01-2027 and is the one in the film.
 
 VOICE CARD
 Model          bulbul:v4-flash
@@ -47,4 +47,4 @@ Fourteen pages, ready for the bank to pull at. In PDF, Word and Excel.
 Make yours at अर्थगणित dot com.
 ----------------------------------------------------------------
 
-Each thought stands on its own line with a blank line after it, so the voice rests there. The film is timed to a stand-in voice now and will be timed again to the real one.
+Each thought stands on its own line with a blank line after it, so the voice rests there. The film is timed to Rahul’s take: 312 words in 88.8 seconds as it came, about 211 words a minute, every word kept at its own speed. Only the rests between phrases are longer where a figure has to be read (`video/scripts/thread-times.mjs`).
