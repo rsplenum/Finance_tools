@@ -13,13 +13,13 @@ import { checkedEligibility } from '../../../engine/eligibility-check';
 import { fromLink, walkFrom, type HomeSliderIn } from '../../../engine/home-sliders';
 import { todayIso } from '../../../engine/review';
 import { rs } from '../../../engine/util';
-import { ExampleLink, ExampleScope, caseIn, useExample, type ExampleLibrary } from '../LoadExample';
+import { ExampleLink, ExampleScope, LOAN_SAMPLE, caseIn, useExample, type ExampleLibrary } from '../LoadExample';
 import { ClientBand, useClientFor } from '../clients/ForClient';
 import type { Client } from '../clients/client';
 import { DeskFoot, HintsTick, OfficerAsks, hintsOn, reportPages, useDesk } from '../desk';
 import type { Moved } from '../desk/Cockpit';
 import type { Trade } from '../doc/cover-art';
-import { BUTTON, KeptLine, LINK_BUTTON, RequiredBox, STEP_HEAD, TOOL_TITLE, ToolTitle, afterDraw, useHeld, useKept, useKeptMarks, useStart } from '../fields';
+import { BUTTON, LINK_BUTTON, RequiredBox, STEP_HEAD, TOOL_TITLE, ToolTitle, afterDraw, useHeld, useKept, useKeptMarks, useStart } from '../fields';
 import { still } from '../still';
 import { ModeRow, ModeSwitch } from '../worked/ModeSwitch';
 import { ModuleShell } from '../worked/ModuleShell';
@@ -74,7 +74,7 @@ const CASES: ExampleLibrary = [
   { id: 'books', group: 'Home loans', name: 'a business with a running loan', line: 'A business owner with a loan running, buying a home of ₹5 crore', hints: {} },
   { id: 'lease', group: 'Other loans', name: 'a lease rental', line: 'A loan against the rent of a let property of ₹60 crore', hints: {} },
   { id: 'nce', group: 'Other loans', name: 'a no-cost EMI', line: 'A no-cost EMI on a ₹60,000 purchase over 6 months: what it really costs', hints: {} },
-];
+].map((c) => ({ ...c, about: LOAN_SAMPLE }));
 /** A case as loaded: each optional question it leaves blank taken as skipped, so the flow ends where the case does. */
 function caseOf(id: string): S {
   const I = SAMPLES[id]();
@@ -269,7 +269,7 @@ export function EligibilityTool({ given }: { given?: Given } = {}) {
   return <ExampleScope c={caseIn(CASES, x.id)} on={x.on}>
     <div ref={desk.root} data-testid="eligibility" data-across data-example={x.on || undefined} class="sm:pb-6" onKeyDown={desk.onEnter}>
       {!x.on && <ClientBand f={cf} />}
-      <ModuleShell kept={<KeptLine />} wide={last} at={at} barLabel="Steps of the eligibility" barTid={(id) => `elig-bar-${id}`}
+      <ModuleShell wide={last} at={at} barLabel="Steps of the eligibility" barTid={(id) => `elig-bar-${id}`}
         steps={stops.map((z) => ({ id: z.id, name: z.title, full: z.title, done: z.id !== LAST && leftAt(z) === 0 && z.qs.some((q) => q.answered) }))}
         onGo={(i) => desk.go(stops[i].id)}
         sheet={{ chapters: [], title: input.loan ? loanRule(input.loan).label : undefined, untitled: 'Loan eligibility', subtitle: many > 1 ? `${many} applicants` : undefined, label: 'Your answers', tid: (id) => `elig-head-${id}`, left: open, leftTid: 'elig-left', sheet: 'Your answers', endWord: 'Answer', counted: true, all: last }}

@@ -13,9 +13,9 @@
 import { rangeFill } from '../range';
 import { TellUs } from '../worked/Stop';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { ExampleLink, ExampleScope, useExample, type ExampleCase } from '../LoadExample';
+import { ExampleLink, ExampleScope, LOAN_SAMPLE, useExample, type ExampleCase } from '../LoadExample';
 import { isoDate } from '../download';
-import { afterDraw, BUTTON, Choice, goTo, HINT, KeptLine, LABEL, LINK_BUTTON, RequiredBox, STEP_HEAD, ToolTitle, SelectField, TextField, useHeld, useKept, useStart } from '../fields';
+import { afterDraw, BUTTON, Choice, goTo, HINT, LABEL, LINK_BUTTON, RequiredBox, STEP_HEAD, ToolTitle, SelectField, TextField, useHeld, useKept, useStart } from '../fields';
 import type { ReviewLine } from '../worked/Review';
 import { InlineBool, InlineChoice, InlineText } from '../worked/InlineEdit';
 import { ModuleShell } from '../worked/ModuleShell';
@@ -382,7 +382,7 @@ const HOLIDAY_PAID: { value: 'paid' | 'added' | 'lump'; label: string; hint: str
 /** The most periods an agreed principal can have. */
 const RUNS_MOST = 12;
 const WAYS = [['simple', 'Simple'], ['pro', 'Expert']] as const;
-const SCHED_CASE: ExampleCase = { id: 'repay-example', name: '₹25 L term loan', line: '₹25 L at 10.5% over 7 years with a 6-month moratorium, EMI.', hints: {} };
+const SCHED_CASE: ExampleCase = { id: 'repay-example', name: '₹25 L term loan', line: '₹25 L at 10.5% over 7 years with a 6-month moratorium, EMI.', about: LOAN_SAMPLE, hints: {} };
 /** What a kept draft was, in a line or two, for its Carry on card. */
 const resumeLines = (f: Facts) => [
   [say(f.amount) && `A loan of ${say(f.amount)}`, f.rate.trim() && `at ${f.rate.replace(/%/g, '').trim()}%`, months(f.tenure) && `over ${months(f.tenure)}`].filter(Boolean).join(' ') || undefined,
@@ -547,7 +547,7 @@ export function RepaySchedule(p: { open?: Facts }) {
     </section> : null;
 
   return <ExampleScope c={SCHED_CASE} on={ex.on}><div ref={desk.root} data-testid="schedule-tool" data-across data-example={ex.on || undefined} class="sm:pb-6" onKeyDown={desk.onEnter}>
-    <ModuleShell kept={<KeptLine />} wide={last} at={at} barLabel="Steps of the repayment schedule" barTid={(id) => `sched-bar-${id}`}
+    <ModuleShell wide={last} at={at} barLabel="Steps of the repayment schedule" barTid={(id) => `sched-bar-${id}`}
       steps={steps.map((id) => ({ id, name: nameOf(id), full: nameOf(id), done: id !== 'answer' && entries[id].length > 0 && !leftsOf(id).length && !misfitsOn(id).length }))}
       onGo={(i) => { const id = steps[i]; if (id) desk.go(id); }}
       sheet={{ chapters: [], title: say(f.amount) && `A loan of ${say(f.amount)}`, untitled: 'Repayment schedule', subtitle: kind && typeLabel(f), label: 'Your answers', tid: (id) => `sched-head-${id}`,

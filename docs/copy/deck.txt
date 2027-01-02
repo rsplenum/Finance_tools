@@ -1125,8 +1125,14 @@ take-stuck
 ## estimate
 
 est-cost
-  About ₹12.5 lakh ₹1,247 per sq ft of carpet area.
-  About ₹77.8 lakh ₹2,592 per sq ft of built-up area.
+  A Standard renovation. ₹1,247 per sq ft of carpet area.
+  Premium interiors. ₹1,822 per sq ft of carpet area.
+  A Luxury renovation. ₹3,338 per sq ft of carpet area.
+  A Premium new house. ₹2,592 per sq ft of built-up area.
+  A Standard new house. ₹2,045 per sq ft of built-up area.
+  A Basic renovation. ₹840 per sq ft of carpet area.
+  Standard interiors. ₹1,087 per sq ft of carpet area.
+  A Basic new house. ₹1,719 per sq ft of built-up area.
 
 est-drawn-height-facts
   2 floors of 1,500 sq ft · 10 ft floor to floor
@@ -1155,27 +1161,46 @@ est-drawn-section read aloud
   A cut through the house: 5 floors, 10 ft floor to floor with 9.5 ft ceilings; a 3.3 ft parapet and an 8.9 ft stair and lift cabin on the terrace, the lift’s well from a 4.4 ft pit to 13.8 ft over the top floor, with a 1,000 litre tank; a 3,000 litre sump and a 9,000 litre septic tank.
   A cut through the house: 1 floor, 10 ft floor to floor with 9.5 ft ceilings; a 3.3 ft parapet and an 8.9 ft stair cabin on the terrace with a 1,000 litre tank; a 3,000 litre sump and a 9,000 litre septic tank.
 
-est-drawn-tile-city
-  × 1 is the average labour cost of these cities. Labour costs less in a city below × 1, and more in a city above it.
-
-est-drawn-tile-structure
-  Rules of thumb; 5.25 kg of steel per sq ft
-
 est-early
   This appears once the case can be calculated. It needs a larger built-up area or fewer floors: the outer walls and stairs of 5 floors take more than half of the area, so too little is left for the rooms.
 
-est-left-bar
-  A Standard renovation · ₹12.5 lakh At a glance
-  Premium interiors · ₹21 lakh At a glance
-  A Luxury renovation · ₹55.1 lakh At a glance
-  A Premium new house · ₹77.8 lakh At a glance
-  A Standard new house · ₹73.6 lakh At a glance
-  Step 6 of 6: Estimate Your estimate · At a glance
-  A Basic renovation · ₹8.4 lakh At a glance
-  Standard interiors · ₹12.5 lakh At a glance
-  A Basic new house · ₹61.9 lakh At a glance
+est-verdict
+  Estimated cost Not yet. It needs a larger built-up area or fewer floors: the outer walls and stairs of 5 floors take more than half of the area, so too little is left for the rooms.
 
-est-left-findings
+fld-carpet-said
+  Too small for 12 floors: the outer walls and stairs would take more than half. Type at least 5,204 sq ft, or choose fewer floors.
+
+pad
+  Officer's notes · 6/6 answered · No figure yet Close the notepad
+
+pad-assumed
+  Rooms 2 bedrooms, living and dining, kitchen, 2 bathrooms, balcony Each room at the middle of its reported size, the passage and foyer between them, sharing out your carpet area.
+  Bathrooms 2 One for each bedroom, as most layouts have.
+  Ceiling height 2.90 m Flats are usually built a little above the Code’s minimum.
+  Sections 11 on, 7 off A renovation renews finishes and services; things bought separately start off.
+  City Pune: labour × 0.915 Labour costs differ by city; a product costs the same across India.
+  Rates As reported, 04-10-2026 The middle of each item’s reported price range.
+  Sections 11 on, 7 off The floors, bathrooms and services are done; interiors fit out and furnish.
+  City Bengaluru: labour × 0.977 Labour costs differ by city; a product costs the same across India.
+  City Mumbai: labour × 1.275 Labour costs differ by city; a product costs the same across India.
+  The house 2 floors of 1,500 sq ft An outline a little longer than wide, as on a usual plot.
+  Floor to floor 3.05 m A slab of the usual thickness for a house’s spans.
+  The plot 58.07 × 41.2 ft, 2,392 sq ft The house with the usual open space round it.
+  Water 6 people; a septic tank Sized for the people a home of this size houses.
+  Rooms 4 bedrooms, living and dining, kitchen, 4 bathrooms, sit-out Each room at the middle of its reported size, the passage and foyer between them, sharing out your carpet area.
+  Sections 14 on, 8 off A whole new house; things often bought later start off.
+  City Hyderabad: labour × 0.885 Labour costs differ by city; a product costs the same across India.
+  Rooms 5 bedrooms, living and dining, kitchen, 5 bathrooms, pooja room, study, sit-out Each room at the middle of its reported size, the passage and foyer between them, sharing out your carpet area.
+  City Chennai: labour × 0.933 Labour costs differ by city; a product costs the same across India.
+  Lift One, for 6 persons Five floors are a high-rise by the model bye-laws, which ask for lifts at 15 m and above.
+  Structure Rules of thumb; 5.25 kg of steel per sq ft A taller frame carries more, so more steel than a low house’s rule of thumb.
+  City Delhi NCR: labour × 1.015 Labour costs differ by city; a product costs the same across India.
+  Rooms 1 bedroom, living and dining, kitchen, 1 bathroom, balcony Each room at the middle of its reported size, the passage and foyer between them, sharing out your carpet area.
+  The house 1 floor of 3,000 sq ft An outline a little longer than wide, as on a usual plot.
+  Rooms 5 bedrooms, living and dining, kitchen, 5 bathrooms, pooja room, study, 3 open terraces Each room at the middle of its reported size, the passage and foyer between them, sharing out your carpet area.
+  Rooms 4 bedrooms, living and dining, kitchen, 4 bathrooms, 4 open terraces Each room at the middle of its reported size, the passage and foyer between them, sharing out your carpet area.
+
+pad-notes
   Rooms 2 bedrooms, living and dining, kitchen, 2 bathrooms, balcony
   Rooms 4 bedrooms, living and dining, kitchen, 4 bathrooms, sit-out
   Rooms 5 bedrooms, living and dining, kitchen, 5 bathrooms, pooja room, study, sit-out
@@ -1189,14 +1214,8 @@ est-left-findings
   Rooms 5 bedrooms, living and dining, kitchen, 5 bathrooms, pooja room, study, 3 open terraces
   Rooms 4 bedrooms, living and dining, kitchen, 4 bathrooms, 4 open terraces
 
-est-plan-rules
-  2 rules could not be kept with these rooms:
-
-est-verdict
-  Estimated cost Not yet. It needs a larger built-up area or fewer floors: the outer walls and stairs of 5 floors take more than half of the area, so too little is left for the rooms.
-
-fld-carpet-said
-  Too small for 12 floors: the outer walls and stairs would take more than half. Type at least 5,204 sq ft, or choose fewer floors.
+pad-waiting
+  A larger built-up area or fewer floors: the outer walls and stairs of 5 floors take more than half of the area, so too little is left for the rooms
 
 pl-extent-essentials
   13.4 (₹13,36,431): The kitchen, wardrobes, wiring and lights, and paint
@@ -1278,12 +1297,23 @@ pl-strip-4
 pl-strip-5
   54.7 (₹54,71,441), floors like Italian marble (Statuario)
 
+reading
+  Estimated cost A Standard renovation: about ₹12.5 lakh
+  Estimated cost Premium interiors: about ₹21 lakh
+  Estimated cost A Luxury renovation: about ₹55.1 lakh
+  Estimated cost A Premium new house: about ₹77.8 lakh
+  Estimated cost A Standard new house: about ₹73.6 lakh
+  Estimated cost A Basic renovation: about ₹8.4 lakh
+  Estimated cost Standard interiors: about ₹12.5 lakh
+  Estimated cost A Basic new house: about ₹61.9 lakh
+
+reading-banker
+  ₹1,247 per sq ft of carpet area.
+  ₹2,592 per sq ft of built-up area.
+
 report
   Example 6 sample cases, each calculated in full: pick one to see its inputs and results Reset
-  Step 6 of 6. All questions answered Print A4
-  The house: 2 floors of 1,500 sq ft
-  Step 6 of 6. All questions answered
-  The house: 1 floor of 3,000 sq ft
+  Officer's notes · 6/6 answered · No figure yet Open the notepad
 
 ## dairy
 

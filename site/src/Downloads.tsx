@@ -55,14 +55,14 @@ export function Downloads({ pre, doc: made, name: named, quiet, cards, level, on
   const id = (k: string) => (pre ? `${pre}-${k}` : k);
   // While a worked example is loaded (LoadExample.tsx), every file is marked fictional on every page and sheet, named so,
   // and free: it cannot stand as a paper, as the free preview cannot.
-  const example = !!useExampleOn();
+  const sample = useExampleOn(), example = !!sample;
   // Every paper but the free preview and an example carries its number, version and date (SUBS3, site/src/record.ts);
   // the project report stamps its own, in its declaration as well (REC1).
   // The firm's look (SUBS6), read once from the device's workspace, goes on every paper, the preview and an example too:
   // after the stamp, so a new look is never a new version of the paper.
   const firm = useFirm();
   const doc = (today: string, preview?: boolean) => {
-    const d = made(today, preview), x = !d ? d : example ? markExample(d) : preview || pre === 'rep' ? d : stamped(pre, d, named('pdf'), today);
+    const d = made(today, preview), x = !d ? d : example ? markExample(d, sample?.about) : preview || pre === 'rep' ? d : stamped(pre, d, named('pdf'), today);
     // A Pro or Enterprise plan held here: its papers carry no "Made with Arthaganit" (D-BIZ-40); the preview keeps it.
     const y = x && !preview && !example && planHeld() ? unmarked(x) : x;
     return y && firm ? { ...y, firm } : y;

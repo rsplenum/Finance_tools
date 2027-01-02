@@ -316,11 +316,13 @@ export const ONE_LEFT_SPANS = '@md:grid-cols-2 @md:[&>:last-child:nth-child(odd)
 
 export function Choice<T extends string>(p: { name: string; legend: string; options: Option<T>[]; value?: T; onChange: (v: T) => void; columns?: boolean;
   /** The legend said to a screen reader only, where the step's heading already asks the question (FLOW3). */
-  quiet?: boolean }) {
+  quiet?: boolean;
+  /** Six cards in one view of a desktop: less air inside each, and the line under a name as wide as its card (global.css). */
+  snug?: boolean }) {
   return <fieldset id={p.name} class={p.quiet ? 'mt-4 min-w-0' : 'mt-6 min-w-0'}>
     <legend class={p.quiet ? 'sr-only' : LABEL}>{p.legend}</legend>
     {/* Two columns by its own width, not the window's, so it stacks in a narrow rail (UXR5). */}
-    <div class="mt-2 @container"><div class={`grid gap-2 ${p.columns ? ONE_LEFT_SPANS : ''}`}>
+    <div class="mt-2 @container"><div data-snug={p.snug || undefined} class={`grid gap-2 ${p.columns ? ONE_LEFT_SPANS : ''}`}>
       {p.options.map((o) => <RadioCard key={o.value} id={`${p.name}-${o.value}`} name={p.name} v={o.value} checked={p.value === o.value}
         onPick={() => p.onChange(o.value)} label={o.label} hint={o.hint} aside={o.aside} />)}
     </div></div>
@@ -750,8 +752,6 @@ export function InAppNote({ id }: { id: string }) {
 
 /** The line on what is kept (D-UX-163, one sentence: D-UX-172): under each tool's lead; on the estimate, with its questions (D-UX-169). */
 export const KEPT_LINE = 'Your answers are saved on this device, in this browser only, until you clear them.';
-/** The project report's line (BUILD1, D-UX-341): a report takes more than one sitting, so its answers stay on the device until cleared. */
-export const KeptLine = () => <p data-testid="kept-line" class="mt-2 max-w-prose text-sm text-ink-muted">{KEPT_LINE}</p>;
 
 /** The draft's version (D-UX-159): raise it when a tool's inputs change meaning, so an old draft is dropped. */
 const DRAFT_VERSION = 1;

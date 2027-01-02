@@ -58,8 +58,23 @@ export const E = {
   budget: 'Fit my budget',
   // MODE2b: the height and the plot drawn under The rooms are changed in their own boxes under The home, in Expert.
   changeIt: 'Change',
-  downloadTitle: 'Your estimate as PDF, Excel or Word',
   undo: 'Undo',
+  /** To the drawn home on the notepad, on a phone, and to the report's own pages. */
+  seeDrawn: 'See it drawn', seeReport: 'See the report',
+  /** What a sample paper says its figures are not: "The figures do not relate to any actual property or quotation." */
+  sampleOf: 'property or quotation',
+  /** What the reader types for the report alone, at the end. */
+  onReport: 'Details on the report',
+  onSample: 'The owner and the property in this report are samples. To make the report yours, add your name and property details. The rooms, the finish and the cost stay the same until you change your answers.',
+  addMine: 'Add your name & property details',
+  /** After it, when the reader had begun an estimate of their own before they opened the sample. */
+  replaced: 'The sample has replaced the estimate you had started.', bringBack: 'Bring it back',
+  /** Before the first answer: what the estimate builds, from one example. */
+  first: {
+    title: 'Example: renovating a 2 BHK flat of 1,000 sq ft in Pune',
+    says: (cost: string) => `This renovation costs about ${cost} at the Standard finish. For your own estimate, we draw every room to scale, price each part of the work and make the PDF for your bank.`,
+    go: 'Try worked example',
+  },
   /** Each question by a short name, for what is still needed. */
   named: { work: 'The work', floors: 'Floors', home: 'Flat or house', city: 'City', area: 'Area', bhk: 'Bedrooms', level: 'Level', rooms: 'Rooms', workers: 'Workers', holds: 'Use of the building', basements: 'Basements' } as Record<string, string>,
   wait: 'Calculating',

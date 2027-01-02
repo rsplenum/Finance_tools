@@ -17,6 +17,7 @@ import { createRequire } from 'node:module';
 import { checkBuiltAds } from './ads-check.mjs';
 import { launch } from './browser.mjs';
 import { homeEntryFaults } from './home-entry.mjs';
+import { planFitFaults } from './plan-fit.mjs';
 import { readReport } from './overlap.mjs';
 import { DIST, serveDist } from './serve-dist.mjs';
 import { LEAKS } from './seo-guard.mjs';
@@ -211,7 +212,7 @@ for (const path of pages) {
       await page.setViewportSize({ width: 390, height: 844 });
       // A worked case is a whole case: its paper can be taken at once, as a PDF, an Excel and a Word copy.
       found.push(...await openPad(page, `${path} 390 px`));
-      const format = page.locator('[data-testid="rep-format"], [data-testid="cma-format"], [data-testid="dscr-format"], [data-testid="elig-format"], [data-testid="schedule-format"]').first();
+      const format = page.locator('[data-testid="rep-format"], [data-testid="cma-format"], [data-testid="dscr-format"], [data-testid="elig-format"], [data-testid="schedule-format"], [data-testid="est-format"]').first();
       for (const [kind, head] of Object.entries(KINDS)) {
         if (await format.isVisible().catch(() => false)) await format.selectOption(kind);
         const button = page.locator(`[data-testid$="download-${kind}"]`).first();
@@ -241,6 +242,7 @@ for (const path of pages) {
   await desk.close();
 }
 found.push(...await homeEntryFaults(browser, BASE).catch((e) => [`/home-loan/ typing stopped: ${String(e.message).split('\n')[0]}`]));
+found.push(...await planFitFaults(browser, BASE).catch((e) => [`/estimate/ the plan stopped: ${String(e.message).split('\n')[0]}`]));
 await browser.close();
 server.close();
 console.log(`smoke: ${pages.length} pages opened, a worked example loaded on ${examples.join(' ') || 'none'}, ${files.length} files taken, ${tablesRead.join('; ') || 'no'} report tables read: ${found.length} faults (${Math.round((Date.now() - T0) / 1000)} s)`);

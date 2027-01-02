@@ -61,7 +61,7 @@ export function mark(m: Mark, i: number, px: number, hatch: string) {
 /** A drawing at its own scale, never larger: its text was set for it. */
 export function Sketch({ d, id, class: cls }: { d: Drawing; id: string; class?: string }) {
   const hatch = `${id}-pave`, step = 0.45;
-  return <svg data-testid={id} viewBox={`0 0 ${+d.w.toFixed(3)} ${+d.h.toFixed(3)}`} role="img" aria-label={d.label}
+  return <svg data-testid={id} viewBox={`0 ${+(d.top ?? 0).toFixed(3)} ${+d.w.toFixed(3)} ${+(d.h - (d.top ?? 0)).toFixed(3)}`} role="img" aria-label={d.label}
     class={`mx-auto h-auto w-full ${cls ?? 'block'}`} style={{ maxWidth: `${Math.round(d.w * d.px)}px` }}>
     <defs><pattern id={hatch} patternUnits="userSpaceOnUse" width={step} height={step} patternTransform="rotate(45)">
       <path d={`M0 0L0 ${step}`} stroke="var(--color-ink-muted)" stroke-opacity="0.35" stroke-width={1 / d.px} /></pattern></defs>

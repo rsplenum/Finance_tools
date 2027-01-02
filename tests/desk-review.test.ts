@@ -24,6 +24,19 @@ const press = (DSCR_EXAMPLES.find((e) => e.case.id === 'press')!.make('2026-12')
 const eleven = applyDscrSeat(press, { tenure: 120, amount: 6000000 }).s;
 const FY = /^20\d\d-\d\d\b/, tables = (d: Doc) => d.parts.flatMap((p) => p.blocks.flatMap((b) => (b.kind === 'table' ? [b] : [])));
 
+describe('the estimate’s report on the desk (DESK-EST)', () => {
+  const all = papers().filter(([id]) => /^estimate /.test(id) && !/bill of quantities|typed/.test(id));
+  it('names each page on the Report’s bar in a word, with no page left unnamed or named twice', () => {
+    expect(all.length).toBeGreaterThan(0);
+    for (const [id, doc] of all) {
+      const chips = reportPages(doc, true).marks.map((m) => m.chip ?? m.title);
+      expect(chips, id).toEqual(expect.arrayContaining(['Estimate', 'Items']));
+      expect(new Set(chips).size, id).toBe(chips.length);
+      for (const c of chips) expect(c.length, `${id}: ${c}`).toBeLessThan(14);
+    }
+  });
+});
+
 describe('statements across years in ₹ lakh', () => {
   const T: Table = { unit: 'Amounts in rupees; DSCR in times', columns: [{ label: 'Particulars' }, { label: '2026-27' }, { label: '2027-28' }], rows: [
     { cells: [{ text: 'Cash available' }, { text: '40,48,359' }, { text: '59,500' }] }, { cells: [{ text: 'Tax' }, { text: '−1,25,000' }, { text: '0' }] }, { cells: [{ text: 'DSCR' }, { text: '1.14' }, { text: '1.46' }] }] };

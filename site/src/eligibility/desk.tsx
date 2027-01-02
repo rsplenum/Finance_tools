@@ -9,7 +9,7 @@ import type { EligInput, Eligibility, Question } from '../../../engine/eligibili
 import { loanName } from '../../../engine/loan-name';
 import { rs } from '../../../engine/util';
 import { Downloads, useFirm } from '../Downloads';
-import { markExample } from '../LoadExample';
+import { LOAN_SAMPLE, markExample } from '../LoadExample';
 import { FilesRow } from '../desk/Files';
 import type { Assumption, Edit, NoteBlank, NoteLine, NotePart } from '../desk/contract';
 import type { CoverStyle, Trade } from '../doc/cover-art';
@@ -127,7 +127,7 @@ export function usePadDoc(make: () => Doc | undefined, on: unknown[], art: Art |
   const firm = useFirm(), [made, setMade] = useState<Doc>();
   useEffect(() => {
     if (!o.ready) { setMade(undefined); return; }
-    const t = setTimeout(() => { const d = make(), m = d && o.example ? markExample(d) : d; setMade(m && firm ? { ...m, firm } : m); }, o.wait);
+    const t = setTimeout(() => { const d = make(), m = d && o.example ? markExample(d, LOAN_SAMPLE) : d; setMade(m && firm ? { ...m, firm } : m); }, o.wait);
     return () => clearTimeout(t);
   }, [...on, o.ready, o.example, firm, o.wait]);
   const worn = useWorn(made, art, 'none');
