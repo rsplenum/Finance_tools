@@ -27,7 +27,7 @@ Everything here comes from two films: the home film (versions 5 to 9) and the DS
 
 - **The words on screen are the words being spoken**, at that moment (UX-132). Two different sentences at once, and the viewer loses both.
 - **No subtitles, and no button on the picture** (UX-129). For “One thread” Rahul kept the captions and asked that they never cover the cloth (UX-136), so there the camera frames only the clear area above a dark strip (12% of the height in 16:9, 14% in 9:16).
-- **Let the film read its own words.** Stills by eye passed a heading cut in half and a caption across a figure (UX-136). `thread-film.mjs --audit` reads every written line 8 times a second and names one under the captions, one cut by the edge and two on top of each other. Give the next film the same.
+- **Let the film read its own words.** Stills by eye passed a heading cut in half and a caption across a figure (UX-136). `thread-film.mjs --audit` reads every written line 8 times a second and names one under the captions, one cut by the edge, two on top of each other and one with a prop lying over it. Give the next film the same. A prop that lies on rippling cloth must ride the same wave, or the cloth rises through it (the tape measure had a hole).
 - **A figure must agree with what stands beside it.** The average said 1.69 and the rows shown made 1.78 (UX-133). A viewer with a calculator finds it, so the film’s figures are added up as they are shown, not only read from the engine.
 - **A missing fact is never shown as ₹0**, even when a review asks for it (UX-130).
 

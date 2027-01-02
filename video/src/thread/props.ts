@@ -1,6 +1,6 @@
 /** The tailor's things that lie on the table: a spool, a tape measure, pins, scissors and the chalk that writes. */
 import * as THREE from 'three';
-import { blob, U } from './gl';
+import { COMMON, blob, U } from './gl';
 
 const HEAD = /* glsl */`uniform vec3 uCam, uL; uniform vec3 uSpot; float pool(vec2 p){ vec2 q=p-uSpot.xy; return .30+.70*exp(-dot(q,q)/(uSpot.z*uSpot.z)); }`;
 /** A solid thing in one colour; `gloss` how sharply it shines, `metal` 1 for steel, `wind` the pitch of thread wound on it. */
@@ -25,7 +25,7 @@ export function tape(pts: [number, number][], wide = 1): THREE.Mesh {
   const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.anisotropy = 8; const curve = new THREE.CatmullRomCurve3(pts.map(([a, b]) => new THREE.Vector3(a, b, 0)), false, 'centripetal'), L = curve.getLength(), n = 120, pos: number[] = [], uv: number[] = [], ix: number[] = [], nor: number[] = [];
   for (let i = 0; i <= n; i++) { const u = i / n, p = curve.getPointAt(u), d = curve.getTangentAt(u), s = [-d.y, d.x], z = 0.07 + 0.05 * Math.sin(u * 9); for (const k of [-0.5, 0.5]) { pos.push(p.x + s[0]! * k * wide, p.y + s[1]! * k * wide, z + 0.03 * Math.abs(k)); uv.push(u * L / 20 / wide, k + 0.5); nor.push(0, 0, 1); } if (i < n) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(ix);
-  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.DoubleSide, transparent: true, uniforms: { ...U, tP: { value: t } }, vertexShader: 'varying vec2 vU; varying vec3 vW; void main(){ vU=uv; vec4 W=modelMatrix*vec4(position,1.); vW=W.xyz; gl_Position=projectionMatrix*viewMatrix*W; }',
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.DoubleSide, transparent: true, uniforms: { ...U, tP: { value: t } }, /* it rides the table's ripples, or the cloth would rise through it */ vertexShader: `${COMMON} varying vec2 vU; varying vec3 vW; void main(){ vU=uv; vec4 W=modelMatrix*vec4(position,1.); W.z+=wave(W.xy); vW=W.xyz; gl_Position=projectionMatrix*viewMatrix*W; }`,
     fragmentShader: `${HEAD} uniform sampler2D tP; varying vec2 vU; varying vec3 vW; void main(){ vec3 c=pow(texture2D(tP,vU).rgb,vec3(2.2)); float e=min(vU.y,1.-vU.y); c*=.72+.28*smoothstep(0.,.09,e); gl_FragColor=vec4(c*1.02*pool(vW.xy)*vec3(1.,.93,.82),1.); }` })); m.renderOrder = 1; return m;
 }
 /** A dressmaker's pin with a coloured head, lying on the cloth. */

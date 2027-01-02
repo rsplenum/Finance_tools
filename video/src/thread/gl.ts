@@ -7,7 +7,7 @@ export const U = { uT: { value: 0 }, uCam: { value: new THREE.Vector3() }, uL: {
   /** The pool of light: where it falls and how wide. */
   uSpot: { value: new THREE.Vector3(0, 0, 20) } };
 
-const COMMON = /* glsl */`
+export const COMMON = /* glsl */`
 uniform float uT; uniform vec3 uCam, uL; uniform vec4 uRip[3]; uniform vec4 uGap, uGap2; uniform vec3 uSpot;
 float pool(vec2 p){ vec2 q=p-uSpot.xy; return .30+.70*exp(-dot(q,q)/(uSpot.z*uSpot.z)); }
 float hash(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
